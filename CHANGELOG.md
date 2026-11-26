@@ -17,6 +17,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `simplix-react scaffold` writes a detail no import for a holder that gets no tab. A holder whose list exports no column hook has no tab, and its list hook and access rule were still imported, which a linter reports as unused. A record none of whose holders has a tab is drawn by its sections, as a record without holders is, where it was handed a lone overview tab.
 - `simplix-react scaffold` reads an entity from the domain package whose `generated-meta/schema/<entity>.schema.ts` is the entity's own, where it took the first package whose schema mentioned the entity: a screen of an entity another domain nests imported hooks from that other domain
 
 ## [0.3.12] - 2026-11-26

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
-import { holderImportsOf, holdersOf } from "../commands/scaffold-crud.js";
+import { holderImportsOf, holdersOf, tabHoldersOf } from "../commands/scaffold-crud.js";
 import { loadMetaHolders } from "../meta/scaffold-source.js";
 import type { OpenApiNamingStrategy } from "../openapi/naming/naming-strategy.js";
 import type { ContainerMapping } from "../openapi/orchestration/spec-profile.js";
@@ -134,5 +134,35 @@ describe("the grouped imports of holders across packages", () => {
 
   it("are none for a record no holder points at", () => {
     expect(holderImportsOf([])).toEqual([]);
+  });
+});
+
+describe("the holders a detail's templates are handed", () => {
+  const notes = { packageName: "@test/domain-user", hookList: "useListUserNotes", accessList: "listUserNotesAccess" };
+  const sessions = { packageName: "@test/domain-auth", hookList: "useListSessions", accessList: "listSessionsAccess" };
+  const hook = { hook: "useUserNoteColumns", from: "../user-note", field: "userId" };
+  const IMPORTS = ["{{#each holderImports}}", 'import { {{this.names}} } from "{{this.packageName}}";', "{{/each}}", "{{#if holders.length}}tabs{{else}}sections{{/if}}", ""].join("\n");
+  const rendered = (holders: readonly (typeof notes)[], hooks: readonly (typeof hook | null)[]) => {
+    const tabs = tabHoldersOf(holders, hooks);
+    return renderTemplate(IMPORTS, { holders: tabs.holders, holderImports: holderImportsOf(tabs.drawn) });
+  };
+
+  it("are none where no holder's list exports its columns, so the record has no tab and imports nothing for one", () => {
+    expect(tabHoldersOf([notes, sessions], [null, null])).toEqual({ holders: [], holderColumnsHooks: [], drawn: [] });
+    expect(rendered([notes, sessions], [null, null])).toBe("sections\n");
+  });
+
+  it("keep every holder at its position where one has a tab, and import for that one alone", () => {
+    const tabs = tabHoldersOf([sessions, notes], [null, hook]);
+    expect(tabs.holders).toEqual([sessions, notes]);
+    expect(tabs.holderColumnsHooks).toEqual([null, hook]);
+    expect(tabs.drawn).toEqual([notes]);
+    expect(rendered([sessions, notes], [null, hook])).toBe('import { listUserNotesAccess, useListUserNotes } from "@test/domain-user";\ntabs\n');
+  });
+
+  it("import for every holder where each has a tab", () => {
+    expect(rendered([sessions, notes], [hook, hook])).toBe(
+      'import { listSessionsAccess, useListSessions } from "@test/domain-auth";\nimport { listUserNotesAccess, useListUserNotes } from "@test/domain-user";\ntabs\n',
+    );
   });
 });

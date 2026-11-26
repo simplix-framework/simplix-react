@@ -745,6 +745,23 @@ export async function screenHoldersOf(input: {
   return { holders: acyclic.holders, holderColumnsHooks: acyclic.hooks, dropped: acyclic.dropped, unmatched: excluded.unmatched };
 }
 
+/**
+ * The holders a detail's templates are handed: the ones that get a tab, and what their tabs import.
+ *
+ * <p>A holder whose list exports no column hook gets no tab, so its list hook and its access rule
+ * are not imported. The holders keep their positions, which number the bindings a tab is written
+ * with (`holder1List`). Where no holder has a hook the record has no tab, and the templates are
+ * handed no holder at all.
+ *
+ * @param holders the holders of the record, in the order SimpliX Meta states them
+ * @param hooks the column hook of each holder's own list, parallel to `holders`
+ * @returns the holders and hooks the templates iterate, and the holders a tab is drawn for
+ */
+export function tabHoldersOf<H>(holders: readonly H[], hooks: readonly (HolderColumnsHook | null)[]): { holders: readonly H[]; holderColumnsHooks: readonly (HolderColumnsHook | null)[]; drawn: readonly H[] } {
+  const drawn = holders.filter((_, index) => hooks[index] != null);
+  return drawn.length === 0 ? { holders: [], holderColumnsHooks: [], drawn } : { holders, holderColumnsHooks: hooks, drawn };
+}
+
 /** One import statement of a detail's holder sub-lists: a package and the names taken from it. */
 export interface HolderImport {
   readonly packageName: string;
@@ -3156,6 +3173,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
         maskedSuffix,
       },
     });
+    const tabHolders = tabHoldersOf(holders, holderColumnsHooks);
     // The order the list opens in when no reorder owns it: never the row's key. A stamp it names
     // keeps its column and its period filter (see withSortKeyShown).
     const defaultSort = chooseDefaultSort({ declared: metaSource?.defaultSort, candidates: scaffoldConfig.scaffold?.defaultSortFields, fields: listFields, rowIdField });
@@ -3178,13 +3196,13 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       accessUpdate: accessOf(roles?.update),
       accessOrder: accessOf(roles?.order as string | undefined),
       accessDelete: accessOf(roles?.delete),
-      holders,
+      holders: tabHolders.holders,
       // The column hook of each holder's own list, parallel to `holders`; a holder without one keeps no tab.
-      holderColumnsHooks,
-      // One import per package naming each hook and access rule once, however many holders use it.
-      holderImports: holderImportsOf(holders),
+      holderColumnsHooks: tabHolders.holderColumnsHooks,
+      // One import per package naming each hook and access rule once, however many tabs use it.
+      holderImports: holderImportsOf(tabHolders.drawn),
       // Whether any holder's tab sends a keyword search, which is what imports the search key.
-      holdersKeywordSearch: holders.some((one) => one.hasKeywordSearch),
+      holdersKeywordSearch: tabHolders.drawn.some((one) => one.hasKeywordSearch),
       EntityPascal,
       entityKebab,
       entity,
