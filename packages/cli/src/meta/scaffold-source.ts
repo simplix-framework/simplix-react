@@ -69,6 +69,8 @@ export interface MetaScaffoldSource {
   treeRowType?: string;
   /** Whether the tree read takes query parameters of its own (how deep it answers, where it starts), which its hook then takes first. */
   treeTakesParams?: boolean;
+  /** The query parameter of the order operation that names the parent whose rows are ordered, for a tree whose order states one. */
+  treeOrderParentParam?: string;
   /**
    * Row property → its declared TypeScript type. A column may only render what the projection
    * returns, and an enum column names its enum from the type declared here.
@@ -523,6 +525,8 @@ export function buildMetaScaffoldSource(
   if (listRow) source.listRowType = listRow.name;
   if (treeRow) source.treeRowType = treeRow.name;
   if (treeTakesParamsOf(targets)) source.treeTakesParams = true;
+  const orderParent = treeOrderParentParamOf(targets);
+  if (orderParent !== undefined) source.treeOrderParentParam = orderParent;
   if (listRow) source.rowProperties = propertiesOf(listRow);
   if (listRow && scalarCount(listRow) > 0) source.rowFields = fieldInfos(domain, listRow, searchDto);
 
@@ -1128,6 +1132,19 @@ function orderFieldOf(domain: ResolvedDomain, targets: EndpointTarget[]): string
  */
 export function treeTakesParamsOf(targets: readonly EndpointTarget[]): boolean {
   return targets.some((one) => one.role === "tree" && one.paramsType !== undefined);
+}
+
+/**
+ * The query parameter of a tree's order operation that names the parent whose rows are ordered. A
+ * tree orders the rows under one parent at a time and its order operation states that parent as
+ * its one query parameter; an entity that is no tree, or an order that states none or several, has none.
+ *
+ * @param targets the entity's operations
+ */
+export function treeOrderParentParamOf(targets: readonly EndpointTarget[]): string | undefined {
+  if (!targets.some((one) => one.role === "tree")) return undefined;
+  const order = targets.find((one) => one.role === "order");
+  return order?.queryParams.length === 1 ? order.queryParams[0]?.name : undefined;
 }
 
 export function timeBucketsOf(targets: readonly EndpointTarget[], listTarget: EndpointTarget | undefined): { field: string; fetch: string } | undefined {

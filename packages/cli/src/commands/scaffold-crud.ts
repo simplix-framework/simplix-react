@@ -3245,6 +3245,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       // under another parent sends the whole record back with one field changed).
       fetchGetForEdit: roles?.getForEdit ?? null,
       treeTakesParams: metaSource?.treeTakesParams === true,
+      treeOrderParentParam: metaSource?.treeOrderParentParam ?? null,
       orderField,
       defaultSort,
       // A list that reorders by drag owns the order: the form leaves the field out and a create

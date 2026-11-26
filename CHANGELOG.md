@@ -13,7 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
-- `simplix-react scaffold` hands a tree template two more facts about the entity: whether its tree read takes query parameters of its own (`treeTakesParams`), which decides whether the hook is handed some, and the edit read as a request function (`fetchGetForEdit`), for a write made outside the form such as a row moved under another parent.
+- `simplix-react scaffold` hands a tree template two more facts about the entity: whether its tree read takes query parameters of its own (`treeTakesParams`), which decides whether the hook is handed some, the edit read as a request function (`fetchGetForEdit`), for a write made outside the form such as a row moved under another parent, and the query parameter of the order operation that names the parent whose rows are ordered (`treeOrderParentParam`).
 
 ### Changed
 
