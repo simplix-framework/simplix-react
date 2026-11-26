@@ -42,7 +42,7 @@ Defined in: [config/types.ts:303](https://github.com/simplix-framework/simplix-r
 Where generated Storybook stories are written, relative to the project root: the design
 reference's screens directory. A template with a `.stories` sibling (`list.stories.hbs`)
 renders one story per scaffolded entity there. Without it no story is generated.
-The directory must exist: `simplix generated` and the commands that write there refuse a
+The directory must exist: `simplix-react generated` and the commands that write there refuse a
 path that does not resolve to one, naming the option and the resolved path.
 An app sets `null` to write no stories where the top level names a directory: its design
 reference is not the one the top-level stories go to.
@@ -68,7 +68,7 @@ The file a scaffold writes its story to, relative to `storiesDir`, by scaffold k
 entity's kebab name for `scaffold` (`{ "background-job": "jobs.stories.tsx" }`), a page
 story's default file name without `.stories.tsx` for `add-page`. A board that already
 draws the screen maps it here, so the generated story is that frame rather than a second
-one beside it; `simplix generated --adopt` then records the frame's merge base.
+one beside it; `simplix-react generated --adopt` then records the frame's merge base.
 
 #### id?
 

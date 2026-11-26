@@ -20,7 +20,7 @@ pnpm은 의존성을 엄격하게 해석합니다. `@simplix-react-ext/*` 하위
 public-hoist-pattern[]=@simplix-react-ext/*
 ```
 
-> `simplix init`으로 만든 프로젝트에는 이 설정이 이미 들어 있습니다.
+> `simplix-react init`으로 만든 프로젝트에는 이 설정이 이미 들어 있습니다.
 
 이 패키지 하나로 다음 패키지를 설치합니다.
 
@@ -51,4 +51,4 @@ pnpm add @simplix-react-ext/simplix-boot-utils @simplix-react-ext/simplix-boot-s
 
 ## 라이선스
 
-MIT
+SimpleCORE License 1.0 (SCL-1.0). 전문은 [LICENSE](../../LICENSE), 한국어 번역은 [LICENSE_KO](../../LICENSE_KO)에 있습니다.

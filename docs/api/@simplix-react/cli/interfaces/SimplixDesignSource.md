@@ -8,8 +8,8 @@
 
 Defined in: [config/types.ts:360](https://github.com/simplix-framework/simplix-react/blob/main/config/types.ts#L360)
 
-The design reference an app's routed screens are checked against by `simplix generated` and
-`simplix check-screen`: every routed screen of the app needs its design before it is made.
+The design reference an app's routed screens are checked against by `simplix-react generated` and
+`simplix-react check-screen`: every routed screen of the app needs its design before it is made.
 
 ## Remarks
 

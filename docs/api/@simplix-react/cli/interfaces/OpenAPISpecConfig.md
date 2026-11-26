@@ -79,5 +79,5 @@ ResponseAdapter — overrides profile's responseAdapter if both are set
 Defined in: [config/types.ts:424](https://github.com/simplix-framework/simplix-react/blob/main/config/types.ts#L424)
 
 The OpenAPI document the Orval half reads. Optional: a project that has finished migrating
-runs `simplix meta`, which needs no document — it states `meta.source` instead. `simplix
+runs `simplix-react meta`, which needs no document: it states `meta.source` instead. `simplix-react
 openapi` still requires one and says so.

@@ -51,7 +51,7 @@ stylesheet plus the official token theme from your app's CSS entry:
 
 `theme.css` defines the design tokens (light/dark, color variants, radius,
 typography, status indicator animations) consumed by the components. Apps may override any token by
-redefining it after the import. Projects scaffolded via `simplix init`
+redefining it after the import. Projects scaffolded via `simplix-react init`
 wire this up automatically.
 
 Every component draws its look from slot declarations, so one app can switch between designs
@@ -125,7 +125,7 @@ import { useProductHooks } from "@myapp/product"; // domain package B
 
 ```bash
 # Generate CRUD feature into a module's features/ layer
-simplix scaffold user --module myapp-admin
+simplix-react scaffold user --module myapp-admin
 
 # Output: modules/myapp-admin/src/features/user/
 #   user-list.tsx, user-form.tsx, user-detail.tsx, index.ts

@@ -75,8 +75,8 @@ Settings that differ between the apps of one workspace, keyed by the app's direc
 Two apps in one frontend workspace can be drawn by different UI kits and designed in different
 references: an operator console from a console kit on a mockup board, a customer site from a
 site kit on a Storybook of its own. A page generated for an app reads that app's settings:
-`simplix add-page --app <name>` names the app outright, and `--module <group>/<name>` (as
-`simplix scaffold --module` does) reaches the app whose `moduleGroups` holds the group. A page
+`simplix-react add-page --app <name>` names the app outright, and `--module <group>/<name>` (as
+`simplix-react scaffold --module` does) reaches the app whose `moduleGroups` holds the group. A page
 no app claims, and every page of a project without this block, reads the top-level
 `templates` alone.
 
@@ -163,9 +163,9 @@ It receives the render and the path the file goes to, and returns the formatted 
 it a render is used exactly as the template produced it.
 
 `after` lists commands that bring something derived from the generated files up to date (a
-design reference's catalogs, an index). They run once, in order, after `simplix scaffold`,
-`simplix add-page` and `simplix generated --all` have written their files, never from a
-report-only `simplix generated`. A step that exits non-zero ends the run: the remaining steps
+design reference's catalogs, an index). They run once, in order, after `simplix-react scaffold`,
+`simplix-react add-page` and `simplix-react generated --all` have written their files, never from a
+report-only `simplix-react generated`. A step that exits non-zero ends the run: the remaining steps
 are skipped, the exit code is reported and the command fails. Without it nothing runs.
 
 ***
@@ -204,7 +204,7 @@ Default locale code (default: "en")
 
 Keys a locale may hold that the reference locale does not, by locale code
 (`{ ko: ["help.particles"] }`): a word list one language needs and another has no use for. The
-catalogue check of `simplix validate` neither reports such a key as extra nor removes it under
+catalogue check of `simplix-react validate` neither reports such a key as extra nor removes it under
 `--fix`; a key beneath a listed one is covered too.
 
 #### locales?
@@ -387,7 +387,7 @@ screen may show. Defaults to none.
 `referencePickers` maps a peek kind (the referenced entity's name in camel case) to the hook
 that searches that entity for a form's picker, and the module it is imported from. A form field
 that references an entity listed here is edited through that picker; a required reference to
-an entity not listed is reported by `simplix check-screen`, since its id would be typed by hand.
+an entity not listed is reported by `simplix-react check-screen`, since its id would be typed by hand.
 `facet` names the hook (from the same module, made by `createEntityFacet`) that searches the
 entity for a list filter: a list over a key of that entity is filtered by the record's name.
 A facet resolves the records it has picked by one column of the filtered list, so a fixed hook

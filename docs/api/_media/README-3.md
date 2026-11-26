@@ -25,7 +25,7 @@ pnpm uses strict dependency resolution. To import from `@simplix-react/*` sub-pa
 public-hoist-pattern[]=@simplix-react/*
 ```
 
-> Projects created with `simplix init` include this configuration automatically.
+> Projects created with `simplix-react init` include this configuration automatically.
 
 This single install provides:
 
@@ -76,4 +76,4 @@ pnpm add @simplix-react/contract @simplix-react/react
 
 ## License
 
-MIT
+SimpleCORE License 1.0 (SCL-1.0). See [LICENSE](../../LICENSE); a Korean translation is in [LICENSE_KO](../../LICENSE_KO).

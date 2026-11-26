@@ -8,7 +8,7 @@
 
 Defined in: [config/types.ts:369](https://github.com/simplix-framework/simplix-react/blob/main/config/types.ts#L369)
 
-Inputs of `simplix cycles` and `simplix meta-removals`, relative to the project root.
+Inputs of `simplix-react cycles` and `simplix-react meta-removals`, relative to the project root.
 
 ## Properties
 

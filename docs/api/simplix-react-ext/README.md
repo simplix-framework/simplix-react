@@ -29,7 +29,7 @@ sub-packages, add this to your `.npmrc`:
 public-hoist-pattern[]=@simplix-react-ext/*
 ```
 
-> Projects created with `simplix init` include this configuration automatically.
+> Projects created with `simplix-react init` include this configuration automatically.
 
 This single install provides:
 
@@ -60,4 +60,4 @@ pnpm add @simplix-react-ext/simplix-boot-utils @simplix-react-ext/simplix-boot-s
 
 ## License
 
-MIT
+SimpleCORE License 1.0 (SCL-1.0). See [LICENSE](../_media/LICENSE); a Korean translation is in [LICENSE_KO](../_media/LICENSE_KO).

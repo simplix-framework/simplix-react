@@ -186,7 +186,7 @@ Limits of the exchange:
 
 ## License
 
-MIT
+SimpleCORE License 1.0 (SCL-1.0). See [LICENSE](../../_media/LICENSE); a Korean translation is in [LICENSE_KO](../../_media/LICENSE_KO).
 
 ## Modules
 

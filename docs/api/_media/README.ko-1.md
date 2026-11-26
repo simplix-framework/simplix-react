@@ -14,7 +14,7 @@ simplix-react 도메인 패키지(domain package)용 Orval mutator 싱글턴입�
 pnpm add @simplix-react/api
 ```
 
-> **참고:** `simplix openapi`로 생성한 도메인 패키지에는 이 의존성이 자동으로 포함됩니다.
+> **참고:** `simplix-react openapi`로 생성한 도메인 패키지에는 이 의존성이 자동으로 포함됩니다.
 
 ## API 개요
 
