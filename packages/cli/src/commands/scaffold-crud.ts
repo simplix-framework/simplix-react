@@ -3241,6 +3241,10 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       hookDelete,
       hookOrder,
       hookTree,
+      // The edit read as a request function, for a write made outside the form (a tree row moved
+      // under another parent sends the whole record back with one field changed).
+      fetchGetForEdit: roles?.getForEdit ?? null,
+      treeTakesParams: metaSource?.treeTakesParams === true,
       orderField,
       defaultSort,
       // A list that reorders by drag owns the order: the form leaves the field out and a create

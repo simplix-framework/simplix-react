@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.13] - Unreleased
 
+### Added
+
+- `simplix-react scaffold` hands a tree template two more facts about the entity: whether its tree read takes query parameters of its own (`treeTakesParams`), which decides whether the hook is handed some, and the edit read as a request function (`fetchGetForEdit`), for a write made outside the form such as a row moved under another parent.
+
 ### Changed
 
 - **Breaking:** the command of `@simplix-react/cli` is `simplix-react`. The package no longer installs a `simplix` binary: a script or a document that calls `simplix <command>` calls `simplix-react <command>` instead. The commands, their options and `simplix.config.ts` keep their names

@@ -67,6 +67,8 @@ export interface MetaScaffoldSource {
   /** The DTO one row of the list is, or absent when no route returns a list of them. */
   listRowType?: string;
   treeRowType?: string;
+  /** Whether the tree read takes query parameters of its own (how deep it answers, where it starts), which its hook then takes first. */
+  treeTakesParams?: boolean;
   /**
    * Row property → its declared TypeScript type. A column may only render what the projection
    * returns, and an enum column names its enum from the type declared here.
@@ -520,6 +522,7 @@ export function buildMetaScaffoldSource(
   if (record && scalarCount(record) > 0) source.detailFields = fieldInfos(domain, record, searchDto);
   if (listRow) source.listRowType = listRow.name;
   if (treeRow) source.treeRowType = treeRow.name;
+  if (treeTakesParamsOf(targets)) source.treeTakesParams = true;
   if (listRow) source.rowProperties = propertiesOf(listRow);
   if (listRow && scalarCount(listRow) > 0) source.rowFields = fieldInfos(domain, listRow, searchDto);
 
@@ -1117,6 +1120,16 @@ function orderFieldOf(domain: ResolvedDomain, targets: EndpointTarget[]): string
  * The list's time range counts, from the search operation that declares a time axis and the
  * `GET .../counts` read under the same path as that search.
  */
+/**
+ * Whether the tree read takes query parameters of its own. Its hook then takes them as its first
+ * argument, ahead of the query options, so a template has to hand it some.
+ *
+ * @param targets the entity's operations
+ */
+export function treeTakesParamsOf(targets: readonly EndpointTarget[]): boolean {
+  return targets.some((one) => one.role === "tree" && one.paramsType !== undefined);
+}
+
 export function timeBucketsOf(targets: readonly EndpointTarget[], listTarget: EndpointTarget | undefined): { field: string; fetch: string } | undefined {
   const declaring = [listTarget, ...targets].find((one) => one?.operation.timeAxis);
   const field = declaring?.operation.timeAxis;
