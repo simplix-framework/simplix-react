@@ -114,7 +114,7 @@ describe("addDomainCommand OpenAPI mode with profile dependencies", () => {
     // Create the OpenAPI spec file
     await writeFile(join(tempDir, "openapi.json"), JSON.stringify({ openapi: "3.0.0" }));
 
-    await addDomainCommand.parseAsync(["node", "simplix", "api", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "api", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-api");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -139,11 +139,11 @@ describe("addDomainCommand OpenAPI mode with profile dependencies", () => {
     await mkdir(join(tempDir, "packages/myapp-domain-existing"), { recursive: true });
 
     await expect(
-      addDomainCommand.parseAsync(["node", "simplix", "existing", "-y"]),
+      addDomainCommand.parseAsync(["node", "simplix-react", "existing", "-y"]),
     ).rejects.toThrow("process.exit(1)");
 
     // Should show the "To regenerate" hint since there's an OpenAPI spec
-    expect(log.step).toHaveBeenCalledWith(expect.stringContaining("simplix openapi"));
+    expect(log.step).toHaveBeenCalledWith(expect.stringContaining("simplix-react openapi"));
   });
 
   it("handles error during domain creation", async () => {
@@ -167,7 +167,7 @@ describe("addDomainCommand OpenAPI mode with profile dependencies", () => {
     process.chdir(emptyDir);
 
     await expect(
-      addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]),
+      addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]),
     ).rejects.toThrow("process.exit(1)");
 
     expect(log.error).toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe("addDomainCommand OpenAPI mode with profile dependencies", () => {
       domains: { remote: ["remote-tag"] },
     });
 
-    await addDomainCommand.parseAsync(["node", "simplix", "remote", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "remote", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-remote");
     expect(await pathExists(join(targetDir, "src/mutator.ts"))).toBe(true);
@@ -210,7 +210,7 @@ describe("addDomainCommand interactive prompts", () => {
       enableI18n: false,
     });
 
-    await addDomainCommand.parseAsync(["node", "simplix", "widget"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "widget"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-widget");
     // Should NOT create translations since i18n was declined in prompt

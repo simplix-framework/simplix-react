@@ -56,14 +56,14 @@ describe("a simplix.config.ts that cannot be loaded", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it.each(COMMANDS)("simplix %s prints the file and the original error and exits 1", async (_name, command, args) => {
+  it.each(COMMANDS)("simplix-react %s prints the file and the original error and exits 1", async (_name, command, args) => {
     const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
     // A command that reached its own failure path would have run on defaults, which is the defect.
     vi.spyOn(process, "exit").mockImplementation((() => {
       throw new Error("process.exit reached: the command ran past the config read");
     }) as never);
 
-    await command.parseAsync(["node", "simplix", ...args]);
+    await command.parseAsync(["node", "simplix-react", ...args]);
 
     expect(process.exitCode).toBe(1);
     expect(error).toHaveBeenCalledTimes(1);

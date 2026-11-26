@@ -40,8 +40,8 @@ RN 패키지는 DOM에 의존하는 웹 패키지(`@simplix-react/ui`, `@simplix
 
 ## CLI
 
-- `simplix add-app <name> --native`는 `apps/<name>` 아래에 expo-router 앱 골격(NativeWind, 부팅 연결, `EXPO_PUBLIC_ENABLE_MOCKS`로 켜는 목 전환)을 생성하고, 워크스페이스 `.npmrc`에 `@simplix-react-native/*`와 `@simplix-react-native-ext/*`의 `public-hoist-pattern` 줄을 추가합니다. `add-app`은 네이티브 앱만 생성하며 `--native` 없이 실행하면 실패합니다.
-- `simplix scaffold <entity> --native [--module <dir>] [--app <dir>]`는 OpenAPI로 생성한 도메인 패키지에서 엔티티 화면 묶음(`EntityList` 화면, 상세 화면, 전체 화면 폼, expo-router 라우트, 로케일 골격)을 생성합니다. `--module`은 대상 모듈을 지정하며, 워크스페이스에 모듈이 하나뿐이면 자동으로 찾습니다. `--app`은 라우트 파일을 받을 `apps/` 아래 Expo 앱을 지정합니다. Expo 앱이 하나뿐이면 자동으로 찾고, 하나도 없으면 모듈 화면만 생성합니다.
+- `simplix-react add-app <name> --native`는 `apps/<name>` 아래에 expo-router 앱 골격(NativeWind, 부팅 연결, `EXPO_PUBLIC_ENABLE_MOCKS`로 켜는 목 전환)을 생성하고, 워크스페이스 `.npmrc`에 `@simplix-react-native/*`와 `@simplix-react-native-ext/*`의 `public-hoist-pattern` 줄을 추가합니다. `add-app`은 네이티브 앱만 생성하며 `--native` 없이 실행하면 실패합니다.
+- `simplix-react scaffold <entity> --native [--module <dir>] [--app <dir>]`는 OpenAPI로 생성한 도메인 패키지에서 엔티티 화면 묶음(`EntityList` 화면, 상세 화면, 전체 화면 폼, expo-router 라우트, 로케일 골격)을 생성합니다. `--module`은 대상 모듈을 지정하며, 워크스페이스에 모듈이 하나뿐이면 자동으로 찾습니다. `--app`은 라우트 파일을 받을 `apps/` 아래 Expo 앱을 지정합니다. Expo 앱이 하나뿐이면 자동으로 찾고, 하나도 없으면 모듈 화면만 생성합니다.
 
 ## 빌드와 테스트
 

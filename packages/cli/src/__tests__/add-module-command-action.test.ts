@@ -86,7 +86,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("creates module directory with required files", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     expect(await pathExists(targetDir)).toBe(true);
@@ -100,7 +100,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("writes a test config that resolves a linked package to its source in both test environments", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     // Vitest resolves a node test with the server list and a jsdom test with the client list, and
     // neither default carries `source`, so a test would import a linked package's last build.
@@ -112,7 +112,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("declares source on every export and publishes the source it names", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -135,7 +135,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("creates FSD layers", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     expect(await pathExists(join(targetDir, "src/features/index.ts"))).toBe(true);
@@ -148,7 +148,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("creates i18n locale files when enableI18n is true", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     expect(await pathExists(join(targetDir, "src/locales/index.ts"))).toBe(true);
@@ -163,7 +163,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("skips i18n files when --no-i18n is passed", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y", "--no-i18n"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y", "--no-i18n"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     expect(await pathExists(join(targetDir, "src/locales/index.ts"))).toBe(false);
@@ -175,7 +175,7 @@ describe("addModuleCommand action (non-interactive)", () => {
     await mkdir(join(tempDir, "modules/myapp-existing"), { recursive: true });
 
     await expect(
-      addModuleCommand.parseAsync(["node", "simplix", "existing", "-y"]),
+      addModuleCommand.parseAsync(["node", "simplix-react", "existing", "-y"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -186,7 +186,7 @@ describe("addModuleCommand action (non-interactive)", () => {
     process.chdir(emptyDir);
 
     await expect(
-      addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]),
+      addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]),
     ).rejects.toThrow("process.exit(1)");
 
     process.chdir(originalCwd);
@@ -196,7 +196,7 @@ describe("addModuleCommand action (non-interactive)", () => {
   it("renders package.json with correct module package name", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -207,7 +207,7 @@ describe("addModuleCommand action (non-interactive)", () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
     const { validateFsdRules } = await import("../validators/fsd-rules.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "editor", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "editor", "-y"]);
 
     const targetDir = join(tempDir, "modules/myapp-editor");
     expect(await readFile(join(targetDir, "src/index.ts"), "utf-8")).not.toMatch(/Manifest/);
@@ -222,7 +222,7 @@ describe("addModuleCommand action (interactive)", () => {
   it("uses prompts responses when --yes is not passed", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "monitoring"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "monitoring"]);
 
     const targetDir = join(tempDir, "modules/myapp-monitoring");
     expect(await pathExists(targetDir)).toBe(true);
@@ -233,7 +233,7 @@ describe("addModuleCommand action (interactive)", () => {
     vi.mocked(loadConfig).mockResolvedValueOnce({ i18n: { locales: ["en", "ko"] }, packages: { prefix: "" }, modules: { groups: ["admin", "shared"] } });
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "admin/user", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "admin/user", "-y"]);
 
     const targetDir = join(tempDir, "modules/admin/user");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -246,7 +246,7 @@ describe("addModuleCommand action (interactive)", () => {
   it("declares no dependency of its own beyond the template's when the config lists none", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "monitoring", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "monitoring", "-y"]);
 
     const pkgJson = JSON.parse(await readFile(join(tempDir, "modules/myapp-monitoring/package.json"), "utf-8"));
     expect(Object.keys(pkgJson.dependencies)).toEqual(["lucide-react"]);
@@ -261,7 +261,7 @@ describe("addModuleCommand action (interactive)", () => {
     });
     const { addModuleCommand } = await import("../commands/add-module.js");
 
-    await addModuleCommand.parseAsync(["node", "simplix", "monitoring", "-y"]);
+    await addModuleCommand.parseAsync(["node", "simplix-react", "monitoring", "-y"]);
 
     const raw = await readFile(join(tempDir, "modules/myapp-monitoring/package.json"), "utf-8");
     const pkgJson = JSON.parse(raw);
@@ -280,21 +280,21 @@ describe("addModuleCommand action (interactive)", () => {
       packages: { prefix: "myapp" },
       modules: { dependencies: { 'bad"name': "workspace:*" } },
     });
-    await expect(addModuleCommand.parseAsync(["node", "simplix", "monitoring", "-y"])).rejects.toThrow("process.exit(1)");
+    await expect(addModuleCommand.parseAsync(["node", "simplix-react", "monitoring", "-y"])).rejects.toThrow("process.exit(1)");
 
     vi.mocked(loadConfig).mockResolvedValueOnce({
       i18n: { locales: ["en"] },
       packages: { prefix: "myapp" },
       modules: { dependencies: { "@test/identity-ui": 'workspace:*", "x": "y' } },
     });
-    await expect(addModuleCommand.parseAsync(["node", "simplix", "monitoring", "-y"])).rejects.toThrow("process.exit(1)");
+    await expect(addModuleCommand.parseAsync(["node", "simplix-react", "monitoring", "-y"])).rejects.toThrow("process.exit(1)");
 
     expect(await pathExists(join(tempDir, "modules/myapp-monitoring"))).toBe(false);
   });
 
   it("refuses a group the config does not declare", async () => {
     const { addModuleCommand } = await import("../commands/add-module.js");
-    await expect(addModuleCommand.parseAsync(["node", "simplix", "ops/user", "-y"])).rejects.toThrow("process.exit(1)");
+    await expect(addModuleCommand.parseAsync(["node", "simplix-react", "ops/user", "-y"])).rejects.toThrow("process.exit(1)");
     expect(await pathExists(join(tempDir, "modules/ops"))).toBe(false);
   });
 });

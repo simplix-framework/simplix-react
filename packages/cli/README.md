@@ -30,32 +30,32 @@ pnpm add -D @simplix-react/cli
 
 Requires **Node.js 18 or later**.
 
-> **Note:** Projects scaffolded with `simplix init` include the `.npmrc` configuration automatically.
+> **Note:** Projects scaffolded with `simplix-react init` include the `.npmrc` configuration automatically.
 
 ## Quick Start
 
 ```bash
 # Create a new project
-simplix init my-app
+simplix-react init my-app
 
 # Add a domain package
-simplix add-domain inventory
+simplix-react add-domain inventory
 
 # Add an FSD module
-simplix add-module editor
+simplix-react add-module editor
 
 # Validate project structure
-simplix validate
+simplix-react validate
 ```
 
 ## Commands
 
-### simplix init
+### simplix-react init
 
 Initialize a new simplix-react project with a monorepo structure (pnpm + Turborepo).
 
 ```bash
-simplix init <project-name> [options]
+simplix-react init <project-name> [options]
 ```
 
 **Arguments:**
@@ -81,13 +81,13 @@ A scope given without a leading `@` gets one.
 
 ```bash
 # Interactive mode
-simplix init my-app
+simplix-react init my-app
 
 # Non-interactive with custom scope
-simplix init my-app --scope @mycompany -y
+simplix-react init my-app --scope @mycompany -y
 
 # Without demo app or i18n
-simplix init my-app --no-demo --no-i18n -y
+simplix-react init my-app --no-demo --no-i18n -y
 ```
 
 **Generated structure:**
@@ -109,12 +109,12 @@ my-app/
 
 The demo app holds `src/app/auth/` unless `--no-auth` and `src/app/access/` unless `--no-access`. When i18n is enabled, it includes locale files for the selected locales (`en`, `ko` and `ja` by default).
 
-### simplix add-domain
+### simplix-react add-domain
 
-Add a new domain package under `packages/`, named `<prefix>-domain-<name>`. When an `openapi` entry of `simplix.config.ts` claims the domain, the package is a skeleton whose code `simplix openapi` (or `simplix meta`, when the entry has a `meta` block) generates; otherwise it is written from templates: schemas, a contract, hooks and mock handlers.
+Add a new domain package under `packages/`, named `<prefix>-domain-<name>`. When an `openapi` entry of `simplix.config.ts` claims the domain, the package is a skeleton whose code `simplix-react openapi` (or `simplix-react meta`, when the entry has a `meta` block) generates; otherwise it is written from templates: schemas, a contract, hooks and mock handlers.
 
 ```bash
-simplix add-domain <name> [options]
+simplix-react add-domain <name> [options]
 ```
 
 **Arguments:**
@@ -134,10 +134,10 @@ simplix add-domain <name> [options]
 
 ```bash
 # Interactive mode
-simplix add-domain inventory
+simplix-react add-domain inventory
 
 # Without i18n
-simplix add-domain inventory --no-i18n -y
+simplix-react add-domain inventory --no-i18n -y
 ```
 
 **Generated structure (without an `openapi` entry):**
@@ -161,12 +161,12 @@ packages/<prefix>-domain-<name>/
   tsconfig.json
 ```
 
-### simplix add-module
+### simplix-react add-module
 
 Add a new FSD (Feature-Sliced Design) module under `modules/`. Modules organize UI features using the FSD architecture with `features/`, `widgets/`, and `shared/` layers. A name of the form `<group>/<name>` writes the module into a group directory that `modules.groups` lists, and every package in `modules.dependencies` becomes a dependency of the new module.
 
 ```bash
-simplix add-module <name> [options]
+simplix-react add-module <name> [options]
 ```
 
 **Arguments:**
@@ -186,10 +186,10 @@ simplix add-module <name> [options]
 
 ```bash
 # Interactive mode
-simplix add-module editor
+simplix-react add-module editor
 
 # Without i18n
-simplix add-module editor --no-i18n -y
+simplix-react add-module editor --no-i18n -y
 ```
 
 **Generated structure:**
@@ -215,12 +215,12 @@ modules/<prefix>-<name>/
   tsconfig.json
 ```
 
-### simplix validate
+### simplix-react validate
 
 Validate project structure, FSD layer rules, import boundaries, package configuration, i18n consistency, and contract completeness.
 
 ```bash
-simplix validate [options]
+simplix-react validate [options]
 ```
 
 **Options:**
@@ -233,13 +233,13 @@ simplix validate [options]
 
 ```bash
 # Validate only
-simplix validate
+simplix-react validate
 
 # Repair package exports (each entry's `source` and `types`)
-simplix validate --fix
+simplix-react validate --fix
 
 # Also repair i18n keys and the workspace root (turbo.json, scripts, TypeScript catalog)
-simplix validate --fix exports,i18n,root
+simplix-react validate --fix exports,i18n,root
 ```
 
 **Validation rules:**
@@ -266,7 +266,7 @@ Auto-fixable issues, by the check `--fix` names:
 **Output format:**
 
 ```text
-simplix validate
+simplix-react validate
 
   packages/myapp-core
     ✔ Has "exports" field
@@ -280,12 +280,12 @@ simplix validate
   Summary: 1 error, 0 warnings, 5 checks passed
 ```
 
-### simplix i18n-codegen
+### simplix-react i18n-codegen
 
 Generate TypeScript type definitions from i18n JSON files. Scans all modules under `modules/` and creates `keys.d.ts` files containing union types of all translation keys.
 
 ```bash
-simplix i18n-codegen [options]
+simplix-react i18n-codegen [options]
 ```
 
 **Options:**
@@ -298,16 +298,16 @@ simplix i18n-codegen [options]
 
 ```bash
 # One-time generation
-simplix i18n-codegen
+simplix-react i18n-codegen
 
 # Watch mode
-simplix i18n-codegen --watch
+simplix-react i18n-codegen --watch
 ```
 
 The codegen uses `en.json` as the source of truth (falls back to the first JSON file found). It generates a union type of all flattened keys:
 
 ```ts
-// Auto-generated by simplix i18n-codegen
+// Auto-generated by simplix-react i18n-codegen
 // Do not edit manually
 
 export type LocalesKeys =
@@ -317,12 +317,12 @@ export type LocalesKeys =
   | "actions.cancel";
 ```
 
-### simplix openapi
+### simplix-react openapi
 
 Generate domain packages from an OpenAPI specification with Orval. Supports both file paths and URLs as input. The `openapi` entry of `simplix.config.ts` whose `spec` matches the input supplies the profile, the domains and the CRUD patterns. On subsequent runs, it compares the spec against a snapshot and skips a domain whose spec has not changed unless `--force` is given; it regenerates the generated directories while preserving user-modified files.
 
 ```bash
-simplix openapi <spec> [options]
+simplix-react openapi <spec> [options]
 ```
 
 **Arguments:**
@@ -347,16 +347,16 @@ simplix openapi <spec> [options]
 
 ```bash
 # Generate from a local file
-simplix openapi ./specs/inventory-api.yaml
+simplix-react openapi ./specs/inventory-api.yaml
 
 # Generate from a URL with custom domain name
-simplix openapi https://api.example.com/openapi.json --domain inventory
+simplix-react openapi https://api.example.com/openapi.json --domain inventory
 
 # Generate specific entities only
-simplix openapi ./spec.yaml --entities product,category
+simplix-react openapi ./spec.yaml --entities product,category
 
 # Force regeneration without prompts
-simplix openapi ./spec.yaml --force -y
+simplix-react openapi ./spec.yaml --force -y
 ```
 
 **Generated structure:**
@@ -416,10 +416,10 @@ domains: {
 }
 ```
 
-When the entry has domains, running `simplix openapi` generates one package per domain:
+When the entry has domains, running `simplix-react openapi` generates one package per domain:
 
 ```bash
-simplix openapi https://petstore.swagger.io/v2/swagger.json -y
+simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 
 # Generates:
 #   packages/myapp-domain-pet/
@@ -439,16 +439,16 @@ simplix openapi https://petstore.swagger.io/v2/swagger.json -y
 
 The run prints how the entities were grouped, for example `Multi-domain mode: pet(3), store(2), user(1)`.
 
-![simplix openapi assigns each entity to the first domain whose tag pattern matches, and the rest to the fallback domain](../../docs/assets/figures/pkg-cli-readme-domain-splitting.en.svg)
+![simplix-react openapi assigns each entity to the first domain whose tag pattern matches, and the rest to the fallback domain](../../docs/assets/figures/pkg-cli-readme-domain-splitting.en.svg)
 
-### simplix meta-diff
+### simplix-react meta-diff
 
 Compare a domain package's two generated outputs (`src/generated/` from orval and
 `src/generated-meta/` from SimpliX Meta) and report where their public names, fields and
 query keys disagree. A domain is switched to the meta output only once this command is quiet.
 
 ```bash
-simplix meta-diff <domain> [options]
+simplix-react meta-diff <domain> [options]
 ```
 
 **Arguments:**
@@ -466,7 +466,7 @@ simplix meta-diff <domain> [options]
 | `--expect <file>` | JSON file of renames, required-ness grounds and one-sided names |
 | `--json` | Print the findings as JSON |
 
-Both trees must come from the **same** `simplix openapi` run against the same server. A diff taken
+Both trees must come from the **same** `simplix-react openapi` run against the same server. A diff taken
 across two runs reports whatever the backend changed in between.
 
 Findings come at two levels, and the command exits non-zero when there is an error.
@@ -513,15 +513,15 @@ expectation silences nothing.
 **Example:**
 
 ```bash
-simplix meta-diff org --expect openapi/meta-diff.json
+simplix-react meta-diff org --expect openapi/meta-diff.json
 ```
 
-### simplix init-ui
+### simplix-react init-ui
 
 Initialize `@simplix-react/ui` with shadcn/ui integration. Installs required shadcn components and generates a `UIProvider` configuration file.
 
 ```bash
-simplix init-ui [-y]
+simplix-react init-ui [-y]
 ```
 
 **Options:**
@@ -532,12 +532,12 @@ simplix init-ui [-y]
 
 **Prerequisites:** shadcn must be initialized first (`npx shadcn@latest init`). The command installs these shadcn components: `input`, `textarea`, `select`, `switch`, `checkbox`, `badge`, `calendar`, `label`.
 
-### simplix scaffold
+### simplix-react scaffold
 
 Generate CRUD widgets into an FSD module's `widgets/` layer. Reads entity schema definitions and generates list, form, detail, and tree page components.
 
 ```bash
-simplix scaffold <entity> [options]
+simplix-react scaffold <entity> [options]
 ```
 
 **Arguments:**
@@ -567,7 +567,7 @@ simplix scaffold <entity> [options]
 
 ```bash
 # Generate CRUD widgets for the "product" entity
-simplix scaffold product --module store
+simplix-react scaffold product --module store
 ```
 
 After writing, `scaffold` runs the commands `generated.after` lists in `simplix.config.ts`.
@@ -655,12 +655,12 @@ Placeholders, hints, and section titles can live in the same JSON tree
 (`{entity}.placeholders.*`, `{entity}.form.sections.*`, etc.) and be read with
 `useTranslation("{moduleNamespace}/widgets").t("...")`.
 
-### simplix add-app
+### simplix-react add-app
 
-Add an Expo (React Native) app with expo-router under `apps/`. The command generates native apps only and refuses to run without `--native`; the web app shell comes from `simplix init`.
+Add an Expo (React Native) app with expo-router under `apps/`. The command generates native apps only and refuses to run without `--native`; the web app shell comes from `simplix-react init`.
 
 ```bash
-simplix add-app <name> --native [-y]
+simplix-react add-app <name> --native [-y]
 ```
 
 | Option | Description |
@@ -668,12 +668,12 @@ simplix add-app <name> --native [-y]
 | `--native` | Generate an Expo (React Native) app with expo-router |
 | `-y, --yes` | Accept all defaults (non-interactive) |
 
-### simplix add-page
+### simplix-react add-page
 
 Generate a page of one kind from the templates of the app that owns it, in the order the [template table](#apps-drawn-by-different-kits) gives.
 
 ```bash
-simplix add-page <kind> <name> [options]
+simplix-react add-page <kind> <name> [options]
 ```
 
 | Argument | Description |
@@ -689,12 +689,12 @@ simplix add-page <kind> <name> [options]
 | `--blocks` | Also write a `page.blocks.tsx` file beside the page, once, for the author to write |
 | `--dry-run` | Print every file the page would write, with its content, and write nothing (the `generated.after` commands do not run) |
 
-### simplix generated
+### simplix-react generated
 
 Report every generated file as untouched, edited or stale against the current templates, and what a regeneration merges into each edited one. The merge bases are kept under `.simplix/generated`.
 
 ```bash
-simplix generated [paths...] [options]
+simplix-react generated [paths...] [options]
 ```
 
 | Option | Description |
@@ -707,15 +707,15 @@ simplix generated [paths...] [options]
 | `--share` | Report, per screen, the lines in blocks and edited files against the generated lines, and the customisations two screens repeat |
 | `--adopt <path...>` | Record the current render of an edited file as its merge base, after printing the diff between the two |
 | `-y, --yes` | With `--adopt`, record without asking once the diffs are printed |
-| `--origin <command>` | Record `<command>` (the arguments after `simplix`) as the origin of the generated files at the given paths |
+| `--origin <command>` | Record `<command>` (the arguments after `simplix-react`) as the origin of the generated files at the given paths |
 | `--rebase` | With `--adopt`, also take a file that already has a base |
 
-### simplix meta
+### simplix-react meta
 
 Generate domain packages from SimpliX Meta, without Orval. Each `openapi` entry with a `meta` block names where SimpliX Meta is read from.
 
 ```bash
-simplix meta [options]
+simplix-react meta [options]
 ```
 
 | Option | Description |
@@ -725,50 +725,50 @@ simplix meta [options]
 | `-f, --force` | Rewrite `crud.config.ts` even where one already exists |
 | `--strict` | Exit non-zero, generating nothing, when a tag in SimpliX Meta is claimed by no domain (tags in `meta.ignoreTags` excepted) |
 
-### simplix meta-info
+### simplix-react meta-info
 
 Print what the backend offers a screen over an entity, read from the committed SimpliX Meta: the list and its access, the default sort, keyword search, status counts, aggregates, time range counts, export, actions, filters, and fields drawn masked.
 
 ```bash
-simplix meta-info <entity> [--json]
+simplix-react meta-info <entity> [--json]
 ```
 
 The entity name is accepted in any case (`EmailLog`, `email-log`, `emailLog`). `--json` prints the answer as JSON.
 
-### simplix meta-removals
+### simplix-react meta-removals
 
 Fail when the SimpliX Meta snapshot loses a type, field, operation or enum value that code under the roots still names, unless the acknowledged file lists it. The roots default to `checks.metaRemovals.roots`.
 
 ```bash
-simplix meta-removals [roots...] [--base <ref>]
+simplix-react meta-removals [roots...] [--base <ref>]
 ```
 
 | Option | Description | Default |
 | --- | --- | --- |
 | `--base <ref>` | Git revision whose snapshot is the before side | `HEAD` |
 
-### simplix check-screen
+### simplix-react check-screen
 
 Check the generated screens' files against the committed SimpliX Meta: the form carries and marks what the create body requires, long text follows its length, a figure is drawn by the kind its format declares, a reference is drawn by the name field its entity declares, and a frame's sample rows nest it. Exits 1 on an error. Without an entity, every screen read from Meta is checked, and every routed screen of an app that declares `apps.<app>.design` must have its entry or row in that design source.
 
 ```bash
-simplix check-screen [entity...]
+simplix-react check-screen [entity...]
 ```
 
-### simplix cycles
+### simplix-react cycles
 
 Report every import cycle among the source files under the given roots, with the edges the bundler keeps (a cycle makes Vite's hot update reload the whole page), and every dependency cycle between the workspace packages' `package.json` files. The roots default to `checks.cycles.roots`.
 
 ```bash
-simplix cycles [roots...]
+simplix-react cycles [roots...]
 ```
 
-### simplix kit-fence
+### simplix-react kit-fence
 
 Check that the lint config refuses exactly the framework imports the UI kit fences (`simplix.fence` in the kit's `package.json`).
 
 ```bash
-simplix kit-fence [--lint <file>] [--write]
+simplix-react kit-fence [--lint <file>] [--write]
 ```
 
 | Option | Description | Default |
@@ -830,7 +830,7 @@ export default defineConfig({
 | `i18n.defaultLocale` | Default locale code | `"en"` |
 | `i18n.localeOnlyKeys` | Keys a locale may hold that the reference locale does not, by locale code; `validate` neither reports nor removes them | `undefined` |
 | `openapi` | One entry per spec (`OpenAPISpecConfig`) | `undefined` (no OpenAPI generation) |
-| `openapi[].spec` | OpenAPI document path (relative to the project root) or URL; `simplix meta` needs none | `undefined` |
+| `openapi[].spec` | OpenAPI document path (relative to the project root) or URL; `simplix-react meta` needs none | `undefined` |
 | `openapi[].profile` | Spec profile name a plugin registered | `undefined` |
 | `openapi[].naming` | Naming strategy, over the profile's | The profile's |
 | `openapi[].responseAdapter` | Response adapter, over the profile's | The profile's |
@@ -850,8 +850,8 @@ export default defineConfig({
 | `references.peeks` | The peek kind a reference opens, by reference stem or entity name | `{}` |
 | `generated.format` | The project's formatter, run over every render before it is written or compared | `undefined` (renders used as produced) |
 | `generated.after` | Commands run after `scaffold`, `add-page` and `generated --all` have written their files | `[]` |
-| `checks.cycles.roots` | Default roots of `simplix cycles` | `undefined` |
-| `checks.metaRemovals` | Default `roots`, `snapshot` and `acknowledged` file of `simplix meta-removals` | `undefined` |
+| `checks.cycles.roots` | Default roots of `simplix-react cycles` | `undefined` |
+| `checks.metaRemovals` | Default `roots`, `snapshot` and `acknowledged` file of `simplix-react meta-removals` | `undefined` |
 | `templates.from` | UI kit package or template directory pages and widgets are drawn from | The one root dependency that is a UI kit (a kit and the base it extends count as one) |
 | `templates.storiesDir` | Directory generated design-reference stories are written to | `undefined` (no stories) |
 | `templates.story` | Story id and title patterns, and the story file per scaffold key | Storybook's title-derived id under `Generated/{Entity}` |
@@ -925,7 +925,7 @@ as an empty string:
 | `{{@kit.label}}` | `console-clarity` |
 | `{{@kit.id}}` | `clarity` |
 
-`apps.<app>.design` gates the app's routed screens. `simplix generated` and `simplix check-screen` (run without an entity) exit 1 on a TanStack file route of the app with no design:
+`apps.<app>.design` gates the app's routed screens. `simplix-react generated` and `simplix-react check-screen` (run without an entity) exit 1 on a TanStack file route of the app with no design:
 
 | `source` | Manifest | A route is designed by |
 | --- | --- | --- |
@@ -934,7 +934,7 @@ as an empty string:
 
 The route is the id the file's `createFileRoute("...")` call names, so `login_.complete.tsx` is `"/login_/complete"`. The routes are read from `apps/<app>/src/routes` unless `design.routes` names another directory.
 
-`simplix add-page <kind> <name> --app <app> --dry-run` prints every file the page would write, with its content, and writes nothing.
+`simplix-react add-page <kind> <name> --app <app> --dry-run` prints every file the page would write, with its content, and writes nothing.
 
 ### defineConfig
 

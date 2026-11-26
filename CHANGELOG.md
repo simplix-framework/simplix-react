@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.13] - Unreleased
 
+### Changed
+
+- **Breaking:** the command of `@simplix-react/cli` is `simplix-react`. The package no longer installs a `simplix` binary: a script or a document that calls `simplix <command>` calls `simplix-react <command>` instead. The commands, their options and `simplix.config.ts` keep their names
+
 ## [0.3.12] - 2026-11-26
 
 ### Added

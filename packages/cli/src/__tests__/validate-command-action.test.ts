@@ -52,7 +52,7 @@ describe("validateCommand action", () => {
     process.chdir(emptyDir);
 
     await expect(
-      validateCommand.parseAsync(["node", "simplix"]),
+      validateCommand.parseAsync(["node", "simplix-react"]),
     ).rejects.toThrow("process.exit(1)");
     expect(log.error).toHaveBeenCalledWith(
       expect.stringContaining("No package.json found"),
@@ -74,7 +74,7 @@ describe("validateCommand action", () => {
     );
     await writeFile(join(pkgDir, "tsup.config.ts"), "export default {};");
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // Should not throw since package is valid
   });
@@ -92,7 +92,7 @@ describe("validateCommand action", () => {
     await writeFile(join(modDir, "tsup.config.ts"), "export default {};");
     await writeFile(join(modDir, "src/manifest.ts"), "export default {};");
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // The module is valid — no error expected
   });
@@ -108,7 +108,7 @@ describe("validateCommand action", () => {
       JSON.stringify({ name: "@test/my-app", type: "module" }),
     );
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // App validation should run — no error expected
   });
@@ -126,7 +126,7 @@ describe("validateCommand action", () => {
     await writeFile(join(modDir, "src/features/foo.ts"), 'import { Bar } from "../widgets/bar";\n');
 
     await expect(
-      validateCommand.parseAsync(["node", "simplix"]),
+      validateCommand.parseAsync(["node", "simplix-react"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -148,7 +148,7 @@ describe("validateCommand action", () => {
       JSON.stringify({ name: "@test/fixable-pkg", exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } } }, null, 2),
     );
 
-    await validateCommand.parseAsync(["node", "simplix", "--fix"]).catch(() => undefined);
+    await validateCommand.parseAsync(["node", "simplix-react", "--fix"]).catch(() => undefined);
 
     const pkg = JSON.parse(await readFile(join(pkgDir, "package.json"), "utf-8")) as {
       type?: string;
@@ -169,7 +169,7 @@ describe("validateCommand action", () => {
     await mkdir(pkgDir, { recursive: true });
     await writeFile(join(pkgDir, "package.json"), JSON.stringify({ name: "@test/fixable-pkg" }));
 
-    await validateCommand.parseAsync(["node", "simplix", "--fix", "dependencies"]).catch(() => undefined);
+    await validateCommand.parseAsync(["node", "simplix-react", "--fix", "dependencies"]).catch(() => undefined);
 
     expect(JSON.parse(await readFile(join(pkgDir, "package.json"), "utf-8"))).toMatchObject({ type: "module" });
   });
@@ -184,7 +184,7 @@ describe("validateCommand action", () => {
   it("handles empty project (no packages, modules, or apps)", async () => {
     const { validateCommand } = await import("../commands/validate.js");
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // Should pass — nothing to validate
   });
@@ -200,7 +200,7 @@ describe("validateCommand action", () => {
       JSON.stringify({ name: "@test/hidden" }),
     );
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // Should pass — hidden dirs are ignored
   });
@@ -212,7 +212,7 @@ describe("validateCommand action", () => {
     await mkdir(noPackageDir, { recursive: true });
     // Don't create package.json
 
-    await validateCommand.parseAsync(["node", "simplix"]);
+    await validateCommand.parseAsync(["node", "simplix-react"]);
 
     // Should pass — dir without package.json is skipped
   });

@@ -12,7 +12,7 @@ import { splitUnion, type Decl, type Surface } from "./diff-surface.js";
  * one written after it disagree about the backend rather than about the pipelines.
  */
 export const SAME_RUN_NOTE =
-  "Both trees must come from the same `simplix openapi` run against the same server; " +
+  "Both trees must come from the same `simplix-react openapi` run against the same server; " +
   "a diff taken across two runs reports whatever the backend changed in between.";
 
 /** A name difference the project has already accounted for. */

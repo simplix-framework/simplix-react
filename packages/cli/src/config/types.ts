@@ -111,8 +111,8 @@ export interface SimplixConfig {
    * Two apps in one frontend workspace can be drawn by different UI kits and designed in different
    * references: an operator console from a console kit on a mockup board, a customer site from a
    * site kit on a Storybook of its own. A page generated for an app reads that app's settings:
-   * `simplix add-page --app <name>` names the app outright, and `--module <group>/<name>` (as
-   * `simplix scaffold --module` does) reaches the app whose `moduleGroups` holds the group. A page
+   * `simplix-react add-page --app <name>` names the app outright, and `--module <group>/<name>` (as
+   * `simplix-react scaffold --module` does) reaches the app whose `moduleGroups` holds the group. A page
    * no app claims, and every page of a project without this block, reads the top-level
    * `templates` alone.
    *
@@ -185,7 +185,7 @@ export interface SimplixConfig {
    * `referencePickers` maps a peek kind (the referenced entity's name in camel case) to the hook
    * that searches that entity for a form's picker, and the module it is imported from. A form field
    * that references an entity listed here is edited through that picker; a required reference to
-   * an entity not listed is reported by `simplix check-screen`, since its id would be typed by hand.
+   * an entity not listed is reported by `simplix-react check-screen`, since its id would be typed by hand.
    * `facet` names the hook (from the same module, made by `createEntityFacet`) that searches the
    * entity for a list filter: a list over a key of that entity is filtered by the record's name.
    * A facet resolves the records it has picked by one column of the filtered list, so a fixed hook
@@ -236,9 +236,9 @@ export interface SimplixConfig {
    * it a render is used exactly as the template produced it.
    *
    * `after` lists commands that bring something derived from the generated files up to date (a
-   * design reference's catalogs, an index). They run once, in order, after `simplix scaffold`,
-   * `simplix add-page` and `simplix generated --all` have written their files, never from a
-   * report-only `simplix generated`. A step that exits non-zero ends the run: the remaining steps
+   * design reference's catalogs, an index). They run once, in order, after `simplix-react scaffold`,
+   * `simplix-react add-page` and `simplix-react generated --all` have written their files, never from a
+   * report-only `simplix-react generated`. A step that exits non-zero ends the run: the remaining steps
    * are skipped, the exit code is reported and the command fails. Without it nothing runs.
    */
   generated?: {
@@ -261,7 +261,7 @@ export interface SimplixConfig {
     /**
      * Keys a locale may hold that the reference locale does not, by locale code
      * (`{ ko: ["help.particles"] }`): a word list one language needs and another has no use for. The
-     * catalogue check of `simplix validate` neither reports such a key as extra nor removes it under
+     * catalogue check of `simplix-react validate` neither reports such a key as extra nor removes it under
      * `--fix`; a key beneath a listed one is covered too.
      */
     localeOnlyKeys?: Readonly<Record<string, readonly string[]>>;
@@ -295,7 +295,7 @@ export interface SimplixTemplatesConfig {
    * Where generated Storybook stories are written, relative to the project root: the design
    * reference's screens directory. A template with a `.stories` sibling (`list.stories.hbs`)
    * renders one story per scaffolded entity there. Without it no story is generated.
-   * The directory must exist: `simplix generated` and the commands that write there refuse a
+   * The directory must exist: `simplix-react generated` and the commands that write there refuse a
    * path that does not resolve to one, naming the option and the resolved path.
    * An app sets `null` to write no stories where the top level names a directory: its design
    * reference is not the one the top-level stories go to.
@@ -315,7 +315,7 @@ export interface SimplixTemplatesConfig {
      * entity's kebab name for `scaffold` (`{ "background-job": "jobs.stories.tsx" }`), a page
      * story's default file name without `.stories.tsx` for `add-page`. A board that already
      * draws the screen maps it here, so the generated story is that frame rather than a second
-     * one beside it; `simplix generated --adopt` then records the frame's merge base.
+     * one beside it; `simplix-react generated --adopt` then records the frame's merge base.
      */
     readonly files?: Readonly<Record<string, string>>;
   };
@@ -340,8 +340,8 @@ export interface SimplixAppConfig {
 }
 
 /**
- * The design reference an app's routed screens are checked against by `simplix generated` and
- * `simplix check-screen`: every routed screen of the app needs its design before it is made.
+ * The design reference an app's routed screens are checked against by `simplix-react generated` and
+ * `simplix-react check-screen`: every routed screen of the app needs its design before it is made.
  *
  * @remarks
  * The kind names the manifest's shape:
@@ -365,7 +365,7 @@ export interface SimplixDesignSource {
   readonly routes?: string;
 }
 
-/** Inputs of `simplix cycles` and `simplix meta-removals`, relative to the project root. */
+/** Inputs of `simplix-react cycles` and `simplix-react meta-removals`, relative to the project root. */
 export interface SimplixChecksConfig {
   cycles?: {
     /** Directories whose source files are the nodes of the import graph. */
@@ -418,7 +418,7 @@ export interface OpenAPISpecConfig {
   /** OpenAPI spec file path (relative to project root) or URL */
   /**
    * The OpenAPI document the Orval half reads. Optional: a project that has finished migrating
-   * runs `simplix meta`, which needs no document — it states `meta.source` instead. `simplix
+   * runs `simplix-react meta`, which needs no document: it states `meta.source` instead. `simplix-react
    * openapi` still requires one and says so.
    */
   spec?: string;

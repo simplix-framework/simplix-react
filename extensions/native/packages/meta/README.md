@@ -22,7 +22,7 @@ pnpm add @simplix-react-native-ext/kiosk      # keep-awake, lock task, idle rese
 
 ## Setup
 
-Because pnpm uses strict resolution, add to the workspace `.npmrc` (done automatically by `simplix add-app --native`):
+Because pnpm uses strict resolution, add to the workspace `.npmrc` (done automatically by `simplix-react add-app --native`):
 
 ```text
 public-hoist-pattern[]=@simplix-react-native/*
@@ -36,4 +36,4 @@ import { EntityList, useEntityFeed, FormFields } from "@simplix-react-native/ui"
 import { SimplixNativeProvider, createNativeI18n } from "@simplix-react-native/runtime";
 ```
 
-RN packages ship source (`src/`): Metro transpiles them, and NativeWind class extraction requires the package sources in the app's Tailwind `content` globs. The config that `simplix add-app --native` generates includes the `@simplix-react-native/ui` sources only. The device-layer packages render `className` utilities as well, so add the `src` folder of each one you install to `content`.
+RN packages ship source (`src/`): Metro transpiles them, and NativeWind class extraction requires the package sources in the app's Tailwind `content` globs. The config that `simplix-react add-app --native` generates includes the `@simplix-react-native/ui` sources only. The device-layer packages render `className` utilities as well, so add the `src` folder of each one you install to `content`.

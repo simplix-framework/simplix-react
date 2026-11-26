@@ -114,7 +114,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
       JSON.stringify({ name: "@test/myapp-domain-event" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "event"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "event"]);
 
     const widgetsDir = join(modDir, "src/widgets/event");
     // Should have list (detected from contract)
@@ -181,7 +181,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
       JSON.stringify({ name: "@test/myapp-domain-item" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "item"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "item"]);
 
     const widgetsDir = join(modDir, "src/widgets/item");
     // list, get, create, update should exist
@@ -202,7 +202,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "thing"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "thing"]);
 
     const widgetsDir = join(modDir, "src/widgets/thing");
     // With no contract, all operations default to true
@@ -229,7 +229,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "notification"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "notification"]);
 
     const widgetsDir = join(modDir, "src/widgets/notification");
     // Only list and get from crud config
@@ -264,7 +264,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
     await writeFile(join(modDir, "src/locales/widgets/ko.json"), "{}");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "group"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "group"]);
 
     const enJson = JSON.parse(await readFile(join(modDir, "src/locales/widgets/en.json"), "utf-8"));
     expect(enJson.group).toBeDefined();
@@ -292,7 +292,7 @@ describe("scaffoldCrudCommand contract-based operation parsing", () => {
     await writeFile(join(modDir, "src/locales/widgets/en.json"), "{}");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "setting"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "setting"]);
 
     const enJson = JSON.parse(await readFile(join(modDir, "src/locales/widgets/en.json"), "utf-8"));
     expect(enJson.setting).toBeDefined();

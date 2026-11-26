@@ -6,7 +6,7 @@
 
 ## Before You Begin
 
-- You have a simplix-react project scaffolded with `simplix init`
+- You have a simplix-react project scaffolded with `simplix-react init`
 - Your backend is a SimpliX (Spring Boot) server with Spring Security endpoints
 - You understand `@simplix-react/auth` and `@simplix-react/access` core concepts
 - Install the extension packages:
@@ -313,7 +313,7 @@ export default defineConfig({
 ```
 
 ```bash
-simplix openapi my-api-spec.json
+simplix-react openapi my-api-spec.json
 ```
 
 #### Boot Envelope Format

@@ -28,7 +28,7 @@ module.exports = {
 };
 ```
 
-`simplix add-app --native`는 이와 같은 역할의 설정을 생성합니다. `@simplix-react-native/runtime`의 `SimplixNativeProvider`가 `SimplixThemeProvider`, `ToastHost`, `OverlayPortalHost`를 배치합니다. 루트를 직접 구성하는 앱은 `SimplixThemeProvider`, `ToastHost`, `OverlayPortalHost`를 직접 배치하고, `OverlayPortalHost`를 마지막에 두세요.
+`simplix-react add-app --native`는 이와 같은 역할의 설정을 생성합니다. `@simplix-react-native/runtime`의 `SimplixNativeProvider`가 `SimplixThemeProvider`, `ToastHost`, `OverlayPortalHost`를 배치합니다. 루트를 직접 구성하는 앱은 `SimplixThemeProvider`, `ToastHost`, `OverlayPortalHost`를 직접 배치하고, `OverlayPortalHost`를 마지막에 두세요.
 
 ## 사용법
 
@@ -75,7 +75,7 @@ export default function VisitListScreen() {
 }
 ```
 
-`simplix scaffold <entity> --native`는 목록, 상세, 폼 화면을 이 형태로 생성합니다.
+`simplix-react scaffold <entity> --native`는 목록, 상세, 폼 화면을 이 형태로 생성합니다.
 
 ## API 레퍼런스
 

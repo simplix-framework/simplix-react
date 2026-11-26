@@ -46,7 +46,7 @@ describe("i18nCodegenCommand extended", () => {
     await mkdir(localesDir, { recursive: true });
     await writeFile(join(localesDir, "en.json"), JSON.stringify({ title: "Hello" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const content = await readFile(join(localesDir, "keys.d.ts"), "utf-8");
     // "my-feature" should become "MyFeatureKeys"
@@ -61,7 +61,7 @@ describe("i18nCodegenCommand extended", () => {
     await mkdir(localesDir, { recursive: true });
     await writeFile(join(localesDir, "en.json"), JSON.stringify({ onlyKey: "value" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const content = await readFile(join(localesDir, "keys.d.ts"), "utf-8");
     expect(content).toContain("SingleKeys");
@@ -76,7 +76,7 @@ describe("i18nCodegenCommand extended", () => {
     await mkdir(localesDir, { recursive: true });
     await writeFile(join(localesDir, "en.json"), JSON.stringify({ a: "A" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     // Singular form: "1 keys.d.ts file."
     expect(log.success).toHaveBeenCalledWith(expect.stringContaining("1 keys.d.ts file."));
@@ -91,7 +91,7 @@ describe("i18nCodegenCommand extended", () => {
     await mkdir(deep, { recursive: true });
     await writeFile(join(deep, "en.json"), JSON.stringify({ deep: "value" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const content = await readFile(join(deep, "keys.d.ts"), "utf-8");
     expect(content).toContain("NestedKeys");

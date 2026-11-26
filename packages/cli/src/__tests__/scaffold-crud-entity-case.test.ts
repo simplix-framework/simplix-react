@@ -85,7 +85,7 @@ async function writeModule(): Promise<string> {
 }
 
 /**
- * A domain package as `simplix meta` leaves one: a crud.config.ts keyed by the entity, a schema
+ * A domain package as `simplix-react meta` leaves one: a crud.config.ts keyed by the entity, a schema
  * the fields are read from, and a generated contract stating the operations.
  *
  * @param crudKey the key the crud.config.ts records the entity under
@@ -156,7 +156,7 @@ describe("the entity argument's case does not change what is generated", () => {
     ]);
 
     await scaffoldCrudCommand.parseAsync([
-      "node", "simplix", spelling, "--module", "integration",
+      "node", "simplix-react", spelling, "--module", "integration",
     ]);
 
     return { modDir };
@@ -270,7 +270,7 @@ describe("a page the templates render as nothing is reported, not written", () =
 
     await expect(
       scaffoldCrudCommand.parseAsync([
-        "node", "simplix", "ApiClient", "--module", "integration",
+        "node", "simplix-react", "ApiClient", "--module", "integration",
       ]),
     ).rejects.toThrow("process.exit(1)");
 
@@ -291,7 +291,7 @@ describe("a page the templates render as nothing is reported, not written", () =
 
     await expect(
       scaffoldCrudCommand.parseAsync([
-        "node", "simplix", "apiClient", "--module", "integration",
+        "node", "simplix-react", "apiClient", "--module", "integration",
       ]),
     ).rejects.toThrow("process.exit(1)");
 
@@ -382,7 +382,7 @@ describe("what the snapshot feeds a list survives either spelling", () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const modDir = await writeSnapshotProject();
     await scaffoldCrudCommand.parseAsync([
-      "node", "simplix", spelling, "--module", "integration",
+      "node", "simplix-react", spelling, "--module", "integration",
     ]);
     const widgets = join(modDir, "src/widgets/event-log");
     return {

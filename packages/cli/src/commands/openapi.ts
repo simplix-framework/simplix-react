@@ -545,7 +545,7 @@ interface DomainPackageOpts {
   outputBase: string;
   prefix: string;
   scope: string;
-  /** `spec` is absent on a migrated project, which reaches `simplix meta` rather than here. */
+  /** `spec` is absent on a migrated project, which reaches `simplix-react meta` rather than here. */
   specConfig: { spec?: string; domains: Record<string, string[]> };
   resolvedSpecConfig?: ReturnType<typeof resolveSpecConfig>;
   /** The DTO meta pipeline, or absent when the spec declares no `meta` block. */
@@ -563,7 +563,7 @@ async function generateDomainPackage(opts: DomainPackageOpts): Promise<void> {
   const targetDir = join(outputBase, dirName);
   const domainPkgName = opts.scope ? `${opts.scope}/${dirName}` : dirName;
 
-  // 1. Domain package must exist (created by `simplix add-domain`)
+  // 1. Domain package must exist (created by `simplix-react add-domain`)
   if (!(await pathExists(targetDir))) {
     // A no-`-d` run groups operations not mapped to any configured domain into a
     // spec-title fallback domain. That fallback has no package to generate, so
@@ -575,7 +575,7 @@ async function generateDomainPackage(opts: DomainPackageOpts): Promise<void> {
       return;
     }
     log.error(`Domain package "${dirName}" not found.`);
-    log.step(`Run first: simplix add-domain ${domainName}`);
+    log.step(`Run first: simplix-react add-domain ${domainName}`);
     process.exit(1);
   }
 
@@ -677,8 +677,8 @@ async function generateDomainPackage(opts: DomainPackageOpts): Promise<void> {
     // Compute spec relative path for programmatic Orval config
     if (specConfig.spec === undefined) {
       throw new Error(
-        "`simplix openapi` reads an OpenAPI document and this configuration states none. A " +
-          "project generating from SimpliX Meta alone runs `simplix meta`; one that still needs " +
+        "`simplix-react openapi` reads an OpenAPI document and this configuration states none. A " +
+          "project generating from SimpliX Meta alone runs `simplix-react meta`; one that still needs " +
           "the Orval half states `spec` on its `openapi` entry.",
       );
     }

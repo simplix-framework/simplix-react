@@ -40,7 +40,7 @@ describe("the root of a command that reads the project's config", () => {
     );
     expect(refused).toBeInstanceOf(ProjectRootError);
     expect((refused as Error).message).toBe(
-      `No simplix.config.ts in ${from} or any directory above it: run simplix inside the project, or name its root with --root <dir>.`,
+      `No simplix.config.ts in ${from} or any directory above it: run simplix-react inside the project, or name its root with --root <dir>.`,
     );
     expect((refused as Error).message).not.toContain("\n");
     const exitCode = process.exitCode;

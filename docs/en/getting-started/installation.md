@@ -46,7 +46,7 @@ public-hoist-pattern[]=@simplix-react/*
 
 This allows your code to import from `@simplix-react/contract`, `@simplix-react/react`, and the others even though only `simplix-react` is declared in `package.json`.
 
-> **Note:** Projects created with `simplix init` include this `.npmrc`.
+> **Note:** Projects created with `simplix-react init` include this `.npmrc`.
 
 ### Selective Installation
 
@@ -226,10 +226,10 @@ pnpm add -D @simplix-react/mock @simplix-react/testing @simplix-react/cli \
 
 ## Using the CLI for Scaffolding
 
-The CLI scaffolds a new project. The `simplix` command takes the project name:
+The CLI scaffolds a new project. The `simplix-react` command takes the project name:
 
 ```bash
-npx -p @simplix-react/cli simplix init my-app
+npx -p @simplix-react/cli simplix-react init my-app
 ```
 
 It creates the project directory with its configuration files. `--yes` accepts every default, and `--no-demo`, `--no-i18n`, `--no-auth` and `--no-access` leave those parts out.

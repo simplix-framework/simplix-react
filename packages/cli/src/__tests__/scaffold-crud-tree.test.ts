@@ -113,7 +113,7 @@ describe("scaffoldCrudCommand tree detection", () => {
       JSON.stringify({ name: "@test/myapp-domain-category" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "category"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "category"]);
 
     const widgetsDir = join(modDir, "src/widgets/category");
 
@@ -173,7 +173,7 @@ describe("scaffoldCrudCommand tree detection", () => {
       JSON.stringify({ name: "@test/myapp-domain-item" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "item"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "item"]);
 
     const widgetsDir = join(modDir, "src/widgets/item");
     expect(await pathExists(join(widgetsDir, "tree.tsx"))).toBe(true);
@@ -205,7 +205,7 @@ describe("scaffoldCrudCommand tree detection", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "node"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "node"]);
 
     const indexContent = await readFile(join(modDir, "src/widgets/index.ts"), "utf-8");
     // Tree mode should export Tree, not List
@@ -233,7 +233,7 @@ describe("scaffoldCrudCommand error handling", () => {
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
     await expect(
-      scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]),
+      scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]),
     ).rejects.toThrow("process.exit(1)");
   });
 });

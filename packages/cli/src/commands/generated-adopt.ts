@@ -251,7 +251,7 @@ export async function planAdopt(
       continue;
     }
     if (options.rebase !== true && (await readBase(projectRoot, file)) !== undefined) {
-      refuse("it already has a base: `simplix generated --all` merges the template change into it");
+      refuse("it already has a base: `simplix-react generated --all` merges the template change into it");
       continue;
     }
 
@@ -310,7 +310,7 @@ async function askConfirmation(count: number): Promise<boolean> {
 }
 
 /**
- * The body of `simplix generated --adopt`: prints the diff between each file and its current render,
+ * The body of `simplix-react generated --adopt`: prints the diff between each file and its current render,
  * then records those renders as the files' merge bases once a person has confirmed them.
  *
  * <p>Confirmation is the prompt on a terminal and `--yes` without one; with neither the diffs are

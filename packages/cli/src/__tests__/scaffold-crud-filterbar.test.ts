@@ -151,7 +151,7 @@ describe("scaffoldCrudCommand filter bar generation", () => {
       }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "device"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "device"]);
 
     const widgetsDir = join(modDir, "src/widgets/device");
     expect(await pathExists(join(widgetsDir, "list.tsx"))).toBe(true);

@@ -45,6 +45,6 @@ simplix-react로 특정 작업을 처리하는 방법을 설명하는 실무 가
 
 | 문서 | 설명 |
 | --- | --- |
-| [CLI 사용법](./cli-usage.md) | `simplix` CLI로 프로젝트를 스캐폴딩(`init`)하고, 도메인과 모듈을 추가(`add-domain`, `add-module`)하고, OpenAPI 명세를 가져오고(`openapi`), 프로젝트 구조를 검증(`validate`)하고, i18n 타입을 생성합니다 |
+| [CLI 사용법](./cli-usage.md) | `simplix-react` CLI로 프로젝트를 스캐폴딩(`init`)하고, 도메인과 모듈을 추가(`add-domain`, `add-module`)하고, OpenAPI 명세를 가져오고(`openapi`), 프로젝트 구조를 검증(`validate`)하고, i18n 타입을 생성합니다 |
 | [확장](./extensions.md) | `@simplix-react-ext/simplix-boot-*` 확장 패키지로 Spring Boot 인증, 인가, CLI 코드 생성을 설정하고, Boot 전용 어댑터와 명명 규칙을 사용합니다 |
 | [LLM 연동](./llm-integration.md) | `llms.txt`, Claude Code 스킬, CLAUDE.md 참조로 LLM 코딩 에이전트(Claude Code, Cursor, Copilot)에 맥락을 제공해 simplix-react 코드를 정확하게 생성하게 합니다 |

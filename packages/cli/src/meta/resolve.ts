@@ -319,7 +319,7 @@ export function closestDomain(tag: string, domains: readonly [string, string[]][
   return best ? { domain: best.domain, prefix: segments.slice(0, best.depth).join("."), patterns: best.patterns } : null;
 }
 
-/** The warning `simplix meta` prints for a tag no domain claims: the tag, what it costs, and where it likely belongs. */
+/** The warning `simplix-react meta` prints for a tag no domain claims: the tag, what it costs, and where it likely belongs. */
 export function unclaimedTagMessage(one: UnmatchedTag): string {
   const head = `Tag '${one.tag}' is claimed by no domain in simplix.config.ts, so its ${one.operations.length} operation(s) generate nothing.`;
   if (!one.closest) return `${head} No domain pattern shares a prefix with it.`;

@@ -141,9 +141,9 @@ describe("commands run after a generation", () => {
       expect(await marks()).toBeUndefined();
     });
 
-    it("run once after simplix add-page", async () => {
+    it("run once after simplix-react add-page", async () => {
       await project('[{ command: "node mark.cjs" }]');
-      await addPageCommand.parseAsync(["node", "simplix", "static", "about", "--app", "web"]);
+      await addPageCommand.parseAsync(["node", "simplix-react", "static", "about", "--app", "web"]);
       expect(await marks()).toBe("x");
     });
 
@@ -152,11 +152,11 @@ describe("commands run after a generation", () => {
       await runAddPage("static", "about", { app: "web" });
       await runAddPage("static", "contact", { app: "web" });
 
-      await generatedCommand.parseAsync(["node", "simplix"]);
+      await generatedCommand.parseAsync(["node", "simplix-react"]);
       expect(await marks()).toBeUndefined();
 
       // Last in this file: a command keeps the options of the parse before it.
-      await generatedCommand.parseAsync(["node", "simplix", "--all"]);
+      await generatedCommand.parseAsync(["node", "simplix-react", "--all"]);
       expect(await marks()).toBe("x");
     });
   });

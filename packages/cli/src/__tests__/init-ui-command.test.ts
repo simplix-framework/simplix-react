@@ -61,7 +61,7 @@ describe("initUiCommand action", () => {
     const { log } = await import("../utils/logger.js");
 
     await expect(
-      initUiCommand.parseAsync(["node", "simplix"]),
+      initUiCommand.parseAsync(["node", "simplix-react"]),
     ).rejects.toThrow("process.exit(1)");
     expect(log.error).toHaveBeenCalledWith(
       expect.stringContaining("components.json not found"),
@@ -75,7 +75,7 @@ describe("initUiCommand action", () => {
     // Create components.json to satisfy the check
     await writeFile(join(tempDir, "components.json"), "{}");
 
-    await initUiCommand.parseAsync(["node", "simplix"]);
+    await initUiCommand.parseAsync(["node", "simplix-react"]);
 
     expect(execFileSync).toHaveBeenCalledWith(
       "npx",
@@ -98,7 +98,7 @@ describe("initUiCommand action", () => {
     });
 
     await expect(
-      initUiCommand.parseAsync(["node", "simplix"]),
+      initUiCommand.parseAsync(["node", "simplix-react"]),
     ).rejects.toThrow("process.exit(1)");
   });
 });

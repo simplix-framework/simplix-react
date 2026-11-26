@@ -7,7 +7,7 @@
     "dist/bin.js"
   ],
   "bin": {
-    "simplix": "./dist/bin.js",
+    "simplix-react": "./dist/bin.js",
     "simplix-em-dash": "./scripts/check-em-dash.mjs",
     "simplix-declared-imports": "./scripts/check-declared-imports.mjs"
   },

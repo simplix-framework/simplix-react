@@ -76,7 +76,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates project directory with root files", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "my-project", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "my-project", "-y"]);
 
     const projectDir = join(tempDir, "my-project");
     expect(await pathExists(projectDir)).toBe(true);
@@ -93,7 +93,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates config packages", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "cfg-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "cfg-proj", "-y"]);
 
     const projectDir = join(tempDir, "cfg-proj");
     expect(await pathExists(join(projectDir, "config/typescript/base.json"))).toBe(true);
@@ -103,7 +103,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates demo app when includeDemo is true", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "demo-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "demo-proj", "-y"]);
 
     const appDir = join(tempDir, "demo-proj/apps/demo-proj-demo");
     expect(await pathExists(join(appDir, "package.json"))).toBe(true);
@@ -115,7 +115,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates i18n files when enableI18n is true", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "i18n-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "i18n-proj", "-y"]);
 
     const appDir = join(tempDir, "i18n-proj/apps/i18n-proj-demo");
     expect(await pathExists(join(appDir, "src/app/i18n/index.ts"))).toBe(true);
@@ -127,7 +127,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates access files when enableAccess is true", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "access-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "access-proj", "-y"]);
 
     const appDir = join(tempDir, "access-proj/apps/access-proj-demo");
     expect(await pathExists(join(appDir, "src/app/access/index.ts"))).toBe(true);
@@ -136,7 +136,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates the auth module that the providers and access policy import", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "auth-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "auth-proj", "-y"]);
 
     const appDir = join(tempDir, "auth-proj/apps/auth-proj-demo");
     const auth = await readFile(join(appDir, "src/app/auth/index.ts"), "utf-8");
@@ -161,7 +161,7 @@ describe("initCommand action (non-interactive)", () => {
   it("leaves auth out of the app when --no-auth is passed", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "no-auth-proj", "-y", "--no-auth"]);
+    await initCommand.parseAsync(["node", "simplix-react", "no-auth-proj", "-y", "--no-auth"]);
 
     const appDir = join(tempDir, "no-auth-proj/apps/no-auth-proj-demo");
     expect(await pathExists(join(appDir, "src/app/auth/index.ts"))).toBe(false);
@@ -173,7 +173,7 @@ describe("initCommand action (non-interactive)", () => {
   it("creates modules/.gitkeep for FSD structure", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "fsd-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "fsd-proj", "-y"]);
 
     expect(await pathExists(join(tempDir, "fsd-proj/modules/.gitkeep"))).toBe(true);
   });
@@ -181,7 +181,7 @@ describe("initCommand action (non-interactive)", () => {
   it("uses scope from --scope flag", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "scoped-proj", "-y", "--scope", "@custom"]);
+    await initCommand.parseAsync(["node", "simplix-react", "scoped-proj", "-y", "--scope", "@custom"]);
 
     const pkgJson = JSON.parse(await readFile(join(tempDir, "scoped-proj/package.json"), "utf-8"));
     expect(pkgJson.name).toContain("@custom");
@@ -190,7 +190,7 @@ describe("initCommand action (non-interactive)", () => {
   it("prepends @ to scope if missing", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "at-proj", "-y", "--scope", "custom"]);
+    await initCommand.parseAsync(["node", "simplix-react", "at-proj", "-y", "--scope", "custom"]);
 
     const pkgJson = JSON.parse(await readFile(join(tempDir, "at-proj/package.json"), "utf-8"));
     expect(pkgJson.name).toContain("@custom");
@@ -199,7 +199,7 @@ describe("initCommand action (non-interactive)", () => {
   it("skips demo when --no-demo is passed", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "no-demo-proj", "-y", "--no-demo"]);
+    await initCommand.parseAsync(["node", "simplix-react", "no-demo-proj", "-y", "--no-demo"]);
 
     expect(await pathExists(join(tempDir, "no-demo-proj/apps/no-demo-proj-demo"))).toBe(false);
   });
@@ -210,14 +210,14 @@ describe("initCommand action (non-interactive)", () => {
     await writeFileWithDir(join(tempDir, "existing-proj/dummy.txt"), "x");
 
     await expect(
-      initCommand.parseAsync(["node", "simplix", "existing-proj", "-y"]),
+      initCommand.parseAsync(["node", "simplix-react", "existing-proj", "-y"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
   it("renders root package.json with correct monorepo name", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "mono-proj", "-y"]);
+    await initCommand.parseAsync(["node", "simplix-react", "mono-proj", "-y"]);
 
     const pkgJson = JSON.parse(await readFile(join(tempDir, "mono-proj/package.json"), "utf-8"));
     expect(pkgJson.name).toContain("mono-proj-monorepo");
@@ -229,7 +229,7 @@ describe("initCommand action (interactive)", () => {
   it("uses prompts responses when --yes is not passed", async () => {
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "interactive-proj"]);
+    await initCommand.parseAsync(["node", "simplix-react", "interactive-proj"]);
 
     expect(await pathExists(join(tempDir, "interactive-proj/package.json"))).toBe(true);
   });
@@ -246,7 +246,7 @@ describe("initCommand action (interactive)", () => {
       enableAccess: false,
     });
 
-    await initCommand.parseAsync(["node", "simplix", "no-i18n-proj"]);
+    await initCommand.parseAsync(["node", "simplix-react", "no-i18n-proj"]);
 
     const appDir = join(tempDir, "no-i18n-proj/apps/no-i18n-proj-demo");
     // Should NOT create i18n files

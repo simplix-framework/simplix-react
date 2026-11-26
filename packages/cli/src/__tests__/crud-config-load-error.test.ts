@@ -67,8 +67,8 @@ describe("a crud.config.ts that cannot be loaded", () => {
   });
 
   it.each([
-    ["simplix scaffold user --module editor", ["user", "--module", "editor"]],
-    ["simplix scaffold user --module editor --native", ["user", "--module", "editor", "--native"]],
+    ["simplix-react scaffold user --module editor", ["user", "--module", "editor"]],
+    ["simplix-react scaffold user --module editor --native", ["user", "--module", "editor", "--native"]],
   ])("%s prints the file and the original error and exits 1", async (_name, args) => {
     const { scaffoldCrudCommand, log } = await freshScaffold();
     const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
@@ -77,7 +77,7 @@ describe("a crud.config.ts that cannot be loaded", () => {
       throw new Error("process.exit reached: the command swallowed the crud config failure");
     }) as never);
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", ...args]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", ...args]);
 
     expect(process.exitCode).toBe(1);
     expect(error).toHaveBeenCalledTimes(1);
@@ -90,7 +90,7 @@ describe("a crud.config.ts that cannot be loaded", () => {
     const { scaffoldCrudCommand, log } = await freshScaffold();
     vi.spyOn(log, "error").mockImplementation(() => undefined);
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "user", "--module", "editor"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "user", "--module", "editor"]);
 
     expect(await readdir(join(root, "modules/editor/src/widgets"))).toEqual(["index.ts"]);
   });
@@ -101,7 +101,7 @@ describe("a crud.config.ts that cannot be loaded", () => {
     const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
     vi.spyOn(log, "info").mockImplementation(() => undefined);
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "user", "--module", "editor"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "user", "--module", "editor"]);
 
     expect(error).not.toHaveBeenCalled();
     expect(process.exitCode).toBeUndefined();

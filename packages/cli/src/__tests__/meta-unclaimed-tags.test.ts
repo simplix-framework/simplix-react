@@ -133,7 +133,7 @@ describe("resolveMeta and a tag no domain claims", () => {
   });
 });
 
-describe("simplix meta and a tag no domain claims", () => {
+describe("simplix-react meta and a tag no domain claims", () => {
   const claimed = claimedTag;
   const unclaimed = "user.admin.JobPosition";
   let projectDir: string;
@@ -168,7 +168,7 @@ describe("simplix meta and a tag no domain claims", () => {
   async function run(...args: string[]): Promise<void> {
     metaCommand.setOptionValue("strict", undefined);
     metaCommand.setOptionValue("offline", undefined);
-    await metaCommand.parseAsync(["node", "simplix", ...args]);
+    await metaCommand.parseAsync(["node", "simplix-react", ...args]);
   }
 
   it("warns about the tag, naming the domain it matches best, and carries on", async () => {

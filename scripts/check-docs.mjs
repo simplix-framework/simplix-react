@@ -195,11 +195,11 @@ async function checkSymbols() {
       }
       if (/^(bash|sh|shell|zsh|console)$/.test(block.lang)) {
         block.body.split("\n").forEach((text, offset) => {
-          const found = /(?:^|[\s;&|])simplix\s+([a-z][\w:-]*)(.*)$/.exec(text.replace(/#.*$/, ""));
+          const found = /(?:^|[\s;&|])simplix-react\s+([a-z][\w:-]*)(.*)$/.exec(text.replace(/#.*$/, ""));
           if (found === null) return;
           const line = block.line + offset + 1;
-          if (!commands.has(found[1])) report(file, line, "simplix " + found[1] + ": the CLI declares no such command");
-          for (const flag of found[2].split(/[|;&]/)[0].matchAll(/(?<=\s)--[\w-]+/g)) if (!flags.has(flag[0].replace(/^--no-/, "--"))) report(file, line, "simplix " + found[1] + " " + flag[0] + ": the CLI declares no such option");
+          if (!commands.has(found[1])) report(file, line, "simplix-react " + found[1] + ": the CLI declares no such command");
+          for (const flag of found[2].split(/[|;&]/)[0].matchAll(/(?<=\s)--[\w-]+/g)) if (!flags.has(flag[0].replace(/^--no-/, "--"))) report(file, line, "simplix-react " + found[1] + " " + flag[0] + ": the CLI declares no such option");
         });
       }
     }

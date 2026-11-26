@@ -206,15 +206,15 @@ describe("generated-state report", () => {
       expect(await readFile(pagePath(), "utf-8")).toBe(text);
     });
 
-    it("is what `simplix generated --all <path>` runs, and a path still refuses --share", async () => {
+    it("is what `simplix-react generated --all <path>` runs, and a path still refuses --share", async () => {
       const storyBefore = await readFile(storyPath(), "utf-8");
-      await generatedCommand.parseAsync(["node", "simplix", "--all", "apps/web/src/pages/about/page.tsx"]);
+      await generatedCommand.parseAsync(["node", "simplix-react", "--all", "apps/web/src/pages/about/page.tsx"]);
       expect(await readFile(pagePath(), "utf-8")).toContain('"v2"');
       expect(await readFile(storyPath(), "utf-8")).toBe(storyBefore);
       const exit = process.exitCode;
       process.exitCode = undefined;
       expect(exit).toBeUndefined();
-      await generatedCommand.parseAsync(["node", "simplix", "--share", "apps/web/src/pages/about/page.tsx"]);
+      await generatedCommand.parseAsync(["node", "simplix-react", "--share", "apps/web/src/pages/about/page.tsx"]);
       expect(process.exitCode).toBe(1);
       process.exitCode = undefined;
     });

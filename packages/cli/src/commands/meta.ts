@@ -1,4 +1,4 @@
-// `simplix meta` — generate a domain package from SimpliX Meta alone.
+// `simplix-react meta`: generate a domain package from SimpliX Meta alone.
 //
 // The `openapi` command runs both halves side by side, which is what a project migrating off
 // OpenAPI needs. This one runs the SimpliX Meta half by itself: no spec argument, no Orval, and no
@@ -58,8 +58,8 @@ export const metaCommand = new Command("meta")
     }
     if (!specConfig.meta) {
       log.error(
-        "simplix.config.ts declares no `openapi[].meta` block. `simplix meta` reads SimpliX Meta " +
-          "and nothing else; add the block, or use `simplix openapi` for the Orval path.",
+        "simplix.config.ts declares no `openapi[].meta` block. `simplix-react meta` reads SimpliX Meta " +
+          "and nothing else; add the block, or use `simplix-react openapi` for the Orval path.",
       );
       process.exit(1);
     }
@@ -125,7 +125,7 @@ export const metaCommand = new Command("meta")
       const dirName = `domain-${domainName}`;
       const targetDir = join(rootDir, "packages", dirName);
       if (!(await pathExists(targetDir))) {
-        log.warn(`packages/${dirName} does not exist. Run \`simplix add-domain ${domainName}\` first.`);
+        log.warn(`packages/${dirName} does not exist. Run \`simplix-react add-domain ${domainName}\` first.`);
         continue;
       }
 
@@ -173,7 +173,7 @@ export const metaCommand = new Command("meta")
       generated += 1;
     }
 
-    // Written once every domain has been generated, as `simplix openapi` does, so `--offline` and
+    // Written once every domain has been generated, as `simplix-react openapi` does, so `--offline` and
     // the next run's change gate read what this run read.
     if (await writeMetaSnapshot(meta, flags.offline === true)) {
       log.info(`SimpliX Meta snapshot written: ${meta.snapshotPath}`);

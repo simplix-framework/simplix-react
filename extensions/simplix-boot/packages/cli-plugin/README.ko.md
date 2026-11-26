@@ -55,7 +55,7 @@ export default defineConfig({
 ```
 
 ```bash
-simplix openapi my-api-spec.json
+simplix-react openapi my-api-spec.json
 ```
 
 ## 플러그인이 등록하는 항목
@@ -104,9 +104,9 @@ simplix openapi my-api-spec.json
 
 플러그인은 설정 파일을 기준으로 불러옵니다. CLI는 `simplix.config.ts`의 `config.plugins`를 읽어 나열된 패키지를 하나씩 가져옵니다. 확장 이름을 코드에 고정하지 않으며 자동으로 불러오지도 않습니다. 이 패키지를 가져오면 등록 코드가 실행되고, 그 뒤부터 `openapi[].profile`에서 `simplix-boot` 프로필을 지정할 수 있습니다.
 
-![simplix openapi는 openapi[].profile을 확인하기 전에 config.plugins의 패키지를 하나씩 불러오고, 그 import가 simplix-boot 프로필을 등록합니다](../../../../docs/assets/figures/pkg-simplix-boot-cli-plugin-loading.ko.svg)
+![simplix-react openapi는 openapi[].profile을 확인하기 전에 config.plugins의 패키지를 하나씩 불러오고, 그 import가 simplix-boot 프로필을 등록합니다](../../../../docs/assets/figures/pkg-simplix-boot-cli-plugin-loading.ko.svg)
 
-`openapi` 항목이 지정한 프로필의 플러그인이 `plugins`에 없거나 설치되지 않았으면 `simplix openapi`는 프로필이 없다는 오류를 출력하고 종료합니다.
+`openapi` 항목이 지정한 프로필의 플러그인이 `plugins`에 없거나 설치되지 않았으면 `simplix-react openapi`는 프로필이 없다는 오류를 출력하고 종료합니다.
 
 ## 관련 문서
 

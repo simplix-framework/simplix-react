@@ -126,7 +126,7 @@ export function describeDisagreement(one: OriginDisagreement): string {
   const parts = one.recorded.map((entry) => `${spell(entry.value)} in ${entry.files.length} file(s) (${entry.files.slice(0, 3).join(", ")}${entry.files.length > 3 ? ", ..." : ""})`);
   const verdict =
     one.kind === "conflict"
-      ? `a regeneration is refused until one value is recorded in every file with \`simplix generated --origin "<command>" <path...>\``
+      ? `a regeneration is refused until one value is recorded in every file with \`simplix-react generated --origin "<command>" <path...>\``
       : `a regeneration renders every file of the screen with ${one.chosen === undefined ? one.flag : `${one.flag} ${one.chosen}`}`;
   return `${one.screen}: files disagree on ${one.flag}: ${parts.join("; ")}; ${verdict}`;
 }

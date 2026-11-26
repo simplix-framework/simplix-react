@@ -605,6 +605,6 @@ describe("metaDiffCommand", () => {
   });
 
   it("says in its description that both trees must come from one run", () => {
-    expect(metaDiffCommand.description()).toContain("same `simplix openapi` run");
+    expect(metaDiffCommand.description()).toContain("same `simplix-react openapi` run");
   });
 });

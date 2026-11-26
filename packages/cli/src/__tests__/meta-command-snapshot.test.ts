@@ -57,10 +57,10 @@ afterEach(async () => {
 /** Commander keeps the last parse's option values, so each run states every flag it relies on. */
 async function run(...args: string[]): Promise<void> {
   metaCommand.setOptionValue("offline", undefined);
-  await metaCommand.parseAsync(["node", "simplix", ...args]);
+  await metaCommand.parseAsync(["node", "simplix-react", ...args]);
 }
 
-describe("simplix meta and meta.snapshot", () => {
+describe("simplix-react meta and meta.snapshot", () => {
   it("writes the configured snapshot on a live run", async () => {
     await run();
 

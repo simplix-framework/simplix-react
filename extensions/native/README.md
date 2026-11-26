@@ -40,8 +40,8 @@ Contracts and logic are reused; screen grammar is designed for mobile. Web compo
 
 ## CLI
 
-- `simplix add-app <name> --native` generates an expo-router app skeleton under `apps/<name>` (NativeWind, boot wiring, a mock toggle read from `EXPO_PUBLIC_ENABLE_MOCKS`) and adds the `public-hoist-pattern` lines for `@simplix-react-native/*` and `@simplix-react-native-ext/*` to the workspace `.npmrc`. `add-app` generates native apps only and fails without `--native`.
-- `simplix scaffold <entity> --native [--module <dir>] [--app <dir>]` generates an entity screen set (`EntityList` screen, push detail, full-screen form, expo-router routes, locale skeletons) from the OpenAPI-generated domain package. `--module` names the target module (detected when the workspace has exactly one module), and `--app` names the Expo app under `apps/` that receives the route files (detected when there is exactly one Expo app; with none, only the module screens are generated).
+- `simplix-react add-app <name> --native` generates an expo-router app skeleton under `apps/<name>` (NativeWind, boot wiring, a mock toggle read from `EXPO_PUBLIC_ENABLE_MOCKS`) and adds the `public-hoist-pattern` lines for `@simplix-react-native/*` and `@simplix-react-native-ext/*` to the workspace `.npmrc`. `add-app` generates native apps only and fails without `--native`.
+- `simplix-react scaffold <entity> --native [--module <dir>] [--app <dir>]` generates an entity screen set (`EntityList` screen, push detail, full-screen form, expo-router routes, locale skeletons) from the OpenAPI-generated domain package. `--module` names the target module (detected when the workspace has exactly one module), and `--app` names the Expo app under `apps/` that receives the route files (detected when there is exactly one Expo app; with none, only the module screens are generated).
 
 ## Build and test
 

@@ -353,7 +353,7 @@ export interface EntityListProps<T> {
  * State comes from {@link UseEntityFeedResult} (`useEntityFeed`) — EntityList
  * renders it. There is no `CrudList` on native; screens with growing row
  * counts always start from the backend paged searchable endpoint and this
- * component (generate with `simplix scaffold <entity> --native`).
+ * component (generate with `simplix-react scaffold <entity> --native`).
  */
 export function EntityList<T>({
   feed,

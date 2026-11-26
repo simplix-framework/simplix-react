@@ -105,7 +105,7 @@ LABELS = {
         "en": {
             "steps": [
                 ("simplix.config.ts", ["plugins", "openapi[].profile"]),
-                ("simplix openapi", ["imports every package in plugins"]),
+                ("simplix-react openapi", ["imports every package in plugins"]),
                 ("@simplix-react-ext/simplix-boot-cli-plugin",
                  ["import runs registerPlugin and registerSchemaAdapter"]),
                 ("getSpecProfile(\"simplix-boot\")", ["profile lookup"]),
@@ -118,7 +118,7 @@ LABELS = {
         "ko": {
             "steps": [
                 ("simplix.config.ts", ["plugins", "openapi[].profile"]),
-                ("simplix openapi", ["plugins의 패키지를 하나씩 가져옴"]),
+                ("simplix-react openapi", ["plugins의 패키지를 하나씩 가져옴"]),
                 ("@simplix-react-ext/simplix-boot-cli-plugin",
                  ["가져오는 순간 registerPlugin과 registerSchemaAdapter 실행"]),
                 ("getSpecProfile(\"simplix-boot\")", ["프로필 조회"]),

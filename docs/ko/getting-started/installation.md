@@ -46,7 +46,7 @@ public-hoist-pattern[]=@simplix-react/*
 
 이렇게 설정하면 `package.json`에 `simplix-react`만 선언해도 `@simplix-react/contract`, `@simplix-react/react` 등을 가져올 수 있습니다.
 
-> **참고:** `simplix init`으로 만든 프로젝트에는 이 `.npmrc`가 들어 있습니다.
+> **참고:** `simplix-react init`으로 만든 프로젝트에는 이 `.npmrc`가 들어 있습니다.
 
 ### 선택 설치
 
@@ -226,10 +226,10 @@ pnpm add -D @simplix-react/mock @simplix-react/testing @simplix-react/cli \
 
 ## CLI로 스캐폴딩
 
-CLI로 새 프로젝트를 스캐폴딩합니다. `simplix` 명령에 프로젝트 이름을 전달하세요.
+CLI로 새 프로젝트를 스캐폴딩합니다. `simplix-react` 명령에 프로젝트 이름을 전달하세요.
 
 ```bash
-npx -p @simplix-react/cli simplix init my-app
+npx -p @simplix-react/cli simplix-react init my-app
 ```
 
 프로젝트 디렉터리와 설정 파일을 생성합니다. `--yes`는 모든 기본값을 받아들이고, `--no-demo`, `--no-i18n`, `--no-auth`, `--no-access`는 해당 부분을 빼고 생성합니다.

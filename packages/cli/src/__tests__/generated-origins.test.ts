@@ -95,7 +95,7 @@ describe("the files of one screen record different decisions", () => {
     await expect(regenerateNamed(root, [pagePath()])).rejects.toBeInstanceOf(OriginConflictError);
     expect([await readFile(pagePath(), "utf-8"), await readFile(storyPath(), "utf-8")]).toEqual(before);
 
-    await generatedCommand.parseAsync(["node", "simplix", "--all"]);
+    await generatedCommand.parseAsync(["node", "simplix-react", "--all"]);
     expect(process.exitCode).toBe(1);
     expect([await readFile(pagePath(), "utf-8"), await readFile(storyPath(), "utf-8")]).toEqual(before);
   });

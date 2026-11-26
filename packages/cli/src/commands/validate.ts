@@ -73,7 +73,7 @@ export const validateCommand = new Command("validate")
     }
 
     console.log("");
-    console.log(pc.bold("simplix validate"));
+    console.log(pc.bold("simplix-react validate"));
     console.log("");
 
     const results: ValidationResult[] = [];

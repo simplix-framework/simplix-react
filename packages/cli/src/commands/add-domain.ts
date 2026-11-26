@@ -86,13 +86,13 @@ export const addDomainCommand = new Command("add-domain")
       }
     }
 
-    // If package already exists, reject — updates go through `simplix openapi`
+    // If package already exists, reject: updates go through `simplix-react openapi`
     if (await pathExists(targetDir)) {
       log.error(`Domain package "${dirName}" already exists.`);
       if (useMeta) {
-        log.step(`To regenerate code: simplix meta -d ${name}`);
+        log.step(`To regenerate code: simplix-react meta -d ${name}`);
       } else if (useOrval) {
-        log.step(`To regenerate code: simplix openapi ${openapiSpec}`);
+        log.step(`To regenerate code: simplix-react openapi ${openapiSpec}`);
       }
       process.exit(1);
     }
@@ -150,7 +150,7 @@ export const addDomainCommand = new Command("add-domain")
         scope,
         enableI18n,
         // A generator owns this package's surface, whichever one it is; `generatedModule`
-        // below says where that surface lives. `simplix meta` rewrites the barrel on its first
+        // below says where that surface lives. `simplix-react meta` rewrites the barrel on its first
         // run, but a package that builds before then should already resolve.
         enableCodegen: useOrval || useMeta,
         ...(useMeta ? { generatedModule: "./generated-meta" } : {}),
@@ -182,7 +182,7 @@ export const addDomainCommand = new Command("add-domain")
         if (!pkgJson.dependencies) pkgJson.dependencies = {};
         pkgJson.dependencies["@simplix-react/api"] = "catalog:";
         pkgJson.devDependencies["@faker-js/faker"] = "^9.0.0";
-        pkgJson.scripts["codegen"] = `simplix meta -d ${name}`;
+        pkgJson.scripts["codegen"] = `simplix-react meta -d ${name}`;
 
         if (specConfig?.profile) {
           const profile = getSpecProfile(specConfig.profile);
@@ -202,7 +202,7 @@ export const addDomainCommand = new Command("add-domain")
         pkgJson.dependencies["@simplix-react/api"] = "catalog:";
         pkgJson.devDependencies["orval"] = "^8.4.1";
         pkgJson.devDependencies["@faker-js/faker"] = "^9.0.0";
-        pkgJson.scripts["codegen"] = `simplix openapi ${openapiSpec} -d ${name}`;
+        pkgJson.scripts["codegen"] = `simplix-react openapi ${openapiSpec} -d ${name}`;
 
         // Add profile-specific dependencies (data-driven from SpecProfile)
         if (specConfig?.profile) {
@@ -272,8 +272,8 @@ export const addDomainCommand = new Command("add-domain")
       if (useMeta || useOrval) {
         log.step(
           useMeta
-            ? `simplix meta -d ${name}    ← SimpliX Meta code generation`
-            : `simplix openapi ${openapiSpec}    ← Orval code generation`,
+            ? `simplix-react meta -d ${name}    ← SimpliX Meta code generation`
+            : `simplix-react openapi ${openapiSpec}    ← Orval code generation`,
         );
       } else {
         log.step("pnpm build");

@@ -79,7 +79,7 @@ describe("scaffoldCrudCommand action", () => {
     await import("../utils/logger.js");
 
     await expect(
-      scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]),
+      scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -90,7 +90,7 @@ describe("scaffoldCrudCommand action", () => {
     await mkdir(join(tempDir, "modules/mod2"), { recursive: true });
 
     await expect(
-      scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]),
+      scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -109,7 +109,7 @@ describe("scaffoldCrudCommand action", () => {
     // Create packages dir (empty — no schema file)
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     // Should generate widgets with placeholder fields
     const widgetsDir = join(modDir, "src/widgets/product");
@@ -148,7 +148,7 @@ describe("scaffoldCrudCommand action", () => {
       JSON.stringify({ name: "@test/myapp-domain-product" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const widgetsDir = join(modDir, "src/widgets/product");
     expect(await pathExists(join(widgetsDir, "list.tsx"))).toBe(true);
@@ -166,7 +166,7 @@ describe("scaffoldCrudCommand action", () => {
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
     await scaffoldCrudCommand.parseAsync([
-      "node", "simplix", "product", "--output", "custom-output",
+      "node", "simplix-react", "product", "--output", "custom-output",
     ]);
 
     expect(await pathExists(join(tempDir, "custom-output/index.ts"))).toBe(true);
@@ -188,7 +188,7 @@ describe("scaffoldCrudCommand action", () => {
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
     await scaffoldCrudCommand.parseAsync([
-      "node", "simplix", "product", "--module", "mod2",
+      "node", "simplix-react", "product", "--module", "mod2",
     ]);
 
     expect(await pathExists(join(tempDir, "modules/mod2/src/widgets/product/index.ts"))).toBe(true);
@@ -209,7 +209,7 @@ describe("scaffoldCrudCommand action", () => {
       }
       await mkdir(join(tempDir, "packages"), { recursive: true });
 
-      await scaffoldCrudCommand.parseAsync(["node", "simplix", "product", "--module", "admin/user"]);
+      await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "admin/user"]);
 
       expect(await pathExists(join(tempDir, "modules/admin/user/src/widgets/product/index.ts"))).toBe(true);
       expect(await pathExists(join(tempDir, "modules/shared/account/src/widgets/product"))).toBe(false);
@@ -232,7 +232,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/product/list.tsx"), "existing");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     // list.tsx should not be overwritten
     const content = await readFile(join(modDir, "src/widgets/product/list.tsx"), "utf-8");
@@ -252,7 +252,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const pkgJson = JSON.parse(await readFile(join(modDir, "package.json"), "utf-8"));
     expect(pkgJson.dependencies["@simplix-react/ui"]).toBe("catalog:");
@@ -271,7 +271,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const content = await readFile(join(modDir, "src/widgets/index.ts"), "utf-8");
     expect(content).toContain("ProductList");
@@ -329,7 +329,7 @@ describe("scaffoldCrudCommand action", () => {
       }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "order"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "order"]);
 
     const widgetsDir = join(modDir, "src/widgets/order");
     expect(await pathExists(join(widgetsDir, "list.tsx"))).toBe(true);
@@ -360,7 +360,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "item"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "item"]);
 
     const widgetsDir = join(modDir, "src/widgets/item");
     const listContent = await readFile(join(widgetsDir, "list.tsx"), "utf-8");
@@ -382,7 +382,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/locales/widgets/ko.json"), "{}");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const enJson = JSON.parse(await readFile(join(modDir, "src/locales/widgets/en.json"), "utf-8"));
     expect(enJson.product).toBeDefined();
@@ -405,7 +405,7 @@ describe("scaffoldCrudCommand action", () => {
     );
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const tsupContent = await readFile(join(modDir, "tsup.config.ts"), "utf-8");
     expect(tsupContent).toContain("pages/index");
@@ -428,7 +428,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/index.ts"), 'export * from "./widgets";\n');
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const pkgJson = JSON.parse(await readFile(join(modDir, "package.json"), "utf-8"));
     // The `source` condition, not merely the key. Without it a dev server resolving through
@@ -462,7 +462,7 @@ describe("scaffoldCrudCommand action", () => {
     );
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const localesIndex = await readFile(join(modDir, "src/locales/index.ts"), "utf-8");
     expect(localesIndex).toContain("widgets");
@@ -481,7 +481,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/index.ts"), 'export * from "./widgets";\n');
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     // Pages should be generated
     const pagesDir = join(modDir, "src/pages/product");
@@ -535,7 +535,7 @@ describe("scaffoldCrudCommand action", () => {
       JSON.stringify({ name: "@test/myapp-domain-category" }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "category"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "category"]);
 
     const widgetsDir = join(modDir, "src/widgets/category");
     // Should generate tree.tsx instead of list.tsx
@@ -564,7 +564,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "token"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "token"]);
 
     const widgetsDir = join(modDir, "src/widgets/token");
     // No list since no list operation
@@ -643,7 +643,7 @@ describe("scaffoldCrudCommand action", () => {
       }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "event"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "event"]);
 
     const widgetsDir = join(modDir, "src/widgets/event");
     const listContent = await readFile(join(widgetsDir, "list.tsx"), "utf-8");
@@ -676,7 +676,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/index.ts"), "export {};\n");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const listContent = await readFile(
       join(modDir, "src/widgets/product/list.tsx"),
@@ -707,7 +707,7 @@ describe("scaffoldCrudCommand action", () => {
     await writeFile(join(modDir, "src/widgets/item/index.ts"), "existing index");
     await mkdir(join(tempDir, "packages"), { recursive: true });
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "item"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "item"]);
 
     const indexContent = await readFile(join(modDir, "src/widgets/index.ts"), "utf-8");
     // Should not duplicate the export line (it already has "./item")
@@ -754,7 +754,7 @@ describe("page.blocks.tsx is refreshed, never created", () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const pagesDir = await projectWithTemplates();
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await pathExists(join(pagesDir, "page.blocks.tsx"))).toBe(false);
   });
@@ -763,7 +763,7 @@ describe("page.blocks.tsx is refreshed, never created", () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const pagesDir = await projectWithTemplates("// the author's own departure\n");
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await readFile(join(pagesDir, "page.blocks.tsx"), "utf-8")).toBe(
       "// the author's own departure\n",
@@ -801,7 +801,7 @@ describe("a generated page is rewritten only while nobody has touched it", () =>
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const pagePath = await projectWithPageTemplate("export function X() {}\n");
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await readFile(pagePath, "utf-8")).toMatch(/@simplix-render [0-9a-f]{12}/);
   });
@@ -809,14 +809,14 @@ describe("a generated page is rewritten only while nobody has touched it", () =>
   it("rewrites a page nobody has touched", async () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const pagePath = await projectWithPageTemplate("export function X() {}\n");
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     // The template moves on, and the untouched page follows it.
     await writeFile(
       join(tempDir, ".simplix/templates/crud-page.hbs"),
       "/**\n * @simplix-generated page/console\n */\nexport function Y() {}\n",
     );
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await readFile(pagePath, "utf-8")).toContain("export function Y()");
   });
@@ -824,11 +824,11 @@ describe("a generated page is rewritten only while nobody has touched it", () =>
   it("leaves a page that has been edited since", async () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
     const pagePath = await projectWithPageTemplate("export function X() {}\n");
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     const edited = `${await readFile(pagePath, "utf-8")}\n// a week of somebody's work\n`;
     await writeFile(pagePath, edited);
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await readFile(pagePath, "utf-8")).toBe(edited);
   });
@@ -840,7 +840,7 @@ describe("a generated page is rewritten only while nobody has touched it", () =>
     await mkdir(join(pagePath, ".."), { recursive: true });
     await writeFile(pagePath, older);
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "product"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product"]);
 
     expect(await readFile(pagePath, "utf-8")).toBe(older);
   });

@@ -111,7 +111,7 @@ function report(
   findings: Finding[],
 ): void {
   console.log("");
-  console.log(pc.bold(`simplix meta-diff ${domain}`));
+  console.log(pc.bold(`simplix-react meta-diff ${domain}`));
   console.log("");
   console.log(`  ${pc.dim("orval")}  ${describe(rootDir, orvalRoot, orval)}`);
   console.log(`  ${pc.dim("meta")}   ${describe(rootDir, metaRoot, meta)}`);

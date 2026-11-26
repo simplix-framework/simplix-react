@@ -13,27 +13,27 @@ LABELS = {
         "en": {
             "config": ("simplix.config.ts", ["openapi[].domains: the tags of "
                                              "each domain"]),
-            "add": ("simplix add-domain", ["creates the package",
+            "add": ("simplix-react add-domain", ["creates the package",
                                            "refuses an existing one"]),
             "pkg": ("Domain package", ["<prefix>-domain-<name>", "under packages/"]),
-            "openapi": ("simplix openapi", ["generates code in it",
+            "openapi": ("simplix-react openapi", ["generates code in it",
                                             "stops if it is missing"]),
             "install": ("pnpm install", ["links the package"]),
             "build": ("pnpm build", ["builds it"]),
-            "validate": ("simplix validate", ["checks the project"]),
-            "i18n": ("simplix i18n-codegen", ["optional typing"]),
+            "validate": ("simplix-react validate", ["checks the project"]),
+            "i18n": ("simplix-react i18n-codegen", ["optional typing"]),
             "reads": "reads",
         },
         "ko": {
             "config": ("simplix.config.ts", ["openapi[].domains: 도메인별 태그"]),
-            "add": ("simplix add-domain", ["패키지 생성", "이미 있으면 거부"]),
+            "add": ("simplix-react add-domain", ["패키지 생성", "이미 있으면 거부"]),
             "pkg": ("도메인 패키지", ["<prefix>-domain-<name>", "packages/ 아래"]),
-            "openapi": ("simplix openapi", ["패키지에 코드 생성",
+            "openapi": ("simplix-react openapi", ["패키지에 코드 생성",
                                             "패키지가 없으면 종료"]),
             "install": ("pnpm install", ["새 패키지 연결"]),
             "build": ("pnpm build", ["패키지 빌드"]),
-            "validate": ("simplix validate", ["프로젝트 검사"]),
-            "i18n": ("simplix i18n-codegen", ["선택: 타입 생성"]),
+            "validate": ("simplix-react validate", ["프로젝트 검사"]),
+            "i18n": ("simplix-react i18n-codegen", ["선택: 타입 생성"]),
             "reads": "읽기",
         },
     },
@@ -101,17 +101,22 @@ def fig_domain_workflow(lang):
     c.line(bo[0], my, bp[0] + w3, my, color=fg, sw=STROKE, marker=fg)
     # then the usual chain, ending in the optional i18n types
     yc = yb + hb + 64
-    xs4, w4 = row(4, 40, width=CONTENT_W, x0=x0)
     keys = ("install", "build", "validate", "i18n")
-    hcx = max(card_h(w4, *t[k]) for k in keys)
-    for k, (x, key) in enumerate(zip(xs4, keys)):
-        card(c, x, yc, w4, c.green, *t[key], h=hcx,
+    # the two CLI steps carry the longer command lines, so they take the wider cards
+    gap4 = 40
+    ws4 = (200, 200, 288, CONTENT_W - 3 * gap4 - 200 - 200 - 288)
+    xs4 = [x0]
+    for wv in ws4[:-1]:
+        xs4.append(xs4[-1] + wv + gap4)
+    hcx = max(card_h(wv, *t[k]) for wv, k in zip(ws4, keys))
+    for k, (x, wv, key) in enumerate(zip(xs4, ws4, keys)):
+        card(c, x, yc, wv, c.green, *t[key], h=hcx,
              dash="4 4" if key == "i18n" else None)
         if k:
-            c.line(xs4[k - 1] + w4, yc + hcx / 2, x, yc + hcx / 2, color=fg,
-                   sw=STROKE, marker=fg)
+            c.line(xs4[k - 1] + ws4[k - 1], yc + hcx / 2, x, yc + hcx / 2,
+                   color=fg, sw=STROKE, marker=fg)
     ox = bo[0] + w3 / 2
-    ix = xs4[0] + w4 / 2
+    ix = xs4[0] + ws4[0] / 2
     mid = yb + hb + 32
     c.path(f"M{ox},{yb + hb} V{mid} H{ix} V{yc}", color=fg, sw=STROKE, marker=fg)
     save(c, f"{fid}.{lang}")

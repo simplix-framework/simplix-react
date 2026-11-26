@@ -17,7 +17,7 @@ const page = (body: string) => `/**\n * @simplix-generated page/static-page\n */
 const story = (body: string) =>
   `/**\n * @simplix-generated story/static-page\n */\nexport default { title: "Generated/{{storyTitle}}" };\n\nexport const Story = "${body}";\n\nexport const Frame = {};\n`;
 
-describe("simplix generated --adopt", () => {
+describe("simplix-react generated --adopt", () => {
   let root: string;
   let cwd: string;
   const pagePath = () => join(root, "apps/web/src/pages/about/page.tsx");

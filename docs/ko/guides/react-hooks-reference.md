@@ -598,7 +598,7 @@ const queryClient = new QueryClient();
 startOnlineStatusSync();
 ```
 
-플래그를 바로잡는 것으로 충분합니다. `QueryClient`가 연결 관리자를 직접 구독하고 있어서, 플래그가 온라인으로 바뀌면 일시 중지한 조회를 다시 시작합니다. `simplix init`으로 생성한 앱에는 이 호출이 이미 들어 있습니다.
+플래그를 바로잡는 것으로 충분합니다. `QueryClient`가 연결 관리자를 직접 구독하고 있어서, 플래그가 온라인으로 바뀌면 일시 중지한 조회를 다시 시작합니다. `simplix-react init`으로 생성한 앱에는 이 호출이 이미 들어 있습니다.
 
 직접 만든 연결 확인이 성공한 뒤처럼 플래그를 한 번만 바로잡으려면 `resyncOnlineStatus()`를 호출하세요. 동기화 후 React Query가 브라우저를 온라인으로 보는지를 반환합니다. `navigator.onLine`이 없는 환경(서버 렌더링, React Native)에서는 두 함수 모두 플래그를 바꾸지 않습니다.
 

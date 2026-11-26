@@ -2584,7 +2584,7 @@ export const scaffoldCrudCommand = new Command("scaffold")
   .option("--text-filter <fields>", "Comma separated text fields the design's filters name; each gets a filter the reader types a part of (the generator otherwise leaves text fields to the keyword search)")
   .action(reportConfigError(scaffoldAction));
 
-/** The options `simplix scaffold` takes. */
+/** The options `simplix-react scaffold` takes. */
 export interface ScaffoldOptions {
   /** Draw no progress spinner: the run is observed in capture mode. */
   quiet?: boolean;
@@ -2712,7 +2712,7 @@ export function listOriginFlags(options: ScaffoldOptions): string {
 }
 
 /**
- * `simplix scaffold <entity>`: generates the entity's files, then runs the project's
+ * `simplix-react scaffold <entity>`: generates the entity's files, then runs the project's
  * `generated.after` commands. The commands belong here and not in {@link runScaffold}, which the
  * generated-state report runs in capture mode and a regeneration runs once per origin.
  */
@@ -2730,7 +2730,7 @@ async function scaffoldAction(entityArg: string, options: ScaffoldOptions): Prom
 }
 
 /**
- * Generates one entity's widgets and pages: the body of `simplix scaffold <entity>`.
+ * Generates one entity's widgets and pages: the body of `simplix-react scaffold <entity>`.
  *
  * <p>Exported so the generated-state report can run the same render in capture mode.
  */
@@ -2794,7 +2794,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
     } else {
       log.error(
         "No modules/ directory found. Create a module first:\n" +
-        "  simplix add-module <name>",
+        "  simplix-react add-module <name>",
       );
       process.exit(1);
       return;
@@ -3298,7 +3298,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
     const verbOnlyCreateDefaults = verbOnlyCreateDefaultsOf(ctx.fields, metaSource?.createFields, metaSource?.createRequired);
     // A reference the form edits is picked from a search of the referenced entity, where the
     // project names one for that entity; a key it names none for is a typed id, which
-    // `simplix check-screen` reports.
+    // `simplix-react check-screen` reports.
     const formPickers = pickersOf(formFields, scaffoldConfig.scaffold?.referencePickers);
     // Sample rows a generated story draws, shared through the context so the story template
     // reads the same fields the screen templates do.

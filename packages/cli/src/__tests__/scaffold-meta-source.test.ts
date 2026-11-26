@@ -631,7 +631,7 @@ describe("a screen scaffolded from SimpliX Meta", () => {
 
   it("writes columns the emitted zod text could not have described", async () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "holiday"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "holiday"]);
 
     const widgets = join(tempDir, "modules/system/src/widgets/holiday");
     const list = await readFile(join(widgets, "list.tsx"), "utf-8");
@@ -664,7 +664,7 @@ describe("a screen scaffolded from SimpliX Meta", () => {
 
   it("names the record in the delete confirmation by its translated field", async () => {
     const { scaffoldCrudCommand } = await import("../commands/scaffold-crud.js");
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "holiday"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "holiday"]);
 
     const page = await readFile(
       join(tempDir, "modules/system/src/pages/holiday/crud-page.tsx"),
@@ -694,7 +694,7 @@ describe("a screen scaffolded from SimpliX Meta", () => {
     const { log } = await import("../utils/logger.js");
 
     await expect(
-      scaffoldCrudCommand.parseAsync(["node", "simplix", "avatar"]),
+      scaffoldCrudCommand.parseAsync(["node", "simplix-react", "avatar"]),
     ).rejects.toThrow("process.exit(1)");
 
     expect(vi.mocked(log.error).mock.calls.flat().join(" ")).toContain(

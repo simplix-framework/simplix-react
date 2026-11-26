@@ -89,7 +89,7 @@ describe("initCommand error paths", () => {
     vi.mocked(mockWriteFile).mockRejectedValueOnce(new Error("disk full"));
 
     await expect(
-      initCommand.parseAsync(["node", "simplix", "error-proj", "-y"]),
+      initCommand.parseAsync(["node", "simplix-react", "error-proj", "-y"]),
     ).rejects.toThrow("process.exit(1)");
 
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining("disk full"));
@@ -99,7 +99,7 @@ describe("initCommand error paths", () => {
     process.chdir(tempDir);
     const { initCommand } = await import("../commands/init.js");
 
-    await initCommand.parseAsync(["node", "simplix", "no-demo", "-y", "--no-demo", "--no-i18n", "--no-auth", "--no-access"]);
+    await initCommand.parseAsync(["node", "simplix-react", "no-demo", "-y", "--no-demo", "--no-i18n", "--no-auth", "--no-access"]);
 
     // Verify project root was created but no demo app
     const { pathExists } = await import("../utils/fs.js");

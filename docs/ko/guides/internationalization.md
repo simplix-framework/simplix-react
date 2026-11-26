@@ -6,7 +6,7 @@
 
 ## 시작하기 전에
 
-- `simplix init`으로 초기화한 simplix-react 프로젝트(i18n 사용)가 있습니다.
+- `simplix-react init`으로 초기화한 simplix-react 프로젝트(i18n 사용)가 있습니다.
 - 번역 JSON 파일을 `src/locales/<namespace>/<locale>.json` 구조로 정리했습니다.
 - i18n 패키지가 없으면 설치하세요.
 
@@ -266,7 +266,7 @@ Accept-Language: en
 
 > **왜 필요한가요?** 헤더를 직접 지정하지 않으면 브라우저가 운영 체제 설정에 따른 `Accept-Language`(예: `ko,en-US;q=0.9,...`)를 보냅니다. 이 값은 사용자가 애플리케이션에서 고른 언어와 다를 수 있습니다. `setRequestLocale`은 이 값을 앱의 활성 로케일로 바꿉니다.
 
-> **참고:** `simplix init`으로 스캐폴딩한 프로젝트(i18n 사용)에는 이 연결 코드가 포함되어 있습니다. 기존 프로젝트에는 위 코드를 직접 추가하세요.
+> **참고:** `simplix-react init`으로 스캐폴딩한 프로젝트(i18n 사용)에는 이 연결 코드가 포함되어 있습니다. 기존 프로젝트에는 위 코드를 직접 추가하세요.
 
 ## 변형
 
@@ -424,7 +424,7 @@ function PetStatus({ status }: { status: string }) {
 JSON 파일에서 TypeScript 타입을 생성해 없는 키를 컴파일할 때 찾아내세요.
 
 ```bash
-simplix i18n-codegen
+simplix-react i18n-codegen
 ```
 
 프로젝트 루트에서 실행하세요. `modules/` 아래 모든 모듈에서 `src/locales/` 디렉터리를 찾고, JSON 파일이 있는 디렉터리마다 디렉터리 이름을 딴 타입(`header`는 `HeaderKeys`)을 담은 `keys.d.ts`를 씁니다. 키는 `en.json`에서, 없으면 첫 번째 JSON 파일에서 가져옵니다. `--watch`를 지정하면 파일이 바뀔 때마다 다시 생성합니다. 생성한 타입은 `useTranslation`에 지정하세요.
@@ -439,6 +439,6 @@ t("typo");     // ✖ compile error
 
 ## 관련 문서
 
-- [CLI 사용법](./cli-usage.md): i18n을 사용하는 `simplix init`, `simplix i18n-codegen`
+- [CLI 사용법](./cli-usage.md): i18n을 사용하는 `simplix-react init`, `simplix-react i18n-codegen`
 - [목으로 테스트하기](./testing-with-mocks.md): i18n을 사용하는 컴포넌트 테스트
 - [@simplix-react/i18n API 레퍼런스](../../api/@simplix-react/i18n/README.md): 전체 API 문서

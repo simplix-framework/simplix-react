@@ -252,7 +252,7 @@ export async function runNativeScaffold(
       return;
     } else {
       log.error(
-        "No modules/ directory found. Create a module first:\n  simplix add-module <name>",
+        "No modules/ directory found. Create a module first:\n  simplix-react add-module <name>",
       );
       process.exit(1);
       return;
@@ -307,7 +307,7 @@ export async function runNativeScaffold(
     if (fields.length === 0) {
       spinner.fail(`No schema or snapshot found for entity "${entity}".`);
       log.error(
-        "Generate the domain package first (simplix openapi <spec> -d <domain>).",
+        "Generate the domain package first (simplix-react openapi <spec> -d <domain>).",
       );
       process.exit(1);
       return;

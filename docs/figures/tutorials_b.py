@@ -77,8 +77,8 @@ LABELS = {
             "steps": [("petstore.json", ["OpenAPI spec"]),
                       ("simplix.config.ts", ["openapi[].domains",
                                              "tags per domain"]),
-                      ("simplix add-domain", ["package skeleton"]),
-                      ("simplix openapi", ["Orval per domain package"])],
+                      ("simplix-react add-domain", ["package skeleton"]),
+                      ("simplix-react openapi", ["Orval per domain package"])],
             "zone": "domain package",
             "files": [("src/mutator.ts", ["calls getMutator()"]),
                       ("src/generated/model", ["models"]),
@@ -86,7 +86,7 @@ LABELS = {
                       ("src/hooks/<entity>.ts", ["re-exported hooks"]),
                       ("src/generated/mock/handlers.ts", ["src/mock/index.ts",
                                                           "mock handlers"])],
-            "mod": ("FSD module features/", ["simplix add-module",
+            "mod": ("FSD module features/", ["simplix-react add-module",
                                              "imports the hooks"]),
             "app": ("app main.tsx", ["configureMutator()",
                                      "@simplix-react/api"]),
@@ -96,8 +96,8 @@ LABELS = {
             "steps": [("petstore.json", ["OpenAPI 명세"]),
                       ("simplix.config.ts", ["openapi[].domains",
                                              "도메인별 태그"]),
-                      ("simplix add-domain", ["패키지 기본 구조"]),
-                      ("simplix openapi", ["도메인별 Orval 실행"])],
+                      ("simplix-react add-domain", ["패키지 기본 구조"]),
+                      ("simplix-react openapi", ["도메인별 Orval 실행"])],
             "zone": "도메인 패키지",
             "files": [("src/mutator.ts", ["getMutator() 호출"]),
                       ("src/generated/model", ["모델"]),
@@ -105,7 +105,7 @@ LABELS = {
                       ("src/hooks/<entity>.ts", ["훅 다시 내보내기"]),
                       ("src/generated/mock/handlers.ts", ["src/mock/index.ts",
                                                           "목 핸들러"])],
-            "mod": ("FSD 모듈 features/", ["simplix add-module",
+            "mod": ("FSD 모듈 features/", ["simplix-react add-module",
                                            "훅 가져오기"]),
             "app": ("앱 main.tsx", ["configureMutator()",
                                     "@simplix-react/api"]),
@@ -211,8 +211,8 @@ def fig_pipeline(lang):
     fid = "tutorials-petstore-openapi-pipeline"
     t = LABELS[fid][lang]
     c = canvas(1200, 1000)
-    g = 64
-    wl, wr = 300, 290
+    g = 48
+    wl, wr = 334, 290
     wz = CONTENT_W - wl - wr - 2 * g
     xz = X0 + wl + g
     xr = xz + wz + g

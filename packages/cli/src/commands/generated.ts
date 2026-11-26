@@ -39,7 +39,7 @@ export interface GeneratedEntry {
    * For an edited file: what a regeneration does to it. `merged` carries a template change in,
    * `current` changes nothing, `conflict` collides with the edits, `no-base` has no stored render
    * to merge against, `no-origin` records no command to render it from, so nothing can be merged.
-   * `simplix generated --adopt` resolves the last two.
+   * `simplix-react generated --adopt` resolves the last two.
    */
   readonly merge?: "merged" | "current" | "conflict" | "no-base" | "no-origin";
   /** For a conflict: the conflicting regions, with markers. */
@@ -256,7 +256,7 @@ async function regenerateOrigins(rootDir: string): Promise<{ origins: string[]; 
   const origins = [...new Set(entries.map((e) => e.origin).filter((o): o is string => o !== undefined).map((o) => unification.unified.get(o) ?? o))];
   for (const origin of origins) {
     const [command, ...args] = origin.split(/\s+/);
-    log.info(`simplix ${origin}`);
+    log.info(`simplix-react ${origin}`);
     if (command === "scaffold") {
       const { runScaffold, scaffoldOptionsFromOrigin } = await import("./scaffold-crud.js");
       await runScaffold(args[0], scaffoldOptionsFromOrigin(args));
@@ -308,7 +308,7 @@ export async function regenerateNamed(
 
   const writes: GeneratedWrite[] = [];
   for (const [origin, named] of byOrigin) {
-    log.info(`simplix ${origin}  (${named.length} file(s))`);
+    log.info(`simplix-react ${origin}  (${named.length} file(s))`);
     const capture = () => renderOriginNow(origin.split(/\s+/));
     const render = await withRemovalsHonoured(() => (writeConflicts ? withConflictMarkers(capture) : capture()));
     // A named file may import a package its module does not declare yet (a holder's domain); the
@@ -439,20 +439,20 @@ export function generatedFailures(
     if (one.kind === "conflict" || options.check) failures.push(describeDisagreement(one));
   }
   if ((options.unstarted ?? []).length > 0) {
-    failures.push(`Pages that did not start from a template (no ${GENERATED_PAGE_MARKER} marker): ${options.unstarted?.join(", ")}. Lay each down with \`simplix scaffold\` or \`simplix add-page\` and reapply its customisation.`);
+    failures.push(`Pages that did not start from a template (no ${GENERATED_PAGE_MARKER} marker): ${options.unstarted?.join(", ")}. Lay each down with \`simplix-react scaffold\` or \`simplix-react add-page\` and reapply its customisation.`);
   }
   if (!options.check) return failures;
   if (entries.some((e) => e.state === "stale")) {
-    failures.push("Stale generated files: run `simplix generated --all` to rewrite them from the current templates.");
+    failures.push("Stale generated files: run `simplix-react generated --all` to rewrite them from the current templates.");
   }
   if (options.conflicted || entries.some((e) => e.merge === "conflict")) {
-    failures.push("Edited generated files conflict with the templates: resolve each conflict (or run `simplix generated --all --write-conflicts`).");
+    failures.push("Edited generated files conflict with the templates: resolve each conflict (or run `simplix-react generated --all --write-conflicts`).");
   }
   if (entries.some((e) => e.merge === "no-base" || e.merge === "no-origin")) {
-    failures.push("Edited generated files have no base or no origin: record each with `simplix generated --adopt <path...>`.");
+    failures.push("Edited generated files have no base or no origin: record each with `simplix-react generated --adopt <path...>`.");
   }
   if (entries.some((e) => e.merge === "merged")) {
-    failures.push("Edited generated files are behind the templates: run `simplix generated --all`.");
+    failures.push("Edited generated files are behind the templates: run `simplix-react generated --all`.");
   }
   return failures;
 }
@@ -527,7 +527,7 @@ export const generatedCommand = new Command("generated")
   .option("-y, --yes", "With --adopt, record without asking once the diffs are printed (a run with no terminal needs it)")
   .option(
     "--origin <command>",
-    "Record <command> (the arguments after `simplix`, e.g. `scaffold user --module admin --list-presentation cards`) as the origin of the generated files at the given paths: only their stamp line changes, so a regeneration renders them from it and merges into their edits. The command must render each file",
+    "Record <command> (the arguments after `simplix-react`, e.g. `scaffold user --module admin --list-presentation cards`) as the origin of the generated files at the given paths: only their stamp line changes, so a regeneration renders them from it and merges into their edits. The command must render each file",
   )
   .option("--rebase", "With --adopt, also take a file that already has a base: its content is kept as the intended one against the current templates, and a template change that conflicts with it is declined")
   .action(reportConfigError(async (paths: string[], flags: { all?: boolean; writeConflicts?: boolean; check?: boolean; json?: boolean; share?: boolean; adopt?: string[]; yes?: boolean; rebase?: boolean; origin?: string }) => {
@@ -604,7 +604,7 @@ export const generatedCommand = new Command("generated")
       if (regenerated === undefined) return;
       const { origins, writes, unrecorded } = regenerated;
       for (const file of unrecorded) {
-        log.error(`not regenerated ${relative(rootDir, file)}: it records no origin; record one with \`simplix generated --origin "<command>" <path>\``);
+        log.error(`not regenerated ${relative(rootDir, file)}: it records no origin; record one with \`simplix-react generated --origin "<command>" <path>\``);
         process.exitCode = 1;
       }
       for (const w of writes) {

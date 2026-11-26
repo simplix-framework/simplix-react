@@ -615,7 +615,7 @@ describe("SUFFIX_TO_ENUM_KEY carries the operators SimpliX Meta recovers", () =>
       }),
     );
 
-    await scaffoldCrudCommand.parseAsync(["node", "simplix", "device"]);
+    await scaffoldCrudCommand.parseAsync(["node", "simplix-react", "device"]);
     const list = await readFile(join(modDir, "src/widgets/device/list.tsx"), "utf-8");
     expect(list).toContain('type: "number", field: "price"');
     expect(list).toContain("SearchOperator.BETWEEN");

@@ -6,7 +6,7 @@
 
 ## 시작하기 전에
 
-- `simplix init`으로 생성한 simplix-react 프로젝트가 있어야 합니다.
+- `simplix-react init`으로 생성한 simplix-react 프로젝트가 있어야 합니다.
 - 백엔드는 Spring Security 엔드포인트가 있는 SimpliX(Spring Boot) 서버여야 합니다.
 - `@simplix-react/auth`와 `@simplix-react/access`의 기본 개념을 알고 있어야 합니다.
 - 확장 패키지를 설치하세요.
@@ -313,7 +313,7 @@ export default defineConfig({
 ```
 
 ```bash
-simplix openapi my-api-spec.json
+simplix-react openapi my-api-spec.json
 ```
 
 #### Boot 봉투 형식

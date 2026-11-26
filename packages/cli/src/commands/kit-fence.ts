@@ -160,6 +160,6 @@ export const kitFenceCommand = new Command("kit-fence")
       return;
     }
     for (const d of differences) log.error(d);
-    log.error(`${flags.lint} disagrees with ${kit}'s simplix.fence; run \`simplix kit-fence --write\``);
+    log.error(`${flags.lint} disagrees with ${kit}'s simplix.fence; run \`simplix-react kit-fence --write\``);
     process.exitCode = 1;
   }));

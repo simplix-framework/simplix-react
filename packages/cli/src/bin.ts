@@ -87,7 +87,7 @@ try {
 const program = new Command();
 
 program
-  .name("simplix")
+  .name("simplix-react")
   .description("CLI for scaffolding and validating simplix-react projects")
   .version(frameworkVersion("@simplix-react/cli"))
   .option("--root <dir>", "The project root (default: the nearest directory at or above the working directory holding simplix.config.ts)");

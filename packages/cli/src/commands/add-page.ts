@@ -128,7 +128,7 @@ export const addPageCommand = new Command("add-page")
   .action(reportConfigError(addPageAction));
 
 /**
- * `simplix add-page <kind> <name>`: generates the page, then runs the project's
+ * `simplix-react add-page <kind> <name>`: generates the page, then runs the project's
  * `generated.after` commands. The commands belong here and not in {@link runAddPage}, which the
  * generated-state report runs in capture mode and a regeneration runs once per origin.
  */
@@ -149,7 +149,7 @@ async function addPageAction(rawKind: string, name: string, flags: { module?: st
 }
 
 /**
- * Generates one page of a kind: the body of `simplix add-page <kind> <name>`.
+ * Generates one page of a kind: the body of `simplix-react add-page <kind> <name>`.
  *
  * <p>Exported so the generated-state report can run the same render in capture mode.
  */

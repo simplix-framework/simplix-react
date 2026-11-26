@@ -201,7 +201,7 @@ describe("product.useList", () => {
 
 ### MSW로 HTTP 수준 모킹
 
-실제 HTTP 계층까지 거치는 테스트라면 테스트 유틸리티와 함께 MSW(Mock Service Worker)를 사용하세요. `simplix add-domain`이나 `simplix openapi`로 생성한 도메인 패키지는 `/mock` 진입점에서 `create<Domain>Mock()` 팩토리를 내보냅니다. 팩토리가 반환하는 `handlers`는 파생된 목 핸들러이고, `seed`의 키는 저장소 이름입니다. Node에서는 `setupServer`로 핸들러를 시작하고 시드를 인메모리 저장소에 직접 적재하세요.
+실제 HTTP 계층까지 거치는 테스트라면 테스트 유틸리티와 함께 MSW(Mock Service Worker)를 사용하세요. `simplix-react add-domain`이나 `simplix-react openapi`로 생성한 도메인 패키지는 `/mock` 진입점에서 `create<Domain>Mock()` 팩토리를 내보냅니다. 팩토리가 반환하는 `handlers`는 파생된 목 핸들러이고, `seed`의 키는 저장소 이름입니다. Node에서는 `setupServer`로 핸들러를 시작하고 시드를 인메모리 저장소에 직접 적재하세요.
 
 ```ts
 import { setupServer } from "msw/node";
@@ -450,5 +450,5 @@ describe("ProductManager", () => {
 
 - [국제화](./internationalization.md): i18n 설정(i18n 컴포넌트 테스트에 필요)
 - [목 핸들러](./mock-handlers.md): 목 핸들러 파생과 인메모리 저장소 시드 적재
-- [CLI 사용법](./cli-usage.md): `simplix add-domain`과 `simplix openapi`가 도메인 패키지의 `/mock` 진입점을 생성
+- [CLI 사용법](./cli-usage.md): `simplix-react add-domain`과 `simplix-react openapi`가 도메인 패키지의 `/mock` 진입점을 생성
 - [@simplix-react/testing 소스](../../../packages/testing/src/)

@@ -91,7 +91,7 @@ export const PROJECT_MARKER = "simplix.config.ts";
 /** No project root was named and none lies at or above the directory searched. */
 export class ProjectRootError extends Error {
   constructor(readonly searched: string) {
-    super(`No ${PROJECT_MARKER} in ${searched} or any directory above it: run simplix inside the project, or name its root with --root <dir>.`);
+    super(`No ${PROJECT_MARKER} in ${searched} or any directory above it: run simplix-react inside the project, or name its root with --root <dir>.`);
     this.name = "ProjectRootError";
   }
 }
@@ -113,7 +113,7 @@ export function rootFlagOf(argv: readonly string[]): string | undefined {
 
 let rootOverride: string | undefined;
 
-/** Names the project root for the rest of the run (`simplix --root <dir>`), or clears it. */
+/** Names the project root for the rest of the run (`simplix-react --root <dir>`), or clears it. */
 export function setProjectRootOverride(dir: string | undefined): void {
   rootOverride = dir === undefined ? undefined : resolve(dir);
 }

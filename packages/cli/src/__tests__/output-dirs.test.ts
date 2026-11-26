@@ -47,7 +47,7 @@ describe("configured output directories", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  describe("simplix generated", () => {
+  describe("simplix-react generated", () => {
     it("refuses a storiesDir that does not exist, naming the option and the resolved path", async () => {
       await project("board/screens", false);
       const expected = new RegExp(`templates\\.storiesDir "board/screens" resolves to ${join(root, "board/screens").replaceAll(".", "\\.")}, which does not exist`);
@@ -80,7 +80,7 @@ describe("configured output directories", () => {
       for (const args of [[], ["--all"], ["--json"]]) {
         error.mockClear();
         process.exitCode = undefined;
-        await generatedCommand.parseAsync(["node", "simplix", ...args]);
+        await generatedCommand.parseAsync(["node", "simplix-react", ...args]);
         expect(process.exitCode).toBe(1);
         expect(error).toHaveBeenCalledTimes(1);
         expect(error.mock.calls[0]?.[0]).toContain(`templates.storiesDir "board/screens" resolves to ${join(root, "board/screens")}, which does not exist`);
@@ -92,13 +92,13 @@ describe("configured output directories", () => {
       await project("board/screens", true);
       const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
       vi.spyOn(log, "info").mockImplementation(() => undefined);
-      await generatedCommand.parseAsync(["node", "simplix"]);
+      await generatedCommand.parseAsync(["node", "simplix-react"]);
       expect(error).not.toHaveBeenCalled();
       expect(process.exitCode).toBeUndefined();
     });
   });
 
-  describe("simplix add-page", () => {
+  describe("simplix-react add-page", () => {
     it("refuses a storiesDir that does not exist before it writes the page", async () => {
       await project("board/screens", false);
       await expect(runAddPage("static", "about", { app: "web" })).rejects.toThrow(/templates\.storiesDir "board\/screens" resolves to .*board\/screens, which does not exist/);

@@ -126,7 +126,7 @@ SimpleCORE의 Spring Boot 기반 백엔드 프레임워크인 SimpliX용 어댑�
 | `@simplix-react-ext/simplix-boot-stream` | (독립, React) | SSE 스트리밍: `StreamProvider`, `useStreamSubscription`, `useStreamStatus`, 오래된 데이터 감지 |
 | `@simplix-react-ext/simplix-boot-utils` | `@simplix-react/api` | Spring 열거형 객체를 처리하는 `resolveBootEnum()` 같은 Boot 전용 유틸리티 |
 
-인증 패키지의 `createBootAuth()`는 자동 갱신, 탭 간 동기화, Boot 응답 봉투(envelope) 해제를 포함한 Bearer 토큰 인증을 한 번의 호출로 구성합니다. 인가(authorization) 패키지의 `createSpringAccessAdapter()`와 `createBootAccessPolicy()`는 Spring Security 권한 응답을 CASL 규칙으로 변환합니다. CLI 플러그인은 `simplix-boot` 명세 프로필을 등록하므로, `simplix openapi`가 Boot 형식의 OpenAPI 명세에서 도메인 패키지를 생성합니다.
+인증 패키지의 `createBootAuth()`는 자동 갱신, 탭 간 동기화, Boot 응답 봉투(envelope) 해제를 포함한 Bearer 토큰 인증을 한 번의 호출로 구성합니다. 인가(authorization) 패키지의 `createSpringAccessAdapter()`와 `createBootAccessPolicy()`는 Spring Security 권한 응답을 CASL 규칙으로 변환합니다. CLI 플러그인은 `simplix-boot` 명세 프로필을 등록하므로, `simplix-react openapi`가 Boot 형식의 OpenAPI 명세에서 도메인 패키지를 생성합니다.
 
 ### native (React Native)
 

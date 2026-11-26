@@ -99,7 +99,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("creates domain package directory with required files", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     expect(await pathExists(targetDir)).toBe(true);
@@ -112,7 +112,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("writes a test config that resolves a linked package to its source in both test environments", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     // Vitest resolves a node test with the server list and a jsdom test with the client list, and
     // neither default carries `source`, so a test would import a linked package's last build.
@@ -124,7 +124,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("creates non-OpenAPI template files (schemas, contract, hooks, mock)", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     expect(await pathExists(join(targetDir, "src/schemas.ts"))).toBe(true);
@@ -138,7 +138,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("creates i18n files when enableI18n is true", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     expect(await pathExists(join(targetDir, "src/translations.ts"))).toBe(true);
@@ -149,7 +149,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("skips i18n files when --no-i18n is passed", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y", "--no-i18n"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y", "--no-i18n"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     expect(await pathExists(join(targetDir, "src/translations.ts"))).toBe(false);
@@ -162,7 +162,7 @@ describe("addDomainCommand action (non-interactive)", () => {
     await mkdir(join(tempDir, "packages/myapp-domain-existing"), { recursive: true });
 
     await expect(
-      addDomainCommand.parseAsync(["node", "simplix", "existing", "-y"]),
+      addDomainCommand.parseAsync(["node", "simplix-react", "existing", "-y"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -173,7 +173,7 @@ describe("addDomainCommand action (non-interactive)", () => {
     process.chdir(emptyDir);
 
     await expect(
-      addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]),
+      addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]),
     ).rejects.toThrow("process.exit(1)");
 
     process.chdir(originalCwd);
@@ -183,7 +183,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("renders package.json with correct domain package name", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -193,7 +193,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("adds @simplix-react/i18n dependency when i18n is enabled", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -203,7 +203,7 @@ describe("addDomainCommand action (non-interactive)", () => {
   it("adds contract and react dependencies in non-OpenAPI mode", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "product", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-product");
     const pkgJson = JSON.parse(await readFile(join(targetDir, "package.json"), "utf-8"));
@@ -226,7 +226,7 @@ describe("addDomainCommand action (OpenAPI mode)", () => {
     // Create the OpenAPI spec file so isSpecUrl check passes
     await writeFile(join(tempDir, "openapi.json"), JSON.stringify({ openapi: "3.0.0" }));
 
-    await addDomainCommand.parseAsync(["node", "simplix", "api", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "api", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-api");
     expect(await pathExists(join(targetDir, "src/mutator.ts"))).toBe(true);
@@ -252,7 +252,7 @@ describe("addDomainCommand action (OpenAPI mode)", () => {
       domains: { missing: ["tag"] },
     });
 
-    await addDomainCommand.parseAsync(["node", "simplix", "missing", "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "missing", "-y"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-missing");
     // Should fall back to non-OpenAPI mode: schemas.ts should exist
@@ -265,7 +265,7 @@ describe("addDomainCommand action (interactive)", () => {
   it("uses prompts responses when --yes is not passed", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
-    await addDomainCommand.parseAsync(["node", "simplix", "inventory"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", "inventory"]);
 
     const targetDir = join(tempDir, "packages/myapp-domain-inventory");
     expect(await pathExists(targetDir)).toBe(true);

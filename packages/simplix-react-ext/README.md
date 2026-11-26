@@ -23,7 +23,7 @@ sub-packages, add this to your `.npmrc`:
 public-hoist-pattern[]=@simplix-react-ext/*
 ```
 
-> Projects created with `simplix init` include this configuration automatically.
+> Projects created with `simplix-react init` include this configuration automatically.
 
 This single install provides:
 

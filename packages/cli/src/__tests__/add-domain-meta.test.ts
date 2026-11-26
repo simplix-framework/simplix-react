@@ -45,7 +45,7 @@ async function run(dir: string, name: string): Promise<void> {
   const cwd = process.cwd();
   process.chdir(dir);
   try {
-    await addDomainCommand.parseAsync(["node", "simplix", name, "-y"]);
+    await addDomainCommand.parseAsync(["node", "simplix-react", name, "-y"]);
   } finally {
     process.chdir(cwd);
   }
@@ -61,7 +61,7 @@ describe("add-domain in a SimpliX Meta project", () => {
     ) as { devDependencies?: Record<string, string>; scripts?: Record<string, string> };
 
     expect(pkg.devDependencies?.orval).toBeUndefined();
-    expect(pkg.scripts?.codegen).toBe("simplix meta -d pet");
+    expect(pkg.scripts?.codegen).toBe("simplix-react meta -d pet");
     await rm(dir, { recursive: true, force: true });
   });
 

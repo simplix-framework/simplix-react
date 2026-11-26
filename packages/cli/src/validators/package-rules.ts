@@ -23,7 +23,7 @@ export async function validatePackageRules(
   result: ValidationResult,
   options?: { fix?: boolean; checks?: ReadonlySet<PackageFixCheck> },
 ): Promise<void> {
-  // Without a named set a fix covers every check here; `simplix validate` always names one.
+  // Without a named set a fix covers every check here; `simplix-react validate` always names one.
   const fixing = (check: PackageFixCheck) => options?.fix === true && (options.checks === undefined || options.checks.has(check));
   const pkgJsonPath = join(pkgDir, "package.json");
   if (!(await pathExists(pkgJsonPath))) return;

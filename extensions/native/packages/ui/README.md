@@ -28,7 +28,7 @@ module.exports = {
 };
 ```
 
-`simplix add-app --native` generates an equivalent configuration. `SimplixNativeProvider` from `@simplix-react-native/runtime` mounts `SimplixThemeProvider`, `ToastHost` and `OverlayPortalHost`; an app that composes its own root mounts them itself, with `OverlayPortalHost` last.
+`simplix-react add-app --native` generates an equivalent configuration. `SimplixNativeProvider` from `@simplix-react-native/runtime` mounts `SimplixThemeProvider`, `ToastHost` and `OverlayPortalHost`; an app that composes its own root mounts them itself, with `OverlayPortalHost` last.
 
 ## Usage
 
@@ -75,7 +75,7 @@ export default function VisitListScreen() {
 }
 ```
 
-`simplix scaffold <entity> --native` generates list, detail and form screens in this shape.
+`simplix-react scaffold <entity> --native` generates list, detail and form screens in this shape.
 
 ## API Reference
 

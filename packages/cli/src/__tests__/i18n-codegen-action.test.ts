@@ -52,7 +52,7 @@ describe("i18nCodegenCommand action", () => {
       JSON.stringify({ greeting: "Hello", user: { name: "Name" } }),
     );
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const keysFile = join(localesDir, "keys.d.ts");
     expect(await pathExists(keysFile)).toBe(true);
@@ -73,7 +73,7 @@ describe("i18nCodegenCommand action", () => {
     await writeFile(join(featuresDir, "en.json"), JSON.stringify({ title: "Title" }));
     await writeFile(join(widgetsDir, "en.json"), JSON.stringify({ header: "Header" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     expect(await pathExists(join(featuresDir, "keys.d.ts"))).toBe(true);
     expect(await pathExists(join(widgetsDir, "keys.d.ts"))).toBe(true);
@@ -89,7 +89,7 @@ describe("i18nCodegenCommand action", () => {
 
     await mkdir(join(tempDir, "modules"), { recursive: true });
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("No i18n locale directories"));
   });
@@ -99,7 +99,7 @@ describe("i18nCodegenCommand action", () => {
 
     // No modules/ dir
     await expect(
-      i18nCodegenCommand.parseAsync(["node", "simplix"]),
+      i18nCodegenCommand.parseAsync(["node", "simplix-react"]),
     ).rejects.toThrow("process.exit(1)");
   });
 
@@ -110,7 +110,7 @@ describe("i18nCodegenCommand action", () => {
     await mkdir(localesDir, { recursive: true });
     await writeFile(join(localesDir, "en.json"), "{}");
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     // keys.d.ts should not be generated for empty JSON
     expect(await pathExists(join(localesDir, "keys.d.ts"))).toBe(false);
@@ -124,7 +124,7 @@ describe("i18nCodegenCommand action", () => {
     await writeFile(join(localesDir, "en.json"), JSON.stringify({ greeting: "Hello" }));
     await writeFile(join(localesDir, "ko.json"), JSON.stringify({ greeting: "dummy", extra: "extra" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const content = await readFile(join(localesDir, "keys.d.ts"), "utf-8");
     // Should only contain keys from en.json
@@ -140,7 +140,7 @@ describe("i18nCodegenCommand action", () => {
     await mkdir(localesDir, { recursive: true });
     await writeFile(join(localesDir, "en.json"), "not valid json {{{");
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("Failed to parse"));
   });
@@ -158,7 +158,7 @@ describe("i18nCodegenCommand action", () => {
     await mkdir(realDir, { recursive: true });
     await writeFile(join(realDir, "en.json"), JSON.stringify({ visible: "yes" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     // Hidden dir should NOT have keys.d.ts
     expect(await pathExists(join(hiddenDir, "keys.d.ts"))).toBe(false);
@@ -174,7 +174,7 @@ describe("i18nCodegenCommand action", () => {
     // Only ko.json, no en.json
     await writeFile(join(localesDir, "ko.json"), JSON.stringify({ greeting: "Hello" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     const content = await readFile(join(localesDir, "keys.d.ts"), "utf-8");
     expect(content).toContain('"greeting"');
@@ -191,7 +191,7 @@ describe("i18nCodegenCommand action", () => {
     await writeFile(join(mod1, "en.json"), JSON.stringify({ a: "A" }));
     await writeFile(join(mod2, "en.json"), JSON.stringify({ b: "B" }));
 
-    await i18nCodegenCommand.parseAsync(["node", "simplix"]);
+    await i18nCodegenCommand.parseAsync(["node", "simplix-react"]);
 
     expect(log.success).toHaveBeenCalledWith(expect.stringContaining("2 keys.d.ts"));
   });

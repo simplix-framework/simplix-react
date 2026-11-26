@@ -346,7 +346,7 @@ describe("the commands run after a scaffold", () => {
     await scaffold();
     expect(await afterLog()).toBeUndefined();
 
-    await withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix", "product", "--module", "mymod"]));
+    await withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "mymod"]));
     expect(await afterLog()).toBe("x");
   });
 });
@@ -458,7 +458,7 @@ describe("the list's design decisions", () => {
 
   it("accepts a cards list without a switch flag", async () => {
     await useDecisionAwareList();
-    await withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix", "product", "--module", "mymod", "--list-presentation", "cards", "--card-title", "name"]));
+    await withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "mymod", "--list-presentation", "cards", "--card-title", "name"]));
     const cards = await listText();
     expect(cards).toContain('cardTitle="name"');
     expect(switchLines(cards)).toBe(1);
@@ -467,7 +467,7 @@ describe("the list's design decisions", () => {
   it("refuses the switch flag on a cards list before writing anything", async () => {
     await useDecisionAwareList();
     const before = await snapshot();
-    await expect(withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix", "product", "--module", "mymod", "--list-presentation", "cards", "--view-toggle", "--card-title", "name"]))).rejects.toThrow(/--view-toggle is for a table list/);
+    await expect(withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "mymod", "--list-presentation", "cards", "--view-toggle", "--card-title", "name"]))).rejects.toThrow(/--view-toggle is for a table list/);
     expect(await snapshot()).toEqual(before);
   });
 });
