@@ -40,6 +40,29 @@ describe("an entity's name from SimpliX Meta", () => {
     const en = JSON.parse(await readFile(join(dir, "src/locales/en.json"), "utf-8"));
     expect(en.myJobPosition).toEqual({ _label: "Job Position", _plural: "Job Positions", _description: "Ranks and titles." });
   });
+
+  it("names a second surface by what the document states for its tag, and lends it nothing of the entity's", async () => {
+    const second = {
+      entities: [{ tag: "user.portal.MyJobPosition", patterns: [], operations: [{ id: "a", entity: "JobPosition" }] }],
+    } as unknown as ResolvedDomain;
+    const named = { ...document, tags: { "user.portal.MyJobPosition": { label: { en: "My position", ko: "My-ko" }, plural: { en: "My positions" } } } } as DtoMeta;
+    // The names an earlier run wrote from the entity, before the tag was named.
+    await writeFile(join(dir, "src/locales/en.json"), JSON.stringify({ myJobPosition: { fields: { own: "Own" }, _label: "Job Position", _plural: "Job Positions", _description: "Ranks and titles." } }));
+    await writeEntityLabels(dir, second, named, ["en", "ko"]);
+    const en = JSON.parse(await readFile(join(dir, "src/locales/en.json"), "utf-8"));
+    const ko = JSON.parse(await readFile(join(dir, "src/locales/ko.json"), "utf-8"));
+    // The tag states no description, and the entity's describes another screen: it is taken out.
+    expect(en.myJobPosition).toEqual({ fields: { own: "Own" }, _label: "My position", _plural: "My positions" });
+    // The tag states no Korean plural, and the entity's Korean plural is not lent to it.
+    expect(ko.myJobPosition).toEqual({ _label: "My-ko" });
+  });
+
+  it("leaves the entity's own surface its own name when another tag is named", async () => {
+    const named = { ...document, tags: { "user.portal.MyJobPosition": { label: { en: "My position" } } } } as DtoMeta;
+    await writeEntityLabels(dir, domain, named, ["en"]);
+    const en = JSON.parse(await readFile(join(dir, "src/locales/en.json"), "utf-8"));
+    expect(en.jobPosition._label).toBe("Job Position");
+  });
 });
 
 describe("serverEntityOf", () => {

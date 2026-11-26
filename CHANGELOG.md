@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `simplix-react meta` titles a second surface over an entity by the names SimpliX Meta states for its tag (`tags`): the label, the plural and the description. A name the tag does not state is left out of the catalog rather than taken from the entity. A tag the document does not name keeps the entity's names.
 - `simplix-react scaffold` hands a tree template two more facts about the entity: whether its tree read takes query parameters of its own (`treeTakesParams`), which decides whether the hook is handed some, the edit read as a request function (`fetchGetForEdit`), for a write made outside the form such as a row moved under another parent, and the query parameter of the order operation that names the parent whose rows are ordered (`treeOrderParentParam`).
 
 ### Changed

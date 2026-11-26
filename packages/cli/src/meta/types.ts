@@ -233,6 +233,19 @@ export interface EntityMeta {
   aggregates?: { field: string; op: string }[];
 }
 
+/** The display name of an operation tag that is not named after an entity: a second surface over one. */
+export interface TagMeta {
+  labelKey?: string;
+  pluralKey?: string;
+  descriptionKey?: string;
+  /** Locale → the surface's name, singular. */
+  label?: Record<string, string>;
+  /** Locale → the surface's name, plural. */
+  plural?: Record<string, string>;
+  /** Locale → one sentence saying what the screen over this surface is for. */
+  description?: Record<string, string>;
+}
+
 export interface DtoMeta {
   version: number;
   enums: Record<string, EnumMeta>;
@@ -240,5 +253,7 @@ export interface DtoMeta {
   operations: OperationMeta[];
   /** Keyed by the entity's simple name, the last segment of its tag. */
   entities?: Record<string, EntityMeta>;
+  /** Keyed by the tag. Only the tags the server names apart from their entity are listed. */
+  tags?: Record<string, TagMeta>;
   extensions?: Record<string, unknown>;
 }

@@ -137,6 +137,8 @@ function fieldLabelsOf(
  * Writes what SimpliX Meta calls each entity of a domain into the domain's locale catalogs, as
  * `<entity>._label`, `<entity>._plural` and `<entity>._description` beside the field labels, so a
  * screen titles and describes itself from the same `entity/<entity>` namespace as its field labels.
+ * A second surface over an entity takes the names the document states for its tag, all of them,
+ * and the entity's only when the document names no tag for it.
  *
  * <p>A field whose `@FieldLabel` names a key also gets that key's text under `fields`, which
  * labels a field only a DTO declares (a count, a derived name) in every locale the server
@@ -159,7 +161,12 @@ export async function writeEntityLabels(
     let changed = false;
     for (const entity of domain.entities) {
       const source = serverEntityOf(entity, new Set(Object.keys(entities)));
-      const meta = source === undefined ? undefined : entities[source];
+      const served = source === undefined ? undefined : entities[source];
+      // A second surface the server names apart from its entity takes all of its names from the
+      // tag: the entity's plural or description beside the surface's own name would describe
+      // another screen.
+      const surface = document.tags?.[entity.tag];
+      const meta = surface ?? served;
       const labels = fieldLabelsOf(domain, entity, document, locale);
       if (!meta && labels.size === 0) continue;
       const key = entityNameOf(entity.tag);
@@ -174,6 +181,11 @@ export async function writeEntityLabels(
       for (const [catalogKey, value] of names) {
         if (value !== undefined && node[catalogKey] !== value) {
           node[catalogKey] = value;
+          changed = true;
+        } else if (value === undefined && surface && catalogKey in node) {
+          // A name the tag does not state is not the entity's to lend: one written from the
+          // entity before the tag was named is taken out, so the missing key shows.
+          delete node[catalogKey];
           changed = true;
         }
       }
