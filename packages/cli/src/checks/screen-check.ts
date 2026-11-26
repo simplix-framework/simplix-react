@@ -126,6 +126,14 @@ export function figureKindProblems(file: string, text: string, facts: ScreenFact
   return problems;
 }
 
+/** The statement of a form that builds the request body (`const body = ...;`), or nothing where the file has none. */
+function bodyStatementOf(text: string): string {
+  const start = text.indexOf("const body =");
+  if (start < 0) return "";
+  const end = text.indexOf(";", start);
+  return text.slice(start, end < 0 ? undefined : end);
+}
+
 /** What a form's field table must hold for the create body, and how it must draw it. */
 export function formProblems(file: string, text: string, facts: ScreenFacts): ScreenProblem[] {
   const problems: ScreenProblem[] = [];
@@ -171,7 +179,11 @@ export function formProblems(file: string, text: string, facts: ScreenFacts): Sc
       continue;
     }
     if (!entry) {
-      error(`the create body requires "${name}" and the form's field table has no entry for it, so an unedited form cannot create a record`);
+      // A field the form enters itself (the scope a record belongs to) is no control: the statement
+      // that builds the request body writes it. Naming it anywhere else in the file sends nothing.
+      if (!new RegExp(`\\b${name}\\s*:`).test(bodyStatementOf(text))) {
+        error(`the create body requires "${name}" and the form's field table has no entry for it, nor does its submit write it, so an unedited form cannot create a record`);
+      }
     } else if (!entry.required && !facts.booleans.has(name)) {
       error(`"${name}" is required by the create body and its entry lacks \`required: true\``);
     }

@@ -17,6 +17,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `simplix-react check-screen` takes a field the create body requires as met where the statement that builds the form's request body writes it. A form that enters the scope a record belongs to (the site a console reads) has no entry for that field in its field table, and was reported as unable to create a record.
 - `simplix-react scaffold` writes a detail no import for a holder that gets no tab. A holder whose list exports no column hook has no tab, and its list hook and access rule were still imported, which a linter reports as unused. A record none of whose holders has a tab is drawn by its sections, as a record without holders is, where it was handed a lone overview tab.
 - `simplix-react scaffold` reads an entity from the domain package whose `generated-meta/schema/<entity>.schema.ts` is the entity's own, where it took the first package whose schema mentioned the entity: a screen of an entity another domain nests imported hooks from that other domain
 
