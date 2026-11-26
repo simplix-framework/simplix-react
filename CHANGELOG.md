@@ -15,6 +15,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 - **Breaking:** the command of `@simplix-react/cli` is `simplix-react`. The package no longer installs a `simplix` binary: a script or a document that calls `simplix <command>` calls `simplix-react <command>` instead. The commands, their options and `simplix.config.ts` keep their names
 
+### Fixed
+
+- `simplix-react scaffold` reads an entity from the domain package whose `generated-meta/schema/<entity>.schema.ts` is the entity's own, where it took the first package whose schema mentioned the entity: a screen of an entity another domain nests imported hooks from that other domain
+
 ## [0.3.12] - 2026-11-26
 
 ### Added

@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { storyFileFor } from "../utils/story-file.js";
 import { findModulePaths, moduleDirOf, modulePathOf, ModulePathError, parseModulePath, type ModulePath } from "../utils/module-path.js";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 import { Command } from "commander";
 import ora from "ora";
@@ -1362,6 +1362,16 @@ export async function findSchemaFile(
 ): Promise<SchemaResult | null> {
   const packagesDir = join(rootDir, "packages");
   const schemaFiles = await searchDir(packagesDir);
+
+  // An entity generated from SimpliX Meta has a schema module of its own, named after it
+  // (`generated-meta/schema/userAccount.schema.ts`). Another domain's schema can nest the entity
+  // (a role's permission names the account it was granted to), so the entity's own module is
+  // taken before any file that only mentions it; the first such file would name another package.
+  const ownModule = join("generated-meta", "schema", `${entityName.charAt(0).toLowerCase()}${entityName.slice(1)}.schema.ts`);
+  const own = schemaFiles.find((filePath) => filePath.endsWith(`${sep}${ownModule}`));
+  if (own !== undefined) {
+    return { path: own, content: await readFile(own, "utf-8"), packageName: await resolvePackageName(own) };
+  }
 
   // Build patterns: simplix-react style (petSchema) + Orval style (UpdatePetBody)
   // \w* infixes support Boot-style naming (AdminUserAccountRestUpdateBody)

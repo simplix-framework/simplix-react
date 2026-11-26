@@ -466,6 +466,33 @@ describe("generateSchemaFiles keeps the CRUD scaffolder working", () => {
     }
   });
 
+  it("takes the entity's own schema module before a module that only nests the entity", async () => {
+    // A role's permission names the account it was granted to, so the auth domain's schema holds a
+    // nested account schema. The account's screens read the user domain, whose schema module is
+    // named after the entity.
+    const root = await mkdtemp(join(tmpdir(), "meta-schema-own-"));
+    try {
+      const nesting = join(root, "packages", "domain-auth", "src", "generated-meta", "schema", "authPermission.schema.ts");
+      const own = join(root, "packages", "domain-user", "src", "generated-meta", "schema", "userAccount.schema.ts");
+      for (const [path, content] of [
+        [nesting, "export const AuthPermissionUserAccountDTOSchema = z.object({ userId: z.string() });\n"],
+        [own, "export const UserAccountDetailDTOSchema = z.object({ username: z.string() });\n"],
+      ] as const) {
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, content, "utf-8");
+      }
+      await writeFile(join(root, "packages", "domain-auth", "package.json"), JSON.stringify({ name: "@acme/domain-auth" }), "utf-8");
+      await writeFile(join(root, "packages", "domain-user", "package.json"), JSON.stringify({ name: "@acme/domain-user" }), "utf-8");
+
+      const found = await findSchemaFile(root, "userAccount");
+      expect(found?.packageName).toBe("@acme/domain-user");
+      // An entity with no module of its own is still found by name.
+      expect((await findSchemaFile(root, "authPermissionUserAccount"))?.packageName).toBe("@acme/domain-auth");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("counts the entities whose DTOs are named after something other than their tag", () => {
     // The search is by name — `\w*<entity>\w*[Ss]chema = z.object` — so an entity none of whose
     // DTOs carry its name is found by nothing, whatever the file is called. Seventeen of the 139
