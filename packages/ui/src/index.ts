@@ -652,6 +652,7 @@ export type {
 } from "./crud/patterns";
 
 // CRUD list hooks
+export { PhoneCell } from "./crud/list/cells";
 export { useContainerWidth } from "./crud/list/use-container-width";
 export { useUrlSync } from "./crud/list/use-url-sync";
 export type { UseUrlSyncOptions } from "./crud/list/use-url-sync";
