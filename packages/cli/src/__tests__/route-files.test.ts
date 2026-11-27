@@ -438,3 +438,14 @@ describe("the app a route is written in", () => {
     }
   });
 });
+
+describe("placeMenuEntry into a group that shares the entry's key", () => {
+  const menu = 'const MENU = [\n  { key: "inboxes", area: "mine", entries: [] },\n  // @simplix-menu admin\n];\n';
+
+  it("puts the entry into the group instead of writing its address onto the group", () => {
+    const placed = placeMenuEntry(menu, "@simplix-menu admin", { key: "inboxes", href: "/inbox", gate: "undefined" }, '  { key: "inboxes", href: "/inbox" },', "inboxes");
+    expect(placed?.text).toContain('{ key: "inboxes", area: "mine", entries: [');
+    expect(placed?.text).not.toContain('{ key: "inboxes", area: "mine", href:');
+    expect(placed?.text).toContain('{ key: "inboxes", href: "/inbox" }');
+  });
+});

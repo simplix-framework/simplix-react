@@ -104,7 +104,9 @@ export function placeMenuEntry(
 ): MenuPlacement | undefined {
   const keyed = new RegExp(`\\{([^{}]*?\\bkey:\\s*"${target.key.replace(/[^\w]/g, "\\$&")}")([^{}]*?)(\\s*)\\}`);
   const found = keyed.exec(text);
-  if (found) {
+  // An object that holds entries is a group that happens to share the key (a menu of one screen,
+  // named after it), not the entry's placeholder: the entry goes into it, not over it.
+  if (found && !/\bentries\s*:/.test(found[1] + found[2])) {
     const [whole, head, tail, close] = found;
     if (/\bhref:/.test(head + tail)) return undefined;
     const gated = target.gate !== "undefined";
