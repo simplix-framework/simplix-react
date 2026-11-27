@@ -603,11 +603,11 @@ const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }
           {children}
         </div>
         {/* Last in the DOM, so the first control of the detail takes the focus the drawer moves
-            into itself as it opens, rather than this handle. It stands just inside the sheet's
-            left edge and runs the sheet's full height, which is the window's. Its grip is drawn
-            faint at rest (`edge`): nothing beside the edge of a drawer says it can be dragged,
-            where the panel's divider sits between two cards that do. */}
-        {resize ? <DetailResizeHandle control={resize} grows="left" edge className="absolute inset-y-0 left-1 z-[3] w-[3px] -translate-x-1/2" /> : null}
+            into itself as it opens, rather than this handle. It stands on the sheet's left edge,
+            centred on the boundary, and runs the sheet's full height, which is the window's. Like
+            the panel's divider it draws nothing at rest: its rule and its grip appear with the
+            pointer on the boundary, on press and on keyboard focus. */}
+        {resize ? <DetailResizeHandle control={resize} grows="left" className="absolute inset-y-0 left-0 z-[3] w-[3px] -translate-x-1/2" /> : null}
       </SheetContent>
     );
   }
@@ -627,22 +627,21 @@ const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }
         style={{ "--detail-open-width": `${detailWidth}px`, ...(dialogHeight ? { height: dialogHeight } : {}) } as React.CSSProperties}
       >
         <DialogPrimitive.Title className="sr-only">{t("common.detail")}</DialogPrimitive.Title>
-        {/* The clip that rounds the detail's corners sits on this wrapper. The handles stand inside
-            it, so the rule that runs their height follows the rounded corners instead of passing
-            them. */}
+        {/* The clip that rounds the detail's corners sits on this wrapper. */}
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
           {children}
-          {/* Last in the DOM for the reason the drawer's is. A centred dialog grows on both sides, so
-              each edge under the pointer keeps up with it at two px of width for each px dragged;
-              the right edge is the keyboard's. Each handle stands just inside its edge, its grip
-              faint at rest (`edge`). */}
-          {resize ? (
-            <>
-              <DetailResizeHandle control={resize} grows="left" ratio={2} pointerOnly edge className="absolute inset-y-0 left-1 z-[3] w-[3px] -translate-x-1/2" />
-              <DetailResizeHandle control={resize} grows="right" ratio={2} edge className="absolute inset-y-0 right-1 z-[3] w-[3px] translate-x-1/2" />
-            </>
-          ) : null}
         </div>
+        {/* Last in the DOM for the reason the drawer's is, and outside the clip, so each handle stands
+            on its side edge, centred on the boundary as the drawer's is; it stops short of the
+            rounded corners at both ends. A centred dialog grows on both sides, so each edge under
+            the pointer keeps up with it at two px of width for each px dragged; the right edge is
+            the keyboard's. */}
+        {resize ? (
+          <>
+            <DetailResizeHandle control={resize} grows="left" ratio={2} pointerOnly className="absolute inset-y-[var(--radius-overlay,0.75rem)] left-0 z-[3] w-[3px] -translate-x-1/2" />
+            <DetailResizeHandle control={resize} grows="right" ratio={2} className="absolute inset-y-[var(--radius-overlay,0.75rem)] right-0 z-[3] w-[3px] translate-x-1/2" />
+          </>
+        ) : null}
       </DialogContent>
     );
   }

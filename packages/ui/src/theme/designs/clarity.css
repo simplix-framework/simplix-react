@@ -4818,9 +4818,6 @@
   :where([data-slot="crud-list-detail-divider"])[data-s-crud-list-detail-divider] {
     @apply focus-visible:outline-none focus-visible:before:shadow-[var(--focus-halo)] before:absolute before:top-1/2 before:left-1/2 before:h-9 before:w-[5px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border before:border-[var(--border-strong)] before:bg-card before:opacity-0 before:shadow-[var(--shadow-1)] before:transition-opacity before:duration-[var(--dur-fast)] before:content-[''] hover:before:opacity-100 focus-visible:before:opacity-100 active:before:opacity-100 hover:bg-[var(--ring)] active:bg-[var(--ring)] focus-visible:bg-[var(--ring)];
   }
-  :where([data-slot="crud-list-detail-divider"][data-edge="true"])[data-s-crud-list-detail-divider] {
-    @apply before:opacity-40;
-  }
   :where([data-slot="crud-list-detail-drawer-body"])[data-s-crud-list-detail-drawer-body] {
     @apply [&_[data-crud-slot=header]]:px-4 [&_[data-crud-slot=body]]:px-0 [&_[data-crud-slot=body]>*]:px-4 [&_[data-crud-slot=footer]]:px-0 [&_[data-crud-slot=footer]>*]:px-4;
   }

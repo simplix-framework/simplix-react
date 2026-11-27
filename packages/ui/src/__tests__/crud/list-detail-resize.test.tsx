@@ -215,31 +215,36 @@ describe("ListDetail dialog edges", () => {
     expect(right?.getAttribute("role")).toBe("separator");
   });
 
-  it("stands each handle of the dialog inside the window, its grip faint at rest", () => {
+  it("stands each handle of the dialog on its side edge, outside the clip that rounds the corners", () => {
     render(tree("dialog"));
     const [left, right] = edges();
-    // The slot's `edge` variant draws the grip: a class handed to the handle loses to the slot's rule.
-    expect(left?.dataset.edge).toBe("true");
-    expect(right?.dataset.edge).toBe("true");
-    expect(left?.className).not.toMatch(/before:/);
-    expect(right?.className).not.toMatch(/before:/);
-    // Inside the edge, and inside the wrapper whose clip rounds the corners.
-    expect(left?.className).toMatch(/(^| )left-1( |$)/);
-    expect(right?.className).toMatch(/(^| )right-1( |$)/);
-    expect(left?.parentElement?.className).toContain("overflow-hidden");
-    expect(left?.parentElement?.className).toContain("relative");
+    // Centred on the boundary: at the edge itself, moved by half its own width.
+    expect(left?.className).toMatch(/(^| )left-0( |$)/);
+    expect(left?.className).toContain("-translate-x-1/2");
+    expect(right?.className).toMatch(/(^| )right-0( |$)/);
+    expect(right?.className).toContain("translate-x-1/2");
+    // A handle inside the clip would lose the half that stands outside the dialog.
+    expect(left?.parentElement?.className ?? "").not.toContain("overflow-hidden");
+    expect(left?.parentElement).toBe(screen.getByRole("dialog"));
+    // It stops short of the rounded corners.
+    expect(left?.className).toContain("inset-y-[var(--radius-overlay,0.75rem)]");
   });
 
-  it("stands the handle of a drawer inside the sheet, its grip faint at rest", () => {
+  it("stands the handle of a drawer on the sheet's edge", () => {
     render(tree("drawer"));
-    expect(handle().dataset.edge).toBe("true");
-    expect(handle().className).not.toMatch(/before:/);
-    expect(handle().className).toMatch(/(^| )left-1( |$)/);
+    expect(handle().className).toMatch(/(^| )left-0( |$)/);
+    expect(handle().className).toContain("-translate-x-1/2");
   });
 
-  it("leaves the grip of the panel's divider to hover, press and focus", () => {
-    render(tree("panel"));
-    expect(handle().dataset.edge).toBe("false");
+  it("draws no grip at rest in any presentation: the slot has no state that shows one", () => {
+    for (const presentation of ["panel", "drawer", "dialog"] as const) {
+      const { unmount } = render(tree(presentation));
+      for (const one of edges()) {
+        expect(one.dataset.edge).toBeUndefined();
+        expect(one.className).not.toMatch(/before:/);
+      }
+      unmount();
+    }
   });
 
   it("widens the dialog from the left edge too, at two px of width for each px dragged", () => {
