@@ -5122,7 +5122,7 @@
     @apply focus-visible:border-destructive focus-visible:shadow-[var(--invalid-halo)];
   }
   :where([data-slot="bulk-action-bar"])[data-s-bulk-action-bar] {
-    @apply [&>span:nth-child(2)]:font-semibold [&>[data-slot=button]]:ml-1 [&_[data-slot=button]]:text-inherit [&_[data-slot=button]]:opacity-85 [&_[data-slot=button]:hover]:bg-[oklch(1_0_0/0.12)] [&_[data-slot=button]:hover]:opacity-100;
+    @apply [&>span:nth-child(2)]:font-semibold [&>[data-slot=button]]:ml-1 [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]]:text-inherit [&_[data-slot=button]]:opacity-85 [&_[data-slot=button]:hover]:bg-[oklch(1_0_0/0.12)] [&_[data-slot=button]:hover]:opacity-100;
   }
   :where([data-slot="legend-toggle-item"])[data-s-legend-toggle-item] {
     @apply hover:bg-[var(--hover-bg-strong)] active:scale-[0.98] focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];

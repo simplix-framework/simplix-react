@@ -120,7 +120,7 @@ export const listSlots: Record<string, string> = {
     "crud-list-page-button": `h-[26px] min-w-[26px] rounded-[var(--radius-control)] border-0 text-(length:--fs-control) leading-(--lh-control) font-(--fw-strong) text-secondary-foreground transition-[background-color,color,scale] duration-[var(--dur-fast)] hover:text-foreground active:scale-[0.98] ${NEUTRAL_FILL}`,
     "crud-list-page-button current=true": "bg-foreground text-card hover:bg-foreground hover:text-card",
     // The bar that rises while rows are selected: the dark strong overlay.
-    "bulk-action-bar": "gap-0 [&>span:nth-child(2)]:font-semibold [&>[data-slot=button]]:ml-1 rounded-[var(--radius-overlay)] border-0 bg-[var(--popover-strong)] py-1.5 pl-3.5 pr-1.5 text-(length:--fs-cell) leading-(--lh-cell) text-[var(--popover-strong-foreground)] shadow-[var(--shadow-3)] [&_[data-slot=button]]:text-inherit [&_[data-slot=button]]:opacity-85 [&_[data-slot=button]:hover]:bg-[oklch(1_0_0/0.12)] [&_[data-slot=button]:hover]:opacity-100",
+    "bulk-action-bar": "gap-0 [&>span:nth-child(2)]:font-semibold [&>[data-slot=button]]:ml-1 rounded-[var(--radius-overlay)] border-0 bg-[var(--popover-strong)] py-1.5 pl-3.5 pr-1.5 text-(length:--fs-cell) leading-(--lh-cell) text-[var(--popover-strong-foreground)] shadow-[var(--shadow-3)] [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]]:text-inherit [&_[data-slot=button]]:opacity-85 [&_[data-slot=button]:hover]:bg-[oklch(1_0_0/0.12)] [&_[data-slot=button]:hover]:opacity-100",
     "bulk-action-bar-count": "font-semibold tabular-nums",
     "bulk-action-bar-actions": "ml-2.5 gap-1",
 };
