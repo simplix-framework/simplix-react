@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ListIcon } from "lucide-react";
 import { useGroupedFigure, useTranslation } from "@simplix-react/i18n/react";
 
 import { Badge } from "../../base/display/badge";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
+import { useCrudListColumns } from "./column-context";
+import { crudSelectCheckboxStyle } from "./crud-card.style";
 import { listTotalBadgeFigureStyle, listTotalBadgeIconStyle, listTotalBadgeStyle } from "./list-total-badge.style";
 
 export interface ListTotalBadgeProps {
@@ -36,15 +38,39 @@ export interface ListTotalBadgeProps {
  *
  * The badge always occupies the toolbar, whether or not the count is known, so
  * the row does not shift when the value lands.
+ *
+ * <p>While the list draws its rows as selectable cards, a checkbox that selects every row of the
+ * page stands before the badge: a card list has no header row to hold it.
  */
 export function ListTotalBadge({ count, children }: ListTotalBadgeProps) {
   const { t } = useTranslation("simplix/ui");
   const known = children !== undefined || count != null;
+  const list = useCrudListColumns();
+  const setSelectAllHosts = list?.setSelectAllHosts;
+  // The card list leaves its own select-all row out while a badge stands in its header.
+  useEffect(() => {
+    if (!setSelectAllHosts) return;
+    setSelectAllHosts((hosts) => hosts + 1);
+    return () => setSelectAllHosts((hosts) => hosts - 1);
+  }, [setSelectAllHosts]);
+  const selectAll = list?.cardSelectAll ?? null;
   return (
-    <Badge variant="outline" aria-busy={known ? undefined : true} {...partAttributes(listTotalBadgeStyle, {})}>
-      <ListIcon className="size-3.5" {...slotAttributes(listTotalBadgeIconStyle, {})} />
-      {children ?? (count != null ? <TotalSentence text={t("list.totalCount", { count })} count={count} /> : t("list.totalCountUnknown"))}
-    </Badge>
+    <>
+      {selectAll ? (
+        <input
+          type="checkbox"
+          checked={selectAll.checked}
+          onChange={selectAll.toggle}
+          className="h-4 w-4 shrink-0"
+          aria-label={t("list.selectAll")}
+          {...slotAttributes(crudSelectCheckboxStyle, {})}
+        />
+      ) : null}
+      <Badge variant="outline" aria-busy={known ? undefined : true} {...partAttributes(listTotalBadgeStyle, {})}>
+        <ListIcon className="size-3.5" {...slotAttributes(listTotalBadgeIconStyle, {})} />
+        {children ?? (count != null ? <TotalSentence text={t("list.totalCount", { count })} count={count} /> : t("list.totalCountUnknown"))}
+      </Badge>
+    </>
   );
 }
 

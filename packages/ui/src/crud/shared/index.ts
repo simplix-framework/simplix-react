@@ -10,7 +10,7 @@ export {
   rowClickIgnoreProps,
 } from "./row-click";
 export { CrudListColumnContext, useCrudListColumns } from "./column-context";
-export type { ColumnInfo, CrudListColumnContextValue, CrudListViewMode } from "./column-context";
+export type { CardSelectAll, ColumnInfo, CrudListColumnContextValue, CrudListViewMode } from "./column-context";
 export type {
   CommonDetailFieldProps,
   CommonFieldProps,

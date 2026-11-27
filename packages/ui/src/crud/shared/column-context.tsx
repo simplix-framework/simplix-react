@@ -9,6 +9,14 @@ export interface ColumnInfo {
 
 export type CrudListViewMode = "list" | "grid";
 
+/** What the select-all of a card list reads and does. */
+export interface CardSelectAll {
+  /** Whether every row of the page is selected. */
+  readonly checked: boolean;
+  /** Selects every row of the page, or none where all are selected. */
+  readonly toggle: () => void;
+}
+
 export interface CrudListColumnContextValue {
   columns: ColumnInfo[];
   setColumns: Dispatch<SetStateAction<ColumnInfo[]>>;
@@ -29,6 +37,18 @@ export interface CrudListColumnContextValue {
   /** True when width < cardBreakpoint forces cards — used to hide the view toggle. */
   responsiveCardMode: boolean;
   setResponsiveCardMode: Dispatch<SetStateAction<boolean>>;
+  /**
+   * The select-all of the rows while they are drawn as selectable cards; null where the list draws
+   * a table, whose header row holds the checkbox, or selects nothing.
+   */
+  cardSelectAll: CardSelectAll | null;
+  setCardSelectAll: Dispatch<SetStateAction<CardSelectAll | null>>;
+  /**
+   * How many parts of the list's header draw the card select-all (the total badge does). While
+   * there is none the card list draws it itself, above its first card.
+   */
+  selectAllHosts: number;
+  setSelectAllHosts: Dispatch<SetStateAction<number>>;
 }
 
 export const CrudListColumnContext = createContext<CrudListColumnContextValue | null>(null);

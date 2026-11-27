@@ -96,7 +96,7 @@ import {
   useCrudListColumns,
   useDefaultDisplayZone,
 } from "../shared";
-import type {CrudListViewMode} from "../shared";
+import type {CardSelectAll, CrudListViewMode} from "../shared";
 import {EmptyState} from "../shared/empty-state";
 import {TableCardFrame, useTableCardFrame} from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
@@ -261,14 +261,17 @@ function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange 
   }, []);
   const [canGridView, setCanGridView] = useState(false);
   const [responsiveCardMode, setResponsiveCardMode] = useState(false);
+  const [cardSelectAll, setCardSelectAll] = useState<CardSelectAll | null>(null);
+  const [selectAllHosts, setSelectAllHosts] = useState(0);
   const inDetail = useInDetail();
 
   const columnCtx = useMemo(
     () => ({
       columns, setColumns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, isCardMode, setIsCardMode,
       viewMode, setViewMode, canGridView, setCanGridView, responsiveCardMode, setResponsiveCardMode,
+      cardSelectAll, setCardSelectAll, selectAllHosts, setSelectAllHosts,
     }),
-    [columns, hiddenColumns, shownColumns, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode],
+    [columns, hiddenColumns, shownColumns, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode, cardSelectAll, selectAllHosts],
   );
 
   return (
@@ -1306,6 +1309,23 @@ function ListTable<T>({
   useEffect(() => {
     columnCtx?.setResponsiveCardMode(responsiveCardMode);
   }, [responsiveCardMode, columnCtx?.setResponsiveCardMode]);
+  // A card list has no header row to hold the select-all, so the list's header draws it before
+  // the total. What it reads and does is handed to the root while the rows are selectable cards.
+  const setCardSelectAll = columnCtx?.setCardSelectAll;
+  const allSelected = !!selectable && data.length > 0 && selectedIndices?.size === data.length;
+  const onSelectAllRef = useRef(onSelectAll);
+  onSelectAllRef.current = onSelectAll;
+  useEffect(() => {
+    if (!setCardSelectAll) return;
+    if (!isCardMode || !selectable) {
+      setCardSelectAll(null);
+      return;
+    }
+    setCardSelectAll({ checked: allSelected, toggle: () => onSelectAllRef.current?.() });
+    return () => setCardSelectAll(null);
+  }, [setCardSelectAll, isCardMode, selectable, allSelected]);
+  // Where no part of the header draws it (a table used without a total), the list keeps its own row.
+  const selectAllInHeader = (columnCtx?.selectAllHosts ?? 0) > 0;
   const declaredColumnDefs = useMemo(() => extractColumnDefs<T>(children), [children]);
 
   // Dropped here rather than at the point each column renders, so the header, the cells and the
@@ -1666,7 +1686,7 @@ function ListTable<T>({
         <div key="card" className={crudListViewMotion}
 {...slotAttributes(crudListViewStyle, { grid: manualGrid })}>
           <Stack gap="sm">
-            {selectable && (
+            {selectable && !selectAllInHeader && (
               <Flex align="center" {...partAttributes(crudListSelectAllRowStyle, {})}>
                 <label className="flex items-center" {...slotAttributes(crudListSelectAllStyle, {})}>
                   <input

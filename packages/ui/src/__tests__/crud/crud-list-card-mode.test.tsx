@@ -14,6 +14,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
     exists: () => true,
   }),
   useLocale: () => "en",
+  useGroupedFigure: () => (value: number) => String(value),
 }));
 
 // Mock useContainerWidth to return SMALL width for card mode
@@ -55,6 +56,7 @@ vi.mock("../../crud/reorder/draggable-card", () => ({
 
 import React from "react";
 import { CrudList } from "../../crud/list/crud-list";
+import { ListTotalBadge } from "../../crud/shared/list-total-badge";
 import { drawnClasses } from "../helpers/drawn-classes";
 
 interface TestItem {
@@ -155,6 +157,68 @@ describe("CrudList.Table (card mode)", () => {
     );
     fireEvent.click(screen.getByLabelText("list.selectAll"));
     expect(onSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws the select-all before the total where the header holds one, and no row of its own", () => {
+    const onSelectAll = vi.fn();
+    const { container } = render(
+      <CrudList>
+        <div data-testid="header">
+          <ListTotalBadge count={2} />
+        </div>
+        <CrudList.Table cardBreakpoint={600}
+          data={testData}
+          selectable
+          selectedIndices={new Set<number>()}
+          onSelectionChange={vi.fn()}
+          onSelectAll={onSelectAll}
+          cardTitle={({ row }: { row: TestItem }) => <span>{row.name}</span>}
+        >
+          <CrudList.Column<TestItem> field="name" header="Name" />
+        </CrudList.Table>
+      </CrudList>,
+    );
+    const boxes = screen.getAllByLabelText("list.selectAll");
+    expect(boxes).toHaveLength(1);
+    const header = screen.getByTestId("header");
+    expect(header.contains(boxes[0]!)).toBe(true);
+    // The checkbox alone, before the badge: no words of its own.
+    expect(header.firstElementChild).toBe(boxes[0]);
+    expect(boxes[0]!.closest("label")).toBeNull();
+    expect(container.querySelector("[data-part='crud-list-select-all-row']")).toBeNull();
+    fireEvent.click(boxes[0]!);
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks the select-all of the header while every row is selected", () => {
+    render(
+      <CrudList>
+        <ListTotalBadge count={testData.length} />
+        <CrudList.Table cardBreakpoint={600}
+          data={testData}
+          selectable
+          selectedIndices={new Set<number>(testData.map((_, index) => index))}
+          onSelectionChange={vi.fn()}
+          onSelectAll={vi.fn()}
+          cardTitle={({ row }: { row: TestItem }) => <span>{row.name}</span>}
+        >
+          <CrudList.Column<TestItem> field="name" header="Name" />
+        </CrudList.Table>
+      </CrudList>,
+    );
+    expect((screen.getByLabelText("list.selectAll") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("draws no select-all beside the total of a list that selects nothing", () => {
+    render(
+      <CrudList>
+        <ListTotalBadge count={2} />
+        <CrudList.Table cardBreakpoint={600} data={testData} cardTitle={({ row }: { row: TestItem }) => <span>{row.name}</span>}>
+          <CrudList.Column<TestItem> field="name" header="Name" />
+        </CrudList.Table>
+      </CrudList>,
+    );
+    expect(screen.queryByLabelText("list.selectAll")).toBeNull();
   });
 
   it("renders row selection checkboxes in card mode", () => {
