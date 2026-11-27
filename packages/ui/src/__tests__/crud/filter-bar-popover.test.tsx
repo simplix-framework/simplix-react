@@ -436,3 +436,31 @@ describe("FilterBar popover form fields", () => {
     expect(screen.getByText("filter.noOptions")).toBeTruthy();
   });
 });
+
+describe("FilterBar toggle switched off", () => {
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "filter.label" }));
+
+  it("asks for the rows where the value is false", () => {
+    const state = createMockState({ "foreigner.equals": true });
+    render(<FilterBar filters={[{ type: "toggle", field: "foreigner", label: "Foreigner" }]} state={state} />);
+    open();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(state.setValue).toHaveBeenCalledWith("foreigner.equals", false);
+  });
+
+  it("clears a toggle that only narrows, so no false is asked for", () => {
+    const state = createMockState({ "hasPasskey.equals": true });
+    render(<FilterBar filters={[{ type: "toggle", field: "hasPasskey", label: "Has a passkey", onOnly: true }]} state={state} />);
+    open();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(state.setValue).toHaveBeenCalledWith("hasPasskey.equals", undefined);
+  });
+
+  it("switches a toggle that only narrows on as any other", () => {
+    const state = createMockState();
+    render(<FilterBar filters={[{ type: "toggle", field: "hasPasskey", label: "Has a passkey", onOnly: true }]} state={state} />);
+    open();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(state.setValue).toHaveBeenCalledWith("hasPasskey.equals", true);
+  });
+});

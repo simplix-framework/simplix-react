@@ -141,6 +141,12 @@ export interface FacetedFilterDef extends FilterDefBase {
 
 export interface ToggleFilterDef extends FilterDefBase {
   type: "toggle";
+  /**
+   * Off is no condition. Left out, a toggle switched off asks for the rows where the value is
+   * false (not a foreigner). Set for a toggle that only narrows (has a passkey, awaits a review):
+   * switching it off clears it, so no request and no badge carries a `false` nobody asked for.
+   */
+  onOnly?: boolean;
 }
 
 export interface DateRangeFilterDef extends FilterDefBase {
@@ -1128,7 +1134,7 @@ function ToggleFormField({
         <Switch
           size="sm"
           checked={checked}
-          onCheckedChange={(v) => state.setValue(key, v)}
+          onCheckedChange={(v) => state.setValue(key, def.onOnly && !v ? undefined : v)}
         />
       </Flex>
     </div>
