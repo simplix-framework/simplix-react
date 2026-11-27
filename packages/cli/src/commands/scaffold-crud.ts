@@ -1805,6 +1805,22 @@ interface GeneratedPages {
   empty: string[];
 }
 
+/**
+ * Whether an entity that offers a list and no record of its own gets a page: its rows open a
+ * record another screen draws, and the page's blocks supply it.
+ *
+ * <p>The page template has to say it draws that shape (it reads `recordInBlocks`), since a
+ * template that does not would import a detail widget the entity never gets. The blocks file has
+ * to be asked for or be on disk, since without it the page's rows would open nothing.
+ *
+ * @param ops what the entity offers
+ * @param pageTemplate the page template the project resolves
+ * @param blocks whether the page has, or is being given, a blocks file
+ */
+export function listOnlyPage(ops: { hasList?: boolean; hasDetail?: boolean; hasTree?: boolean }, pageTemplate: string, blocks: boolean): boolean {
+  return ops.hasList === true && ops.hasDetail !== true && ops.hasTree !== true && blocks && pageTemplate.includes("recordInBlocks");
+}
+
 async function generatePages(
   rootDir: string,
   moduleDir: string,
@@ -1826,7 +1842,7 @@ async function generatePages(
   // CrudPage (list/tree + detail + new + edit in one component)
   if (ctx.hasTree && ctx.hasDetail) {
     pageFiles["crud-page.tsx"] = renderTemplate(templateFor(templates, "tree-crud-page", treeCrudPageTemplate), ctx);
-  } else if (ctx.hasList && ctx.hasDetail) {
+  } else if (ctx.hasList && (ctx.hasDetail || ctx.recordInBlocks)) {
     pageFiles["crud-page.tsx"] = renderTemplate(templateFor(templates, "crud-page", crudPageTemplate), ctx);
   } else if (!ctx.hasList && !ctx.hasTree && ctx.hasCreate) {
     // Hub page for creation-only entities (no list operation)
@@ -1966,7 +1982,7 @@ async function updatePagesIndex(
 
   // Build export lines
   const exports: string[] = [];
-  if ((ctx.hasList || ctx.hasTree) && ctx.hasDetail) {
+  if ((ctx.hasList || ctx.hasTree) && (ctx.hasDetail || ctx.recordInBlocks)) {
     exports.push(`${ctx.EntityPascal}CrudPage`);
   } else if (!ctx.hasList && !ctx.hasTree && ctx.hasCreate) {
     exports.push(`${ctx.EntityPascal}ListPage`);
@@ -3439,7 +3455,12 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       // Pages generation (reuse i18nLocales loaded above)
       const locales = i18nLocales;
 
-      const pages = await generatePages(rootDir, moduleDir, entityKebab, fullCtx, projectTemplates, origin, options.blocks === true);
+      // A list with no record of its own is still a page where its rows open a record another
+      // screen draws: the page is the list, and its blocks supply the record beside it.
+      const blocksOnDisk = await pathExists(join(moduleDir, "src", "pages", entityKebab, `${PAGE_BLOCKS_TEMPLATE}.tsx`));
+      const recordInBlocks = listOnlyPage(ctx, templateFor(projectTemplates, "crud-page", crudPageTemplate), options.blocks === true || blocksOnDisk);
+      const pageCtx = recordInBlocks ? { ...fullCtx, recordInBlocks: true, hasListDetail: true } : fullCtx;
+      const pages = await generatePages(rootDir, moduleDir, entityKebab, pageCtx, projectTemplates, origin, options.blocks === true);
       if (pages.written.length > 0) {
         log.info(`Generated ${pages.written.length} page files`);
       }
@@ -3464,7 +3485,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       }
 
       // Module-level updates
-      await updatePagesIndex(moduleDir, entityKebab, fullCtx);
+      await updatePagesIndex(moduleDir, entityKebab, pageCtx);
       await updateModuleIndex(moduleDir);
 
       // Everything the module holds beside the screen's own files is judged against what the
