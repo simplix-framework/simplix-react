@@ -44,8 +44,10 @@ export interface EntitySearchConfig<
    * Params for one page of search results. Include `page` and `size` together, the
    * label sort, and the `<field>.contains` key the typed text goes into. An empty
    * query must still return a page, so the operator sees something before typing.
+   * Receives the caller arg, so one hook serves pickers that offer different parts of the
+   * directory (only the active rows, only the rows of one kind) and the server narrows the page.
    */
-  searchParams: (query: string) => TParams;
+  searchParams: (query: string, arg: TArg) => TParams;
   /**
    * Params that fetch exactly the picked row, so its label survives a search that has
    * moved on. Only called with a non-empty id.
@@ -58,7 +60,7 @@ export interface EntitySearchConfig<
    * name; searchable params AND together, so a second axis cannot be folded into the
    * first.
    */
-  alternateSearchParams?: (query: string) => TParams;
+  alternateSearchParams?: (query: string, arg: TArg) => TParams;
   /** FK id per row; rows whose value is empty are dropped. */
   getValue: (item: TItem) => string | undefined;
   /** Display label per row; receives the caller arg so it can add discriminators. */
@@ -104,10 +106,10 @@ export function createEntitySearch<
     const a = arg as TArg;
 
     const primaryQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
-      cfg.useList(cfg.searchParams(query), { query: { enabled } }),
+      cfg.useList(cfg.searchParams(query, a), { query: { enabled } }),
     );
     const alternateQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
-      cfg.useList((alternateSearchParams ?? cfg.searchParams)(query), {
+      cfg.useList((alternateSearchParams ?? cfg.searchParams)(query, a), {
         query: { enabled: enabled && !!alternateSearchParams },
       }),
     );
