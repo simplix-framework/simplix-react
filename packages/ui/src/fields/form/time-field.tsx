@@ -63,13 +63,14 @@ export function TimeField({
       {({ labelId }) => (
         <TimePicker
           aria-labelledby={labelId}
-          value={value ?? undefined}
+          value={value}
           onChange={onChange}
           hour12={hour12}
           minuteStep={minuteStep}
           minTime={minTime}
           maxTime={maxTime}
           disabled={disabled}
+          className={className}
         />
       )}
     </FieldWrapper>

@@ -25,11 +25,19 @@ describe("TimeField", () => {
     expect((screen.getByRole("textbox", { name: "date.minute" }) as HTMLInputElement).value).toBe("30");
   });
 
-  it("displays 12 AM when value is null", () => {
+  it("stands empty when value is null", () => {
     render(<TimeField label="Start" value={null} onChange={vi.fn()} />);
-    expect((screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement).value).toBe("12");
-    expect((screen.getByRole("textbox", { name: "date.minute" }) as HTMLInputElement).value).toBe("00");
-    expect(screen.getByRole("button", { name: "date.am" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox", { name: "date.minute" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("button", { name: "date.am" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("hands its class to the picker, so a screen sets the picker's width", () => {
+    render(<TimeField label="Start" value={null} onChange={vi.fn()} className="w-full" />);
+    const picker = screen.getByRole("textbox", { name: "date.hour" }).closest("[aria-labelledby]") as HTMLElement;
+    const classes = picker.className.split(/\s+/);
+    expect(classes).toContain("w-full");
+    expect(classes).not.toContain("w-max");
   });
 
   it("emits the new time when typing", () => {

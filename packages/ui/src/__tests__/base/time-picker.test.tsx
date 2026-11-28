@@ -38,10 +38,15 @@ describe("TimePicker", () => {
     expect(screen.getByRole("button", { name: "date.pm" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("defaults to 00:00 without a value", () => {
-    render(<TimePicker value={undefined} onChange={vi.fn()} hour12={false} />);
-    expect((screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement).value).toBe("00");
-    expect((screen.getByRole("textbox", { name: "date.minute" }) as HTMLInputElement).value).toBe("00");
+  it("stands empty without a value: no digits, neither half of the day marked", () => {
+    for (const none of [undefined, null]) {
+      render(<TimePicker value={none} onChange={vi.fn()} />);
+      expect((screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement).value).toBe("");
+      expect((screen.getByRole("textbox", { name: "date.minute" }) as HTMLInputElement).value).toBe("");
+      expect(screen.getByRole("button", { name: "date.am" }).getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByRole("button", { name: "date.pm" }).getAttribute("aria-pressed")).toBe("false");
+      cleanup();
+    }
   });
 
   it("emits the new time when typing", () => {
@@ -53,12 +58,56 @@ describe("TimePicker", () => {
     expect(onChange).toHaveBeenCalledWith({ hours: 14, minutes: 30 });
   });
 
-  it("emits even without an initial value", () => {
+  it("settles an empty control on the zero-filled time at the first step, then steps", () => {
     const onChange = vi.fn();
-    render(<TimePicker value={undefined} onChange={onChange} />);
+    const { rerender } = render(<TimePicker value={undefined} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "date.hour +" }));
-    // 00:00 displays as 12 AM; +1 wraps the 12-hour display to 1 AM
-    expect(onChange).toHaveBeenCalledWith({ hours: 1, minutes: 0 });
+    // An empty box reads as 12 AM: the first press settles there instead of handing back 1 AM.
+    expect(onChange).toHaveBeenLastCalledWith({ hours: 0, minutes: 0 });
+    rerender(<TimePicker value={{ hours: 0, minutes: 0 }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "date.hour +" }));
+    expect(onChange).toHaveBeenLastCalledWith({ hours: 1, minutes: 0 });
+  });
+
+  it("commits a whole time from the first action on an empty control", () => {
+    const typed = vi.fn();
+    render(<TimePicker value={null} onChange={typed} hour12={false} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "date.hour" }), { target: { value: "14" } });
+    expect(typed).toHaveBeenLastCalledWith({ hours: 14, minutes: 0 });
+    cleanup();
+
+    const minute = vi.fn();
+    render(<TimePicker value={null} onChange={minute} hour12={false} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "date.minute" }), { target: { value: "30" } });
+    expect(minute).toHaveBeenLastCalledWith({ hours: 0, minutes: 30 });
+    cleanup();
+
+    const half = vi.fn();
+    render(<TimePicker value={null} onChange={half} />);
+    fireEvent.click(screen.getByRole("button", { name: "date.pm" }));
+    expect(half).toHaveBeenLastCalledWith({ hours: 12, minutes: 0 });
+  });
+
+  it("is as wide as what it holds, and takes the caller's width", () => {
+    const { container } = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} />);
+    const own = (container.firstElementChild as HTMLElement).className.split(/\s+/);
+    expect(own).toContain("w-max");
+    expect(own).not.toContain("w-48");
+    cleanup();
+    const given = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} className="w-full" />);
+    const set = (given.container.firstElementChild as HTMLElement).className.split(/\s+/);
+    expect(set).toContain("w-full");
+    expect(set).not.toContain("w-max");
+  });
+
+  it("closes the open list on Escape and withholds the dismissal of what surrounds it", () => {
+    render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} hour12={false} />);
+    openColumn("date.hour");
+    // dispatchEvent answers false when the event was default-prevented.
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(screen.getAllByLabelText("date.hour").find((el) => el.tagName === "DIV")).toBeUndefined();
+    // With no list open the key is left to whatever surrounds the control.
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
   });
 
   it("opens the option list on focus and commits a click", () => {

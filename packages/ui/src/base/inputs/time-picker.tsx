@@ -35,6 +35,7 @@ export type { TimeValue };
 
 function TimeSpinnerInput({
   value,
+  emptyBase,
   min,
   max,
   onCommit,
@@ -42,7 +43,13 @@ function TimeSpinnerInput({
   disabled,
   onActivate,
 }: {
-  value: number;
+  /** Displayed value, or `null` while the control holds no time at all. */
+  value: number | null;
+  /**
+   * Value the spinner steps from while the box is empty: the display value the zero-filled
+   * time would show. A press therefore commits a whole time rather than half of one.
+   */
+  emptyBase: number;
   min: number;
   max: number;
   onCommit: (value: number) => void;
@@ -51,17 +58,18 @@ function TimeSpinnerInput({
   /** Called when the field takes focus, so the owner can open its option list. */
   onActivate?: () => void;
 }) {
-  const [text, setText] = useState(() => padTimeUnit(value));
+  const [text, setText] = useState(() => (value == null ? "" : padTimeUnit(value)));
   const [editing, setEditing] = useState(false);
 
   // While typing, keep the raw digits ("1" must stay "1", not become "01",
   // or a second digit could never be entered). Overwrite only when the value
-  // no longer matches the text — i.e. it was changed from outside (option
-  // list click, spinner, external update) — or when not editing.
+  // no longer matches the text (it was changed from outside: option list
+  // click, spinner, external update) or when not editing. An empty control
+  // shows an empty box, and `parseInt("")` is NaN, which matches no value.
   useEffect(() => {
     setText((prev) => {
       if (editing && parseInt(prev, 10) === value) return prev;
-      return padTimeUnit(value);
+      return value == null ? "" : padTimeUnit(value);
     });
   }, [value, editing]);
 
@@ -82,9 +90,13 @@ function TimeSpinnerInput({
 
   const step = useCallback(
     (delta: number) => {
-      onCommit(wrapValue(value + delta, min, max));
+      // From empty, the first press settles the field where it already sits rather than
+      // stepping past it: an empty box reads as the zero-filled time, so stepping would
+      // hand back a number nobody chose (hour up landing on 01, minute up on :01). Once a
+      // value is held the arrows step normally.
+      onCommit(value == null ? emptyBase : wrapValue(value + delta, min, max));
     },
-    [value, min, max, onCommit],
+    [value, emptyBase, min, max, onCommit],
   );
 
   return (
@@ -106,7 +118,7 @@ function TimeSpinnerInput({
         }}
         onBlur={() => {
           setEditing(false);
-          setText(padTimeUnit(value));
+          setText(value == null ? "" : padTimeUnit(value));
         }}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp") {
@@ -157,7 +169,8 @@ function MeridiemToggle({
   pmLabel,
   disabled,
 }: {
-  pm: boolean;
+  /** `null` while the control holds no time: neither half is marked. */
+  pm: boolean | null;
   onChange: (pm: boolean) => void;
   amLabel: string;
   pmLabel: string;
@@ -171,21 +184,21 @@ function MeridiemToggle({
     >
       <button
         type="button"
-        aria-pressed={!pm}
+        aria-pressed={pm === false}
         disabled={disabled}
         onClick={() => onChange(false)}
         className="whitespace-nowrap disabled:pointer-events-none"
-        {...slotAttributes(timeMeridiemOptionStyle, { position: "first", active: !pm })}
+        {...slotAttributes(timeMeridiemOptionStyle, { position: "first", active: pm === false })}
       >
         {amLabel}
       </button>
       <button
         type="button"
-        aria-pressed={pm}
+        aria-pressed={pm === true}
         disabled={disabled}
         onClick={() => onChange(true)}
         className="whitespace-nowrap disabled:pointer-events-none"
-        {...slotAttributes(timeMeridiemOptionStyle, { position: "second", active: pm })}
+        {...slotAttributes(timeMeridiemOptionStyle, { position: "second", active: pm === true })}
       >
         {pmLabel}
       </button>
@@ -212,7 +225,8 @@ function TimeScrollColumn({
   style,
 }: {
   items: TimeColumnItem[];
-  selected: number;
+  /** `null` while the control holds no time: the list opens with nothing marked. */
+  selected: number | null;
   onSelect: (value: number) => void;
   ariaLabel: string;
   /** Width of the time input this column belongs to, so the two line up exactly. */
@@ -267,14 +281,18 @@ function TimeScrollColumn({
 /**
  * Props for the {@link TimeSelectControl} building block.
  * Works on a 24-hour (hours, minutes) pair; the owner decides how the
- * committed time is combined with a date (or not).
+ * committed time is combined with a date (or not). Either half may be
+ * `null`, which means the control holds no time at all.
  */
 export interface TimeSelectControlProps {
-  /** Current hours in 24-hour form (0-23). */
-  hours: number;
-  /** Current minutes (0-59). */
-  minutes: number;
-  /** Called with the new 24-hour time on every change. */
+  /** Current hours in 24-hour form (0-23), or `null` when nothing is held. */
+  hours: number | null;
+  /** Current minutes (0-59), or `null` when nothing is held. */
+  minutes: number | null;
+  /**
+   * Called with the new 24-hour time on every change. Always a whole time: the first action on
+   * an empty control fills the half that was not chosen with zero.
+   */
   onCommit: (hours24: number, minutes: number) => void;
   /** Use a 12-hour clock with an AM/PM toggle. @defaultValue true */
   hour12?: boolean;
@@ -321,7 +339,12 @@ export function TimeSelectControl({
 }: TimeSelectControlProps) {
   const { t } = useTranslation("simplix/ui");
   const step = Math.max(1, Math.floor(minuteStep));
-  const meridiem = to12Hour(hours);
+  // The zero-filled reading of an empty control: what the boxes step from and what a half-made
+  // choice is completed with, so every commit carries a whole time. Nothing is displayed from
+  // it: the boxes read `hours`/`minutes`, which stay null until the user acts.
+  const baseHours = hours ?? 0;
+  const baseMinutes = minutes ?? 0;
+  const meridiem = to12Hour(baseHours);
 
   // The option lists sit directly over the time inputs, so each list takes the width
   // of the input part it belongs to: the hour list spans the AM/PM toggle and the hour
@@ -374,6 +397,22 @@ export function TimeSelectControl({
     };
   }, [activeTimeField]);
 
+  // Escape while a list is open closes that list and nothing else. A dialog or drawer around the
+  // control dismisses on Escape from a document capture listener (Radix `useEscapeKeydown`) and
+  // skips the dismissal when the event is already default-prevented; a window capture listener
+  // runs before it, so the form the control sits in stays open. Propagation is left alone: only
+  // the dismissal is withheld.
+  useEffect(() => {
+    if (!activeTimeField) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setActiveTimeField(null);
+    };
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
+  }, [activeTimeField]);
+
   useEffect(() => {
     if (!hourInputEl || !minuteInputEl) return;
     const measure = () => setColumnWidths({
@@ -406,42 +445,42 @@ export function TimeSelectControl({
       items.push({
         value: m,
         label: padTimeUnit(m),
-        disabled: isMinuteDisabled?.(hours, m) ?? false,
+        disabled: isMinuteDisabled?.(baseHours, m) ?? false,
       });
     }
     // Keep an off-step current minute visible so the selection mark never disappears
-    if (minutes % step !== 0) {
+    if (minutes != null && minutes % step !== 0) {
       const idx = items.findIndex((item) => item.value > minutes);
       const current: TimeColumnItem = {
         value: minutes,
         label: padTimeUnit(minutes),
-        disabled: isMinuteDisabled?.(hours, minutes) ?? false,
+        disabled: isMinuteDisabled?.(baseHours, minutes) ?? false,
       };
       if (idx === -1) items.push(current);
       else items.splice(idx, 0, current);
     }
     return items;
-  }, [step, hours, minutes, isMinuteDisabled]);
+  }, [step, baseHours, minutes, isMinuteDisabled]);
 
   const handleHourCommit = useCallback(
     (displayHour: number) => {
-      onCommit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, minutes);
+      onCommit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, baseMinutes);
     },
-    [onCommit, hour12, meridiem.pm, minutes],
+    [onCommit, hour12, meridiem.pm, baseMinutes],
   );
 
   const handleMinuteCommit = useCallback(
     (m: number) => {
-      onCommit(hours, m);
+      onCommit(baseHours, m);
     },
-    [onCommit, hours],
+    [onCommit, baseHours],
   );
 
   const handleMeridiemChange = useCallback(
     (pm: boolean) => {
-      onCommit(to24Hour(meridiem.hour12, pm), minutes);
+      onCommit(to24Hour(meridiem.hour12, pm), baseMinutes);
     },
-    [onCommit, meridiem.hour12, minutes],
+    [onCommit, meridiem.hour12, baseMinutes],
   );
 
   const listPositionClass = dropDirection === "up" ? "bottom-full" : "top-full";
@@ -478,7 +517,7 @@ export function TimeSelectControl({
         <div ref={setHourInputEl} className="flex grow items-stretch">
           {hour12 && (
             <MeridiemToggle
-              pm={meridiem.pm}
+              pm={hours == null ? null : meridiem.pm}
               onChange={handleMeridiemChange}
               amLabel={t("date.am")}
               pmLabel={t("date.pm")}
@@ -486,7 +525,8 @@ export function TimeSelectControl({
             />
           )}
           <TimeSpinnerInput
-            value={hour12 ? meridiem.hour12 : hours}
+            value={hours == null ? null : hour12 ? meridiem.hour12 : hours}
+            emptyBase={hour12 ? meridiem.hour12 : baseHours}
             min={hour12 ? 1 : 0}
             max={hour12 ? 12 : 23}
             onCommit={handleHourCommit}
@@ -504,6 +544,7 @@ export function TimeSelectControl({
           </span>
           <TimeSpinnerInput
             value={minutes}
+            emptyBase={baseMinutes}
             min={0}
             max={59}
             onCommit={handleMinuteCommit}
@@ -517,7 +558,7 @@ export function TimeSelectControl({
         <TimeScrollColumn
           items={hourItems}
           selected={hours}
-          onSelect={(h) => onCommit(h, minutes)}
+          onSelect={(h) => onCommit(h, baseMinutes)}
           ariaLabel={t("date.hour")}
           width={columnWidths.hour}
           drop={dropDirection}
@@ -528,7 +569,7 @@ export function TimeSelectControl({
         <TimeScrollColumn
           items={minuteItems}
           selected={minutes}
-          onSelect={(m) => onCommit(hours, m)}
+          onSelect={(m) => onCommit(baseHours, m)}
           ariaLabel={t("date.minute")}
           width={columnWidths.minute}
           drop={dropDirection}
@@ -544,8 +585,8 @@ export function TimeSelectControl({
 
 /** Props for the {@link TimePicker} component. */
 export interface TimePickerProps {
-  /** Currently selected time of day. */
-  value: TimeValue | undefined;
+  /** Currently selected time of day. Without one the hour and minute boxes stand empty. */
+  value: TimeValue | null | undefined;
   /** Called with the new time on every change. */
   onChange: (value: TimeValue) => void;
   /** Use a 12-hour clock with an AM/PM toggle. Set to `false` for a 24-hour clock. @defaultValue true */
@@ -560,7 +601,7 @@ export interface TimePickerProps {
   disabled?: boolean;
   /** Additional class name for the wrapper. */
   className?: string;
-  /** Id of the element naming this picker — see {@link TimeSelectControlProps}. */
+  /** Id of the element naming this picker; see {@link TimeSelectControlProps}. */
   "aria-labelledby"?: string;
 }
 
@@ -568,6 +609,10 @@ export interface TimePickerProps {
  * Standalone time-of-day input: hour/minute spinner boxes with an AM/PM
  * toggle, where focusing a box drops a scrollable option list open.
  * Shares its UI with the date picker's `showTime` mode.
+ *
+ * Without a value the boxes are empty and neither half of the day is marked: a number is drawn
+ * only when a time is held. The first action (a typed digit, a step, AM or PM) commits a whole
+ * time, the half that was not chosen filled with zero.
  *
  * @example
  * ```tsx
@@ -604,8 +649,8 @@ export function TimePicker({
 
   return (
     <TimeSelectControl
-      hours={value?.hours ?? 0}
-      minutes={value?.minutes ?? 0}
+      hours={value?.hours ?? null}
+      minutes={value?.minutes ?? null}
       onCommit={handleCommit}
       hour12={hour12}
       minuteStep={minuteStep}
@@ -614,10 +659,11 @@ export function TimePicker({
       isMinuteDisabled={minuteDisabled}
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
-      // A time of day is a short value: cap the control instead of letting it
-      // stretch across a full form column, which reads as a text input. The
-      // floor keeps the AM/PM labels on one line when the column is narrow.
-      className={cn("w-48 shrink-0", className)}
+      // A time of day is a short value: the control is as wide as what it holds instead of
+      // stretching across a full form column, which reads as a text input. A fixed width cuts
+      // the minute box where the AM/PM words are long; the floor keeps a 24-hour control from
+      // collapsing. The caller's class comes last, so a screen with a reason sets the width.
+      className={cn("w-max min-w-48 shrink-0", className)}
       // Match the height of Input and the other form controls
       rowClassName="h-9"
     />
