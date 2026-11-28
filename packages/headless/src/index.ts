@@ -103,17 +103,22 @@ export type { ColorTheme } from "./theme-manifest";
 
 // ── Application helpers: zones and dates, clipboard, list and form state ──
 export { APP_TIME_ZONE, configureAppTimeZone, getAppTimeZone, useAppTimeZone } from "./datetime/app-timezone";
-export { browserZoneLabel, offsetAsUtc, withBrowserZone, zoneLabel } from "./datetime/browser-zone-label";
+export { browserZoneLabel, offsetAsUtc, withBrowserZone, zoneLabel, zoneNameParts } from "./datetime/browser-zone-label";
+export type { ZoneNameParts } from "./datetime/browser-zone-label";
 export { daysUntilDay } from "./datetime/days-until";
 export { elapsedSpan, elapsedSpanBetween, elapsedSpanOf } from "./datetime/elapsed-span";
 export type { ElapsedSpan, ElapsedUnit } from "./datetime/elapsed-span";
 export { periodStanding } from "./datetime/period-distance";
 export type { PeriodStanding } from "./datetime/period-distance";
-export { calendarDayLabel, pickedCalendarDay, zoneCalendarDate, zoneDayRange, zoneDayShifted, zoneDayStartInstant, zoneLastDaysRange, zoneMonthRange, zonePickedDayRange, zonePickedMonthRange, zonePickedWeekRange, zoneWeekRange } from "./datetime/zone-bounds";
+export { calendarDayLabel, calendarDayText, pickedCalendarDay, zoneCalendarDate, zoneDayRange, zoneDayShifted, zoneDayStartInstant, zoneLastDaysRange, zoneMonthRange, zonePickedDayRange, zonePickedMonthRange, zonePickedWeekRange, zoneWeekRange } from "./datetime/zone-bounds";
 export type { CalendarDayStyle, ZoneInstantRange } from "./datetime/zone-bounds";
 export { useRollingWindow, useZoneToday } from "./datetime/zone-clock";
 export type { RollingWindowOptions, ZoneToday } from "./datetime/zone-clock";
-export { isSameZoneDay, timeAtOrAfter, timePlusHours, zoneClockOf, zoneDateTimeText, zoneDayOf, zoneInstantAt, zoneInstantOnDayOf, zoneTimeOf } from "./datetime/zone-time";
+export { isSameZoneDay, timeAtOrAfter, timePlusHours, zoneClockOf, zoneDateText, zoneDateTimeText, zoneDayOf, zoneInstantAt, zoneInstantOnDayOf, zoneTimeOf } from "./datetime/zone-time";
+export type { ZoneClockOfOptions, ZoneDateStyle } from "./datetime/zone-time";
+export { msToNextSecond, useSecondClock } from "./datetime/second-clock";
+export { useSingleDayWindow } from "./datetime/single-day-window";
+export type { SingleDayWindow, UseSingleDayWindowOptions } from "./datetime/single-day-window";
 export { copyText } from "./clipboard/copy-text";
 export type { CopyOutcome } from "./clipboard/copy-text";
 export { installClipboardFallback } from "./clipboard/install-clipboard-fallback";

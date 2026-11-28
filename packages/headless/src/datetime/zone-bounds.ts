@@ -213,6 +213,27 @@ export function calendarDayLabel(day: string, locale: string, style: CalendarDay
 }
 
 /**
+ * A calendar day as a sentence carries it, without its weekday.
+ *
+ * @remarks
+ * The form `CalendarDateText` draws on its own (「2027. 3. 14.」 in Korean, `Mar 14, 2027` in
+ * English), for a `t()` interpolation such as a validity that runs to a day. The day is read
+ * from its own components and formatted in UTC, so no zone moves it.
+ *
+ * @param day the calendar day, as `yyyy-MM-dd` (a longer string is read up to its day)
+ * @param locale the reader's locale
+ * @returns the day, or null when it is unset or malformed
+ */
+export function calendarDayText(day: string | null | undefined, locale: string | undefined): string | null {
+  if (!day) return null;
+  const [year, month, date] = day.slice(0, 10).split("-").map(Number);
+  if (!year || !month || !date) return null;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, date)),
+  );
+}
+
+/**
  * The calendar day a date picker answered with, as `yyyy-MM-dd`.
  *
  * @remarks

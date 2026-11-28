@@ -82,3 +82,62 @@ export function withBrowserZone(text: string, at: Date): string {
   const label = browserZoneLabel(at);
   return label ? `${text} (${label})` : text;
 }
+
+/** A zone's long name and its offset, apart, for a caller that lays the two out itself. */
+export interface ZoneNameParts {
+  /** The zone's long name in the reader's locale (「한국 표준시」), or the identifier itself. */
+  readonly name: string;
+  /** The offset from UTC in force at the moment asked about, as `UTC+09:00`. */
+  readonly offset: string;
+}
+
+/** East-positive minutes between `zone` and UTC at `at`. */
+function offsetMinutesOf(timeZone: string, at: Date): number {
+  const fields: Record<string, number> = {};
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(at);
+  for (const part of parts) if (part.type !== "literal") fields[part.type] = Number(part.value);
+  const wallClock = Date.UTC(
+    fields.year ?? 0,
+    (fields.month ?? 1) - 1,
+    fields.day ?? 1,
+    fields.hour ?? 0,
+    fields.minute ?? 0,
+    fields.second ?? 0,
+  );
+  return Math.round((wallClock - at.getTime()) / 60_000);
+}
+
+/**
+ * A zone's long name in the reader's locale, and the offset from UTC it holds at a moment.
+ *
+ * @remarks
+ * For a line that names the zone a schedule is read in: the name carries the meaning and the
+ * offset the precision, and a daylight-saving zone has two of each, so both are read at the
+ * moment asked about. {@link zoneLabel} is the short form of the same answer.
+ *
+ * @param timeZone the IANA identifier, e.g. `Asia/Seoul`
+ * @param locale the reader's locale
+ * @param at the moment asked about, now when left out
+ * @returns the name and the offset
+ */
+export function zoneNameParts(timeZone: string, locale?: string, at: Date = new Date()): ZoneNameParts {
+  const named = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "long" })
+    .formatToParts(at)
+    .find((part) => part.type === "timeZoneName");
+  const minutes = offsetMinutesOf(timeZone, at);
+  const size = Math.abs(minutes);
+  const two = (value: number): string => String(value).padStart(2, "0");
+  return {
+    name: named?.value ?? timeZone,
+    offset: `UTC${minutes >= 0 ? "+" : "-"}${two(Math.floor(size / 60))}:${two(size % 60)}`,
+  };
+}

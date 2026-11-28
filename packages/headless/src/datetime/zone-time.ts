@@ -35,6 +35,12 @@ export function zoneTimeOf(
   return { hours: carrier.getHours(), minutes: carrier.getMinutes() };
 }
 
+/** How {@link zoneClockOf} writes a clock. */
+export interface ZoneClockOfOptions {
+  /** Writes the seconds as well (`HH:mm:ss`). */
+  readonly seconds?: boolean;
+}
+
 /**
  * The zone-local `HH:mm` of an instant, or null when it is unset or malformed.
  *
@@ -45,17 +51,24 @@ export function zoneTimeOf(
  * `getHours()` away at every call site, and a history that silently reads eight hours off is
  * indistinguishable from one that is right.
  *
- * @param zone the IANA zone the reader is reading in — the site's, never the browser's
+ * <p>With `seconds` the clock reads `HH:mm:ss`, for a value that proves when it was drawn: a
+ * badge's running clock, the moment a credential was judged.
+ *
+ * @param zone the IANA zone the reader is reading in (the site's, never the browser's)
  * @param instant the absolute instant
- * @returns `HH:mm` in that zone, or null
+ * @param options whether the seconds are written
+ * @returns `HH:mm`, or `HH:mm:ss`, in that zone, or null
  */
 export function zoneClockOf(
   zone: string,
   instant: string | Date | null | undefined,
+  options?: ZoneClockOfOptions,
 ): string | null {
-  const time = zoneTimeOf(zone, instant);
-  if (!time) return null;
-  return `${String(time.hours).padStart(2, "0")}:${String(time.minutes).padStart(2, "0")}`;
+  const carrier = decodeInstant(instant, zone);
+  if (!carrier) return null;
+  const two = (value: number): string => String(value).padStart(2, "0");
+  const clock = `${two(carrier.getHours())}:${two(carrier.getMinutes())}`;
+  return options?.seconds ? `${clock}:${two(carrier.getSeconds())}` : clock;
 }
 
 /**
@@ -153,4 +166,36 @@ export function zoneDateTimeText(
     timeStyle: "short",
     timeZone: zone,
   }).format(at);
+}
+
+/** How {@link zoneDateText} writes a date: as a sentence carries it, or in figures alone. */
+export type ZoneDateStyle = "medium" | "numeric";
+
+/**
+ * The calendar date of an instant in `zone`, as one string in the reader's locale.
+ *
+ * @remarks
+ * For a date a sentence carries (a `t()` interpolation such as 「2027. 3. 14.까지 유효」) or one
+ * that shares its line with a clock. `medium` is the form `CalendarDateText` draws on its own
+ * (「2027. 3. 14.」 in Korean, `Mar 14, 2027` in English), so a screen that shows a date inside a
+ * sentence and as a field shows it one way. `numeric` writes the figures alone in the locale's
+ * order, for a line that is saved or printed beside a clock.
+ *
+ * @param zone the IANA zone to read the instant in (the site's, never the browser's)
+ * @param instant the absolute instant
+ * @param locale the reader's locale
+ * @param style `medium` for a sentence, `numeric` for figures alone
+ * @returns the date in that zone, or null when the instant is unset or malformed
+ */
+export function zoneDateText(
+  zone: string,
+  instant: string | Date | null | undefined,
+  locale: string | undefined,
+  style: ZoneDateStyle = "medium",
+): string | null {
+  const at = decodeInstant(instant);
+  if (!at) return null;
+  const format: Intl.DateTimeFormatOptions =
+    style === "numeric" ? { year: "numeric", month: "numeric", day: "numeric" } : { dateStyle: "medium" };
+  return new Intl.DateTimeFormat(locale, { ...format, timeZone: zone }).format(at);
 }
