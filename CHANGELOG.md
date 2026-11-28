@@ -25,6 +25,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `simplix-react scaffold` reads the package of an entity SimpliX Meta serves from the domain SimpliX Meta names for it (`packages/domain-<name>`), for the screen and for the holders its detail lists. It searched the schema files for the entity's name, so a second surface over an entity, which has no schema module of its own, was found through the Orval output alone and was generated importing from an empty package once that output was removed.
 - `simplix-react meta` moves `src/schemas.ts` of a domain whose entry is the meta output onto the meta schemas, keeping the overrides written under its marker. It left the file re-exporting the Orval modules, so the package stopped compiling when `src/generated/` was removed.
 - `simplix-react meta` keeps a preserved seed module compiling when it moves the module onto the meta output: a derived seed (`= [...ids].map(...)`) no longer takes the array appended after it along, so that array's type reaches the import, and a type the module took from the model and still reads (the annotation of a derived seed, the signature of a helper that builds rows) stays imported.
 

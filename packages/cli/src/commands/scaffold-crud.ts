@@ -543,7 +543,8 @@ export function relationsOf(source: { readonly relationFields?: readonly string[
 /** What {@link holdersOf} reads beside the holders: where each lives and the project's settings. */
 export interface HolderContextOptions {
   /** The package a holder entity's generated hooks are exported from, or null where none is found. */
-  readonly packageOf: (entity: string) => Promise<string | null>;
+  /** The package of a holder: the one of the domain SimpliX Meta names for it. */
+  readonly packageOf: (entity: string, domain: string) => Promise<string | null>;
   readonly peeks?: ContractKindOptions["peeks"];
   readonly defaultSortFields?: DefaultSortInput["candidates"];
   readonly maskedSuffix?: string;
@@ -559,7 +560,7 @@ export async function holdersOf(metaHolders: readonly MetaHolderSource[], option
   const holders = [];
   for (const holder of metaHolders) {
     const holderList = holder.source.roles.list;
-    const holderPackage = await options.packageOf(holder.entity);
+    const holderPackage = await options.packageOf(holder.entity, holder.source.domain);
     if (!holderList || !holderPackage) continue;
     const holderFields = withContractKinds(holder.source.rowFields ?? holder.source.fields, holder.source.rowIdField, { peeks: options.peeks, relationFields: relationsOf(holder.source) })
       // The key that points at the open record, and what the holder's own list leaves out of its
@@ -1426,6 +1427,22 @@ export async function findSchemaFile(
   }
 
   return null;
+}
+
+/**
+ * The package a domain generated from SimpliX Meta lives in (`packages/domain-<name>`), by the name
+ * its manifest states.
+ *
+ * <p>SimpliX Meta names the domain of every entity it serves, so the package of such an entity is
+ * read here and not searched for among the schema files: a second surface over an entity (the terms
+ * among the agreement documents) is written and read as the DTOs of that entity and has no schema
+ * module of its own for a search to find.
+ */
+export async function metaDomainPackageName(rootDir: string, domain: string): Promise<string | null> {
+  const manifestPath = join(rootDir, "packages", `domain-${domain}`, "package.json");
+  if (!(await pathExists(manifestPath))) return null;
+  const manifest = await readJsonFile<{ name?: string }>(manifestPath);
+  return manifest.name ?? null;
 }
 
 export async function resolvePackageName(
@@ -2867,7 +2884,7 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
     if (metaSource) {
       spinner.text = `Read ${entity} from SimpliX Meta (${metaSource.domain})`;
       fields = metaSource.fields;
-      packageName = schemaResult?.packageName ?? null;
+      packageName = (await metaDomainPackageName(rootDir, metaSource.domain)) ?? schemaResult?.packageName ?? null;
 
       if (fields.length === 0) {
         // A placeholder id/name pair here would be a widget set built on two invented fields,
@@ -3183,7 +3200,8 @@ export async function runScaffold(entityArg: string, options: ScaffoldOptions): 
       groups: scaffoldConfig.modules?.groups,
       exclude: scaffoldConfig.scaffold?.holders?.[entity]?.exclude,
       context: {
-        packageOf: async (holderEntity) => (await findSchemaFile(rootDir, holderEntity))?.packageName ?? null,
+        packageOf: async (holderEntity, domain) =>
+          (await metaDomainPackageName(rootDir, domain)) ?? (await findSchemaFile(rootDir, holderEntity))?.packageName ?? null,
         peeks: referencePeeks,
         defaultSortFields: scaffoldConfig.scaffold?.defaultSortFields,
         maskedSuffix,

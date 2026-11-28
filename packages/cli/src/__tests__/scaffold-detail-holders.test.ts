@@ -2,7 +2,11 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
-import { holderImportsOf, holdersOf, tabHoldersOf } from "../commands/scaffold-crud.js";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { holderImportsOf, holdersOf, metaDomainPackageName, tabHoldersOf } from "../commands/scaffold-crud.js";
 import { loadMetaHolders } from "../meta/scaffold-source.js";
 import type { OpenApiNamingStrategy } from "../openapi/naming/naming-strategy.js";
 import type { ContainerMapping } from "../openapi/orchestration/spec-profile.js";
@@ -164,5 +168,33 @@ describe("the holders a detail's templates are handed", () => {
     expect(rendered([sessions, notes], [hook, hook])).toBe(
       'import { listSessionsAccess, useListSessions } from "@test/domain-auth";\nimport { listUserNotesAccess, useListUserNotes } from "@test/domain-user";\ntabs\n',
     );
+  });
+});
+
+describe("the package of an entity SimpliX Meta serves", () => {
+  it("is asked for by the domain SimpliX Meta names for the holder", async () => {
+    // A holder that is a second surface over an entity has no schema module of its own, so a
+    // search by the entity's name finds no file: the domain is what names its package.
+    const asked: Array<[string, string]> = [];
+    const metaHolders = await loadMetaHolders("/unused", "userAccount");
+    await holdersOf(metaHolders, {
+      packageOf: async (entity, domain) => {
+        asked.push([entity, domain]);
+        return PACKAGE;
+      },
+    });
+
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every(([entity, domain]) => entity === "userNote" && domain === "user")).toBe(true);
+  });
+
+  it("is the one its domain's manifest names, and none where the domain has no package", async () => {
+    const root = await mkdtemp(join(tmpdir(), "meta-domain-package-"));
+    await mkdir(join(root, "packages/domain-user"), { recursive: true });
+    await writeFile(join(root, "packages/domain-user/package.json"), JSON.stringify({ name: "@test/domain-user" }));
+
+    expect(await metaDomainPackageName(root, "user")).toBe("@test/domain-user");
+    expect(await metaDomainPackageName(root, "visitor")).toBeNull();
+    await rm(root, { recursive: true, force: true });
   });
 });
