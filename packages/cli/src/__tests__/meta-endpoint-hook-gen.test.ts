@@ -435,6 +435,35 @@ describe("generateEndpointFiles writes the request half", () => {
     expect(toQueryString(undefined)).toBe("");
   });
 
+  it("puts a file part into the form as it is, whatever the platform's file part is", () => {
+    // A browser hands a Blob or a File; React Native's FormData takes a file as { uri, name, type },
+    // which is no Blob. Written as text it reaches the server as "[object Object]" and the upload
+    // fails only on a device, where no type check or bundle step sees it.
+    const helpers = orgEndpoints.files.get("endpoints/_request.ts") ?? "";
+    const source = helpers.slice(helpers.indexOf("/** The form body")).replace(/^export /gm, "");
+    const script = ts.transpileModule(source, {}).outputText;
+    const appended: Array<[string, unknown]> = [];
+    class RecordingFormData {
+      append(name: string, value: unknown) {
+        appended.push([name, value]);
+      }
+    }
+    const toFormData = new Function("FormData", `${script}; return toFormData;`)(RecordingFormData) as (
+      params: Record<string, unknown> | undefined,
+    ) => unknown;
+
+    const blob = new Blob(["x"]);
+    const nativePart = { uri: "file:///photo.jpg", name: "photo.jpg", type: "image/jpeg" };
+    toFormData({ photo: nativePart, scan: blob, group: "arrival", order: 2, skipped: undefined });
+
+    expect(appended).toEqual([
+      ["photo", nativePart],
+      ["scan", blob],
+      ["group", "arrival"],
+      ["order", "2"],
+    ]);
+  });
+
   it("declares each name once where two operations resolve to one, and keeps both", () => {
     // `user.Avatar` serves the same read at `/{userId}-avatar-{size}.{ext}` and
     // `/{userId}-avatar.{ext}`, and the strategy names both `getAllAvatars`. Emitting each under

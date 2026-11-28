@@ -326,8 +326,11 @@ export function toFormData(params: Record<string, unknown> | undefined): FormDat
   const form = new FormData();
   for (const [name, value] of Object.entries(params ?? {})) {
     if (value === undefined) continue;
-    if (value instanceof Blob) {
-      form.append(name, value);
+    // A part that is an object goes in as it is: a Blob or a File in a browser, and on React Native
+    // the file part its FormData takes ({ uri, name, type }), which is no Blob. Written as text it
+    // would reach the server as "[object Object]".
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      form.append(name, value as Blob);
       continue;
     }
     form.append(name, String(value));
