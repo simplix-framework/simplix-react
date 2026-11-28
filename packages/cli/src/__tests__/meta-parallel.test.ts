@@ -226,6 +226,53 @@ describe("the meta output lands in src/generated-meta/", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it("imports the type of an array appended after a derived seed, and the types a helper reads", async () => {
+    // A derived seed opens with a bracket and has no closing one of its own. Read to the next `];`
+    // it swallowed the array appended after it, whose type then never reached the import; and a
+    // type only a helper is declared with was dropped with the Orval import.
+    const dir = await mkdtemp(join(tmpdir(), "meta-seed-derived-"));
+    await writeFileWithDir(
+      join(dir, "src/mock/seeds.ts"),
+      [
+        'import type { PetDTO, PetRowDTO, VetDTO } from "../generated/model";',
+        "",
+        "function row(pet: PetRowDTO): PetDTO {",
+        "  return { petId: pet.petId };",
+        "}",
+        "",
+        'export const petSeeds: PetDTO[] = [...new Set(["1", "2"])]',
+        "  .map((petId) => row({ petId }));",
+        "",
+      ].join("\n"),
+    );
+
+    const generated = [
+      'import type { OwnerDTO, PetDTO } from "../generated-meta/model";',
+      "",
+      "export const petSeeds: PetDTO[] = [",
+      '  { petId: "1" },',
+      "];",
+      "",
+      "export const ownerSeeds: OwnerDTO[] = [",
+      '  { ownerId: "1" },',
+      "];",
+      "",
+    ].join("\n");
+
+    const result = await repointMockSeeds(dir, generated);
+    const seeds = await readFile(join(dir, "src/mock/seeds.ts"), "utf-8");
+
+    expect(result.added).toEqual(["ownerSeeds"]);
+    // The appended array's type, the derived seed's and the helper's; not the one nothing reads.
+    expect(seeds).toContain('import type { OwnerDTO, PetDTO, PetRowDTO } from "../generated-meta/model";');
+    // The derived seed is kept as somebody wrote it.
+    expect(seeds).toContain('export const petSeeds: PetDTO[] = [...new Set(["1", "2"])]');
+
+    // Idempotent: a second run keeps the import and moves nothing.
+    expect((await repointMockSeeds(dir, generated)).moved).toBe(false);
+    await rm(dir, { recursive: true, force: true });
+  });
+
   it("takes a preserved enum row into the shape a response carries, keeping its value", async () => {
     // The OpenAPI half seeded the bare value and the meta model declares LabeledEnumValue, so the
     // preserved rows stop compiling. Only the shape moves: what somebody wrote there becomes both

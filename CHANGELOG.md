@@ -25,6 +25,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `simplix-react meta` keeps a preserved seed module compiling when it moves the module onto the meta output: a derived seed (`= [...ids].map(...)`) no longer takes the array appended after it along, so that array's type reaches the import, and a type the module took from the model and still reads (the annotation of a derived seed, the signature of a helper that builds rows) stays imported.
+
 - `simplix-react meta` writes a `toFormData` that puts a file part into the form as it is. It wrote every part that is no `Blob` as text, so the file part React Native's `FormData` takes (`{ uri, name, type }`) reached the server as `[object Object]` and an upload from a device failed.
 - `PlateViewer` draws no link toolbar: a value that is only read has no link to insert or edit, and the hidden toolbar's buttons were tab stops of every page that showed a document.
 - `TimePicker` and `FormFields.TimeField` draw empty hour and minute boxes while they hold no time, with neither half of the day marked. They drew `12:00 AM` beside a required-field error, so the screen said the field was filled while the form held nothing. The first action on an empty control (a typed digit, a step, AM or PM) commits a whole time, the half that was not chosen filled with zero; `TimePicker` takes `null` as well as `undefined`, and `TimeSelectControl` takes `null` for `hours` and `minutes`.

@@ -200,8 +200,23 @@ interface SeedArray {
 }
 
 // The body is lazy and the closing bracket needs no line of its own, so an array written on one
-// line — `= [];`, which is how a deliberately empty fixture reads — is matched like any other.
-const SEED_ARRAY = /export const (\w+): (\w+)\[\] = \[[\s\S]*?\];\n?/g;
+// line (`= [];`, which is how a deliberately empty fixture reads) is matched like any other.
+//
+// A body never runs past the next declaration. A seed somebody derived (`= [...ids].map(...)`) opens
+// with a bracket and closes with none of its own: read to the next `];` it took the array declared
+// after it along, and that array's type then went missing from the import.
+const SEED_ARRAY = /export const (\w+): (\w+)\[\] = \[(?:(?!\nexport const )[\s\S])*?\];\n?/g;
+
+/** The type every seed declaration is annotated with, literal array or derived. */
+function seedTypesOf(source: string): string[] {
+  return [...source.matchAll(/export const \w+: (\w+)\[\] =/g)].map((one) => one[1]);
+}
+
+/** The names a type import brings in. */
+function importedNamesOf(statement: string): string[] {
+  const braces = /\{([^}]*)\}/.exec(statement);
+  return braces ? braces[1].split(",").map((name) => name.trim()).filter(Boolean) : [];
+}
 
 /**
  * Every name the module declares, whatever shape its body takes.
@@ -299,22 +314,29 @@ export async function repointMockSeeds(
     body = `${body.trimEnd()}\n\n${missing.map((one) => one.text).join("\n")}`;
   }
 
-  // Whatever the arrays now name, taken from the meta barrel.
-  const types = [...new Set(seedArraysOf(body).map((one) => one.type))].sort();
   // One import for all of them, taken from the meta barrel. Every import of the Orval output goes,
   // deep ones included: a domain regenerated before carries a module per type as well, and leaving
   // those in declares the same name twice.
-  body = body.replace(
-    /^import type \{[^}]*\} from ["'][^"']*\/generated\/[^"']*["'];\n/gm,
-    "",
+  const orvalImport = /^import type \{[^}]*\} from ["'][^"']*\/generated\/[^"']*["'];\n/gm;
+  const metaImport = new RegExp(
+    `^import type \\{[^}]*\\} from ["']${MOCK_META_MODULE}/model["'];$`,
+    "m",
   );
+  const carried = [
+    ...[...body.matchAll(orvalImport)].flatMap((one) => importedNamesOf(one[0])),
+    ...importedNamesOf(metaImport.exec(body)?.[0] ?? ""),
+  ];
+  body = body.replace(orvalImport, "");
+
+  // Whatever the declarations now name, and whatever else the module took from the model and still
+  // reads: a helper that builds rows is typed with DTOs no seed array is declared with, and a
+  // derived seed is annotated with one no literal array names.
+  const rest = body.replace(metaImport, "");
+  const stillRead = carried.filter((name) => new RegExp(`\\b${name}\\b`).test(rest));
+  const types = [...new Set([...seedTypesOf(body), ...stillRead])].sort();
 
   const wantedImport = `import type { ${types.join(", ")} } from "${MOCK_META_MODULE}/model";`;
   if (types.length > 0) {
-    const metaImport = new RegExp(
-      `^import type \\{[^}]*\\} from ["']${MOCK_META_MODULE}/model["'];$`,
-      "m",
-    );
     if (metaImport.test(body)) {
       // Already pointing here - rewrite it in place, so a second run over the same file changes
       // nothing and `moved` stays false.
