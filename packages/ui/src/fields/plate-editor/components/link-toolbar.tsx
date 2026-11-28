@@ -7,7 +7,7 @@ import {
   useFloatingLinkInsert,
 } from '@platejs/link/react'
 import { flip, shift, offset } from '@platejs/floating'
-import { useEditorSelector } from 'platejs/react'
+import { useEditorReadOnly, useEditorSelector } from 'platejs/react'
 import { KEYS } from 'platejs'
 import { cn } from '../../../utils/cn'
 import { partAttributes, slotAttributes } from '../../../design/slot-style'
@@ -133,6 +133,10 @@ export function LinkEditToolbar() {
  * Plate.js handles visibility internally through the floating UI state
  */
 export function LinkFloatingToolbar() {
+  // A value that is only read has no link to insert or edit. Its toolbars are not drawn, so a page
+  // that shows a document gets no tab stop for a toolbar nobody can open.
+  const readOnly = useEditorReadOnly()
+  if (readOnly) return null
   return (
     <>
       <LinkInsertToolbar />

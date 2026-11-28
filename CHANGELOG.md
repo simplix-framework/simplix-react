@@ -23,6 +23,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `PlateViewer` draws no link toolbar: a value that is only read has no link to insert or edit, and the hidden toolbar's buttons were tab stops of every page that showed a document.
 - `TimePicker` and `FormFields.TimeField` draw empty hour and minute boxes while they hold no time, with neither half of the day marked. They drew `12:00 AM` beside a required-field error, so the screen said the field was filled while the form held nothing. The first action on an empty control (a typed digit, a step, AM or PM) commits a whole time, the half that was not chosen filled with zero; `TimePicker` takes `null` as well as `undefined`, and `TimeSelectControl` takes `null` for `hours` and `minutes`.
 - `TimePicker` is as wide as what it holds (`w-max min-w-48`). Its fixed 192px cut the minute box off where the AM/PM words are long. `FormFields.TimeField` hands its `className` to the picker as well as to the field, so a screen sets the picker's width.
 - Escape while an hour or minute list of `TimePicker` or of a date picker's time is open closes that list and leaves the dialog or drawer around it open.
