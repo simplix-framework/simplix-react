@@ -756,6 +756,8 @@ export {
 } from "./utils/time-select";
 export { countryFromTimezone } from "./utils/timezone-country-map";
 export { useCountryOptions } from "./utils/use-country-options";
+export { usePhoneNumber } from "./utils/use-phone-number";
+export type { PhoneCountryOption, PhoneNumberState, UsePhoneNumberOptions } from "./utils/use-phone-number";
 export type { CountryOption } from "./utils/use-country-options";
 export { useCurrencyOptions, currencyDecimalPlaces } from "./utils/use-currency-options";
 export type { CurrencyOption } from "./utils/use-currency-options";

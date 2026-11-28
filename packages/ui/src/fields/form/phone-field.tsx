@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import type { CountryCode } from "libphonenumber-js";
+import { useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
@@ -12,9 +11,7 @@ import {
 } from "../shared/field-parts.style";
 import { phoneChevronStyle, phoneOptionCodeStyle, phoneTriggerStyle } from "./phone-field.style";
 
-import { useCountryOptions } from "../../utils/use-country-options";
-import type { CountryOption } from "../../utils/use-country-options";
-import { useLibphonenumber, type LibphonenumberModule } from "../../utils/use-libphonenumber";
+import { usePhoneNumber } from "../../utils/use-phone-number";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 
@@ -27,30 +24,6 @@ export interface PhoneFieldProps extends CommonFieldProps {
   /** ISO 3166-1 alpha-2 country preselected when the value carries no country. */
   defaultCountry?: string;
   placeholder?: string;
-}
-
-interface PhoneCountryOption extends CountryOption {
-  callingCode: string;
-}
-
-function callingCodeOf(lib: LibphonenumberModule | null, code: string): string | undefined {
-  if (!lib) return undefined;
-  try {
-    return lib.getCountryCallingCode(code as CountryCode);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Formats an E.164 value for display in its national convention. */
-function toNational(
-  lib: LibphonenumberModule | null,
-  value: string,
-  country: CountryCode | undefined,
-): string {
-  const parsed = lib?.parsePhoneNumberFromString(value, country);
-  if (parsed) return parsed.formatNational();
-  return value.replace(/^\+\d*/, "");
 }
 
 /**
@@ -75,82 +48,13 @@ export function PhoneField({
 }: PhoneFieldProps) {
   const { Popover, PopoverTrigger, PopoverContent, Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Input } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
-  const lib = useLibphonenumber();
-  const countryOptions = useCountryOptions();
   const [open, setOpen] = useState(false);
-
-  const options = useMemo<PhoneCountryOption[]>(
-    () =>
-      countryOptions.flatMap((option) => {
-        const callingCode = callingCodeOf(lib, option.code);
-        return callingCode ? [{ ...option, callingCode }] : [];
-      }),
-    [countryOptions, lib],
-  );
-
-  // Country and national text are derived from the incoming value once, then
-  // owned locally while the user types; an external value change (form reset,
-  // server refresh) re-derives both. The phone library loads lazily, so the
-  // derivation also re-runs once when it arrives.
-  const deriveCountry = (l: LibphonenumberModule | null): CountryCode | undefined => {
-    const parsed = value && l ? l.parsePhoneNumberFromString(value) : undefined;
-    if (parsed?.country) return parsed.country;
-    if (defaultCountry && callingCodeOf(l, defaultCountry)) return defaultCountry as CountryCode;
-    return undefined;
-  };
-  const [country, setCountry] = useState<CountryCode | undefined>(() => deriveCountry(lib));
-  const [national, setNational] = useState(() => (value ? toNational(lib, value, deriveCountry(lib)) : ""));
-  const lastEmitted = useRef(value);
-  const lastLib = useRef(lib);
-
-  if (value !== lastEmitted.current) {
-    lastEmitted.current = value;
-    const nextCountry = value ? (lib?.parsePhoneNumberFromString(value)?.country ?? country) : country;
-    setCountry(nextCountry);
-    setNational(value ? toNational(lib, value, nextCountry) : "");
-  } else if (lib !== lastLib.current) {
-    lastLib.current = lib;
-    const nextCountry = deriveCountry(lib) ?? country;
-    setCountry(nextCountry);
-    setNational(value ? toNational(lib, value, nextCountry) : national);
-  }
-
-  const emit = (next: string) => {
-    lastEmitted.current = next;
-    onChange(next);
-  };
-
-  const handleNationalChange = (text: string) => {
-    if (!country || !lib) {
-      setNational(text);
-      emit(text.replace(/[^\d+]/g, ""));
-      return;
-    }
-    const digits = text.replace(/[^\d]/g, "");
-    if (!digits) {
-      setNational("");
-      emit("");
-      return;
-    }
-    const formatter = new lib.AsYouType(country);
-    const formatted = formatter.input(digits);
-    setNational(formatted);
-    emit(formatter.getNumber()?.number ?? `+${lib.getCountryCallingCode(country)}${digits}`);
-  };
+  const { options, selected, national, setNational, setCountry } = usePhoneNumber({ value, onChange, defaultCountry });
 
   const handleCountrySelect = (code: string) => {
-    const nextCountry = code as CountryCode;
-    setCountry(nextCountry);
+    setCountry(code);
     setOpen(false);
-    const digits = national.replace(/[^\d]/g, "");
-    if (!digits || !lib) return;
-    const formatter = new lib.AsYouType(nextCountry);
-    const formatted = formatter.input(digits);
-    setNational(formatted);
-    emit(formatter.getNumber()?.number ?? `+${lib.getCountryCallingCode(nextCountry)}${digits}`);
   };
-
-  const selected = country ? options.find((option) => option.code === country) : undefined;
 
   const filterFn = (itemValue: string, search: string) => {
     const option = options.find((o) => o.code === itemValue);
@@ -223,7 +127,7 @@ export function PhoneField({
             type="tel"
             id={id}
             value={national}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleNationalChange(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNational(e.target.value)}
             placeholder={placeholder}
             disabled={disabled}
             className="h-8 min-w-0 flex-1"
