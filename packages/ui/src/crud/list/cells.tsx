@@ -4,6 +4,7 @@ import { slotAttributes } from "../../design/slot-style";
 import { cellFlagRowStyle, cellFlagStyle } from "./cells.style";
 import { useCountryOptions } from "../../utils/use-country-options";
 import { useLibphonenumber } from "../../utils/use-libphonenumber";
+import { usePhoneText } from "../../utils/use-phone-text";
 
 /**
  * Country cell — flag plus localized country name. Backs
@@ -37,6 +38,8 @@ export function CountryCell({ value }: { value: string }) {
 export function PhoneCell({ value }: { value: string }) {
   const options = useCountryOptions();
   const lib = useLibphonenumber();
+  // The number's words are the ones a line of text writes it in (usePhoneText).
+  const text = usePhoneText();
   const parsed = useMemo(
     () => (value && lib ? lib.parsePhoneNumberFromString(value) : undefined),
     [value, lib],
@@ -54,9 +57,7 @@ export function PhoneCell({ value }: { value: string }) {
           <option.Flag className="h-3 w-4.5 shrink-0" />
         </span>
       )}
-      <span className="tabular-nums">
-        {option ? parsed.formatNational() : parsed.formatInternational()}
-      </span>
+      <span className="tabular-nums">{text(value)}</span>
     </span>
   ) : (
     <span>{value}</span>
