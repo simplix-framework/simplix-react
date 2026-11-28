@@ -20,7 +20,7 @@ import {
 } from "./openapi.js";
 import { serverEntityOf, writeEntityLabels } from "../meta/entity-labels.js";
 import { ignoredTagMatcher, unclaimedTagMessage } from "../meta/resolve.js";
-import { metaEntities, META_DIR, writeMetaOutput } from "../meta/write.js";
+import { metaEntities, META_DIR, writeMetaOutput, writeMetaSchemasProxy } from "../meta/write.js";
 import { resolveSpecConfig } from "../openapi/orchestration/resolve-spec-config.js";
 import { requireProjectRoot, pathExists, writeFileWithDir } from "../utils/fs.js";
 import { log } from "../utils/logger.js";
@@ -111,6 +111,11 @@ export const metaCommand = new Command("meta")
     }
 
     const wanted = flags.domain ? [flags.domain] : [...meta.resolved.domains.keys()];
+    // The domains whose package entry is the meta output: every one where the config names no
+    // OpenAPI `spec`, else the ones `meta.export` lists.
+    const exported = new Set(
+      specConfig.meta?.export ?? (specConfig.spec === undefined ? Object.keys(specConfig.domains ?? {}) : []),
+    );
     const locales = config.i18n?.locales ?? ["en", "ko", "ja"];
     let generated = 0;
 
@@ -137,6 +142,11 @@ export const metaCommand = new Command("meta")
         labeledEnum: meta.labeledEnum,
       });
       for (const warning of written.warnings) log.warn(`${domainName}: ${warning}`);
+
+      // The zod barrel of such a domain re-exports the meta schemas. Left on the Orval modules it
+      // stops resolving the day `src/generated/` is removed, which is the day this command is the
+      // only one the project runs.
+      if (exported.has(domainName)) await writeMetaSchemasProxy(targetDir);
 
       // `crud.config.ts` drives the scaffolder, which resolves no hook name without it.
       const crudConfigPath = join(targetDir, "crud.config.ts");

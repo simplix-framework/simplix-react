@@ -25,6 +25,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `simplix-react meta` moves `src/schemas.ts` of a domain whose entry is the meta output onto the meta schemas, keeping the overrides written under its marker. It left the file re-exporting the Orval modules, so the package stopped compiling when `src/generated/` was removed.
 - `simplix-react meta` keeps a preserved seed module compiling when it moves the module onto the meta output: a derived seed (`= [...ids].map(...)`) no longer takes the array appended after it along, so that array's type reaches the import, and a type the module took from the model and still reads (the annotation of a derived seed, the signature of a helper that builds rows) stays imported.
 
 - `simplix-react meta` writes a `toFormData` that puts a file part into the form as it is. It wrote every part that is no `Blob` as text, so the file part React Native's `FormData` takes (`{ uri, name, type }`) reached the server as `[object Object]` and an upload from a device failed.
