@@ -1,4 +1,6 @@
 export type { LabeledEnumValue, Written } from "./labeled-enum-value.js";
+export { readFixture } from "./read-fixture.js";
+export type { Fixture, Sparse } from "./read-fixture.js";
 export { resolveBootEnum } from "./resolve-boot-enum.js";
 export { toLabeledEnum } from "./to-labeled-enum.js";
 export { transformSearchableFilters } from "./transform-searchable-filters.js";

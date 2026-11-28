@@ -62,6 +62,18 @@ import { updateBody } from "@simplix-react-ext/simplix-boot-utils";
 await update.mutateAsync({ areaId, data: { ...updateBody(loaded), areaId, areaName } });
 ```
 
+### Write a Test Fixture
+
+A generated response type holds an enum as a labeled value, so a fixture written with the constant does not type-check against it. `readFixture` checks the fixture by its constants and hands it to the code under test as the server's answer:
+
+```ts
+import { readFixture } from "@simplix-react-ext/simplix-boot-utils";
+
+const visit = readFixture<VisitDTO>({ status: "APPROVED", participants: [{ presence: "ARRIVED" }] });
+```
+
+A constant the enum does not hold and a field the record does not have are type errors.
+
 ### Transform Searchable Filters
 
 `transformSearchableFilters()` rewrites generic CRUD filter values into the operator/format conventions expected by a searchable-jpa backend:
@@ -163,6 +175,10 @@ Builds the `LabeledEnumValue` wire shape from a bare value.
 - A value that is an object with both `type` and `value` (a Boot enum) is replaced by its `value`; any other object (for example a translation map) is kept as is
 - The audit fields `createdBy`, `createdAt`, `updatedBy`, `updatedAt` are removed; nothing else is added, removed or reordered
 - `null` or `undefined` returns `{}`
+
+### `readFixture(written)`
+
+Returns the record a test wrote, typed as the generated response type. The argument is checked as `Fixture<T>`: every labeled enum by its constant, every field optional at any depth. Sound for code that reads an enum through `resolveBootEnum`.
 
 ### `serverMessage(error)`
 
