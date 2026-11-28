@@ -31,6 +31,12 @@ export interface PhoneNumberState {
   selected: PhoneCountryOption | undefined;
   /** The number as it is written in the country's own convention. */
   national: string;
+  /**
+   * The number as it is written across countries, for reading (`+82 10 1234 5678`): the calling
+   * code, then the national number without its trunk prefix. It is the value as it stands while the
+   * phone library has not loaded or cannot read the value.
+   */
+  international: string;
   /** Takes the text of the national field after an edit. */
   setNational: (text: string) => void;
   /** Takes the country picked, and writes the digits held under it. */
@@ -137,5 +143,6 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
   };
 
   const selected = country ? options.find((option) => option.code === country) : undefined;
-  return { options, country, selected, national, setNational, setCountry };
+  const international = (value && lib ? lib.parsePhoneNumberFromString(value)?.formatInternational() : undefined) ?? value;
+  return { options, country, selected, national, international, setNational, setCountry };
 }

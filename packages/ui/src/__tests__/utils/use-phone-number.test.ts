@@ -40,6 +40,15 @@ describe("usePhoneNumber", () => {
     await waitFor(() => expect(result.current.phone.selected?.callingCode).toBe("82"));
   });
 
+  it("writes a stored number for reading in the international form, without the trunk prefix", async () => {
+    await loadLibphonenumber();
+    const { result } = held("+821012345678");
+    await waitFor(() => expect(result.current.phone.international).toBe("+82 10 1234 5678"));
+    // A value the library cannot read stands as it is, and no value is no text.
+    expect(held("12").result.current.phone.international).toBe("12");
+    expect(held("").result.current.phone.international).toBe("");
+  });
+
   it("starts from the country given while the value carries none", async () => {
     await loadLibphonenumber();
     const { result } = held("", "KR");
