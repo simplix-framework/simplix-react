@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function TimePickerControlled(props: React.ComponentProps<typeof TimePicker>) {
-  const [value, setValue] = useState<TimeValue | undefined>(props.value);
+  const [value, setValue] = useState<TimeValue | null | undefined>(props.value);
   return <TimePicker {...props} value={value} onChange={setValue} />;
 }
 

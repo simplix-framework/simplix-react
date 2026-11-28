@@ -231,6 +231,10 @@ export const WithActiveFilters: StoryObj = {
         setCanGridView: () => {},
         responsiveCardMode: false,
         setResponsiveCardMode: () => {},
+        cardSelectAll: null,
+        setCardSelectAll: () => {},
+        selectAllHosts: 0,
+        setSelectAllHosts: () => {},
       }),
       [hiddenColumns, shownColumns],
     );
