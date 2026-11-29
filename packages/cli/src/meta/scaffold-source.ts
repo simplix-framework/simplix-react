@@ -795,8 +795,11 @@ function fieldInfos(
     if (!name) continue;
     one.referenceNamePath = `${one.fkEntityField}.${name}`;
     one.referenceNameSource = "inferred";
-    // The peek a reference opens is named after the referenced entity, which the nested DTO names
-    // with any `DTO` / `Dto` suffix removed.
+    // The peek a reference opens is named after the referenced entity. A reference Meta declares
+    // names it already, and the nested type may be named otherwise (a summary nested as
+    // `SiteInfo`); only a key with no declared reference takes the nested DTO's name, with any
+    // `DTO` / `Dto` suffix removed.
+    if (one.referenceDeclared && one.referencePeekKind !== undefined) continue;
     const entityName = nestedType.name.replace(/(Detail|List)?(DTO|Dto)$/, "");
     one.referencePeekKind = entityName.charAt(0).toLowerCase() + entityName.slice(1);
   }
