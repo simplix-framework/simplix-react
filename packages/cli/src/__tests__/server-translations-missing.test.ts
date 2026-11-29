@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,5 +43,16 @@ describe("server translations of an entity that holds a reference", () => {
     await overlayServerTranslations(dir, [entity], ["ko"], "http://localhost:8080", async () => answer);
     const ko = JSON.parse(await readFile(join(dir, "src/locales/ko.json"), "utf-8"));
     expect(ko.grant.fields).toEqual({ roleId: "역할" });
+  });
+
+  it("label a field the locale file already holds for the entity, though its field list leaves it out", async () => {
+    // The contract's words: a field of a nested response the entity's own field list does not name.
+    await mkdir(join(dir, "src/locales"), { recursive: true });
+    await writeFile(join(dir, "src/locales/ko.json"), JSON.stringify({ grant: { fields: { roleId: "Role Id", errorCode: "Error Code" } } }));
+    const entity = { name: "grant", pascalName: "Grant", fields: [{ name: "roleId" }] } as never;
+    const answer = new Map([["ko", { grant: { fields: { roleId: "역할", errorCode: "오류 코드", roleName: "역할 이름" } } }]]);
+    await overlayServerTranslations(dir, [entity], ["ko"], "http://localhost:8080", async () => answer);
+    const ko = JSON.parse(await readFile(join(dir, "src/locales/ko.json"), "utf-8"));
+    expect(ko.grant.fields).toEqual({ roleId: "역할", errorCode: "오류 코드" });
   });
 });

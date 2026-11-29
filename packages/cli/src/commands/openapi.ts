@@ -1335,17 +1335,6 @@ export async function overlayServerTranslations(
     }
   }
 
-  // The server labels every property of an entity class, a reference's nested record included;
-  // only the fields the entity's own DTOs carry are the entity's to label.
-  for (const [, localeData] of localeDataMap) {
-    for (const entity of entities) {
-      const block = localeData[entity.name] as { fields?: Record<string, unknown> } | undefined;
-      if (!block?.fields || entity.fields.length === 0) continue;
-      const own = new Set(entity.fields.map((one) => one.name));
-      for (const key of Object.keys(block.fields)) if (!own.has(key)) delete block.fields[key];
-    }
-  }
-
   const localesDir = join(targetDir, "src/locales");
   for (const locale of locales) {
     const overlay = localeDataMap.get(locale);
@@ -1353,6 +1342,17 @@ export async function overlayServerTranslations(
 
     const filePath = join(localesDir, `${locale}.json`);
     const existing = await readJsonFile<Record<string, unknown>>(filePath).catch(() => ({}));
+    // The server labels every property of an entity class, a reference's nested record included;
+    // only the fields the entity's own DTOs carry are the entity's to label. A field the locale
+    // file already holds for the entity is one of them: the contract wrote its word there, and a
+    // label withheld from it leaves that word in the base locale's language in every locale.
+    for (const entity of entities) {
+      const block = overlay[entity.name] as { fields?: Record<string, unknown> } | undefined;
+      if (!block?.fields || entity.fields.length === 0) continue;
+      const written = (existing[entity.name] as { fields?: Record<string, unknown> } | undefined)?.fields ?? {};
+      const own = new Set([...entity.fields.map((one) => one.name), ...Object.keys(written)]);
+      for (const key of Object.keys(block.fields)) if (!own.has(key)) delete block.fields[key];
+    }
     const merged = deepMerge(existing, overlay);
     await writeFileWithDir(filePath, JSON.stringify(merged, null, 2) + "\n");
   }
