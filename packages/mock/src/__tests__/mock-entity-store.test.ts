@@ -266,3 +266,44 @@ describe("createMockEntityStore", () => {
     });
   });
 });
+
+describe("createMockEntityStore over records keyed by strings", () => {
+  interface Visit {
+    visitId: string;
+    purpose: string;
+  }
+
+  const numbered: Visit[] = [
+    { visitId: "1", purpose: "Inspection" },
+    { visitId: "2", purpose: "Delivery" },
+  ];
+
+  it("gives a new record the key after the highest one, as a string, and leaves the seeded record of key 1 where it was", () => {
+    const store = createMockEntityStore<Visit>(numbered.map((one) => ({ ...one })), "visitId");
+    const created = store.create({ purpose: "Walk-in" });
+    expect(created.visitId).toBe("3");
+    expect(store.getById("1")?.purpose).toBe("Inspection");
+    expect(store.getById(created.visitId)?.purpose).toBe("Walk-in");
+    expect(store.list().map((one) => one.visitId)).toEqual(["1", "2", "3"]);
+  });
+
+  it("counts on from a key a record is created with", () => {
+    const store = createMockEntityStore<Visit>(numbered.map((one) => ({ ...one })), "visitId");
+    store.create({ visitId: "10", purpose: "Audit" });
+    expect(store.create({ purpose: "Walk-in" }).visitId).toBe("11");
+  });
+
+  it("gives a string key to a record created among records keyed by names, clear of every one of them", () => {
+    const store = createMockEntityStore<Visit>([{ visitId: "01a2-seed", purpose: "Inspection" }], "visitId");
+    const created = store.create({ purpose: "Walk-in" });
+    expect(created.visitId).toBe("1");
+    expect(store.getById("01a2-seed")?.purpose).toBe("Inspection");
+  });
+
+  it("starts the count again from the seeds on reset", () => {
+    const store = createMockEntityStore<Visit>(numbered.map((one) => ({ ...one })), "visitId");
+    store.create({ purpose: "Walk-in" });
+    store.reset();
+    expect(store.create({ purpose: "Walk-in" }).visitId).toBe("3");
+  });
+});

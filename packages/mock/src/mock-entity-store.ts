@@ -61,11 +61,19 @@ export function createMockEntityStore<T extends object>(
     (record as Record<string, unknown>)[idField] = value;
   };
 
+  // A key is counted whether it is a number or a string of digits: a backend that sends its keys
+  // as strings seeds "1", "2", ..., and a count that skipped them would hand the next record the
+  // key 1, which a lookup reads as the seeded record of key "1".
+  const numberOf = (val: unknown): number | undefined =>
+    typeof val === "number" ? val : typeof val === "string" && /^\d+$/.test(val) ? Number(val) : undefined;
+  // Whether a new key is written as a string, which is how the seeded records write theirs.
+  let stringKeys = false;
+
   function computeNextId(records: T[]): number {
     let max = 0;
     for (const record of records) {
-      const val = field(record);
-      if (typeof val === "number" && val > max) {
+      const val = numberOf(field(record));
+      if (val !== undefined && val > max) {
         max = val;
       }
     }
@@ -75,6 +83,7 @@ export function createMockEntityStore<T extends object>(
   function init(): void {
     items = seeds.map((s) => ({ ...s }));
     nextId = computeNextId(items);
+    stringKeys = items.length > 0 && items.every((item) => typeof field(item) === "string");
   }
 
   // Initialize on creation
@@ -130,10 +139,10 @@ export function createMockEntityStore<T extends object>(
     create(data) {
       const record = { ...data } as T;
       if (field(record) == null) {
-        setField(record, nextId++);
+        setField(record, stringKeys ? String(nextId++) : nextId++);
       } else {
-        const val = field(record);
-        if (typeof val === "number" && val >= nextId) {
+        const val = numberOf(field(record));
+        if (val !== undefined && val >= nextId) {
           nextId = val + 1;
         }
       }
