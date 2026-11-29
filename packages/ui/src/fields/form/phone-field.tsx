@@ -130,6 +130,7 @@ export function PhoneField({
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNational(e.target.value)}
             placeholder={placeholder}
             disabled={disabled}
+            aria-invalid={!!error}
             className="h-8 min-w-0 flex-1"
             {...partAttributes(fieldControlStyle, { invalid: !!error })}
           />

@@ -108,3 +108,18 @@ describe("FieldWrapper label association", () => {
     expect(document.getElementById(labelledBy!)?.textContent).toContain(LABEL);
   });
 });
+
+describe("a field whose value was refused", () => {
+  it("reports it on the number input of a phone field, as a text field does on its input", () => {
+    const { unmount } = render(<PhoneField label={LABEL} value="" onChange={noop} error="Not a phone number" />);
+    expect(screen.getByLabelText(LABEL).getAttribute("aria-invalid")).toBe("true");
+    unmount();
+    render(<TextField label={LABEL} value="" onChange={noop} error="Too short" />);
+    expect(screen.getByLabelText(LABEL).getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("reports no refusal on a phone field that has none", () => {
+    render(<PhoneField label={LABEL} value="" onChange={noop} />);
+    expect(screen.getByLabelText(LABEL).getAttribute("aria-invalid")).toBe("false");
+  });
+});
