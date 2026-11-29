@@ -346,8 +346,8 @@ describe("a searchable route's params are its filters, its own query and the pag
       ["notification", "model/getNotificationCountsParams.ts", ["from", "to", "buckets"]],
       ["notification", "model/getNotificationCentreCountsParams.ts", ["from", "to", "buckets"]],
       ["audit", "model/getAuditLogCountsParams.ts", ["from", "to", "buckets"]],
-      // `AuditEventRest_counts` is the one whose hook the naming strategy calls something else.
-      ["audit", "model/getAllAuditEventsParams.ts", ["from", "to", "buckets"]],
+      // Served under the plural `/audit-events`, and named as the counts read it is.
+      ["audit", "model/getAuditEventCountsParams.ts", ["from", "to", "buckets"]],
       ["approval", "model/listApprovalInboxsParams.ts", ["tab"]],
       ["regulation", "model/listPolicyParametersParams.ts", ["siteId"]],
     ];
