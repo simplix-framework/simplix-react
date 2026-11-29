@@ -15,7 +15,25 @@ function resolveColor(varName: string, fallback: string): string {
   // A value the canvas refuses leaves its previous fill (black), so the fallback is set first.
   ctx.fillStyle = fallback;
   ctx.fillStyle = cssColorOf(raw);
-  return ctx.fillStyle;
+  return resolvedHex(ctx.fillStyle, () => {
+    ctx.fillRect(0, 0, 1, 1);
+    return ctx.getImageData(0, 0, 1, 1).data;
+  });
+}
+
+/**
+ * The colour a canvas resolved, as one a chart can do arithmetic on. A canvas states an sRGB colour
+ * as `#rrggbb` or `rgba()`, and a colour of a wider space (`oklch()`, `color()`) in that space's own
+ * notation, which a ramp mixed channel by channel turns into black: that one is painted and its
+ * pixel read.
+ *
+ * @param resolved what the canvas gave back for the fill
+ * @param pixel paints the fill and reads one pixel of it, as RGBA
+ */
+export function resolvedHex(resolved: string, pixel: () => ArrayLike<number>): string {
+  if (resolved.startsWith("#") || resolved.startsWith("rgb")) return resolved;
+  const [red = 0, green = 0, blue = 0] = Array.from(pixel());
+  return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /**
