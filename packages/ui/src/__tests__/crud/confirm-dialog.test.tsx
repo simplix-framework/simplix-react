@@ -52,6 +52,35 @@ describe("ConfirmDialog", () => {
     expect(screen.getByText("This cannot be undone.")).toBeTruthy();
   });
 
+  it("draws a notice as a paragraph of its own, ahead of the description", () => {
+    render(
+      <ConfirmDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        title="Delete"
+        notice="The server did not accept this. The record is in use"
+        description="Deletes the record."
+        onConfirm={vi.fn()}
+      />,
+    );
+    const notice = screen.getByRole("alert");
+    expect(notice.textContent).toBe("The server did not accept this. The record is in use");
+    const description = screen.getByText("Deletes the record.");
+    expect(notice.contains(description)).toBe(false);
+    expect(description.contains(notice)).toBe(false);
+    expect(notice.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("draws a notice with no description under it", () => {
+    render(<ConfirmDialog open={true} onOpenChange={vi.fn()} title="Delete" notice="The record is in use" onConfirm={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toBe("The record is in use");
+  });
+
+  it("draws no notice when none is given", () => {
+    render(<ConfirmDialog open={true} onOpenChange={vi.fn()} title="Delete" description="Deletes the record." onConfirm={vi.fn()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("does not render description when not provided", () => {
     const { container } = render(
       <ConfirmDialog

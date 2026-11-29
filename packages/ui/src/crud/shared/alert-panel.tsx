@@ -12,6 +12,7 @@ import {
   alertPanelContentStyle,
   alertPanelDescriptionStyle,
   alertPanelFooterStyle,
+  alertPanelNoticeStyle,
   alertPanelOverlayStyle,
   alertPanelTitleStyle,
 } from "./alert-panel.style";
@@ -41,6 +42,12 @@ export interface AlertPanelProps {
   title: ReactNode;
   /** The body. Omitted entirely when there is nothing to say beyond the title. */
   description?: ReactNode;
+  /**
+   * What the last attempt answered (a refusal of the server), drawn ahead of the description as a
+   * paragraph of its own and announced when it appears. A sentence joined to the description instead
+   * runs into it wherever the answer ends without a full stop.
+   */
+  notice?: ReactNode;
   /** The footer buttons, pinned below the body: `AlertDialog.Cancel` / `AlertDialog.Action`. */
   actions: ReactNode;
 }
@@ -87,7 +94,7 @@ export interface AlertPanelProps {
  * />
  * ```
  */
-export function AlertPanel({ open, onOpenChange, title, description, actions }: AlertPanelProps) {
+export function AlertPanel({ open, onOpenChange, title, description, notice, actions }: AlertPanelProps) {
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
@@ -95,7 +102,7 @@ export function AlertPanel({ open, onOpenChange, title, description, actions }: 
           className={cn(alertPanelOverlayMotion, "fixed inset-0 z-50")}
           {...slotAttributes(alertPanelOverlayStyle, {})}
         />
-        <AlertPanelContent title={title} description={description} actions={actions} />
+        <AlertPanelContent title={title} description={description} notice={notice} actions={actions} />
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );
@@ -105,9 +112,11 @@ export function AlertPanel({ open, onOpenChange, title, description, actions }: 
  * The panel itself, mounted only while open, so the body's scroll-edge probe attaches when the
  * body exists. The title and the footer mark the strip the body scrolls under.
  */
-function AlertPanelContent({ title, description, actions }: Pick<AlertPanelProps, "title" | "description" | "actions">) {
+function AlertPanelContent({ title, description, notice, actions }: Pick<AlertPanelProps, "title" | "description" | "notice" | "actions">) {
   const { ref, edges } = useScrollEdges<HTMLDivElement>(true);
-  const hasBody = description !== undefined && description !== null;
+  const hasDescription = description !== undefined && description !== null;
+  const hasNotice = notice !== undefined && notice !== null && notice !== "";
+  const hasBody = hasDescription || hasNotice;
   return (
         <AlertDialog.Content
           className={cn(alertPanelContentMotion, 
@@ -129,9 +138,16 @@ function AlertPanelContent({ title, description, actions }: Pick<AlertPanelProps
             // then shrinks, which is what `min-h-0` allows. Growing it would stretch a two-line
             // confirmation down the whole window.
             <div ref={ref} className="min-h-0 overflow-y-auto overscroll-contain" {...slotAttributes(alertPanelBodyStyle, {})}>
-              <AlertDialog.Description {...slotAttributes(alertPanelDescriptionStyle, {})}>
-                {description}
-              </AlertDialog.Description>
+              {hasNotice && (
+                <p role="alert" {...slotAttributes(alertPanelNoticeStyle, {})}>
+                  {notice}
+                </p>
+              )}
+              {hasDescription && (
+                <AlertDialog.Description {...slotAttributes(alertPanelDescriptionStyle, {})}>
+                  {description}
+                </AlertDialog.Description>
+              )}
             </div>
           )}
           <footer

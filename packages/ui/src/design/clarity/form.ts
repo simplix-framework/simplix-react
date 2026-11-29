@@ -119,6 +119,7 @@ export const formSlots: Record<string, string> = {
   "alert-panel-title": "text-(length:--fs-title) leading-(--lh-title) font-(--fw-heavy) tracking-[-0.02em] border-[var(--border)]",
   "alert-panel-title scrolled=true": "shadow-[0_8px_12px_-12px_oklch(0.2_0.03_265/0.45)]",
   "alert-panel-description": "text-(length:--fs-cell) leading-[1.6] text-secondary-foreground whitespace-pre-line",
+  "alert-panel-notice": "text-(length:--fs-cell) leading-[1.6] text-[var(--destructive-text)]",
   "alert-panel-footer": "border-[var(--border)] bg-[var(--surface-2)] [&_[data-slot=button][data-size=sm]]:h-8 [&_[data-slot=button][data-size=sm]]:px-3 [&_[data-slot=button][data-size=sm]]:text-(length:--fs-body-sm) leading-(--lh-body-sm)",
   "alert-panel-footer overflow=true": "shadow-[0_-8px_12px_-12px_oklch(0.2_0.03_265/0.45)]",
   "alert-panel-cancel": "rounded-[var(--radius-control)] text-(length:--fs-body-sm) leading-(--lh-body-sm) transition-[background-color,box-shadow,transform] duration-[var(--dur-fast)] ease-[var(--ease)] focus-visible:ring-0 focus-visible:shadow-[var(--focus-halo)] border-[var(--border-strong)] bg-card shadow-[var(--shadow-1)] hover:bg-[var(--surface-2)] hover:text-foreground",

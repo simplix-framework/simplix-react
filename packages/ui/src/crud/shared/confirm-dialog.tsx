@@ -8,6 +8,8 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** What the last press answered, drawn ahead of the description as a paragraph of its own. */
+  notice?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   /** When true, hides the cancel button. Useful for info-only dialogs. */
@@ -34,6 +36,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  notice,
   confirmLabel,
   cancelLabel,
 
@@ -53,6 +56,7 @@ export function ConfirmDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      notice={notice}
       actions={
         <>
           {!hideCancel && (

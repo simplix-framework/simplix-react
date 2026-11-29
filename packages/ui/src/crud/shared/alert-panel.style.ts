@@ -51,6 +51,14 @@ export const alertPanelDescriptionStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
+/** What the last attempt answered, a paragraph of its own ahead of the description. */
+export const alertPanelNoticeStyle = defineSlotStyle({
+  slot: "alert-panel-notice",
+  base: "mb-3 text-sm text-destructive last:mb-0",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The footer row of buttons. */
 export const alertPanelFooterStyle = defineSlotStyle({
   slot: "alert-panel-footer",
