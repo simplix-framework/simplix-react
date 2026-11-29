@@ -70,6 +70,15 @@ describe("withVersions", () => {
     expect(result.fw.meta).toBe("^1.0.0");
   });
 
+  it("reads a dependency the workspace catalog holds from the catalog, and the others at the bundled version", () => {
+    const result = withVersions({}, new Set(["react", "@tanstack/react-query", "left-pad"]));
+
+    expect(result.deps.react).toBe("catalog:");
+    expect(result.deps.tanstackReactQuery).toBe("catalog:");
+    expect(result.deps.zod).toBe("^4.0.0");
+    expect(result.deps.typescript).toBe("^5.9.0");
+  });
+
   it("converts dependency package names to camelCase keys", () => {
     const result = withVersions({});
 

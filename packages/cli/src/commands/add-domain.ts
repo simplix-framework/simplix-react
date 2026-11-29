@@ -9,6 +9,7 @@ import { renderTemplate } from "../utils/template.js";
 import { loadConfig } from "../config/config-loader.js";
 import { reportConfigError } from "../config/report-config-error.js";
 import { withVersions } from "../versions.js";
+import { workspaceCatalogNames } from "../utils/workspace-catalog.js";
 import { isSpecUrl } from "../openapi/pipeline/parser.js";
 import { findSpecForDomain } from "../config/types.js";
 import {
@@ -158,7 +159,7 @@ export const addDomainCommand = new Command("add-domain")
         apiBasePath: `${apiBaseUrl}/${name}`,
         entities,
         PascalName: toPascalCase(name),
-      });
+      }, await workspaceCatalogNames(rootDir));
 
       // The spec profile decides which mutator unwraps the backend's envelope; a package written
       // without it hands React Query the envelope, and every field of the domain reads undefined.

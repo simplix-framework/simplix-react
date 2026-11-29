@@ -9,6 +9,7 @@ import { renderTemplate } from "../utils/template.js";
 import { loadConfig } from "../config/config-loader.js";
 import { reportConfigError } from "../config/report-config-error.js";
 import { withVersions } from "../versions.js";
+import { workspaceCatalogNames } from "../utils/workspace-catalog.js";
 import { ModulePathError, parseModulePath, type ModulePath } from "../utils/module-path.js";
 import {
   modulePackageJson,
@@ -144,7 +145,7 @@ export const addModuleCommand = new Command("add-module")
         namespace: qualifiedName,
         rootRelative: dirName.split("/").map(() => "..").concat("..").join("/"),
         moduleDependencies,
-      });
+      }, await workspaceCatalogNames(rootDir));
 
       const files: Record<string, string> = {
         "package.json": renderTemplate(modulePackageJson, ctx),

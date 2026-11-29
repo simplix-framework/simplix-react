@@ -252,6 +252,17 @@ describe("addModuleCommand action (interactive)", () => {
     expect(Object.keys(pkgJson.dependencies)).toEqual(["lucide-react"]);
   });
 
+  it("hands the names of the workspace catalog to the versions a module is written with", async () => {
+    await writeFile(join(tempDir, "pnpm-workspace.yaml"), "packages:\n  - modules/*\ncatalog:\n  lucide-react: ^1.0.0\n  react: ^19.2.0\n");
+    const { withVersions } = await import("../versions.js");
+    const { addModuleCommand } = await import("../commands/add-module.js");
+
+    await addModuleCommand.parseAsync(["node", "simplix-react", "monitoring", "-y"]);
+
+    const catalog = vi.mocked(withVersions).mock.calls.at(-1)?.[1] as ReadonlySet<string> | undefined;
+    expect([...(catalog ?? [])].sort()).toEqual(["lucide-react", "react"]);
+  });
+
   it("writes the configured dependencies into the module's package.json, sorted by name", async () => {
     const { loadConfig } = await import("../config/config-loader.js");
     vi.mocked(loadConfig).mockResolvedValueOnce({

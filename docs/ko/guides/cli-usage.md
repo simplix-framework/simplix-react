@@ -153,6 +153,8 @@ packages/my-project-domain-inventory/
       seed.ts
 ```
 
+워크스페이스 카탈로그(`pnpm-workspace.yaml`의 `catalog:`)에 있는 의존성은 새 `package.json`에 `catalog:`로 기재합니다. 카탈로그에 없는 의존성은 CLI에 포함된 버전으로 기재합니다.
+
 생성한 뒤에 다음 명령을 실행하세요.
 
 ```bash
@@ -182,6 +184,8 @@ simplix-react add-module editor
 | --- | --- |
 | `--no-i18n` | 로케일 파일을 생성하지 않음 |
 | `-y, --yes` | 비대화형 모드 |
+
+워크스페이스 카탈로그(`pnpm-workspace.yaml`의 `catalog:`)에 있는 의존성은 새 `package.json`에 `catalog:`로 기재합니다. 카탈로그에 없는 의존성은 CLI에 포함된 버전으로 기재합니다.
 
 생성되는 구조는 다음과 같습니다.
 

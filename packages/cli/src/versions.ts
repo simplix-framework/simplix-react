@@ -75,8 +75,16 @@ function pkgNameToKey(name: string): string {
  *
  * Dependency versions (as-is from package.json):
  *   {{deps.zod}}, {{deps.typescript}}, {{deps.tanstackReactQuery}}, etc.
+ *
+ * A package written into a workspace that already stands passes the names of the workspace
+ * catalog: a dependency the catalog holds is then written as `catalog:`, so the new package
+ * resolves the version its neighbours do. A bundled version beside a catalog entry of another major
+ * version type-checks and then fails where the two copies meet at run time.
+ *
+ * @param ctx the template context
+ * @param catalog the package names the workspace catalog holds
  */
-export function withVersions<T extends Record<string, unknown>>(ctx: T) {
+export function withVersions<T extends Record<string, unknown>>(ctx: T, catalog: ReadonlySet<string> = new Set()) {
   const fw: Record<string, string> = {};
   const fwExact: Record<string, string> = {};
   for (const [key, version] of Object.entries(__FW_VERSIONS__)) {
@@ -86,7 +94,7 @@ export function withVersions<T extends Record<string, unknown>>(ctx: T) {
 
   const deps: Record<string, string> = {};
   for (const [name, version] of Object.entries(__DEP_VERSIONS__)) {
-    deps[pkgNameToKey(name)] = version;
+    deps[pkgNameToKey(name)] = catalog.has(name) ? "catalog:" : version;
   }
 
   return { ...ctx, fw, fwExact, deps };

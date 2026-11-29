@@ -153,6 +153,8 @@ packages/my-project-domain-inventory/
       seed.ts
 ```
 
+A dependency the workspace catalog holds (`catalog:` in `pnpm-workspace.yaml`) is written into the new `package.json` as `catalog:`. Any other dependency is written at the version the CLI was built with.
+
 After creation:
 
 ```bash
@@ -182,6 +184,8 @@ simplix-react add-module editor
 | --- | --- |
 | `--no-i18n` | Skip locale file generation |
 | `-y, --yes` | Non-interactive mode |
+
+A dependency the workspace catalog holds (`catalog:` in `pnpm-workspace.yaml`) is written into the new `package.json` as `catalog:`. Any other dependency is written at the version the CLI was built with.
 
 Generated structure:
 

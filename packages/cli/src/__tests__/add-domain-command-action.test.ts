@@ -109,6 +109,17 @@ describe("addDomainCommand action (non-interactive)", () => {
     expect(await pathExists(join(targetDir, "src/index.ts"))).toBe(true);
   });
 
+  it("hands the names of the workspace catalog to the versions a domain package is written with", async () => {
+    await writeFile(join(tempDir, "pnpm-workspace.yaml"), "packages:\n  - packages/*\ncatalog:\n  zod: ^4.1.0\n");
+    const { withVersions } = await import("../versions.js");
+    const { addDomainCommand } = await import("../commands/add-domain.js");
+
+    await addDomainCommand.parseAsync(["node", "simplix-react", "product", "-y"]);
+
+    const catalog = vi.mocked(withVersions).mock.calls.at(-1)?.[1] as ReadonlySet<string> | undefined;
+    expect([...(catalog ?? [])]).toEqual(["zod"]);
+  });
+
   it("writes a test config that resolves a linked package to its source in both test environments", async () => {
     const { addDomainCommand } = await import("../commands/add-domain.js");
 
