@@ -95,6 +95,23 @@ function findActionSuffix(segments: string[], entityName: string): string | unde
 }
 
 /**
+ * Whether a run of path segments spells the entity's name in the plural.
+ *
+ * A collection is often served under its plural (`/account-events`) while the tag names one record
+ * (`AccountEvent`). Without this the entity is not found in the path, a sub-path under the
+ * collection (`/account-events/counts`) is read as the collection itself, and its operation takes
+ * the name of the unpaged read.
+ *
+ * @param combined the path segments joined in kebab case
+ * @param entityKebab the entity name in kebab case
+ * @returns whether the segments are the entity's plural
+ */
+function isPluralOf(combined: string, entityKebab: string): boolean {
+  if (combined === `${entityKebab}s` || combined === `${entityKebab}es`) return true;
+  return entityKebab.endsWith("y") && combined === `${entityKebab.slice(0, -1)}ies`;
+}
+
+/**
  * Build a compound action name from all non-param segments after the entity.
  * Used for GET sub-path operations (e.g. statistics endpoints).
  *
@@ -123,7 +140,9 @@ function findGetSubpath(segments: string[], entityName: string): string | undefi
     for (let end = start; end < segments.length; end++) {
       if (segments[end].startsWith("{")) break;
       combined = combined ? combined + "-" + segments[end] : segments[end];
-      if (combined === entityKebab) {
+      // A plural names the collection only where something follows it: one that closes the path
+      // keeps the reading it had, which the names already generated from it rest on.
+      if (combined === entityKebab || (end < segments.length - 1 && isPluralOf(combined, entityKebab))) {
         entityEndIdx = end;
         break;
       }

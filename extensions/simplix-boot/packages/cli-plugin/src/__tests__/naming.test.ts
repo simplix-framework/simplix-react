@@ -109,6 +109,47 @@ describe("simplixBootNaming", () => {
       expect(result).toEqual({ role: "unlock", hookName: "unlockUserSecurityProfile" });
     });
 
+    it("reads a sub-path under a collection served in the plural as its own read", () => {
+      const counts = simplixBootNaming.resolveOperation({
+        ...baseContext,
+        entityName: "accountEvent",
+        method: "get",
+        path: "/api/v1/visitor-report/account-events/counts",
+        pathParams: [],
+      });
+      expect(counts).toEqual({ role: "counts", hookName: "getAccountEventCounts" });
+      const byCategory = simplixBootNaming.resolveOperation({
+        ...baseContext,
+        entityName: "category",
+        method: "get",
+        path: "/api/v1/categories/summary",
+        pathParams: [],
+      });
+      expect(byCategory).toEqual({ role: "summary", hookName: "getCategorySummary" });
+    });
+
+    it("keeps the name of a read whose path closes on the plural", () => {
+      const options = simplixBootNaming.resolveOperation({
+        ...baseContext,
+        entityName: "visitorSpiOption",
+        method: "get",
+        path: "/api/v1/visitor/spi/options",
+        pathParams: [],
+      });
+      expect(options).toEqual({ role: "spiOptions", hookName: "getVisitorSpiOptionSpiOptions" });
+    });
+
+    it("keeps the unpaged read of a collection served in the plural", () => {
+      const all = simplixBootNaming.resolveOperation({
+        ...baseContext,
+        entityName: "accountEvent",
+        method: "get",
+        path: "/api/v1/visitor-report/account-events",
+        pathParams: [],
+      });
+      expect(all).toEqual({ role: "getAll", hookName: "getAllAccountEvents" });
+    });
+
     // --- GET patterns ---
 
     it("resolves GET /search as list", () => {
