@@ -155,7 +155,7 @@ const { adapter, i18nReady } = createI18nConfig({
 
 ### 도메인 번역
 
-`registerDomainTranslations`로 도메인 패키지(예: `simplix openapi`로 생성한 패키지)의 번역을 등록합니다. 도메인마다 자신의 로케일 파일을 등록하며, `createI18nConfig`가 초기화할 때 이 파일을 자동으로 불러옵니다.
+`registerDomainTranslations`로 도메인 패키지(예: `simplix-react openapi`로 생성한 패키지)의 번역을 등록합니다. 도메인마다 자신의 로케일 파일을 등록하며, `createI18nConfig`가 초기화할 때 이 파일을 자동으로 불러옵니다.
 
 ```ts
 import { registerDomainTranslations } from "@simplix-react/i18n";

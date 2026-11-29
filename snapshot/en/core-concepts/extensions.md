@@ -126,7 +126,7 @@ Adapters for SimpliX, a Spring Boot-based backend framework by SimpleCORE Inc. I
 | `@simplix-react-ext/simplix-boot-stream` | (standalone, React) | SSE streaming: `StreamProvider`, `useStreamSubscription`, `useStreamStatus`, stale-data detection |
 | `@simplix-react-ext/simplix-boot-utils` | `@simplix-react/api` | Boot-specific utilities such as `resolveBootEnum()` for handling Spring enum objects |
 
-The auth package provides `createBootAuth()`, which wires up Bearer token authentication with automatic refresh, cross-tab sync, and Boot envelope unwrapping in a single call. The access package provides `createSpringAccessAdapter()` and `createBootAccessPolicy()`, which convert Spring Security permission responses into CASL rules. The CLI plugin registers a `simplix-boot` spec profile so `simplix openapi` can generate domain packages from Boot-style OpenAPI specs.
+The auth package provides `createBootAuth()`, which wires up Bearer token authentication with automatic refresh, cross-tab sync, and Boot envelope unwrapping in a single call. The access package provides `createSpringAccessAdapter()` and `createBootAccessPolicy()`, which convert Spring Security permission responses into CASL rules. The CLI plugin registers a `simplix-boot` spec profile so `simplix-react openapi` can generate domain packages from Boot-style OpenAPI specs.
 
 ### native (React Native)
 

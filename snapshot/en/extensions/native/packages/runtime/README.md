@@ -60,7 +60,7 @@ export default function RootLayout() {
 }
 ```
 
-`simplix add-app --native` generates both files in this shape.
+`simplix-react add-app --native` generates both files in this shape.
 
 ## API Reference
 

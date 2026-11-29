@@ -6,7 +6,7 @@
 
 ## Before You Begin
 
-- A simplix-react project initialized with `simplix init` (i18n enabled)
+- A simplix-react project initialized with `simplix-react init` (i18n enabled)
 - Translation JSON files organized under `src/locales/<namespace>/<locale>.json`
 - Install the i18n package if not already present:
 
@@ -266,7 +266,7 @@ Accept-Language: en
 
 > **Why is this needed?** Without explicit header injection, the browser sends its own `Accept-Language` based on OS settings (e.g., `ko,en-US;q=0.9,...`). This does not reflect the language the user chose in the application. `setRequestLocale` overrides this with the app's active locale.
 
-> **Note:** Projects scaffolded with `simplix init` (i18n enabled) include this wiring automatically. For existing projects, add the two lines manually.
+> **Note:** Projects scaffolded with `simplix-react init` (i18n enabled) include this wiring automatically. For existing projects, add the two lines manually.
 
 ## Variations
 
@@ -424,7 +424,7 @@ function PetStatus({ status }: { status: string }) {
 Generate TypeScript types from your JSON files to catch missing keys at compile time:
 
 ```bash
-simplix i18n-codegen
+simplix-react i18n-codegen
 ```
 
 Run it from the project root. It scans every module under `modules/` for `src/locales/` directories, and in each directory that holds JSON files it writes `keys.d.ts` with a type named after the directory (`header` gives `HeaderKeys`), taking the keys from `en.json` or else the first JSON file. `--watch` regenerates on change. Use the generated type with `useTranslation`:
@@ -439,7 +439,7 @@ t("typo");     // ✖ compile error
 
 ## Related
 
-- [CLI Usage](/en/guides/cli-usage.md): `simplix init` with i18n, `simplix i18n-codegen`
+- [CLI Usage](/en/guides/cli-usage.md): `simplix-react init` with i18n, `simplix-react i18n-codegen`
 - [Testing with Mocks](/en/guides/testing-with-mocks.md): Testing components that use i18n
 - [@simplix-react/i18n API Reference](https://github.com/simplix-framework/simplix-react/blob/main/docs/api/@simplix-react/i18n/README.md): Full API documentation
 

@@ -22,7 +22,7 @@ pnpm add @simplix-react-native-ext/kiosk      # keep-awake, lock task, idle rese
 
 ## 설정
 
-pnpm은 엄격한 의존성 해석을 사용하므로 워크스페이스 `.npmrc`에 다음 줄을 추가하세요(`simplix add-app --native`가 자동으로 추가합니다).
+pnpm은 엄격한 의존성 해석을 사용하므로 워크스페이스 `.npmrc`에 다음 줄을 추가하세요(`simplix-react add-app --native`가 자동으로 추가합니다).
 
 ```text
 public-hoist-pattern[]=@simplix-react-native/*
@@ -36,7 +36,7 @@ import { EntityList, useEntityFeed, FormFields } from "@simplix-react-native/ui"
 import { SimplixNativeProvider, createNativeI18n } from "@simplix-react-native/runtime";
 ```
 
-RN 패키지는 소스(`src/`)를 배포합니다. Metro가 소스를 변환하고, NativeWind가 클래스를 추출하려면 앱의 Tailwind `content` 글롭에 패키지 소스가 들어 있어야 합니다. `simplix add-app --native`가 생성하는 설정에는 `@simplix-react-native/ui` 소스만 들어 있습니다. 기기 계층 패키지도 `className` 유틸리티를 사용하므로, 설치한 패키지마다 `src` 폴더를 `content`에 추가하세요.
+RN 패키지는 소스(`src/`)를 배포합니다. Metro가 소스를 변환하고, NativeWind가 클래스를 추출하려면 앱의 Tailwind `content` 글롭에 패키지 소스가 들어 있어야 합니다. `simplix-react add-app --native`가 생성하는 설정에는 `@simplix-react-native/ui` 소스만 들어 있습니다. 기기 계층 패키지도 `className` 유틸리티를 사용하므로, 설치한 패키지마다 `src` 폴더를 `content`에 추가하세요.
 
 ---
 

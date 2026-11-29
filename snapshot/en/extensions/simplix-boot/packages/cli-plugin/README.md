@@ -55,7 +55,7 @@ export default defineConfig({
 ```
 
 ```bash
-simplix openapi my-api-spec.json
+simplix-react openapi my-api-spec.json
 ```
 
 ## What the Plugin Registers
@@ -104,9 +104,9 @@ The downloader fetches translations from `<serverOrigin>/api/v1/dev/i18n/message
 
 Loading is config-driven. The CLI reads `config.plugins` from `simplix.config.ts` and imports each listed package; there is no hardcoded extension name and no auto-loading. Importing this package triggers its registration side effects, after which the `simplix-boot` profile can be referenced by `openapi[].profile`.
 
-![simplix openapi loads each package in config.plugins, whose import registers the simplix-boot profile, before it resolves openapi[].profile](../../../../../assets/figures/pkg-simplix-boot-cli-plugin-loading.en.svg)
+![simplix-react openapi loads each package in config.plugins, whose import registers the simplix-boot profile, before it resolves openapi[].profile](../../../../../assets/figures/pkg-simplix-boot-cli-plugin-loading.en.svg)
 
-If an `openapi` entry references a profile whose plugin is not listed in `plugins` (or not installed), `simplix openapi` reports the missing profile as an error and exits.
+If an `openapi` entry references a profile whose plugin is not listed in `plugins` (or not installed), `simplix-react openapi` reports the missing profile as an error and exits.
 
 ## Related
 

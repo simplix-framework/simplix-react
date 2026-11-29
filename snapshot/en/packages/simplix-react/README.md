@@ -25,7 +25,7 @@ pnpm uses strict dependency resolution. To import from `@simplix-react/*` sub-pa
 public-hoist-pattern[]=@simplix-react/*
 ```
 
-> Projects created with `simplix init` include this configuration automatically.
+> Projects created with `simplix-react init` include this configuration automatically.
 
 This single install provides:
 

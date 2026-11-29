@@ -4,7 +4,7 @@
 
 > 이 튜토리얼을 마치면 Swagger Petstore OpenAPI 명세에서 생성한, 타입이 지정된
 > 다중 도메인 모노레포가 완성됩니다. TypeScript 모델, React Query 훅(hook),
-> MSW 목 핸들러(mock handler)는 모두 `simplix openapi`가 생성합니다.
+> MSW 목 핸들러(mock handler)는 모두 `simplix-react openapi`가 생성합니다.
 
 ## 사전 준비
 
@@ -21,7 +21,7 @@ pnpm add -g @simplix-react/cli
 새 simplix-react 모노레포를 만드세요.
 
 ```bash
-simplix init sample-petstore -y
+simplix-react init sample-petstore -y
 cd sample-petstore
 ```
 
@@ -153,13 +153,13 @@ CLI는 `openapi[].domains` 매핑에 따라 OpenAPI 오퍼레이션(operation)�
 
 ## 4단계: 도메인 패키지 생성
 
-`simplix openapi`는 이미 있는 도메인 패키지에 코드를 씁니다. 도메인마다 패키지를
+`simplix-react openapi`는 이미 있는 도메인 패키지에 코드를 씁니다. 도메인마다 패키지를
 하나씩 만드세요.
 
 ```bash
-simplix add-domain pet -y
-simplix add-domain store -y
-simplix add-domain user -y
+simplix-react add-domain pet -y
+simplix-react add-domain store -y
+simplix-react add-domain user -y
 ```
 
 `simplix.config.ts`가 각 도메인을 실제로 있는 명세의 태그에 매핑하므로
@@ -184,7 +184,7 @@ pnpm install
 OpenAPI 코드 생성기를 실행하세요.
 
 ```bash
-simplix openapi petstore.json -y
+simplix-react openapi petstore.json -y
 ```
 
 예상 출력(명세 버전은 다를 수 있습니다):
@@ -248,7 +248,7 @@ packages/
 | `src/index.ts` | 실행할 때마다 | 패키지 진입점. 직접 추가한 export 줄은 유지 |
 | `src/mock/index.ts` | 처음 실행할 때, 이후에는 재정의 영역이 비어 있는 동안 | 저장소와 핸들러를 연결하는 목 진입점 |
 | `src/mock/seeds.ts` | 처음 실행할 때만 | 인메모리 저장소의 시드 데이터 |
-| `crud.config.ts` | 처음 실행할 때 또는 `-f`를 줄 때 | `simplix scaffold-crud`가 읽는 CRUD 역할 매핑 |
+| `crud.config.ts` | 처음 실행할 때 또는 `-f`를 줄 때 | `simplix-react scaffold-crud`가 읽는 CRUD 역할 매핑 |
 | `src/mutator.ts` | 파일이 없을 때 | `@simplix-react/api`의 `getMutator()`를 호출하는 요청 함수 |
 
 ## 6단계: 빌드
@@ -302,7 +302,7 @@ Orval은 오퍼레이션마다 React Query 훅을 하나씩 만들고, 명세의
 OpenAPI 명세가 갱신되면 같은 명령을 다시 실행하세요.
 
 ```bash
-simplix openapi petstore.json -y
+simplix-react openapi petstore.json -y
 ```
 
 CLI는 새 명세를 각 도메인 패키지에 저장된 `.openapi-snapshot.json`과 비교합니다.
@@ -322,8 +322,8 @@ Design) 모듈은 도메인 패키지를 사용해 애플리케이션을 기능 
 pet과 store 도메인을 쓰는 `store` 모듈과 user 도메인을 쓰는 `user` 모듈을 만드세요.
 
 ```bash
-simplix add-module store -y
-simplix add-module user -y
+simplix-react add-module store -y
+simplix-react add-module user -y
 ```
 
 예상 출력:
@@ -420,19 +420,19 @@ pnpm build
 
 이 튜토리얼에서 수행한 작업은 다음과 같습니다.
 
-1. `simplix init`으로 simplix-react 모노레포를 **초기화**했습니다
+1. `simplix-react init`으로 simplix-react 모노레포를 **초기화**했습니다
 2. Swagger Petstore OpenAPI 명세를 **내려받았습니다**
 3. `simplix.config.ts`에 태그 기준 도메인 분할을 **설정**했습니다
-4. `simplix add-domain`으로 `pet`, `store`, `user` 도메인 패키지를 **만들었습니다**
-5. `simplix openapi`로 모델, 훅, 목 핸들러를 **생성**했습니다
+4. `simplix-react add-domain`으로 `pet`, `store`, `user` 도메인 패키지를 **만들었습니다**
+5. `simplix-react openapi`로 모델, 훅, 목 핸들러를 **생성**했습니다
 6. 프로젝트 전체를 **빌드**했습니다
 7. 생성된 훅, 요청 함수, 목 진입점을 **살펴보았습니다**
 8. 스냅샷 비교로 명세 변경 뒤에 코드를 **다시 생성**했습니다
-9. `simplix add-module`로 `store`와 `user` FSD 모듈을 **만들고** 기능 코드에서 도메인 훅을 호출했습니다
+9. `simplix-react add-module`로 `store`와 `user` FSD 모듈을 **만들고** 기능 코드에서 도메인 훅을 호출했습니다
 
 ### 생성 파이프라인
 
-![simplix openapi가 도메인마다 태그 단위로 Orval을 실행해 모델, 엔드포인트 훅, 목 핸들러를 도메인 패키지에 쓰고, FSD 모듈이 그 훅을 가져온다](../../assets/figures/tutorials-petstore-openapi-pipeline.ko.svg)
+![simplix-react openapi가 도메인마다 태그 단위로 Orval을 실행해 모델, 엔드포인트 훅, 목 핸들러를 도메인 패키지에 쓰고, FSD 모듈이 그 훅을 가져온다](../../assets/figures/tutorials-petstore-openapi-pipeline.ko.svg)
 
 ### 다음 단계
 

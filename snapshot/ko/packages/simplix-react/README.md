@@ -25,7 +25,7 @@ pnpm은 의존성을 엄격하게 해석합니다. `@simplix-react/*` 하위 패
 public-hoist-pattern[]=@simplix-react/*
 ```
 
-> `simplix init`으로 만든 프로젝트에는 이 설정이 이미 들어 있습니다.
+> `simplix-react init`으로 만든 프로젝트에는 이 설정이 이미 들어 있습니다.
 
 이 패키지 하나로 다음 패키지를 설치합니다.
 

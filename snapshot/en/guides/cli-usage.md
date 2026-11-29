@@ -1,8 +1,8 @@
-# How to Use the simplix CLI
+# How to Use the simplix-react CLI
 
 **English** | [한국어](/ko/guides/cli-usage.md)
 
-> Scaffold projects, add domains and modules, validate structure, generate i18n types, and import OpenAPI specs using the `simplix` command-line tool.
+> Scaffold projects, add domains and modules, validate structure, generate i18n types, and import OpenAPI specs using the `simplix-react` command-line tool.
 
 ## Before You Begin
 
@@ -22,12 +22,12 @@ Every command looks for the project root at or above the working directory (the 
 
 ![A new API domain goes from add-domain through openapi to install, build and validate](../../assets/figures/guides-cli-usage-domain-workflow.en.svg)
 
-### simplix init: Create a New Project
+### simplix-react init: Create a New Project
 
 Scaffolds a complete monorepo with root configuration, a core package, and an optional demo app:
 
 ```bash
-simplix init my-project
+simplix-react init my-project
 ```
 
 Interactive prompts ask for:
@@ -44,19 +44,19 @@ Interactive prompts ask for:
 Non-interactive mode accepts all defaults:
 
 ```bash
-simplix init my-project -y
+simplix-react init my-project -y
 ```
 
 Override the scope:
 
 ```bash
-simplix init my-project --scope @mycompany
+simplix-react init my-project --scope @mycompany
 ```
 
 Skip optional features:
 
 ```bash
-simplix init my-project --no-demo --no-i18n --no-auth --no-access
+simplix-react init my-project --no-demo --no-i18n --no-auth --no-access
 ```
 
 | Option | Description |
@@ -109,12 +109,12 @@ pnpm build
 pnpm dev
 ```
 
-### simplix add-domain: Add a Domain Package
+### simplix-react add-domain: Add a Domain Package
 
 Creates the skeleton of a domain package under `packages/`, named `<prefix>-domain-<name>` (the prefix is `packages.prefix` from `simplix.config.ts`, else the root package name):
 
 ```bash
-simplix add-domain inventory
+simplix-react add-domain inventory
 ```
 
 | Option | Description |
@@ -124,7 +124,7 @@ simplix add-domain inventory
 
 What the skeleton holds depends on the `openapi` entry of `simplix.config.ts`:
 
-- When an `openapi` entry maps this domain name in its `domains`, the package is prepared for generated code (`src/mutator.ts` and the code generation script), and its code comes from `simplix openapi` (or `simplix meta` when the entry has a `meta` block).
+- When an `openapi` entry maps this domain name in its `domains`, the package is prepared for generated code (`src/mutator.ts` and the code generation script), and its code comes from `simplix-react openapi` (or `simplix-react meta` when the entry has a `meta` block).
 - Otherwise the command asks for entity names (comma separated, `inventory` by default; `-y` takes the domain name as the only entity) and writes a hand-written contract, hooks and mock layer for them.
 
 The command stops when the package already exists, and prints the command that regenerates its code.
@@ -153,6 +153,8 @@ packages/my-project-domain-inventory/
       seed.ts
 ```
 
+A dependency the workspace catalog holds (`catalog:` in `pnpm-workspace.yaml`) is written into the new `package.json` as `catalog:`. Any other dependency is written at the version the CLI was built with.
+
 After creation:
 
 ```bash
@@ -170,18 +172,20 @@ Then add the dependency to your app:
 }
 ```
 
-### simplix add-module: Add an FSD Module
+### simplix-react add-module: Add an FSD Module
 
 Creates a Feature-Sliced Design module under `modules/` with features, widgets, shared layers, and optional i18n:
 
 ```bash
-simplix add-module editor
+simplix-react add-module editor
 ```
 
 | Option | Description |
 | --- | --- |
 | `--no-i18n` | Skip locale file generation |
 | `-y, --yes` | Non-interactive mode |
+
+A dependency the workspace catalog holds (`catalog:` in `pnpm-workspace.yaml`) is written into the new `package.json` as `catalog:`. Any other dependency is written at the version the CLI was built with.
 
 Generated structure:
 
@@ -213,12 +217,12 @@ modules/my-project-editor/
         ja.json
 ```
 
-### simplix validate: Validate Project Structure
+### simplix-react validate: Validate Project Structure
 
 Runs the validation rule sets over the workspace root, `packages/`, `modules/` and `apps/`:
 
 ```bash
-simplix validate
+simplix-react validate
 ```
 
 | Rule Set | Scope | What It Checks |
@@ -233,9 +237,9 @@ simplix validate
 Auto-fix supported issues. A bare `--fix` repairs package exports only; name the checks to fix more (comma separated), or `all`:
 
 ```bash
-simplix validate --fix
-simplix validate --fix exports,dependencies,i18n
-simplix validate --fix all
+simplix-react validate --fix
+simplix-react validate --fix exports,dependencies,i18n
+simplix-react validate --fix all
 ```
 
 The checks `--fix` accepts are `exports`, `dependencies`, `tsup`, `i18n`, `fsd`, `root`, `tsconfig` and `expo`. Keys listed under `i18n.localeOnlyKeys` in `simplix.config.ts` are neither reported as extra nor removed by `--fix`.
@@ -243,7 +247,7 @@ The checks `--fix` accepts are `exports`, `dependencies`, `tsup`, `i18n`, `fsd`,
 Example output:
 
 ```text
-simplix validate
+simplix-react validate
 
   packages/my-project-core
     ✔ package.json has required fields
@@ -261,15 +265,15 @@ simplix validate
 Exit code is `1` when errors are present, making it suitable for CI pipelines:
 
 ```bash
-simplix validate || exit 1
+simplix-react validate || exit 1
 ```
 
-### simplix i18n-codegen: Generate TypeScript Types from Locale Files
+### simplix-react i18n-codegen: Generate TypeScript Types from Locale Files
 
 Scans every locale directory of the modules under `modules/` and writes a `keys.d.ts` type definition into each. The keys come from `en.json`, or from the first JSON file when there is no `en.json`, and the type is named after the directory (`locales` gives `LocalesKeys`):
 
 ```bash
-simplix i18n-codegen
+simplix-react i18n-codegen
 ```
 
 For a module with `src/locales/en.json`:
@@ -287,7 +291,7 @@ For a module with `src/locales/en.json`:
 The command generates `src/locales/keys.d.ts`:
 
 ```ts
-// Auto-generated by simplix i18n-codegen
+// Auto-generated by simplix-react i18n-codegen
 // Do not edit manually
 
 export type LocalesKeys =
@@ -299,19 +303,19 @@ export type LocalesKeys =
 Watch mode regenerates on file changes:
 
 ```bash
-simplix i18n-codegen --watch
+simplix-react i18n-codegen --watch
 ```
 
-### simplix openapi: Generate Domain Code from an OpenAPI Spec
+### simplix-react openapi: Generate Domain Code from an OpenAPI Spec
 
-Parses an OpenAPI specification and generates, with Orval, the schemas, client, hooks, mock layer and `.http` test files of a domain package. The package must exist first: create it with `simplix add-domain`.
+Parses an OpenAPI specification and generates, with Orval, the schemas, client, hooks, mock layer and `.http` test files of a domain package. The package must exist first: create it with `simplix-react add-domain`.
 
 ```bash
-simplix openapi ./specs/petstore.yaml
+simplix-react openapi ./specs/petstore.yaml
 ```
 
 ```bash
-simplix openapi https://api.example.com/openapi.json --domain pets
+simplix-react openapi https://api.example.com/openapi.json --domain pets
 ```
 
 | Option | Description |
@@ -358,10 +362,10 @@ domains: {
 }
 ```
 
-Running `simplix openapi` with this config generates into one package per matched domain:
+Running `simplix-react openapi` with this config generates into one package per matched domain:
 
 ```bash
-simplix openapi https://petstore.swagger.io/v2/swagger.json -y
+simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 # → packages/myapp-domain-pet/
 # → packages/myapp-domain-store/
 # → packages/myapp-domain-user/
@@ -373,20 +377,20 @@ Operations whose tags match no configured domain are grouped under a fallback do
 
 | Command | Description |
 | --- | --- |
-| `simplix add-app <name>` | Add an app shell to the workspace (`--native` for an Expo app) |
-| `simplix init-ui` | Initialize `@simplix-react/ui` with shadcn/ui integration |
-| `simplix scaffold <entity>` | Generate CRUD widgets into an FSD module's `widgets/` layer |
-| `simplix add-page <kind> <name>` | Add a page of a given kind, drawn from the page templates |
-| `simplix generated [paths...]` | Report every generated file as untouched, edited or stale against the current templates; `--all` regenerates them |
-| `simplix kit-fence` | Check that the lint config refuses exactly the framework imports the UI kit fences |
-| `simplix meta` | Generate domain packages from SimpliX Meta, without Orval |
-| `simplix meta-diff <domain>` | Compare a domain's Orval output with its SimpliX Meta output and report where they disagree |
-| `simplix meta-info <entity>` | Print what the committed SimpliX Meta offers a screen over an entity (list, sort, search, filters, actions, fields) |
-| `simplix check-screen [entity...]` | Judge the generated screens' files against the committed SimpliX Meta; exits 1 on an error |
-| `simplix cycles [roots...]` | Report import cycles among source files and dependency cycles between workspace packages |
-| `simplix meta-removals [roots...]` | Fail when the SimpliX Meta snapshot loses a type, field, operation or enum value that code still names, compared with a git revision (`--base`, default `HEAD`) |
+| `simplix-react add-app <name>` | Add an app shell to the workspace (`--native` for an Expo app) |
+| `simplix-react init-ui` | Initialize `@simplix-react/ui` with shadcn/ui integration |
+| `simplix-react scaffold <entity>` | Generate CRUD widgets into an FSD module's `widgets/` layer |
+| `simplix-react add-page <kind> <name>` | Add a page of a given kind, drawn from the page templates |
+| `simplix-react generated [paths...]` | Report every generated file as untouched, edited or stale against the current templates; `--all` regenerates them |
+| `simplix-react kit-fence` | Check that the lint config refuses exactly the framework imports the UI kit fences |
+| `simplix-react meta` | Generate domain packages from SimpliX Meta, without Orval |
+| `simplix-react meta-diff <domain>` | Compare a domain's Orval output with its SimpliX Meta output and report where they disagree |
+| `simplix-react meta-info <entity>` | Print what the committed SimpliX Meta offers a screen over an entity (list, sort, search, filters, actions, fields) |
+| `simplix-react check-screen [entity...]` | Judge the generated screens' files against the committed SimpliX Meta; exits 1 on an error |
+| `simplix-react cycles [roots...]` | Report import cycles among source files and dependency cycles between workspace packages |
+| `simplix-react meta-removals [roots...]` | Fail when the SimpliX Meta snapshot loses a type, field, operation or enum value that code still names, compared with a git revision (`--base`, default `HEAD`) |
 
-Run `simplix <command> --help` for the options of each.
+Run `simplix-react <command> --help` for the options of each.
 
 ## Variations
 
@@ -439,7 +443,7 @@ export default defineConfig({
 | `openapi[].spec` | OpenAPI spec file path (relative to project root) or URL |
 | `openapi[].profile` | Spec profile preset name registered by a plugin (e.g. `simplix-boot`) |
 | `openapi[].domains` | Tag-based domain splitting: domain name → tag patterns (exact or `/regex/`) |
-| `openapi[].meta` | SimpliX Meta source and `snapshot` path, read by `simplix meta` and `--offline` |
+| `openapi[].meta` | SimpliX Meta source and `snapshot` path, read by `simplix-react meta` and `--offline` |
 
 ### CI Integration
 
@@ -451,7 +455,7 @@ set -e
 
 pnpm install
 pnpm build
-simplix validate
+simplix-react validate
 pnpm typecheck
 pnpm lint
 pnpm test
@@ -463,10 +467,10 @@ A typical workflow when adding a new API domain, with `inventory` mapped under `
 
 ```bash
 # 1. Create the domain package
-simplix add-domain inventory -y
+simplix-react add-domain inventory -y
 
 # 2. Generate from OpenAPI spec
-simplix openapi ./specs/inventory.yaml --domain inventory -y
+simplix-react openapi ./specs/inventory.yaml --domain inventory -y
 
 # 3. Install dependencies
 pnpm install
@@ -475,15 +479,15 @@ pnpm install
 pnpm build
 
 # 5. Validate the project
-simplix validate
+simplix-react validate
 
 # 6. Generate i18n types if the domain has locale files
-simplix i18n-codegen
+simplix-react i18n-codegen
 ```
 
 ## Related
 
-- [Internationalization](/en/guides/internationalization.md): i18n setup that `simplix init` scaffolds
+- [Internationalization](/en/guides/internationalization.md): i18n setup that `simplix-react init` scaffolds
 - [Testing with Mocks](/en/guides/testing-with-mocks.md): testing against the mock handlers of a domain package
 - [@simplix-react/cli source](https://github.com/simplix-framework/simplix-react/tree/main/packages/cli/src)
 

@@ -42,7 +42,7 @@ function App() {
 @source "../node_modules/@simplix-react/ui/dist/**/*.js";
 ```
 
-`theme.css`는 컴포넌트가 사용하는 디자인 토큰(라이트 · 다크, 색상 변형, 모서리 반경, 타이포그래피, 상태 표시 애니메이션)을 정의합니다. 앱은 가져온 뒤에 토큰을 다시 정의해 어떤 토큰이든 재정의할 수 있습니다. `simplix init`으로 스캐폴딩한 프로젝트는 이 설정이 자동으로 적용됩니다.
+`theme.css`는 컴포넌트가 사용하는 디자인 토큰(라이트 · 다크, 색상 변형, 모서리 반경, 타이포그래피, 상태 표시 애니메이션)을 정의합니다. 앱은 가져온 뒤에 토큰을 다시 정의해 어떤 토큰이든 재정의할 수 있습니다. `simplix-react init`으로 스캐폴딩한 프로젝트는 이 설정이 자동으로 적용됩니다.
 
 모든 컴포넌트는 슬롯 선언에서 모양을 가져오므로, 앱 하나가 실행 중에 디자인(`classic`, `clarity`)을 바꿔도 동작은 그대로입니다. [디자인 선택과 추가](/ko/guides/designs.md)를 참고하세요.
 
@@ -113,7 +113,7 @@ import { useProductHooks } from "@myapp/product"; // domain package B
 
 ```bash
 # Generate CRUD feature into a module's features/ layer
-simplix scaffold user --module myapp-admin
+simplix-react scaffold user --module myapp-admin
 
 # Output: modules/myapp-admin/src/features/user/
 #   user-list.tsx, user-form.tsx, user-detail.tsx, index.ts
