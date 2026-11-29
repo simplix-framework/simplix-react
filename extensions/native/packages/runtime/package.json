@@ -14,7 +14,8 @@
   },
   "sideEffects": false,
   "files": [
-    "src"
+    "src",
+    "!src/**/__tests__"
   ],
   "publishConfig": {
     "access": "public"

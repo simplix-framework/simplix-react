@@ -20,7 +20,8 @@
   ],
   "files": [
     "src",
-    "tailwind-preset.cjs"
+    "tailwind-preset.cjs",
+    "!src/**/__tests__"
   ],
   "publishConfig": {
     "access": "public"

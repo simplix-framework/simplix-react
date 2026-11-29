@@ -47,7 +47,8 @@
     "scripts/check-design-classes.mjs",
     "scripts/check-design-coverage.mjs",
     "scripts/check-design-literals.mjs",
-    "scripts/check-slot-spread.mjs"
+    "scripts/check-slot-spread.mjs",
+    "!src/**/__tests__"
   ],
   "publishConfig": {
     "access": "public"

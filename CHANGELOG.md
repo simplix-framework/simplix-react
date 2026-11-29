@@ -21,6 +21,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- The packages that publish their `src` folder publish it without the `__tests__` folders, so an installed package no longer carries the tests of the framework.
 - **Breaking:** the command of `@simplix-react/cli` is `simplix-react`. The package no longer installs a `simplix` binary: a script or a document that calls `simplix <command>` calls `simplix-react <command>` instead. The commands, their options and `simplix.config.ts` keep their names
 
 ### Fixed
