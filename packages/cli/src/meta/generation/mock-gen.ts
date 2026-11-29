@@ -612,6 +612,10 @@ ${entries.join("\n")}
         return this.orderHandler(entity, target, open);
       case "tree":
         return this.treeHandler(entity, target, open);
+      case "statusCounts":
+        return this.statusCountsHandler(target, open);
+      case "counts":
+        return this.countsHandler(entity, target, open);
       default:
         // A custom action - an escalation, a revocation, a dismissal - which is what a quarter of
         // this application's operations are. A read addressed by a path parameter that declares
@@ -805,6 +809,55 @@ ${entries.join("\n")}
    * `listPaged` returns the page shape whole; nothing here assembles one, because a hand-built
    * page and the store's own disagree about the count the moment a row is added.
    */
+  /**
+   * The count of the stored rows per value of the field the request names.
+   *
+   * A chip row and a figure tile state how many rows each value holds, and the list beside them
+   * is read from the store, so a fixed sample here shows counts no row of the screen accounts for.
+   * A labeled enum is stored as the object a response carries it in, and is counted by its value.
+   * A row with no value is counted under none, as the backend leaves it out.
+   */
+  private statusCountsHandler(target: EndpointTarget, open: string): string {
+    return [
+      `${open}({ request }) => {`,
+      '      const field = new URL(request.url).searchParams.get("field") ?? "";',
+      "      const counted = new Map<string, number>();",
+      "      for (const item of store.list() as unknown as Record<string, unknown>[]) {",
+      "        const held = item[field];",
+      '        const value = held !== null && typeof held === "object" ? (held as { value?: unknown }).value : held;',
+      "        if (value === undefined || value === null) continue;",
+      "        counted.set(String(value), (counted.get(String(value)) ?? 0) + 1);",
+      "      }",
+      `      return ${this.json(target, "[...counted].map(([value, count]) => ({ value, count }))")};`,
+      "    }),",
+    ].join("\n");
+  }
+
+  /**
+   * The count of the stored rows per slice of the window the request names, on the field the
+   * entity's search declares as its time axis. Without a declared axis nothing says which field
+   * dates a row, and the route answers the shape its response declares like any other.
+   */
+  private countsHandler(entity: MockEntity, target: EndpointTarget, open: string): string {
+    const axis = entity.targets.map((one) => one.operation.timeAxis).find((one) => one !== undefined);
+    if (!axis) return this.answer(entity, target, open);
+    return [
+      `${open}({ request }) => {`,
+      "      const url = new URL(request.url);",
+      '      const from = Date.parse(url.searchParams.get("from") ?? "");',
+      '      const to = Date.parse(url.searchParams.get("to") ?? "");',
+      '      const buckets = Number(url.searchParams.get("buckets") ?? "0");',
+      "      const slices = Array.from({ length: Number.isInteger(buckets) && buckets > 0 && to > from ? buckets : 0 }, () => 0);",
+      "      for (const item of store.list() as unknown as Record<string, unknown>[]) {",
+      `        const at = Date.parse(String(item[${JSON.stringify(axis)}] ?? ""));`,
+      "        if (slices.length === 0 || Number.isNaN(at) || at < from || at >= to) continue;",
+      "        slices[Math.floor(((at - from) / (to - from)) * slices.length)] += 1;",
+      "      }",
+      `      return ${this.json(target, "slices")};`,
+      "    }),",
+    ].join("\n");
+  }
+
   private listHandler(entity: MockEntity, target: EndpointTarget, open: string): string {
     const filter = this.filterKey(entity, target);
     const lines = [`${open}({ request }) => {`, "      const url = new URL(request.url);"];

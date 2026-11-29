@@ -539,11 +539,11 @@ describe("an operation the store cannot answer answers the shape its response de
     );
   });
 
-  it("answers a census on a backed entity with one sample row of the row's DTO", () => {
+  it("answers a census on a backed entity by counting the store, never with a sample row", () => {
     const handler = handlerFor(handlers, "*/api/v1/shop/ticket/status-counts", "GET");
-    expect(handler).toContain('value: "value-1"');
-    expect(handler).toContain("count: 2");
-    expect(handler).toContain("} satisfies ValueCountDTO]))");
+    expect(handler).not.toContain('value: "value-1"');
+    expect(handler).toContain("store.list()");
+    expect(handler).toContain("wrapEnvelope([...counted].map(([value, count]) => ({ value, count })))");
   });
 
   it("answers a list of numbers with one number, and a keyed object with an empty one", () => {
@@ -1336,6 +1336,79 @@ function handBuiltDomain(name: string): ResolvedDomain {
   if (!domain) throw new Error("the hand-built domain is missing");
   return domain;
 }
+
+describe("the figures of a list are counted from the rows its store holds", () => {
+  const document: DtoMeta = {
+    version: 1,
+    enums: { Grade: { labeled: true, values: [{ name: "HIGH" }, { name: "LOW" }] } },
+    types: {
+      TicketDTO: {
+        javaClass: "app.TicketDTO",
+        typeParams: [],
+        fields: [
+          { name: "ticketId", type: { kind: "string" }, required: true, nullable: false },
+          { name: "grade", type: { kind: "enum", name: "Grade" }, required: false, nullable: true },
+          { name: "openedAt", type: { kind: "instant" }, required: false, nullable: true },
+        ],
+      },
+      ValueCountDTO: {
+        javaClass: "app.ValueCountDTO",
+        typeParams: [],
+        fields: [
+          { name: "value", type: { kind: "string" }, required: true, nullable: false },
+          { name: "count", type: { kind: "number", integral: true }, required: true, nullable: false },
+        ],
+      },
+    },
+    operations: [
+      operation("readTicket", "GET", "/api/v1/shop/ticket/{ticketId}", {
+        response: { kind: "ref", name: "TicketDTO" },
+        path: [{ name: "ticketId", type: { kind: "string" }, required: true }],
+      }),
+      { ...operation("searchTickets", "GET", "/api/v1/shop/ticket/search", {
+        response: { kind: "container", name: "Page", args: [{ kind: "ref", name: "TicketDTO" }] },
+      }), timeAxis: "openedAt" },
+      operation("countTicketsByValue", "GET", "/api/v1/shop/ticket/status-counts", {
+        response: { kind: "container", name: "List", args: [{ kind: "ref", name: "ValueCountDTO" }] },
+      }),
+      operation("countTicketsBySlice", "GET", "/api/v1/shop/ticket/counts", {
+        response: { kind: "container", name: "List", args: [{ kind: "number", integral: true }] },
+      }),
+    ],
+  };
+  const domain = resolveMeta(document, { domains: { shop: ["shop.Ticket"] }, containerTypes }).domains.get("shop");
+  if (!domain) throw new Error("the hand-built domain is missing");
+  const handlers = generateMockFiles(domain, { naming: simplixBootNaming, labeledEnum: LABELED_ENUM, envelope }).files.get("mock/handlers.ts") ?? "";
+  const seeds = [
+    { ticketId: "a", grade: { value: "HIGH", label: "High" }, openedAt: "2026-01-01T06:00:00Z" },
+    { ticketId: "b", grade: { value: "HIGH", label: "High" }, openedAt: "2026-01-02T06:00:00Z" },
+    { ticketId: "c", grade: "LOW", openedAt: "2026-01-02T18:00:00Z" },
+    { ticketId: "d", grade: null, openedAt: "2026-02-01T00:00:00Z" },
+  ];
+
+  async function ask(tail: string): Promise<unknown> {
+    const routes = loadHandlers(handlers).createTicketHandlers?.(createMockEntityStore(seeds, "ticketId")) ?? [];
+    const route = routes.find((one) => one.method === "get" && one.pattern.endsWith(tail.split("?")[0] ?? ""));
+    if (!route) throw new Error(`no route ends with ${tail}`);
+    const answer = (await route.resolve({ request: new Request(`http://localhost/api/v1/shop/ticket${tail}`), params: {} })) as { body: { envelope: unknown } };
+    return answer.body.envelope;
+  }
+
+  it("counts the rows per value of the field asked for, a labeled enum by its value and a row with none left out", async () => {
+    expect(await ask("/status-counts?field=grade")).toEqual([{ value: "HIGH", count: 2 }, { value: "LOW", count: 1 }]);
+    expect(await ask("/status-counts?field=nothing")).toEqual([]);
+  });
+
+  it("counts the rows per slice of the window on the declared time axis, the end excluded", async () => {
+    expect(await ask("/counts?from=2026-01-01T00:00:00Z&to=2026-01-03T00:00:00Z&buckets=2")).toEqual([1, 2]);
+    expect(await ask("/counts?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z&buckets=1")).toEqual([3]);
+    expect(await ask("/counts?from=2026-01-01T00:00:00Z&to=2026-01-03T00:00:00Z&buckets=0")).toEqual([]);
+  });
+
+  it("transpiles", () => {
+    expect(ts.transpileModule(handlers, { reportDiagnostics: true }).diagnostics ?? []).toEqual([]);
+  });
+});
 
 /**
  * A document whose operations answer shapes no store holds: an entity with one action and no CRUD
