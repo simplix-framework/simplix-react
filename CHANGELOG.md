@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `ComboboxField` takes `suffixReads`: a suffix control that only reads stays enabled while the field is disabled.
 - The detail a `ListDetail` opens in a dialog or a drawer is announced by the heading it draws (「Add ...」, the record's name), where every such overlay was named by one fixed word.
 - A `Dialog` opened from state, with no `DialogTrigger`, hands the focus back to the element that held it when the dialog opened, where it left the focus on the body.
 - `TreeMultiSelectField` takes `revealId`: when the tree opens, the branches above that node are opened and its row is scrolled into view.

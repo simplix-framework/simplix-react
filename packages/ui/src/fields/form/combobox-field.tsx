@@ -39,6 +39,11 @@ export interface ComboboxFieldProps<T extends string = string>
   onExpand?: () => void;
   /** Rendered below the option list (e.g. a "more results" hint). */
   footer?: React.ReactNode;
+  /**
+   * The suffix control only reads (it opens the chosen record), so it stays enabled while the field
+   * is disabled: the field then disables its own control and leaves the group around it enabled.
+   */
+  suffixReads?: boolean;
 }
 
 /**
@@ -68,6 +73,7 @@ export function ComboboxField<T extends string = string>({
   serverSearch,
   onExpand,
   footer,
+  suffixReads,
   label,
   labelKey,
   error,
@@ -160,7 +166,8 @@ export function ComboboxField<T extends string = string>({
       error={error}
       description={description}
       required={required}
-      disabled={disabled}
+      // A disabled group disables everything in it, a suffix that only reads included.
+      disabled={suffixReads ? undefined : disabled}
       className={className}
       {...variantProps}
     >
