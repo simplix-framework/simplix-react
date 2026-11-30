@@ -8,6 +8,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -158,8 +159,11 @@ const CORNER_BUTTON_CLASS =
   "disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", style, ...rest }, ref) => {
+  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", style, onOpenAutoFocus, onCloseAutoFocus, ...rest }, ref) => {
     const [maximized, setMaximized] = useState(false);
+    // The element that held the focus when the dialog opened. Radix hands the focus back to its
+    // Trigger only, so a dialog opened from state (no Trigger) would leave it on the body.
+    const openerRef = useRef<HTMLElement | null>(null);
     const [edges, setEdges] = useState<ScrollEdges>(NO_EDGES);
     const isMaximized = maximizable && maximized;
     const { t } = useTranslation("simplix/ui");
@@ -195,6 +199,18 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               ? { ...style, top: "0.75rem", right: "0.75rem", bottom: "0.75rem", left: "0.75rem", width: "auto", height: "auto", maxWidth: "none", transform: "none", translate: "none", display: "flex", flexDirection: "column" }
               : style}
             {...rest}
+            onOpenAutoFocus={(event) => {
+              openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              onOpenAutoFocus?.(event);
+            }}
+            onCloseAutoFocus={(event) => {
+              onCloseAutoFocus?.(event);
+              const opener = openerRef.current;
+              openerRef.current = null;
+              if (event.defaultPrevented || !opener || !opener.isConnected || opener === document.body) return;
+              event.preventDefault();
+              opener.focus();
+            }}
             {...slotAttributes(dialogContentStyle, { flush, banded: column })}
           >
             {maximizable && <ResetMaximizeOnClose onReset={setMaximized} />}

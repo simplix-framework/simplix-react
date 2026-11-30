@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { createRef } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createRef, useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The close and maximize labels resolve through the ui catalogue; with the hook mocked to echo
@@ -28,7 +28,39 @@ import { drawnClasses } from "../helpers/drawn-classes";
 
 afterEach(cleanup);
 
+function OpenedFromState() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Read
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>T</DialogTitle>
+          <p>Text</p>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 describe("Dialog", () => {
+  it("hands the focus back to the element that opened it when it has no trigger", async () => {
+    render(<OpenedFromState />);
+    const opener = screen.getByText("Read");
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByText("Text")).toBeDefined();
+    expect(document.activeElement).not.toBe(opener);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText("Text")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("opens on trigger click", () => {
     render(
       <Dialog>
