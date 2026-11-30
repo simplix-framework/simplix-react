@@ -290,6 +290,42 @@ describe("CrudTree.Table", () => {
     expect(screen.getByText("Item B-1")).toBeTruthy();
   });
 
+  it("keeps a row when every word of the search is found in one of its fields", () => {
+    const rows = [
+      { id: "1", name: "Main hall", code: "1F-01", children: [] },
+      { id: "2", name: "Main lab", code: "2F-01", children: [] },
+      { id: "3", name: "Annex hall", code: "1F-01", children: [] },
+    ];
+    render(
+      <CrudTree>
+        <CrudTree.Search />
+        <CrudTree.Table data={rows} searchFields={["name", "code"]}>
+          <CrudTree.Column<(typeof rows)[number]> field="name" header="Name" />
+        </CrudTree.Table>
+      </CrudTree>,
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "main 1f" } });
+    expect(screen.getByText("Main hall")).toBeTruthy();
+    expect(screen.queryByText("Main lab")).toBeNull();
+    expect(screen.queryByText("Annex hall")).toBeNull();
+  });
+
+  it("says so when the search matches nothing, and draws no such row otherwise", () => {
+    render(
+      <CrudTree>
+        <CrudTree.Search />
+        <CrudTree.Table data={treeData} searchFields={["name"]}>
+          <CrudTree.Column<TreeNode> field="name" header="Name" />
+        </CrudTree.Table>
+      </CrudTree>,
+    );
+    expect(screen.queryByTestId("tree-no-match")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no such item" } });
+    expect(screen.getByTestId("tree-no-match")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "B-1" } });
+    expect(screen.queryByTestId("tree-no-match")).toBeNull();
+  });
+
   it("toggles node expansion on chevron click", () => {
     render(
       <CrudTree>
@@ -302,7 +338,7 @@ describe("CrudTree.Table", () => {
     expect(screen.queryByText("Item A-1")).toBeNull();
 
     // Click expand button for Category A
-    const expandBtn = screen.getAllByLabelText("Expand")[0];
+    const expandBtn = screen.getAllByLabelText("tree.expand")[0];
     fireEvent.click(expandBtn);
     expect(screen.getByText("Item A-1")).toBeTruthy();
   });

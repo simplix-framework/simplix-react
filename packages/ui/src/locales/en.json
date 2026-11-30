@@ -198,7 +198,17 @@
     "confirm": "Confirm",
     "move": "Move",
     "addChild": "Add Child",
-    "reorder": "Reorder"
+    "reorder": "Reorder",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "noMatch": "No items match the search.",
+    "reorderItem": "Reorder {{name}}",
+    "reorderPlace": "Item {{position}}",
+    "reorderInstructions": "Press Space or Enter to pick an item up, the arrow keys to move it, and Space or Enter to drop it. Press Escape to cancel.",
+    "reorderPicked": "Picked up {{name}}. It is item {{position}} of {{total}}.",
+    "reorderMoved": "{{name}} moved to place {{position}} of {{total}}.",
+    "reorderDropped": "{{name}} dropped at place {{position}} of {{total}}.",
+    "reorderCancelled": "The move of {{name}} was cancelled."
   },
   "audit": {
     "created": "Created",

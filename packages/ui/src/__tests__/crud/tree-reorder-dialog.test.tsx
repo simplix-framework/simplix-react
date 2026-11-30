@@ -12,11 +12,16 @@ vi.mock("@simplix-react/i18n/react", () => ({
   }),
 }));
 
-// Mock @dnd-kit
+// Mock @dnd-kit; the context keeps what it was given, for the tests that read it.
+const dndGiven: { current: Record<string, unknown> } = { current: {} };
 vi.mock("@dnd-kit/core", () => ({
-  DndContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DndContext: ({ children, ...given }: { children: React.ReactNode }) => {
+    dndGiven.current = given;
+    return <>{children}</>;
+  },
   closestCenter: vi.fn(),
   MouseSensor: class {},
+  KeyboardSensor: class {},
   TouchSensor: class {},
   useSensor: vi.fn().mockReturnValue({}),
   useSensors: vi.fn().mockReturnValue([]),
@@ -24,6 +29,7 @@ vi.mock("@dnd-kit/core", () => ({
 vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   verticalListSortingStrategy: {},
+  sortableKeyboardCoordinates: vi.fn(),
   arrayMove: (arr: unknown[], from: number, to: number) => {
     const result = [...arr];
     const [removed] = result.splice(from, 1);
@@ -174,5 +180,41 @@ describe("TreeReorderDialog", () => {
     fireEvent.click(screen.getByText("tree.confirm"));
     expect(onReorder).toHaveBeenCalledWith("parent-1", siblings);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("names each grip by its row and gives the sensors a keyboard", async () => {
+    const core = await import("@dnd-kit/core");
+    render(
+      <TreeReorderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        parentId={null}
+        siblings={siblings}
+        config={defaultConfig}
+        getDisplayName={(item: TreeNode) => item.name}
+      />,
+    );
+    // The translator of this file answers the key, so the name is the key of a grip named by its row.
+    expect(screen.getAllByRole("button", { name: "tree.reorderItem" })).toHaveLength(siblings.length);
+    expect(vi.mocked(core.useSensor).mock.calls.some(([sensor]) => sensor === core.KeyboardSensor)).toBe(true);
+  });
+
+  it("announces a move by the row's name and its place, never by its key", () => {
+    render(
+      <TreeReorderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        parentId={null}
+        siblings={siblings}
+        config={defaultConfig}
+        getDisplayName={(item: TreeNode) => item.name}
+      />,
+    );
+    const accessibility = dndGiven.current.accessibility as { announcements: Record<string, (event: unknown) => string | undefined>; screenReaderInstructions: { draggable: string } };
+    expect(accessibility.screenReaderInstructions.draggable).toBe("tree.reorderInstructions");
+    // The translator of this file answers the key it was asked for.
+    expect(accessibility.announcements.onDragStart!({ active: { id: "1" } })).toBe("tree.reorderPicked");
+    expect(accessibility.announcements.onDragEnd!({ active: { id: "1" }, over: { id: "3" } })).toBe("tree.reorderDropped");
+    expect(accessibility.announcements.onDragEnd!({ active: { id: "1" }, over: null })).toBe("tree.reorderCancelled");
   });
 });

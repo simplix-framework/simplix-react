@@ -198,7 +198,17 @@
     "confirm": "確認",
     "move": "移動",
     "addChild": "子要素追加",
-    "reorder": "並び替え"
+    "reorder": "並び替え",
+    "expand": "展開",
+    "collapse": "折りたたむ",
+    "noMatch": "検索に一致する項目はありません。",
+    "reorderItem": "{{name}}の順序を変更",
+    "reorderPlace": "{{position}}番目の項目",
+    "reorderInstructions": "スペースキーまたはEnterキーで項目をつかみ、矢印キーで移動して、スペースキーまたはEnterキーで置きます。Escキーでキャンセルします。",
+    "reorderPicked": "{{name}}をつかみました。現在{{total}}件中{{position}}番目です。",
+    "reorderMoved": "{{name}}を{{total}}件中{{position}}番目に移動しました。",
+    "reorderDropped": "{{name}}を{{total}}件中{{position}}番目に置きました。",
+    "reorderCancelled": "{{name}}の移動をキャンセルしました。"
   },
   "audit": {
     "created": "作成日",

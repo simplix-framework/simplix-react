@@ -13,6 +13,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- The tree search of `CrudTree` takes several words: a row is kept when every word is found in one of its search fields. A search that matches nothing says so in a row of the table (`tree.noMatch`), and the toggle of a row is named in the reader's language (`tree.expand`, `tree.collapse`).
+- `TreeReorderDialog` is reordered from the keyboard (Space or Enter picks a row up, the arrow keys move it), names each grip by its row and announces a move in the reader's language by the row's name and its place.
 - `usePhoneText` gives the reading form of a stored phone number as text: what the phone cell of a list writes, for the description of an option or a line built from several values. `PhoneCell` writes its number through it.
 - `@simplix-react-ext/simplix-boot-utils` gives `readFixture` with the types `Fixture` and `Sparse`: a test writes the record the server answers with by its enum constants and only the fields its case reads, and the fixture is type-checked instead of cast.
 - `usePhoneNumber` gives `international`: the stored number as it is written across countries, for reading (`+82 10 1234 5678`). It is the value as it stands while the phone library has not loaded or cannot read it.

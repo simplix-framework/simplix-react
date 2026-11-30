@@ -17,6 +17,7 @@ vi.mock("@dnd-kit/core", () => ({
   DndContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   closestCenter: vi.fn(),
   MouseSensor: class {},
+  KeyboardSensor: class {},
   TouchSensor: class {},
   useSensor: vi.fn().mockReturnValue({}),
   useSensors: vi.fn().mockReturnValue([]),
@@ -24,6 +25,7 @@ vi.mock("@dnd-kit/core", () => ({
 vi.mock("@dnd-kit/sortable", () => ({
   SortableContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   verticalListSortingStrategy: {},
+  sortableKeyboardCoordinates: vi.fn(),
   arrayMove: (arr: unknown[], from: number, to: number) => {
     const result = [...arr];
     const [removed] = result.splice(from, 1);

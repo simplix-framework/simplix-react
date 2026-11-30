@@ -384,7 +384,7 @@ function TreeTable<T>({
   className,
   children,
 }: TreeTableProps<T>) {
-  const { locale } = useTranslation("simplix/ui");
+  const { t, locale } = useTranslation("simplix/ui");
   const { Badge, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Skeleton } = useFlatUIComponents();
   // Ambient default for datetime cells whose column declares no displayZone — a tree cell reads
   // the same zone a list cell does.
@@ -419,14 +419,16 @@ function TreeTable<T>({
 
   const displayData = useMemo(() => {
     if (!search.trim() || (!searchFields?.length && !searchPredicate)) return data;
-    const lower = search.toLowerCase();
+    // Several words narrow together: a row is kept when every word is found, in any of its fields.
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     return filterTreeWithAncestors(data, (item) => {
       const row = item as Record<string, unknown>;
-      const fieldHit = searchFields?.length
-        ? searchFields.some((f) => String(row[f] ?? "").toLowerCase().includes(lower))
-        : false;
-      const customHit = searchPredicate?.(item, lower) ?? false;
-      return fieldHit || customHit;
+      return words.every((word) => {
+        const fieldHit = searchFields?.length
+          ? searchFields.some((f) => String(row[f] ?? "").toLowerCase().includes(word))
+          : false;
+        return fieldHit || (searchPredicate?.(item, word) ?? false);
+      });
     }, config);
   }, [data, search, searchFields, searchPredicate, config]);
 
@@ -554,7 +556,7 @@ function TreeTable<T>({
                     }
                   }}
                   tabIndex={meta._hasChildren ? 0 : -1}
-                  aria-label={meta._hasChildren ? (meta._isExpanded ? "Collapse" : "Expand") : undefined}
+                  aria-label={meta._hasChildren ? t(meta._isExpanded ? "tree.collapse" : "tree.expand") : undefined}
                 >
                   {meta._hasChildren ? (
                     meta._isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />
@@ -667,6 +669,14 @@ function TreeTable<T>({
                   </TableRow>
                 );
               })}
+          {/* A search that matches nothing says so, instead of leaving the header over an empty body. */}
+          {!isLoading && data.length > 0 && search.trim() && flatRows.length === 0 ? (
+            <TableRow data-testid="tree-no-match">
+              <TableCell colSpan={table.getAllColumns().length} className="text-center text-muted-foreground">
+                {t("tree.noMatch")}
+              </TableCell>
+            </TableRow>
+          ) : null}
         </TableBody>
       </Table>
     </div>

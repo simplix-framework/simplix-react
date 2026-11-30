@@ -1,5 +1,5 @@
-import { closestCenter, DndContext, type DragEndEvent, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { closestCenter, DndContext, type Announcements, type DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, type UniqueIdentifier, useSensor, useSensors } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useState, type ReactNode } from "react";
@@ -37,9 +37,11 @@ function GripIcon() {
 interface SortableItemProps {
   id: string;
   label: string | ReactNode;
+  /** What a screen reader calls the row: its name, or its place in the list where the name is not text. */
+  name: string;
 }
 
-function SortableItem({ id, label }: SortableItemProps) {
+function SortableItem({ id, label, name }: SortableItemProps) {
   const { t } = useTranslation("simplix/ui");
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
@@ -57,7 +59,7 @@ function SortableItem({ id, label }: SortableItemProps) {
     >
       <button
         type="button"
-        aria-label={t("tree.reorder")}
+        aria-label={t("tree.reorderItem", { name })}
         className="cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
@@ -119,7 +121,23 @@ export function TreeReorderDialog<T>({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    // Space or Enter on a grip picks the row up, the arrow keys move it and Space or Enter drops it.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  // A row is announced by the name the list shows, never by its key, and by its place where the name is not text.
+  const nameOf = (id: UniqueIdentifier): string => {
+    const at = items.findIndex((item) => item.id === String(id));
+    const shown = at === -1 ? undefined : getDisplayName(items[at]!.data);
+    return typeof shown === "string" && shown !== "" ? shown : t("tree.reorderPlace", { position: at + 1 });
+  };
+  const placeOf = (id: UniqueIdentifier): number => items.findIndex((item) => item.id === String(id)) + 1;
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => t("tree.reorderPicked", { name: nameOf(active.id), position: placeOf(active.id), total: items.length }),
+    onDragOver: ({ active, over }) => (over ? t("tree.reorderMoved", { name: nameOf(active.id), position: placeOf(over.id), total: items.length }) : undefined),
+    onDragEnd: ({ active, over }) => (over ? t("tree.reorderDropped", { name: nameOf(active.id), position: placeOf(over.id), total: items.length }) : t("tree.reorderCancelled", { name: nameOf(active.id) })),
+    onDragCancel: ({ active }) => t("tree.reorderCancelled", { name: nameOf(active.id) }),
+  };
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
@@ -154,7 +172,12 @@ export function TreeReorderDialog<T>({
           {items.length <= 1 ? (
             <p {...slotAttributes(treeReorderEmptyStyle, {})}>{t("tree.reorderEmpty")}</p>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+              accessibility={{ announcements, screenReaderInstructions: { draggable: t("tree.reorderInstructions") } }}
+            >
               <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
                 <Stack gap="xs">
                   {items.map((item) => (
@@ -162,6 +185,7 @@ export function TreeReorderDialog<T>({
                       key={item.id}
                       id={item.id}
                       label={getDisplayName(item.data)}
+                      name={nameOf(item.id)}
                     />
                   ))}
                 </Stack>
