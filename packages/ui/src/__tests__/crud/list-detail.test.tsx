@@ -123,6 +123,21 @@ describe("ListDetail (the name of the overlay)", () => {
     }
   });
 
+  it("is named by the heading in the detail's head, not by a section's heading that stands higher", async () => {
+    render(
+      <ListDetail variant="dialog" activePanel="detail">
+        <ListDetail.List>List</ListDetail.List>
+        <ListDetail.Detail>
+          <div data-crud-slot="header">
+            <h4>Main hall</h4>
+          </div>
+          <h3>Building facts</h3>
+        </ListDetail.Detail>
+      </ListDetail>,
+    );
+    expect(await screen.findByRole("dialog", { name: "Main hall" })).toBeTruthy();
+  });
+
   it("keeps the general name while the detail draws no heading", async () => {
     render(
       <ListDetail variant="dialog" activePanel="detail">

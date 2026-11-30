@@ -560,7 +560,7 @@ ListPanel.displayName = "ListDetail.List";
 //   pointer-events-none              └────────────────────────────┘
 
 /**
- * The heading the detail draws in its overlay, read from what is on the screen, for the name the
+ * The heading the detail draws in its overlay (the one in its head, else its first), read from what is on the screen, for the name the
  * overlay is announced by: a panel that adds a record is named 「Add ...」 as its heading reads, where
  * one fixed word would name every panel alike. It follows the heading as the panel changes.
  */
@@ -569,7 +569,10 @@ function usePanelHeading(): { bodyRef: (node: HTMLDivElement | null) => void; he
   const [heading, setHeading] = useState("");
   useEffect(() => {
     if (!body) return;
-    const read = () => setHeading(body.querySelector("h1, h2, h3, [role='heading']")?.textContent?.trim() ?? "");
+    // The head of a record or a form holds its name, at whatever level it is drawn; a body with no
+    // such head is named by its first heading.
+    const HEADINGS = "h1, h2, h3, h4, h5, h6, [role='heading']";
+    const read = () => setHeading((body.querySelector(`[data-crud-slot="header"] :is(${HEADINGS})`) ?? body.querySelector(HEADINGS))?.textContent?.trim() ?? "");
     read();
     const observer = new MutationObserver(read);
     observer.observe(body, { childList: true, subtree: true, characterData: true });
