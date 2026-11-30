@@ -181,4 +181,24 @@ describe("TreeMultiSelectField · node (default)", () => {
     expect(screen.getByText("2층")).toBeTruthy();
     expect(screen.getAllByText("1층")).toHaveLength(1);
   });
+
+  it("keeps a branch the reader opened when the caller hands a fresh tree array", () => {
+    function Fresh() {
+      const [, again] = useState(0);
+      return (
+        <>
+          <TreeMultiSelectField<Node> label="공간" value={[]} onChange={() => {}} treeData={[...TREE]} getDisplayName={(n) => n.name} />
+          <button type="button" onClick={() => again((n) => n + 1)}>
+            again
+          </button>
+        </>
+      );
+    }
+    render(<Fresh />);
+    openTree();
+    fireEvent.click(screen.getAllByRole("button", { name: "Expand" })[0]!);
+    expect(screen.getByText("2층")).toBeTruthy();
+    fireEvent.click(screen.getByText("again"));
+    expect(screen.getByText("2층")).toBeTruthy();
+  });
 });

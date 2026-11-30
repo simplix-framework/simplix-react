@@ -391,23 +391,30 @@ export function TreeMultiSelectField<T>({
   }, [treeData, revealId, idField, childrenField]);
   const revealKey = revealPath.join("/");
 
-  useEffect(() => {
-    if (!search.trim()) {
-      // With no search the tree stands closed, but for the branches above the node the reader came for.
-      setExpandedIds(new Set(revealKey ? revealKey.split("/") : []));
-      return;
-    }
-    const allIds = new Set<string>();
+  // The ids a search leaves, as one value: a caller that hands a fresh tree array on every render
+  // names the same nodes, and the open branches must not start over for that.
+  const searching = search.trim() !== "";
+  const matchedKey = useMemo(() => {
+    if (!searching) return "";
+    const ids: string[] = [];
     function collectIds(items: T[]) {
       for (const item of items) {
-        allIds.add(String((item as Record<string, unknown>)[idField]));
+        ids.push(String((item as Record<string, unknown>)[idField]));
         const children = ((item as Record<string, unknown>)[childrenField] as T[]) ?? [];
         if (children.length > 0) collectIds(children);
       }
     }
     collectIds(filteredData);
-    setExpandedIds(allIds);
-  }, [filteredData, search, idField, childrenField, revealKey]);
+    return ids.join("\u0000");
+  }, [filteredData, searching, idField, childrenField]);
+
+  useEffect(() => {
+    // With no search the tree stands closed, but for the branches above the node the reader came
+    // for; a search opens every branch it leaves. A branch the reader opens stays as they left it
+    // until the search or the node they came for changes.
+    if (!searching) setExpandedIds(new Set(revealKey ? revealKey.split("/") : []));
+    else setExpandedIds(new Set(matchedKey.split("\u0000")));
+  }, [searching, matchedKey, revealKey]);
 
   // Once the tree is open the row of that node is brought into view.
   useEffect(() => {
