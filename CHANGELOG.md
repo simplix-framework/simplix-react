@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `TreeMultiSelectField` names a chosen node by `getChipLabel` in the `node` selection mode as well, where it named it by its row label.
 - The tree search of `CrudTree` takes several words: a row is kept when every word is found in one of its search fields. A search that matches nothing says so in a row of the table (`tree.noMatch`), and the toggle of a row is named in the reader's language (`tree.expand`, `tree.collapse`).
 - `TreeReorderDialog` is reordered from the keyboard (Space or Enter picks a row up, the arrow keys move it), names each grip by its row and announces a move in the reader's language by the row's name and its place.
 - `usePhoneText` gives the reading form of a stored phone number as text: what the phone cell of a list writes, for the description of an option or a line built from several values. `PhoneCell` writes its number through it.

@@ -342,18 +342,20 @@ export function TreeMultiSelectField<T>({
 
   const selectedIds = useMemo(() => new Set(value), [value]);
 
+  // What a chosen node is called outside the tree: its chip label where one is given, else its row label.
   const labelById = useMemo(() => {
     const map = new Map<string, ReactNode>();
+    const chosenLabel = getChipLabelProp ?? getDisplayName;
     function walk(items: T[]) {
       for (const item of items) {
-        map.set(String((item as Record<string, unknown>)[idField]), getDisplayName(item));
+        map.set(String((item as Record<string, unknown>)[idField]), chosenLabel(item));
         const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
         if (children.length > 0) walk(children);
       }
     }
     walk(treeData);
     return map;
-  }, [treeData, idField, childrenField, getDisplayName]);
+  }, [treeData, idField, childrenField, getDisplayName, getChipLabelProp]);
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;

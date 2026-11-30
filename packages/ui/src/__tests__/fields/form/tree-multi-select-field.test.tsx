@@ -149,4 +149,19 @@ describe("TreeMultiSelectField · node (default)", () => {
     openTree();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
+
+  it("names a chosen node by its chip label, and its row by its display name", () => {
+    render(
+      <TreeMultiSelectField<Node>
+        label="공간"
+        value={["f2"]}
+        onChange={() => {}}
+        treeData={TREE}
+        getDisplayName={(n) => n.name}
+        getChipLabel={(n) => (n.children ? n.name : `본관 · ${n.name}`)}
+      />,
+    );
+    // The value stands alone outside the tree, so it carries the building its row leans on.
+    expect(screen.getByText("본관 · 1층")).toBeTruthy();
+  });
 });
