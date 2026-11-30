@@ -559,9 +559,29 @@ ListPanel.displayName = "ListDetail.List";
 // detail closed → opacity-0          │ └─────────────────────────┘│
 //   pointer-events-none              └────────────────────────────┘
 
+/**
+ * The heading the detail draws in its overlay, read from what is on the screen, for the name the
+ * overlay is announced by: a panel that adds a record is named 「Add ...」 as its heading reads, where
+ * one fixed word would name every panel alike. It follows the heading as the panel changes.
+ */
+function usePanelHeading(): { bodyRef: (node: HTMLDivElement | null) => void; heading: string } {
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [heading, setHeading] = useState("");
+  useEffect(() => {
+    if (!body) return;
+    const read = () => setHeading(body.querySelector("h1, h2, h3, [role='heading']")?.textContent?.trim() ?? "");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(body, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [body]);
+  return { bodyRef: setBody, heading };
+}
+
 const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, ref) => {
   const { variant, activePanel, dialogHeight, detailWidth = DETAIL_PANEL_WIDTH, resize } = useListDetail();
   const { t } = useTranslation("simplix/ui");
+  const { bodyRef, heading } = usePanelHeading();
 
   if (variant === "drawer") {
     // **The drawer sits over the list and what is under it is covered — including, on a wide
@@ -596,10 +616,10 @@ const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }
         // gives the detail, which a reader can drag.
         style={{ width: detailWidth, maxWidth: detailWidth }}
       >
-        <DialogPrimitive.Title className="sr-only">{t("common.detail")}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="sr-only">{heading || t("common.detail")}</DialogPrimitive.Title>
         {/* The same slot padding the dialog variant pushes down, for the same reason: the header
             and footer rules have to span the full width rather than stopping inside a gutter. */}
-        <div className="contents" {...slotAttributes(crudListDetailDrawerBodyStyle, {})}>
+        <div ref={bodyRef} className="contents" {...slotAttributes(crudListDetailDrawerBodyStyle, {})}>
           {children}
         </div>
         {/* Last in the DOM, so the first control of the detail takes the focus the drawer moves
@@ -626,9 +646,9 @@ const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }
         className={cn("sm:max-w-[var(--detail-open-width)]", className)}
         style={{ "--detail-open-width": `${detailWidth}px`, ...(dialogHeight ? { height: dialogHeight } : {}) } as React.CSSProperties}
       >
-        <DialogPrimitive.Title className="sr-only">{t("common.detail")}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="sr-only">{heading || t("common.detail")}</DialogPrimitive.Title>
         {/* The clip that rounds the detail's corners sits on this wrapper. */}
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
+        <div ref={bodyRef} className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
           {children}
         </div>
         {/* Last in the DOM for the reason the drawer's is, and outside the clip, so each handle stands

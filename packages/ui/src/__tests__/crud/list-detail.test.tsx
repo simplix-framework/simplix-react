@@ -106,3 +106,31 @@ describe("ListDetail (dialog variant)", () => {
     expect(listPanel?.className).not.toContain("md:order-1");
   });
 });
+
+describe("ListDetail (the name of the overlay)", () => {
+  it("is named by the heading the detail draws, in a dialog and in a drawer", async () => {
+    for (const variant of ["dialog", "drawer"] as const) {
+      render(
+        <ListDetail variant={variant} activePanel="detail">
+          <ListDetail.List>List</ListDetail.List>
+          <ListDetail.Detail>
+            <h2>Add terms</h2>
+          </ListDetail.Detail>
+        </ListDetail>,
+      );
+      expect(await screen.findByRole("dialog", { name: "Add terms" })).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps the general name while the detail draws no heading", async () => {
+    render(
+      <ListDetail variant="dialog" activePanel="detail">
+        <ListDetail.List>List</ListDetail.List>
+        <ListDetail.Detail>Detail Content</ListDetail.Detail>
+      </ListDetail>,
+    );
+    expect((await screen.findByRole("dialog")).getAttribute("aria-labelledby")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Add terms" })).toBeNull();
+  });
+});

@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- The detail a `ListDetail` opens in a dialog or a drawer is announced by the heading it draws (「Add ...」, the record's name), where every such overlay was named by one fixed word.
 - A `Dialog` opened from state, with no `DialogTrigger`, hands the focus back to the element that held it when the dialog opened, where it left the focus on the body.
 - `TreeMultiSelectField` takes `revealId`: when the tree opens, the branches above that node are opened and its row is scrolled into view.
 - `TreeMultiSelectField` names a chosen node by `getChipLabel` in the `node` selection mode as well, where it named it by its row label.
