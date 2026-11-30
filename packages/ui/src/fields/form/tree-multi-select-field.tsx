@@ -189,6 +189,7 @@ function TreeMultiSelectItem<T>({
           to, and the guesses disagree. */}
       <span
         className="flex w-full items-center"
+        data-tree-select-id={id}
         {...slotAttributes(treeSelectRowStyle, { selected: isSelected, hoverable: !isSelected })}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
@@ -285,6 +286,11 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps {
    * `본관 1층` to stay unambiguous. Defaults to `getDisplayName`.
    */
   getChipLabel?: (item: T) => string | ReactNode;
+  /**
+   * The id of a node the reader came for: when the tree opens, the branches above it are opened
+   * and its row is scrolled into view, so it does not have to be looked for. It selects nothing.
+   */
+  revealId?: string;
 }
 
 /**
@@ -313,6 +319,7 @@ export function TreeMultiSelectField<T>({
   config,
   getDisplayName: getDisplayNameProp,
   getChipLabel: getChipLabelProp,
+  revealId,
   placeholder,
   maxCount,
   selectionMode = "node",
@@ -367,9 +374,27 @@ export function TreeMultiSelectField<T>({
     );
   }, [treeData, search, getDisplayName, idField, childrenField]);
 
+  // The branches above the node the reader came for, from the root down; none when it is not in the tree.
+  const revealPath = useMemo(() => {
+    if (!revealId) return [] as string[];
+    function walk(items: T[], above: string[]): string[] | null {
+      for (const item of items) {
+        const id = String((item as Record<string, unknown>)[idField]);
+        if (id === revealId) return above;
+        const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
+        const found = children.length > 0 ? walk(children, [...above, id]) : null;
+        if (found) return found;
+      }
+      return null;
+    }
+    return walk(treeData, []) ?? [];
+  }, [treeData, revealId, idField, childrenField]);
+  const revealKey = revealPath.join("/");
+
   useEffect(() => {
     if (!search.trim()) {
-      setExpandedIds(new Set());
+      // With no search the tree stands closed, but for the branches above the node the reader came for.
+      setExpandedIds(new Set(revealKey ? revealKey.split("/") : []));
       return;
     }
     const allIds = new Set<string>();
@@ -382,7 +407,16 @@ export function TreeMultiSelectField<T>({
     }
     collectIds(filteredData);
     setExpandedIds(allIds);
-  }, [filteredData, search, idField, childrenField]);
+  }, [filteredData, search, idField, childrenField, revealKey]);
+
+  // Once the tree is open the row of that node is brought into view.
+  useEffect(() => {
+    if (!open || !revealId || typeof document === "undefined") return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-tree-select-id="${CSS.escape(revealId)}"]`)?.scrollIntoView?.({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, revealId]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpandedIds((prev) => {

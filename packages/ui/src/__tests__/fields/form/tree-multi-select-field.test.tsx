@@ -164,4 +164,21 @@ describe("TreeMultiSelectField · node (default)", () => {
     // The value stands alone outside the tree, so it carries the building its row leans on.
     expect(screen.getByText("본관 · 1층")).toBeTruthy();
   });
+
+  it("opens the branches above the node the reader came for, and no other", () => {
+    render(
+      <TreeMultiSelectField<Node>
+        label="공간"
+        value={[]}
+        onChange={() => {}}
+        treeData={TREE}
+        getDisplayName={(n) => n.name}
+        revealId="f3"
+      />,
+    );
+    openTree();
+    // 본관 holds f3, so its floors are drawn; 별관 stays closed, so only one 「1층」 is on the screen.
+    expect(screen.getByText("2층")).toBeTruthy();
+    expect(screen.getAllByText("1층")).toHaveLength(1);
+  });
 });

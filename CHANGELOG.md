@@ -13,6 +13,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- A `Dialog` opened from state, with no `DialogTrigger`, hands the focus back to the element that held it when the dialog opened, where it left the focus on the body.
+- `TreeMultiSelectField` takes `revealId`: when the tree opens, the branches above that node are opened and its row is scrolled into view.
 - `TreeMultiSelectField` names a chosen node by `getChipLabel` in the `node` selection mode as well, where it named it by its row label.
 - The tree search of `CrudTree` takes several words: a row is kept when every word is found in one of its search fields. A search that matches nothing says so in a row of the table (`tree.noMatch`), and the toggle of a row is named in the reader's language (`tree.expand`, `tree.collapse`).
 - `TreeReorderDialog` is reordered from the keyboard (Space or Enter picks a row up, the arrow keys move it), names each grip by its row and announces a move in the reader's language by the row's name and its place.
