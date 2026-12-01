@@ -2,7 +2,10 @@
 export const dashboardSlots: Record<string, string> = {
   "segmented-control": "rounded-[calc(var(--radius-control)+2px)] bg-[var(--surface-3)]",
   "segmented-control-item": "h-7 text-(length:--fs-control) leading-(--lh-control) font-(--fw-strong) hover:text-foreground",
-  "segmented-control-thumb": "rounded-[var(--radius-control)] bg-card",
+  // `--segment-on` and `--segment-on-foreground` let a product colour the selected segment; unset,
+  // the thumb keeps the card ground and the selected label the foreground.
+  "segmented-control-item selected=true": "text-[var(--segment-on-foreground,var(--foreground))]",
+  "segmented-control-thumb": "rounded-[var(--radius-control)] bg-[var(--segment-on,var(--card))]",
   "legend-toggle": "gap-0.5",
   "legend-toggle-item": "h-6 gap-1.5 rounded-[var(--radius-control)] px-2 py-0 text-(length:--fs-badge) leading-(--lh-badge) text-secondary-foreground",
   "legend-toggle-item shown=false": "[&>[data-swatch]]:bg-transparent [&>[data-swatch]]:shadow-[inset_0_0_0_1.5px_var(--muted-2)] [&>[data-swatch]]:border-0",

@@ -3545,13 +3545,13 @@
     @apply px-3.5 text-muted-foreground [transition:color_var(--dur-fast)_var(--ease)] rounded-[calc(var(--radius-control)-2px)] h-7 text-(length:--fs-control) leading-(--lh-control) font-(--fw-strong);
   }
   [data-slot="segmented-control-item"][data-selected="true"][data-s-segmented-control-item] {
-    @apply text-foreground;
+    @apply text-[var(--segment-on-foreground,var(--foreground))];
   }
   [data-slot="segmented-control"][data-slot][data-s-segmented-control] {
     @apply p-0.5 rounded-[calc(var(--radius-control)+2px)] bg-[var(--surface-3)];
   }
   [data-slot="segmented-control-thumb"][data-slot][data-s-segmented-control-thumb] {
-    @apply shadow-[var(--shadow-1)] [transition:transform_var(--dur-base)_var(--ease),width_var(--dur-base)_var(--ease)] rounded-[var(--radius-control)] bg-card;
+    @apply shadow-[var(--shadow-1)] [transition:transform_var(--dur-base)_var(--ease),width_var(--dur-base)_var(--ease)] rounded-[var(--radius-control)] bg-[var(--segment-on,var(--card))];
   }
   [data-slot="editor-footer"][data-slot][data-s-editor-footer] {
     @apply gap-4 border-t px-5 py-3;
