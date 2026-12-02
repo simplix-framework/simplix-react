@@ -24,6 +24,7 @@ import {
   treeSelectRowStyle,
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
+import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
 
@@ -564,7 +565,7 @@ export function TreeMultiSelectField<T>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
-            onOpenAutoFocus={(e) => e.preventDefault()}
+            onOpenAutoFocus={focusSearchUnlessTouch}
             // The box is the anchor, not the trigger, so Radix reads a press on a
             // chip as an outside press. Keep those from dismissing.
             onInteractOutside={(e) => {

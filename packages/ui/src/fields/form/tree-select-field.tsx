@@ -21,6 +21,7 @@ import {
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
+import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
 
@@ -334,7 +335,7 @@ export function TreeSelectField<T>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
-            onOpenAutoFocus={(e) => e.preventDefault()}
+            onOpenAutoFocus={focusSearchUnlessTouch}
           >
             <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
               <Input
