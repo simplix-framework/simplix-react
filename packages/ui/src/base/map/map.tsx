@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
@@ -450,6 +451,7 @@ function MapControls({
   compassPoints,
 }: MapControlsProps) {
   const { map } = useMap();
+  const { t } = useTranslation("simplix/ui");
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const handleLocate = useCallback(() => {
@@ -483,11 +485,11 @@ function MapControls({
 
   if (showZoom) {
     controls.push(
-      <MapControlButton key="zoom-in" label="Zoom in" onClick={() => map?.zoomIn()}>
+      <MapControlButton key="zoom-in" label={t("map.zoomIn")} onClick={() => map?.zoomIn()}>
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
       </MapControlButton>,
       <div key="zoom-sep" className="h-px w-full" {...slotAttributes(mapControlSeparatorStyle, {})} />,
-      <MapControlButton key="zoom-out" label="Zoom out" onClick={() => map?.zoomOut()}>
+      <MapControlButton key="zoom-out" label={t("map.zoomOut")} onClick={() => map?.zoomOut()}>
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /></svg>
       </MapControlButton>,
     );
@@ -496,7 +498,7 @@ function MapControls({
   if (showCompass) {
     if (controls.length > 0) controls.push(<div key="compass-sep" className="h-px w-full" {...slotAttributes(mapControlSeparatorStyle, {})} />);
     controls.push(
-      <MapControlButton key="compass" label="Compass" onClick={() => {
+      <MapControlButton key="compass" label={t("map.compass")} onClick={() => {
         if (onCompass) {
           onCompass();
         } else if (compassPoints) {
@@ -519,7 +521,7 @@ function MapControls({
   if (showLocate) {
     if (controls.length > 0) controls.push(<div key="locate-sep" className="h-px w-full" {...slotAttributes(mapControlSeparatorStyle, {})} />);
     controls.push(
-      <MapControlButton key="locate" label="Locate" onClick={handleLocate}>
+      <MapControlButton key="locate" label={t("map.locate")} onClick={handleLocate}>
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></svg>
       </MapControlButton>,
     );
@@ -530,7 +532,7 @@ function MapControls({
     controls.push(
       <MapControlButton
         key="fullscreen"
-        label={isFullscreen ? "Exit full screen" : "Enter full screen"}
+        label={isFullscreen ? t("map.exitFullscreen") : t("map.enterFullscreen")}
         onClick={handleFullscreen}
       >
         {isFullscreen ? (
@@ -578,6 +580,8 @@ function MapMarker({
   ...markerOptions
 }: MapMarkerProps) {
   const { map } = useMap();
+  const { t } = useTranslation("simplix/ui");
+  const markerLabel = t("map.marker");
 
   const onDragEndRef = useRef(onDragEnd);
   onDragEndRef.current = onDragEnd;
@@ -606,6 +610,11 @@ function MapMarker({
     return () => { marker.remove(); };
     // intentionally run once on mount
   }, [map]);
+
+  // The map library names every marker in English when it is added; the reader's language names it here.
+  useEffect(() => {
+    if (map) marker.getElement()?.setAttribute("aria-label", markerLabel);
+  }, [map, marker, markerLabel]);
 
   // Sync position
   if (marker.getLngLat().lng !== longitude || marker.getLngLat().lat !== latitude) {

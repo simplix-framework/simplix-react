@@ -113,6 +113,10 @@ vi.mock("../../base/map/map-provider", () => ({
 }));
 
 import React from "react";
+import { I18nextAdapter } from "@simplix-react/i18n";
+import { I18nProvider } from "@simplix-react/i18n/react";
+import en from "../../locales/en.json";
+import ko from "../../locales/ko.json";
 import { Map, MapMarker, MapControls, MapPinContainer, useMap } from "../../base/map/map";
 
 describe("Map component", () => {
@@ -395,5 +399,50 @@ describe("useMap", () => {
       render(<BadComponent />);
     }).toThrow("useMap must be used within a Map component");
     spy.mockRestore();
+  });
+});
+
+describe("the map's accessible names follow the reader's language", () => {
+  async function korean(): Promise<I18nextAdapter> {
+    const adapter = new I18nextAdapter({
+      defaultLocale: "ko",
+      fallbackLocale: "en",
+      locales: [
+        { code: "en", name: "English", englishName: "English" },
+        { code: "ko", name: "한국어", englishName: "Korean" },
+      ],
+      resources: { en: { "simplix/ui": en }, ko: { "simplix/ui": ko } },
+    });
+    await adapter.initialize();
+    return adapter;
+  }
+
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network"));
+  });
+
+  it("names the controls in Korean", async () => {
+    const adapter = await korean();
+    const { container } = render(
+      <I18nProvider adapter={adapter}>
+        <Map>
+          <MapControls showCompass showLocate showFullscreen />
+        </Map>
+      </I18nProvider>,
+    );
+    const names = [...container.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(expect.arrayContaining(["확대", "축소", "북쪽으로 맞춤", "현재 위치", "전체 화면"]));
+  });
+
+  it("names a marker in Korean", async () => {
+    const adapter = await korean();
+    render(
+      <I18nProvider adapter={adapter}>
+        <Map>
+          <MapMarker longitude={127.0} latitude={37.5} />
+        </Map>
+      </I18nProvider>,
+    );
+    expect(MockMarkerInstance.getElement().getAttribute("aria-label")).toBe("지도 표식");
   });
 });

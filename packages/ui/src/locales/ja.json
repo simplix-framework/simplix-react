@@ -442,5 +442,14 @@
   },
   "codeInput": {
     "digit": "{{length}}桁中{{position}}桁目"
+  },
+  "map": {
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "compass": "北向きに戻す",
+    "locate": "現在地",
+    "enterFullscreen": "全画面表示",
+    "exitFullscreen": "全画面表示を終了",
+    "marker": "地図マーカー"
   }
 }

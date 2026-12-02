@@ -442,5 +442,14 @@
   },
   "codeInput": {
     "digit": "{{length}}자리 중 {{position}}번째 숫자"
+  },
+  "map": {
+    "zoomIn": "확대",
+    "zoomOut": "축소",
+    "compass": "북쪽으로 맞춤",
+    "locate": "현재 위치",
+    "enterFullscreen": "전체 화면",
+    "exitFullscreen": "전체 화면 끝내기",
+    "marker": "지도 표식"
   }
 }

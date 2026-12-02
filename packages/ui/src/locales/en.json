@@ -442,5 +442,14 @@
   },
   "codeInput": {
     "digit": "Digit {{position}} of {{length}}"
+  },
+  "map": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "compass": "Reset to north",
+    "locate": "My location",
+    "enterFullscreen": "Enter full screen",
+    "exitFullscreen": "Exit full screen",
+    "marker": "Map marker"
   }
 }
