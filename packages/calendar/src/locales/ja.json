@@ -36,6 +36,8 @@
     "viewByHeatmap": "ヒートマップ表示",
     "viewByGanttWeek": "週タイムライン表示",
     "viewByGanttDay": "日タイムライン表示",
-    "selectTimeSlot": "{{time}}を選択"
+    "selectTimeSlot": "{{time}}を選択",
+    "previousPeriod": "前の期間",
+    "nextPeriod": "次の期間"
   }
 }

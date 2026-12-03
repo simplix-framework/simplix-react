@@ -36,6 +36,8 @@
     "viewByHeatmap": "View by heatmap",
     "viewByGanttWeek": "Week timeline view",
     "viewByGanttDay": "Day timeline view",
-    "selectTimeSlot": "Select {{time}}"
+    "selectTimeSlot": "Select {{time}}",
+    "previousPeriod": "Previous period",
+    "nextPeriod": "Next period"
   }
 }

@@ -32,13 +32,13 @@ export function DateNavigator() {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="outline" className="size-[26px] px-0 [&_svg]:size-[18px]" onClick={() => setSelectedDate(navigateDate(selectedDate, effectiveView, "previous"))}>
+        <Button variant="outline" className="size-[26px] px-0 [&_svg]:size-[18px]" aria-label={t("accessibility.previousPeriod")} onClick={() => setSelectedDate(navigateDate(selectedDate, effectiveView, "previous"))}>
           <ChevronLeft />
         </Button>
 
         <p className="text-sm text-muted-foreground">{rangeText(effectiveView, selectedDate, language, locale)}</p>
 
-        <Button variant="outline" className="size-[26px] px-0 [&_svg]:size-[18px]" onClick={() => setSelectedDate(navigateDate(selectedDate, effectiveView, "next"))}>
+        <Button variant="outline" className="size-[26px] px-0 [&_svg]:size-[18px]" aria-label={t("accessibility.nextPeriod")} onClick={() => setSelectedDate(navigateDate(selectedDate, effectiveView, "next"))}>
           <ChevronRight />
         </Button>
       </div>

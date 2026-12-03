@@ -36,6 +36,8 @@
     "viewByHeatmap": "히트맵 보기",
     "viewByGanttWeek": "주간 타임라인 보기",
     "viewByGanttDay": "일간 타임라인 보기",
-    "selectTimeSlot": "{{time}} 선택"
+    "selectTimeSlot": "{{time}} 선택",
+    "previousPeriod": "이전 기간",
+    "nextPeriod": "다음 기간"
   }
 }

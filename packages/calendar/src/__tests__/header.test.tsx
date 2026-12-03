@@ -46,3 +46,11 @@ describe("CalendarHeader view switcher", () => {
     expect(screen.getAllByText("2026").length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("CalendarHeader date navigation", () => {
+  it("names the previous and next controls, which draw an arrow and no text", () => {
+    renderHeader({});
+    expect(screen.getByRole("button", { name: "accessibility.previousPeriod" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "accessibility.nextPeriod" })).toBeDefined();
+  });
+});
