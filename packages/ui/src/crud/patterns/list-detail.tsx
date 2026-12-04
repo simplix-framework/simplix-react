@@ -509,6 +509,9 @@ export interface PanelProps {
   className?: string;
 }
 
+/** A row the list marks active: a table or tree row, or a card. */
+const ACTIVE_ROW = '[data-part-active="true"], [data-slot="crud-card"][data-active="true"]';
+
 const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, ref) => {
   const { variant, activePanel } = useListDetail();
   const own = useRef<HTMLElement | null>(null);
@@ -524,12 +527,16 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
   // the scroll back to the page; either change drops the place the reader was at. The row the
   // detail belongs to is brought back into sight, the least distance that shows it.
   // A closing detail stops marking its row active before the list is laid out again, so the row
-  // last marked while the detail was open is the one brought back on closing.
+  // last marked while the detail was open is the one brought back on closing. A row is marked
+  // active as a table or tree row (`data-part-active`) or as a card (`data-active`), and the list
+  // can switch between the two as its column narrows or widens; the row is found again by its
+  // test id, which a row and its card share.
   const columnScrolls = variant === "panel" && activePanel === "detail";
-  const lastActive = useRef<HTMLElement | null>(null);
+  const lastActive = useRef<{ readonly element: HTMLElement; readonly id: string | null } | null>(null);
+  const activeRow = () => own.current?.querySelector<HTMLElement>(ACTIVE_ROW) ?? null;
   useLayoutEffect(() => {
-    const active = own.current?.querySelector<HTMLElement>('[data-part-active="true"]');
-    if (active) lastActive.current = active;
+    const active = activeRow();
+    if (active) lastActive.current = { element: active, id: active.getAttribute("data-testid") };
   });
   const firstLayout = useRef(true);
   useLayoutEffect(() => {
@@ -537,9 +544,26 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
       firstLayout.current = false;
       return;
     }
-    const active = own.current?.querySelector<HTMLElement>('[data-part-active="true"]');
-    const row = active ?? (lastActive.current?.isConnected ? lastActive.current : null);
-    row?.scrollIntoView({ block: "nearest" });
+    const remembered = lastActive.current;
+    const find = (): HTMLElement | null => {
+      const active = activeRow();
+      if (active) return active;
+      if (remembered?.element.isConnected) return remembered.element;
+      if (!remembered?.id) return null;
+      const id = remembered.id;
+      return [...(own.current?.querySelectorAll<HTMLElement>("[data-testid]") ?? [])].find((one) => one.getAttribute("data-testid") === id) ?? null;
+    };
+    find()?.scrollIntoView({ block: "nearest" });
+    // The narrower or wider column can switch rows and cards once it is measured, after this
+    // layout; the row is brought back once more when that has been drawn.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => find()?.scrollIntoView({ block: "nearest" }));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
   }, [columnScrolls]);
 
   return (
