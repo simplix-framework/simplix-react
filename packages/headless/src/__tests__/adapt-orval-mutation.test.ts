@@ -116,6 +116,16 @@ describe("adaptOrvalUpdate", () => {
 });
 
 describe("adaptOrvalDelete", () => {
+  it("hands the caller's refusal handler on to the mutation", () => {
+    const mutation = createMockMutation();
+    const adapted = adaptOrvalDelete(mutation, "petId");
+    const onError = vi.fn();
+
+    adapted.mutate("abc-123", { onError });
+
+    expect(mutation.mutate).toHaveBeenCalledWith({ petId: "abc-123" }, expect.objectContaining({ onError }));
+  });
+
   it("maps id to { [pathParam]: id }", () => {
     const mutation = createMockMutation();
     const adapted = adaptOrvalDelete(mutation, "petId");
