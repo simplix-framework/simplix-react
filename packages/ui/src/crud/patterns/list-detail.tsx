@@ -3,6 +3,7 @@ import {
   createContext,
   forwardRef,
   useCallback,
+  useLayoutEffect,
   useContext,
   useEffect,
   useRef,
@@ -510,10 +511,31 @@ export interface PanelProps {
 
 const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, ref) => {
   const { variant, activePanel } = useListDetail();
+  const own = useRef<HTMLElement | null>(null);
+  const setRefs = useCallback(
+    (node: HTMLElement | null) => {
+      own.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  // Opening the detail makes the list a column that scrolls inside itself, and closing it hands
+  // the scroll back to the page; either change drops the place the reader was at. The row the
+  // detail belongs to is brought back into sight, the least distance that shows it.
+  const columnScrolls = variant === "panel" && activePanel === "detail";
+  const firstLayout = useRef(true);
+  useLayoutEffect(() => {
+    if (firstLayout.current) {
+      firstLayout.current = false;
+      return;
+    }
+    own.current?.querySelector<HTMLElement>('[data-part-active="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [columnScrolls]);
 
   return (
     <article
-      ref={ref}
+      ref={setRefs}
       data-panel="list"
       className={cn(
         "flex flex-col min-w-0",
