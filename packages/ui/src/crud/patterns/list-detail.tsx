@@ -523,14 +523,23 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
   // Opening the detail makes the list a column that scrolls inside itself, and closing it hands
   // the scroll back to the page; either change drops the place the reader was at. The row the
   // detail belongs to is brought back into sight, the least distance that shows it.
+  // A closing detail stops marking its row active before the list is laid out again, so the row
+  // last marked while the detail was open is the one brought back on closing.
   const columnScrolls = variant === "panel" && activePanel === "detail";
+  const lastActive = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const active = own.current?.querySelector<HTMLElement>('[data-part-active="true"]');
+    if (active) lastActive.current = active;
+  });
   const firstLayout = useRef(true);
   useLayoutEffect(() => {
     if (firstLayout.current) {
       firstLayout.current = false;
       return;
     }
-    own.current?.querySelector<HTMLElement>('[data-part-active="true"]')?.scrollIntoView({ block: "nearest" });
+    const active = own.current?.querySelector<HTMLElement>('[data-part-active="true"]');
+    const row = active ?? (lastActive.current?.isConnected ? lastActive.current : null);
+    row?.scrollIntoView({ block: "nearest" });
   }, [columnScrolls]);
 
   return (

@@ -17,8 +17,9 @@ describe("ListDetail keeps the reader's row in sight", () => {
       <ListDetail.List>
         <table>
           <tbody>
-            <tr data-part-active="false"><td>A</td></tr>
-            <tr data-part-active="true"><td>B</td></tr>
+            <tr data-part-active="false" data-testid="row-a"><td>A</td></tr>
+            {/* The row is active while its detail is open, as a list marks it. */}
+            <tr data-part-active={activePanel === "detail" ? "true" : "false"} data-testid="row-b"><td>B</td></tr>
           </tbody>
         </table>
       </ListDetail.List>
@@ -39,6 +40,7 @@ describe("ListDetail keeps the reader's row in sight", () => {
 
     view.rerender(screenWith("list"));
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView.mock.contexts[1]).toHaveProperty("textContent", "B");
   });
 
   it("does nothing when no row is active", () => {
