@@ -52,6 +52,15 @@ describe("CrudTree.Toolbar", () => {
 });
 
 describe("CrudTree.Search", () => {
+  it("names the search box by its prompt, so it is announced with a name and not only a hint", () => {
+    render(
+      <CrudTree>
+        <CrudTree.Search placeholder="Find nodes..." />
+      </CrudTree>,
+    );
+    expect(screen.getByRole("searchbox", { name: "Find nodes..." })).toBeTruthy();
+  });
+
   it("renders search input with default placeholder from context", () => {
     render(
       <CrudTree>
