@@ -21,7 +21,8 @@ class FakeResizeObserver {
   }
   static resize(target: Element) {
     for (const observer of FakeResizeObserver.all) {
-      if (observer.targets.has(target)) observer.callback([], observer as unknown as ResizeObserver);
+      // The entry names the element that changed, as a browser reports it.
+      if (observer.targets.has(target)) observer.callback([{ target } as ResizeObserverEntry], observer as unknown as ResizeObserver);
     }
   }
 }
@@ -199,6 +200,48 @@ describe("TabsList scrollArrows", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("tab", { name: "C" }));
     expect(strip.scrollLeft).toBe(50);
+  });
+
+  it("brings the chosen tab back when a tab before it grows after the reader scrolled a little while it stayed in sight", () => {
+    render(four("c"));
+    const strip = screen.getByRole("tablist");
+    const { geometry, scrollIntoView } = layOut(strip, { A: 100, B: 100, C: 100, D: 100 }, 300);
+    // The reader scrolls a little; C (200-300) stays in sight within 10-310.
+    act(() => {
+      strip.scrollLeft = 10;
+      fireEvent.scroll(strip);
+    });
+    scrollIntoView.mockClear();
+    // B widens and pushes C to 250-350, past the end of the view.
+    geometry.widths.B = 150;
+    act(() => FakeResizeObserver.resize(screen.getByRole("tab", { name: "B" })));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(strip.scrollLeft).toBe(50);
+  });
+
+  it("leaves the reader's scroll alone when a tab grows while the chosen tab was already out of sight", () => {
+    render(four("a"));
+    const strip = screen.getByRole("tablist");
+    const { geometry, scrollIntoView } = layOut(strip, { A: 100, B: 100, C: 100, D: 100 }, 300);
+    act(() => {
+      strip.scrollLeft = 100;
+      fireEvent.scroll(strip);
+    });
+    scrollIntoView.mockClear();
+    geometry.widths.C = 150;
+    act(() => FakeResizeObserver.resize(screen.getByRole("tab", { name: "C" })));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(strip.scrollLeft).toBe(100);
+  });
+
+  it("does not scroll when the tabs still fit after one grows", () => {
+    render(four("d"));
+    const strip = screen.getByRole("tablist");
+    const { geometry, scrollIntoView } = layOut(strip, { A: 50, B: 50, C: 50, D: 50 }, 300);
+    geometry.widths.B = 80;
+    act(() => FakeResizeObserver.resize(screen.getByRole("tab", { name: "B" })));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(strip.scrollLeft).toBe(0);
   });
 
   it("brings a newly chosen tab into sight", async () => {

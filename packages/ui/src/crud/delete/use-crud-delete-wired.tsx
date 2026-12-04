@@ -59,6 +59,11 @@ export function useCrudDeleteWired(
         del.cancel();
         onDeleted?.();
       },
+      // A refusal is answered by the app's own error surface; the confirmation is closed so that
+      // answer is not drawn behind a question that has already been asked.
+      onError: () => {
+        del.cancel();
+      },
     });
   }, [del.target, del.cancel, deleteMutation, onDeleted]);
 

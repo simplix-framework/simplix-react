@@ -128,6 +128,20 @@ describe("CrudTree.Table", () => {
     expect(screen.getByText("Category B")).toBeTruthy();
   });
 
+  it("keeps a leaf row's toggle slot out of the accessibility tree, where it would be a button with no name", () => {
+    const { container } = render(
+      <CrudTree>
+        <CrudTree.Table data={treeData}>
+          <CrudTree.Column<TreeNode> field="name" header="Name" />
+        </CrudTree.Table>
+      </CrudTree>,
+    );
+    const leaves = [...container.querySelectorAll('[data-slot="crud-tree-toggle"][data-branch="false"]')];
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) expect(leaf.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getAllByRole("button").every((button) => (button.getAttribute("aria-label") ?? button.textContent ?? "").trim() !== "")).toBe(true);
+  });
+
   it("shows children when node is expanded (default initialExpandedDepth=1)", () => {
     render(
       <CrudTree>

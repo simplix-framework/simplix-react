@@ -44,7 +44,9 @@ export interface TabsListProps
   /**
    * Visual style variant. Triggers adapt automatically via context.
    * - `"default"` — inline segmented control, auto-width.
-   * - `"full"` — spans full width with top margin; triggers auto-expand to equal widths.
+   * - `"full"` — the page's own tab strip: it spans the full width on a hairline, the tabs keep
+   *   their own width from the start, and the chosen tab is marked by an ink line that slides
+   *   under it rather than by a filled pill.
    * - `"bookmark"` — folder-style tabs sitting on a bottom line. The line is an
    *   inset shadow (not a border) so the active tab's `bg-card` covers it without
    *   relying on overflow — the cutout survives `overflow-x-auto` horizontal scroll.
@@ -140,8 +142,10 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
  * bringing-back left it. An arrow appearing or leaving changes the strip's own width, and it does so
  * because the reader scrolled; bringing the chosen tab back then would stop that scroll, even when
  * the chosen tab was in sight and only the new arrow cut it, and keep the reader from the tabs at
- * the other end. A newly chosen tab or a tab added brings the chosen tab back again, which sets a
- * new place to compare against.
+ * the other end. A tab growing is different: it moves the chosen tab without the reader asking, so
+ * when the chosen tab was in sight before a tab changed size and is not after, it is brought back
+ * even if the reader had scrolled. A newly chosen tab or a tab added brings the chosen tab back
+ * again, which sets a new place to compare against.
  */
 function useOverflowEdges(list: { readonly current: HTMLDivElement | null }, enabled: boolean): OverflowEdges {
   const [edges, setEdges] = useState<OverflowEdges>({ start: false, end: false });
@@ -159,7 +163,14 @@ function useOverflowEdges(list: { readonly current: HTMLDivElement | null }, ena
     // tab at once (the strip sets no smooth scrolling), so any later difference is a scroll that
     // did not come from bringing it back.
     let revealedAt = strip.scrollLeft;
-    const read = () => setEdges(overflowEdges(strip.scrollLeft, strip.clientWidth, strip.scrollWidth));
+    // Whether the chosen tab stood wholly in sight when the strip was last read: a tab growing
+    // after that can only have pushed it out.
+    let chosenWasInSight = false;
+    const read = () => {
+      const chosen = chosenTab();
+      chosenWasInSight = chosen !== null && inSight(chosen);
+      setEdges(overflowEdges(strip.scrollLeft, strip.clientWidth, strip.scrollWidth));
+    };
     const reveal = () => {
       const chosen = chosenTab();
       // Left alone when already in sight: a scroll to where the strip stands still stops a smooth
@@ -169,8 +180,11 @@ function useOverflowEdges(list: { readonly current: HTMLDivElement | null }, ena
       read();
     };
     // The pixel of slack matches the one `whollyInSight` and `overflowEdges` allow.
-    const resized = () => {
+    const resized = (entries: readonly ResizeObserverEntry[]) => {
+      const tabChanged = entries.some((entry) => entry.target !== strip);
+      const chosen = chosenTab();
       if (Math.abs(strip.scrollLeft - revealedAt) <= 1) reveal();
+      else if (tabChanged && chosenWasInSight && chosen && !inSight(chosen)) reveal();
       else read();
     };
     reveal();

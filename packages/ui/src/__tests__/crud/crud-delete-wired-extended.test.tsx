@@ -126,4 +126,22 @@ describe("useCrudDeleteWired (extended)", () => {
 
     expect(deleteMutation.mutate).toHaveBeenCalledWith("1", expect.any(Object));
   });
+
+  it("closes the confirmation when the server refuses the delete, so the refusal is not answered behind it", () => {
+    const deleteMutation = createDeleteMutation();
+    deleteMutation.mutate.mockImplementation((_id: string, handlers?: { onError?: (error: unknown) => void }) => {
+      handlers?.onError?.(new Error("refused"));
+    });
+    const onDeleted = vi.fn();
+    const { result } = renderHook(() =>
+      useCrudDeleteWired({ deleteMutation, labels: defaultLabels, onDeleted }),
+    );
+    act(() => result.current.requestDelete({ id: "1", name: "Item" }));
+    const { getByTestId } = render(<>{result.current.deleteDialog}</>);
+
+    act(() => fireEvent.click(getByTestId("confirm-btn")));
+
+    expect(result.current.deleteDialog).toBeNull();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
 });

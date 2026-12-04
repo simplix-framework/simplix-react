@@ -255,6 +255,8 @@ function TreeSearch({ value, onChange, placeholder, className }: TreeSearchProps
           }
         }}
         placeholder={placeholder ?? t("tree.searchPlaceholder")}
+        // A placeholder is a hint that disappears as the reader types; the prompt names the box too.
+        aria-label={placeholder ?? t("tree.searchPlaceholder")}
         {...partAttributes(crudTreeSearchInputStyle, {})}
       />
     </div>
@@ -557,6 +559,8 @@ function TreeTable<T>({
                   }}
                   tabIndex={meta._hasChildren ? 0 : -1}
                   aria-label={meta._hasChildren ? t(meta._isExpanded ? "tree.collapse" : "tree.expand") : undefined}
+                  // A leaf's slot only keeps the names aligned; as a button it would be announced with no name.
+                  aria-hidden={meta._hasChildren ? undefined : true}
                 >
                   {meta._hasChildren ? (
                     meta._isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />
@@ -765,6 +769,7 @@ function TreeHeaderActions({ searchPlaceholder, className }: TreeHeaderActionsPr
                 value={ctx?.search ?? ""}
                 onChange={(e) => ctx?.setSearch(e.target.value)}
                 placeholder={searchPlaceholder ?? t("tree.searchPlaceholder")}
+                aria-label={searchPlaceholder ?? t("tree.searchPlaceholder")}
                 className="h-7 w-44"
                 {...partAttributes(crudTreeSearchPopoverInputStyle, {})}
                 autoFocus
