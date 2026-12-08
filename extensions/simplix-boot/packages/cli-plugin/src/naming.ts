@@ -426,4 +426,10 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     // Fallback
     return { role: context.operationId, hookName: context.operationId };
   },
+
+  locatesEntity(context: OperationContext): boolean {
+    // The same lookup `resolveOperation` reads the address with, so the check reports exactly the
+    // addresses whose names are read from segments that are not the entity's.
+    return locateEntity(context.path.split("/").filter(Boolean), toKebabCase(context.entityName)) !== undefined;
+  },
 };

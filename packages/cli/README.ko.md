@@ -703,6 +703,19 @@ simplix-react meta [options]
 | `--offline` | 서버 대신 `meta.snapshot`에서 SimpliX Meta를 읽음 |
 | `-f, --force` | 이미 있는 `crud.config.ts`도 다시 씀 |
 | `--strict` | SimpliX Meta의 태그 중 어느 도메인에도 속하지 않는 것이 있으면 아무것도 생성하지 않고 0이 아닌 코드로 종료(`meta.ignoreTags`의 태그는 제외) |
+| `--strict-conventions` | 이름 규칙을 어긴 태그가 있으면 아무것도 생성하지 않고 0이 아닌 코드로 종료(`meta.ignoreTags`의 태그는 제외) |
+| `--check-only` | 검사만 실행하고 아무것도 쓰지 않음(패키지와 스냅샷 모두) |
+
+명령은 훅 이름을 읽어 내는 이름 규칙에 맞는지 모든 태그를 검사하고, 위반마다 경고 한 줄과 요약 한 줄을 출력합니다. `--strict-conventions`를 주지 않으면 생성은 그대로 진행합니다. `--strict`의 의미는 바뀌지 않으며 어느 도메인에도 속하지 않는 태그에서만 실패합니다.
+
+| 규칙 | 태그가 지키는 조건 |
+| --- | --- |
+| `tag-form` | 태그가 `<namespace>(.<namespace>)*.<Entity>` 형식임: 네임스페이스 세그먼트가 하나 이상이고, 엔티티는 PascalCase이며, 컨트롤러 클래스 이름이 아님 |
+| `entity-in-address` | 모든 오퍼레이션의 주소에 태그가 가리키는 엔티티 이름이 있음(이름 전략이 `locatesEntity`를 구현한 경우에 검사) |
+| `hook-name-collision` | 태그의 두 오퍼레이션이 같은 훅 이름으로 정해지지 않음 |
+| `base-single-read-beside-id-read` | 기본 주소에서 파라미터 없이 레코드 하나를 읽는 조회와 아이디로 읽는 조회를 한 태그에 함께 두지 않음(두 조회 모두 `get<Entity>` 이름이 필요함) |
+
+`tag-form`과 `entity-in-address`는 어느 도메인에도 속하지 않는 태그도 검사하고, 나머지 두 규칙은 도메인에 속한 태그만 검사합니다. 생성하지 않고 커밋된 스냅샷만 검사하려면 `simplix-react meta --offline --check-only`를 실행하고, 위반이 있을 때 실패시키려면 `--strict-conventions`를 함께 주세요.
 
 ### simplix-react meta-info
 
@@ -818,7 +831,7 @@ export default defineConfig({
 | `openapi[].meta.source` | SimpliX Meta 엔드포인트 URL 또는 스냅샷 경로 | 명세의 origin과 프로필의 `metaEndpoint`를 합친 값 |
 | `openapi[].meta.snapshot` | 가져온 SimpliX Meta를 커밋할 위치. `--offline`과 변경 검사에 씀 | `undefined`(Meta 단계를 매번 실행) |
 | `openapi[].meta.export` | 배럴이 Orval 출력 대신 `src/generated-meta/`를 내보내는 도메인 | `[]` |
-| `openapi[].meta.ignoreTags` | 의도적으로 어느 도메인에도 넣지 않는 태그(glob 패턴). 경고하지 않고 `--strict`도 거부하지 않음 | `[]` |
+| `openapi[].meta.ignoreTags` | 의도적으로 어느 도메인에도 넣지 않는 태그(glob 패턴). 경고하지 않고, `--strict`도 거부하지 않으며, 이름 규칙도 검사하지 않음 | `[]` |
 | `modules.groups` | `modules/` 아래에서 모듈이 아니라 모듈을 담는 디렉터리 | `[]` |
 | `modules.dependencies` | `add-module`이 만드는 모든 모듈이 의존성으로 선언할 패키지(이름 → 버전 범위) | `{}` |
 | `routes` | 모듈 그룹별로 목록 화면에 이르는 라우트 파일(`dir`, `template`, `paths`, `except`, `menu`) | `undefined`(라우트를 쓰지 않음) |

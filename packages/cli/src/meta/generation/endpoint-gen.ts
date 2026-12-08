@@ -93,6 +93,21 @@ export interface EndpointTarget {
   body?: { argument: string; ref: TypeRef };
   /** Name of the emitted response type alias. */
   responseType: string;
+  /**
+   * Whether the response is one record but the strategy was not told so, because the tag holds a
+   * read by id ({@link holdsByIdRead}) that owns `get<Entity>`.
+   */
+  singleShapeWithheld: boolean;
+}
+
+/**
+ * Operations of one tag the strategy gave one name, before {@link withOwnNames} separated them.
+ * The first keeps the name; each later one is named from its operation id where that name is free.
+ */
+export interface NameCollision {
+  name: string;
+  /** Every operation that resolved to the name, in document order. */
+  operations: OperationMeta[];
 }
 
 /** One entity's operations, and the module both halves of it are written into. */
@@ -102,6 +117,8 @@ export interface EndpointEntity {
   /** The module base, without its extension, shared by this entity's endpoints and hooks. */
   file: string;
   targets: EndpointTarget[];
+  /** The names two of its operations resolved to, which the convention check reports. */
+  collisions: NameCollision[];
 }
 
 /**
@@ -132,14 +149,14 @@ export function resolveEndpoints(
     owners.set(file, resolved.tag);
 
     const byIdRead = holdsByIdRead(resolved.operations, entity, naming);
-    const targets = withOwnNames(
+    const { targets, collisions } = withOwnNames(
       domain,
       entity,
       naming,
       byIdRead,
       resolved.operations.map((operation) => target(domain, operation, entity, naming, byIdRead)),
     );
-    entities.push({ tag: resolved.tag, entity, file, targets });
+    entities.push({ tag: resolved.tag, entity, file, targets, collisions });
   }
 
   return entities;
@@ -157,6 +174,9 @@ export function resolveEndpoints(
  * `getNotificationCatalogueCurrentUser`, role `getNotificationCatalogue`), which is the form the
  * strategy gives a custom action. Where that name is taken too, the target keeps the strategy's
  * and {@link dedupeByName} drops it, as before.
+ *
+ * Every name two operations resolved to comes back as a {@link NameCollision}, whether or not the
+ * later one could be renamed: the convention check reports it from here.
  */
 function withOwnNames(
   domain: ResolvedDomain,
@@ -164,25 +184,34 @@ function withOwnNames(
   naming: OpenApiNamingStrategy,
   byIdRead: boolean,
   targets: EndpointTarget[],
-): EndpointTarget[] {
+): { targets: EndpointTarget[]; collisions: NameCollision[] } {
   const taken = new Set(targets.map((one) => one.name));
-  const seen = new Set<string>();
+  const seen = new Map<string, OperationMeta>();
+  const collisions = new Map<string, OperationMeta[]>();
   const entityPascal = entity.charAt(0).toUpperCase() + entity.slice(1);
-  return targets.map((one) => {
-    if (!seen.has(one.name)) {
-      seen.add(one.name);
+  const named = targets.map((one) => {
+    const first = seen.get(one.name);
+    if (first === undefined) {
+      seen.set(one.name, one.operation);
       return one;
     }
+    const held = collisions.get(one.name);
+    if (held) held.push(one.operation);
+    else collisions.set(one.name, [first, one.operation]);
     const own = ownAction(one.operation.id);
     const name = `${own}${entityPascal}`;
     if (!own || taken.has(name)) return one;
     taken.add(name);
-    seen.add(name);
+    seen.set(name, one.operation);
     return target(domain, one.operation, entity, {
       ...naming,
       resolveOperation: () => ({ role: own, hookName: name }),
     }, byIdRead);
   });
+  return {
+    targets: named,
+    collisions: [...collisions.entries()].map(([name, operations]) => ({ name, operations })),
+  };
 }
 
 /** The method half of an operation id, `Controller_method` → `method`, in camel case. */
@@ -370,8 +399,15 @@ export function holdsByIdRead(
   );
 }
 
-/** What the naming strategy is told about one operation. */
-function operationContext(
+/**
+ * What the naming strategy is told about one operation.
+ *
+ * @param operation - The operation as SimpliX Meta states it
+ * @param entity - The entity its tag names ({@link entityNameOf})
+ * @param responseShape - Whether the response is one record or many, where the caller states it
+ * @returns the context the strategy's `resolveOperation` and `locatesEntity` read
+ */
+export function operationContext(
   operation: OperationMeta,
   entity: string,
   responseShape: OperationContext["responseShape"],
@@ -409,7 +445,8 @@ function target(
   byIdRead: boolean,
 ): EndpointTarget {
   const queryParams = operation.request.query;
-  const responseShape = isCollection(operation.response, domain) ? "collection" : byIdRead ? undefined : "single";
+  const collection = isCollection(operation.response, domain);
+  const responseShape = collection ? "collection" : byIdRead ? undefined : "single";
   const resolved = naming.resolveOperation(operationContext(operation, entity, responseShape));
 
   const pascal = resolved.hookName.charAt(0).toUpperCase() + resolved.hookName.slice(1);
@@ -432,6 +469,7 @@ function target(
     multipart: operation.request.contentType === "multipart",
     body: body ? { argument: bodyArgument(body), ref: body } : undefined,
     responseType: `${pascal}Response`,
+    singleShapeWithheld: !collection && byIdRead,
   };
 }
 

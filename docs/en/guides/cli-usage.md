@@ -373,6 +373,28 @@ simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 
 Operations whose tags match no configured domain are grouped under a fallback domain named after the spec title. That domain has no package, so the command skips its operations with a notice. Domains with zero matching entities are skipped.
 
+### simplix-react meta: Check the Naming Conventions
+
+`simplix-react meta` reads each hook name from a tag and an address, so it checks every tag against the conventions those names depend on before it generates:
+
+- `tag-form`: the tag is `<namespace>(.<namespace>)*.<Entity>`, with at least one namespace segment, the entity in PascalCase, and no controller class name.
+- `entity-in-address`: every operation's address spells the entity the tag names.
+- `hook-name-collision`: no two operations of the tag resolve to one hook name.
+- `base-single-read-beside-id-read`: the tag does not hold both a parameterless read of one record at its base and a read by id.
+
+Each violation is a warning, followed by a summary line, and generation proceeds. Tags in `meta.ignoreTags` are not checked. To check the committed snapshot without writing anything, and to fail on a violation:
+
+```bash
+simplix-react meta --offline --check-only --strict-conventions
+```
+
+| Option | Description |
+| --- | --- |
+| `--strict-conventions` | Exit non-zero, generating nothing, when a tag breaks a naming convention |
+| `--check-only` | Run the checks and write nothing: no package and no snapshot |
+
+`--strict` keeps its meaning: it fails on a tag no domain claims, not on a convention violation.
+
 ### Other Commands
 
 | Command | Description |

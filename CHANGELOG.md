@@ -15,6 +15,16 @@ workflow stamps it with the released version and date, then opens a fresh
 
 - `openapi[].i18nEndpoint` of `simplix.config.ts` states the server-relative path of the i18n messages endpoint, over the profile's. The CLI hands it to the profile's `i18nDownloader` as a fourth argument, and the SimpliX Boot plugin downloads from it, where it read `/api/v1/dev/i18n/messages` alone.
 - `RouterAdapter` takes `buildHref`: the address a browser opens for a route, under the path the router is mounted at. `createTanstackRouterAdapter` provides it from the router's `basepath`.
+- `simplix-react meta` checks every tag against the naming conventions its hook names are read from: `tag-form` (`<namespace>.<Entity>`, no controller class name), `entity-in-address` (each address spells the entity), `hook-name-collision` (no two operations of a tag resolve to one name) and `base-single-read-beside-id-read` (a tag does not hold a parameterless read of one record beside a read by id). Each violation is a warning and generation proceeds; `--strict-conventions` exits non-zero and generates nothing, and `--check-only` runs the checks and writes nothing (`simplix-react meta --offline --check-only` checks the committed snapshot). `--strict` still fails on unclaimed tags only, and tags in `meta.ignoreTags` are not checked.
+- `OpenApiNamingStrategy` takes an optional `locatesEntity(context)`, which the `entity-in-address` rule reads; `simplixBootNaming` implements it.
+
+### Changed
+
+After updating, run `simplix-react meta` and regenerate screens; hook names of single-record reads, plurals and attachment-style routes change.
+
+- The SimpliX Boot naming spells a plural by the word's ending, where it appended `s`: `listVisitorCompanys` → `listVisitorCompanies`, `listApprovalInboxs` → `listApprovalInboxes`; a name already ending in `s` is kept (`getAllSiteSettingss` → `getAllSiteSettings`). This applies to `simplix-react openapi` as well.
+- `simplix-react meta` names a parameterless read of one record `get<Entity>`, where it named it for a collection: `getAllSiteSettings` → `getSiteSettings` (role `getAll` kept). Only `simplix-react meta` does this; `simplix-react openapi` keeps `getAll<Entities>`. A tag that also holds a read by id keeps `getAll<Entities>` for its base read, since the read by id owns `get<Entity>`, and the convention check reports the tag.
+- The SimpliX Boot naming finds the entity in an address across path parameters and scope segments, takes its first occurrence, and reads a plural last word as the entity, so the parent's words after a parameter are no longer read as an action: `getAgreementDocumentAttachmentDocumentAttachmentList` → `getAgreementDocumentAttachmentList`, `getStaffCallRecipientRecipients` → `getAllStaffCallRecipients`. This applies to `simplix-react openapi` as well.
 
 ### Fixed
 

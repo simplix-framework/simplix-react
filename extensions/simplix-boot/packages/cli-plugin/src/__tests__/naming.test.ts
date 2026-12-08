@@ -98,6 +98,19 @@ describe("the entity in an address", () => {
   });
 });
 
+describe("locatesEntity", () => {
+  const locates = (path: string, entityName: string) =>
+    simplixBootNaming.locatesEntity!({ operationId: "operation", method: "GET", path, entityName, pathParams: [], queryParams: [], extensions: {} });
+
+  it("answers whether the address spells the entity, as the hook name is read", () => {
+    expect(locates("/api/v1/backoffice/agreement/document/{id}/attachment/{group}/list", "agreementDocumentAttachment")).toBe(true);
+    expect(locates("/api/v1/backoffice/host/delegating-hosts", "delegatingHost")).toBe(true);
+    expect(locates("/visitor-host/x", "hostSelf")).toBe(false);
+    // `api` is the API root, not the first word of `apiClient`.
+    expect(locates("/api/v1/client/keys", "apiClient")).toBe(false);
+  });
+});
+
 describe("simplixBootNaming", () => {
   const baseEntityCtx = {
     paths: [] as string[],

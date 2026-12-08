@@ -118,4 +118,16 @@ export interface OpenApiNamingStrategy {
    * @returns A {@link ResolvedOperation} with the determined role and hook name
    */
   resolveOperation(context: OperationContext): ResolvedOperation;
+  /**
+   * Whether the operation's address spells the entity its tag names.
+   *
+   * @remarks
+   * Optional. The convention check of `simplix-react meta` reports an operation this answers
+   * `false` for (rule `entity-in-address`): a strategy that reads the hook name from the address
+   * reads it from segments that are not the entity's. A strategy without it skips that rule.
+   *
+   * @param context - The operation context, the same one {@link resolveOperation} is given
+   * @returns whether the address spells the entity
+   */
+  locatesEntity?(context: OperationContext): boolean;
 }

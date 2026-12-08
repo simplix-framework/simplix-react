@@ -19,6 +19,7 @@ import {
   writeMetaSnapshot,
 } from "./openapi.js";
 import { serverEntityOf, writeEntityLabels } from "../meta/entity-labels.js";
+import { checkConventions } from "../meta/conventions.js";
 import { ignoredTagMatcher, unclaimedTagMessage } from "../meta/resolve.js";
 import { metaEntities, META_DIR, writeMetaOutput, writeMetaSchemasProxy } from "../meta/write.js";
 import { resolveSpecConfig } from "../openapi/orchestration/resolve-spec-config.js";
@@ -30,11 +31,24 @@ function metaOrigin(from: string | undefined): string | undefined {
   return from && /^https?:\/\//i.test(from) ? new URL(from).origin : undefined;
 }
 
+/** One line counting the violations per rule and naming the tags that hold them. */
+function conventionsSummary(violations: ReturnType<typeof checkConventions>): string {
+  const perRule = new Map<string, number>();
+  for (const one of violations) perRule.set(one.rule, (perRule.get(one.rule) ?? 0) + 1);
+  const tags = [...new Set(violations.map((one) => one.tag))];
+  return (
+    `${violations.length} convention violation(s) in ${tags.length} tag(s) ` +
+    `(${[...perRule].map(([rule, count]) => `${rule} ${count}`).join(", ")}): ${tags.join(", ")}.`
+  );
+}
+
 interface MetaFlags {
   domain?: string;
   offline?: boolean;
   force?: boolean;
   strict?: boolean;
+  strictConventions?: boolean;
+  checkOnly?: boolean;
 }
 
 export const metaCommand = new Command("meta")
@@ -43,6 +57,8 @@ export const metaCommand = new Command("meta")
   .option("--offline", "Read SimpliX Meta from meta.snapshot instead of the server")
   .option("-f, --force", "Rewrite crud.config.ts even where one already exists")
   .option("--strict", "Exit non-zero, generating nothing, when a tag in SimpliX Meta is claimed by no domain")
+  .option("--strict-conventions", "Exit non-zero, generating nothing, when a tag breaks a naming convention (each is a warning without it)")
+  .option("--check-only", "Run the checks and write nothing: no package and no snapshot")
   .action(reportConfigError(async (flags: MetaFlags) => {
     const rootDir = await requireProjectRoot(process.cwd());
     if (!rootDir) {
@@ -101,6 +117,14 @@ export const metaCommand = new Command("meta")
     for (const one of meta.resolved.deadPatterns) {
       log.warn(`Domain "${one.domain}" pattern "${one.pattern}" matches no tag.`);
     }
+    // The names every hook is generated under are read from the tag and the address, so a tag
+    // that breaks a convention still generates, under names nobody chose. Each is a warning unless
+    // `--strict-conventions` asks for the run to stop.
+    const violations = checkConventions(meta.resolved, meta.naming, ignored);
+    for (const one of violations) log.warn(`Convention ${one.rule}: ${one.message}`);
+    const conventionSummary = violations.length > 0 ? conventionsSummary(violations) : undefined;
+    if (conventionSummary) log.warn(conventionSummary);
+
     if (flags.strict === true && unclaimed.length > 0) {
       // Refused before anything is written, so a failed run leaves the packages as they were.
       log.error(
@@ -108,6 +132,14 @@ export const metaCommand = new Command("meta")
           "Nothing was generated; list each tag under a domain in simplix.config.ts, or under meta.ignoreTags.",
       );
       process.exit(1);
+    }
+    if (flags.strictConventions === true && conventionSummary) {
+      log.error(`--strict-conventions: ${conventionSummary} Nothing was generated.`);
+      process.exit(1);
+    }
+    if (flags.checkOnly === true) {
+      log.info("--check-only: nothing was written.");
+      return;
     }
 
     const wanted = flags.domain ? [flags.domain] : [...meta.resolved.domains.keys()];
