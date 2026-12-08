@@ -1344,7 +1344,7 @@ export async function overlayServerTranslations(
     if (!overlay) continue;
 
     const filePath = join(localesDir, `${locale}.json`);
-    const existing = await readJsonFile<Record<string, unknown>>(filePath).catch(() => ({}));
+    const existing = await readJsonFile<Record<string, unknown>>(filePath).catch((): Record<string, unknown> => ({}));
     // The server labels every property of an entity class, a reference's nested record included;
     // only the fields the entity's own DTOs carry are the entity's to label. A field the locale
     // file already holds for the entity is one of them: the contract wrote its word there, and a
