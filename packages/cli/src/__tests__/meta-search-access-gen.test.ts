@@ -714,7 +714,7 @@ describe("generateAccessFiles states what each operation requires of the caller"
     const user = generateAccessFiles(domainOf("user"), { naming: simplixBootNaming });
     const avatar = fileOf(user.files, "access/avatar.ts");
     expect([...avatar.matchAll(/^export const (\w+)/gm)].map((match) => match[1])).toEqual([
-      "getAllAvatarsAccess",
+      "getAvatarAccess",
       "getAvatarAvatarAccess",
     ]);
   });

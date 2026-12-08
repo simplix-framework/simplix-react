@@ -48,6 +48,20 @@ export interface OperationContext {
   description?: string;
   /** 200 response schema name */
   responseType?: string;
+  /**
+   * Whether the 2xx response holds many records or one.
+   *
+   * @remarks
+   * `"collection"` is an array, a page or a slice; `"single"` is anything else, a file or an empty
+   * body included. A strategy reads it to tell a parameterless read of one record (a settings
+   * document) from the unpaged read of a collection, which share a path shape. Absent, a strategy
+   * names the read as it did before the field existed.
+   *
+   * The SimpliX Meta generation sets it; the OpenAPI generation does not yet, because Orval's
+   * operation name override sees the response unresolved and the two names it and the openapi
+   * command derive have to agree.
+   */
+  responseShape?: "single" | "collection";
   /** Request body schema name */
   requestType?: string;
   /** Path parameter names */

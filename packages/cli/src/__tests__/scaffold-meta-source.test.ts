@@ -518,6 +518,17 @@ describe("the roles nothing generated reaches", () => {
   });
 });
 
+describe("the hook a role names", () => {
+  it("records the strategy's name for a read of one record, which keeps the role getAll", () => {
+    // `GET /api/v1/system/settings` answers one settings document. The screen scaffold imports the
+    // hook under the name the roles map records, so a name derived from the role would be
+    // `getAllSiteSettings`, which the domain package does not export.
+    const source = sourceOf("system", "system.SiteSettings");
+    expect(source.roles.getAll).toBe("getSiteSettings");
+    expect(source.roles.get).toBeUndefined();
+  });
+});
+
 // ── Driving the command ──────────────────────────────────────
 
 vi.mock("ora", () => ({

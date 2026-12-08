@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import {
   runOrval,
   tryImportOrval,
@@ -241,6 +242,70 @@ describe("buildOperationContext (via runOrval naming)", () => {
     }
 
     // Cleanup
+    delete (globalThis as unknown as Record<string, unknown>).__capturedOperationName;
+  });
+
+  it("passes no response shape, so a parameterless read of one record keeps getAll<Es>", async () => {
+    // The OpenAPI generation names hooks twice, here for Orval and in the openapi command for the
+    // re-exports and crud.config.ts. Orval hands this override unresolved `$ref`s, so neither half
+    // judges the response shape and both keep the names they had.
+    const namingModule = fileURLToPath(
+      new URL("../../../../extensions/simplix-boot/packages/cli-plugin/src/naming.ts", import.meta.url),
+    );
+    const { simplixBootNaming } = (await import(namingModule)) as {
+      simplixBootNaming: import("../openapi/naming/naming-strategy.js").OpenApiNamingStrategy;
+    };
+    const resolveOperation = vi.spyOn(simplixBootNaming, "resolveOperation");
+
+    const nodeModules = join(tempDir, "node_modules/orval");
+    await mkdir(nodeModules, { recursive: true });
+    await writeFile(join(nodeModules, "package.json"), JSON.stringify({ name: "orval", main: "index.js" }));
+    await writeFile(
+      join(nodeModules, "index.js"),
+      `module.exports = {
+        generate: async function(config) {
+          if (config && config.output && config.output.override && config.output.override.operationName) {
+            global.__capturedOperationName = config.output.override.operationName;
+          }
+        }
+      };`,
+    );
+    await writeFile(join(tempDir, "package.json"), JSON.stringify({ name: "test" }));
+    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await runOrval(makeSpinner(), tempDir, "test-domain", {
+      naming: simplixBootNaming,
+      entityMap: new Map([["system.SiteSettings", "siteSettings"]]),
+      entityName: "siteSettings",
+      specRelativePath: "../spec.json",
+      tags: ["system.SiteSettings"],
+    });
+    consoleSpy.mockRestore();
+
+    const capturedFn = (globalThis as unknown as Record<string, unknown>).__capturedOperationName as
+      | ((operation: Record<string, unknown>, path: string, method: string) => string)
+      | undefined;
+    expect(capturedFn).toBeDefined();
+    const name = capturedFn!(
+      {
+        operationId: "get_3",
+        tags: ["system.SiteSettings"],
+        responses: {
+          "200": {
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/SimpliXApiResponseSiteSettingsDTO" } },
+            },
+          },
+        },
+      },
+      "/api/v1/system/site-settings",
+      "get",
+    );
+
+    expect(resolveOperation.mock.calls[0][0].responseShape).toBeUndefined();
+    expect(name).toBe("getAllSiteSettings");
+
+    resolveOperation.mockRestore();
     delete (globalThis as unknown as Record<string, unknown>).__capturedOperationName;
   });
 });

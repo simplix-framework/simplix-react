@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, it, expect } from "vitest";
-import type { DtoMeta } from "../meta/types.js";
+import type { DtoMeta, TypeRef } from "../meta/types.js";
 import type {
   OpenApiNamingStrategy,
   OperationContext,
@@ -466,7 +466,7 @@ describe("generateEndpointFiles writes the request half", () => {
 
   it("declares each name once where two operations resolve to one, and keeps both", () => {
     // `user.Avatar` serves the same read at `/{userId}-avatar-{size}.{ext}` and
-    // `/{userId}-avatar.{ext}`, and the strategy names both `getAllAvatars`. Emitting each under
+    // `/{userId}-avatar.{ext}`, and the strategy names both `getAvatar`. Emitting each under
     // that name declares the constant twice and the package stops compiling, so the later one is
     // named from its own operation id and both stay callable.
     const user = resolved.domains.get("user");
@@ -476,7 +476,7 @@ describe("generateEndpointFiles writes the request half", () => {
     const hooks = generateHookFiles(user!, { naming: simplixBootNaming });
 
     // Both halves, because they are emitted separately: the first fix reached the endpoints and
-    // left the hooks declaring `useGetAllAvatars` twice.
+    // left the hooks declaring `useGetAvatar` twice.
     for (const emitted of [module, hooks.files.get("hooks/avatar.ts") ?? ""]) {
       const declared = [...emitted.matchAll(/^export (?:const|function) (\w+)/gm)].map(
         (one) => one[1],
@@ -485,7 +485,7 @@ describe("generateEndpointFiles writes the request half", () => {
       expect(ts.transpileModule(emitted, { reportDiagnostics: true }).diagnostics ?? []).toEqual([]);
     }
 
-    expect(module).toContain("export const getAllAvatars");
+    expect(module).toContain("export const getAvatar ");
     expect(module).toContain("export const getAvatarAvatar");
     expect(avatars.duplicateExports).toEqual([]);
   });
@@ -537,7 +537,7 @@ describe("generateEndpointFiles says what it could not name once", () => {
   it("reports nothing where one entity's operations collided and were named apart", () => {
     // `public.user.Avatar` serves the image and its thumbnail from paths whose parameters sit
     // inside a segment, and the strategy reads no action out of either: both resolve to
-    // `getAllAvatars`. The later one takes its operation id's name, so no name is left to report.
+    // `getAvatar`. The later one takes its operation id's name, so no name is left to report.
     const user = generateEndpointFiles(domainOf("user"), { naming: simplixBootNaming });
     expect(user.duplicateExports).toEqual([]);
   });
@@ -672,7 +672,7 @@ describe("resolveEndpoints keeps every operation of an entity reachable", () => 
   it("names a later operation from its own id rather than dropping it", () => {
     const [entity] = resolveEndpoints(domain, simplixBootNaming);
     expect(entity.targets.map((one) => [one.name, one.role])).toEqual([
-      ["getAllCurrentUsers", "getAll"],
+      ["getCurrentUser", "getAll"],
       ["getAvatarCurrentUser", "getAvatar"],
       ["getNotificationCatalogueCurrentUser", "getNotificationCatalogue"],
     ]);
@@ -680,9 +680,52 @@ describe("resolveEndpoints keeps every operation of an entity reachable", () => 
 
   it("writes a hook for each and reports no duplicate", () => {
     const hooks = [...generateHookFiles(domain, { naming: simplixBootNaming }).files.values()].join("\n");
-    expect(hooks).toContain("export function useGetAllCurrentUsers");
+    expect(hooks).toContain("export function useGetCurrentUser");
     expect(hooks).toContain("export function useGetAvatarCurrentUser");
     expect(hooks).toContain("export function useGetNotificationCatalogueCurrentUser");
     expect(generateEndpointFiles(domain, { naming: simplixBootNaming }).duplicateExports).toEqual([]);
+  });
+});
+
+describe("resolveEndpoints names a parameterless read by what it returns", () => {
+  // One entity whose only route reads its base path; only the declared response differs.
+  const nameOf = (response: TypeRef) => {
+    const domain = {
+      ...org,
+      entities: [
+        {
+          tag: "x.Thing",
+          operations: [
+            {
+              id: "ThingRest_read",
+              method: "GET",
+              path: "/x/thing",
+              tag: "x.Thing",
+              summary: "read",
+              request: { query: [], path: [] },
+              response,
+              access: { kind: "authenticated" },
+            },
+          ],
+        },
+      ],
+    } as unknown as ResolvedDomain;
+    const [entity] = resolveEndpoints(domain, simplixBootNaming);
+    return [entity.targets[0].name, entity.targets[0].role];
+  };
+  const envelope = (body: TypeRef): TypeRef => ({ kind: "container", name: "SimpliXApiResponse", args: [body] });
+
+  it("names a read of one record get<Entity>, keeping the role getAll", () => {
+    expect(nameOf(envelope({ kind: "ref", name: "ThingDTO" }))).toEqual(["getThing", "getAll"]);
+  });
+
+  it("names a read of a list getAll<Entities>", () => {
+    expect(
+      nameOf(envelope({ kind: "container", name: "List", args: [{ kind: "ref", name: "ThingDTO" }] })),
+    ).toEqual(["getAllThings", "getAll"]);
+  });
+
+  it("names a read of a file get<Entity>", () => {
+    expect(nameOf({ kind: "binary" })).toEqual(["getThing", "getAll"]);
   });
 });

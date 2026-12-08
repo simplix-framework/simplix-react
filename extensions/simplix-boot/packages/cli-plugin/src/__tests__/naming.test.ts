@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { pluralize, simplixBootNaming } from "../naming.js";
 
 /** Resolves an operation the way the generator does: the entity from the tag, the parameters from the path. */
-function resolve(context: { method: string; path: string; tag: string }) {
+function resolve(context: {
+  method: string;
+  path: string;
+  tag: string;
+  responseShape?: "single" | "collection";
+}) {
   return simplixBootNaming.resolveOperation({
     operationId: "operation",
     method: context.method,
@@ -19,6 +24,7 @@ function resolve(context: { method: string; path: string; tag: string }) {
     pathParams: [...context.path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]),
     queryParams: [],
     extensions: {},
+    responseShape: context.responseShape,
   });
 }
 
@@ -38,6 +44,20 @@ describe("pluralize", () => {
     expect(resolve({ method: "POST", path: "/api/v1/visitor/company/search", tag: "visitor.VisitorCompany" }).hookName).toBe(
       "searchVisitorCompanies",
     );
+  });
+});
+
+describe("a parameterless read", () => {
+  it("names a parameterless single-record read get<E>", () => {
+    // The role stays `getAll`: the role `get` means one record by its path id to the mock
+    // generator and the screen scaffold, and this read has no id.
+    const r = resolve({ method: "GET", path: "/api/v1/backoffice/system/site-settings", tag: "system.SiteSettings", responseShape: "single" });
+    expect(r).toEqual({ role: "getAll", hookName: "getSiteSettings" });
+  });
+
+  it("keeps getAll<Es> for a collection and when the shape is not given", () => {
+    expect(resolve({ method: "GET", path: "/api/v1/backoffice/visit/type", tag: "visit.VisitType", responseShape: "collection" }).hookName).toBe("getAllVisitTypes");
+    expect(resolve({ method: "GET", path: "/api/v1/backoffice/visit/type", tag: "visit.VisitType" }).hookName).toBe("getAllVisitTypes");
   });
 });
 

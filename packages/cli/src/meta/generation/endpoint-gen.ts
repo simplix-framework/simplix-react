@@ -6,6 +6,7 @@ import {
   ENUM_MODULE,
   entityModuleBase,
   HEADER,
+  isCollection,
   memberName,
   PRIMITIVES,
 } from "./emit.js";
@@ -193,7 +194,7 @@ function ownAction(operationId: string): string {
  *
  * Two operations can resolve to one name - `user.Avatar` serves the same read at
  * `/{userId}-avatar-{size}.{ext}` and `/{userId}-avatar.{ext}`, and the strategy names both
- * `getAllAvatars`. Emitting each declares the constant twice and the module does not compile, so
+ * `getAvatar`. Emitting each declares the constant twice and the module does not compile, so
  * the later ones are dropped where declarations are written and reported through
  * `duplicateExports`: the name that survives is a decision for whoever owns the routes, and a
  * package that does not build hides it.
@@ -359,6 +360,7 @@ function target(
     // SimpliX Meta carries no description, and no `x-` extensions; the OpenAPI path passes `{}` too.
     description: undefined,
     responseType: innermostRef(operation.response),
+    responseShape: isCollection(operation.response, domain) ? "collection" : "single",
     requestType: innermostRef(operation.request.body),
     pathParams: operation.request.path.map((param) => param.name),
     queryParams: queryParams.map((param) => param.name),

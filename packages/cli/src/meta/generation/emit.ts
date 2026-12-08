@@ -110,6 +110,16 @@ export function payloadOf(ref: TypeRef | undefined, domain: ResolvedDomain): Typ
   return ref;
 }
 
+/**
+ * Whether a response is a collection, which decides between one row and the whole list: the mock
+ * answers with one or with all, and the naming strategy names the read for one record or for many.
+ */
+export function isCollection(ref: TypeRef | undefined, domain: ResolvedDomain): boolean {
+  const payload = payloadOf(ref, domain);
+  // A `Map` is a keyed object rather than a sequence, and nothing indexes it by a row.
+  return payload?.kind === "container" && payload.name !== "Map";
+}
+
 /** The reference a type carries, inside however many containers hold it. */
 export function innermostRef(ref: TypeRef | undefined): TypeRef | undefined {
   if (!ref) return undefined;

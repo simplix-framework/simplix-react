@@ -307,7 +307,13 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
         return { role: "get", hookName: `get${pascal}` };
       }
       // GET /entity (base path, no sub-path, no path param) → getAll
-      // Distinct from GET /entity/search which is the paginated "list" role
+      // Distinct from GET /entity/search which is the paginated "list" role.
+      // A read of one record at the base path (a settings document) is named for that record,
+      // but keeps the role: `get` means one record by its path id to the mock generator and the
+      // screen scaffold, and this read has no id.
+      if (context.responseShape === "single") {
+        return { role: "getAll", hookName: `get${pascal}` };
+      }
       return { role: "getAll", hookName: `getAll${pluralize(pascal)}` };
     }
 

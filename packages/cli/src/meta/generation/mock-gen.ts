@@ -7,6 +7,7 @@ import type { ResolvedDomain, ResolvedType } from "../resolve.js";
 import {
   HEADER,
   innermostRef,
+  isCollection,
   memberName,
   payloadOf,
   reachableFrom,
@@ -486,13 +487,6 @@ function sortByRouteShape(targets: EndpointTarget[]): EndpointTarget[] {
 function answersInEnvelope(ref: TypeRef | undefined, domain: ResolvedDomain): boolean {
   if (ref === undefined) return true;
   return ref.kind === "container" && domain.containers.get(ref.name)?.unwrap === true;
-}
-
-/** Whether a response is a collection, which decides between one row and the whole list. */
-function isCollection(ref: TypeRef | undefined, domain: ResolvedDomain): boolean {
-  const payload = payloadOf(ref, domain);
-  // A `Map` is a keyed object rather than a sequence, and nothing indexes it by a row.
-  return payload?.kind === "container" && payload.name !== "Map";
 }
 
 function isNumericParam(param: ParamMeta): boolean {
