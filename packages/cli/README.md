@@ -731,8 +731,8 @@ The command checks every tag against the naming conventions the hook names are r
 
 | Rule | A tag keeps it when |
 | --- | --- |
-| `tag-form` | The tag is `<namespace>(.<namespace>)*.<Entity>`: at least one namespace segment, the entity in PascalCase, and not a controller class name |
-| `entity-in-address` | Every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments (checked where the naming strategy implements `locatesEntity`) |
+| `tag-form` | The tag is `<namespace>(.<namespace>)*.<Entity>`: at least one namespace segment, the entity in PascalCase, and not a controller class name. An entity name ending in `Controller` counts as one, since generation strips that suffix |
+| `entity-in-address` | Every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments (checked where the naming strategy implements `locatesEntity`). The kebab case breaks a name only where a lower-case letter is followed by an upper-case one, so `OAuth2Client` is looked for as `oauth2client` and `SSOProvider` as `ssoprovider` |
 | `hook-name-collision` | No two operations of the tag resolve to one hook name |
 | `base-single-read-beside-id-read` | The tag does not hold both a parameterless read of one record at its base and a read by id, which both want `get<Entity>` |
 

@@ -382,6 +382,8 @@ Operations whose tags match no configured domain are grouped under a fallback do
 - `hook-name-collision`: no two operations of the tag resolve to one hook name.
 - `base-single-read-beside-id-read`: the tag does not hold both a parameterless read of one record at its base and a read by id.
 
+The entity's kebab case breaks the name only where a lower-case letter is followed by an upper-case one, as the SimpliX Boot naming does, so an entity with a digit or an acronym is looked for as one word: `OAuth2Client` as `oauth2client`, `SSOProvider` as `ssoprovider`. An address that spells it `oauth2-client` or `sso-provider` is reported, and its hook names follow the reading of an address that does not contain the entity; list such a tag in `meta.ignoreTags`. A tag whose entity name ends in `Controller` is reported under `tag-form`, because generation strips that suffix from the entity name as part of a controller class name.
+
 Each violation is a warning, followed by a summary line, and generation proceeds. Tags in `meta.ignoreTags` are not checked. The two hook name rules cover the domains the run generates only, so `--domain` and a domain whose package folder does not exist leave the other domains unchecked. To check the committed snapshot without writing anything, and to fail on a violation:
 
 ```bash

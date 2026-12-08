@@ -382,6 +382,8 @@ simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 - `hook-name-collision`: 태그의 두 오퍼레이션이 같은 훅 이름으로 정해지지 않습니다.
 - `base-single-read-beside-id-read`: 기본 주소에서 파라미터 없이 레코드 하나를 읽는 조회와 아이디로 읽는 조회를 한 태그에 함께 두지 않습니다.
 
+엔티티 이름의 kebab case는 SimpliX Boot 이름 규칙과 같이 소문자 다음에 대문자가 오는 자리에서만 끊습니다. 그래서 숫자나 약어가 들어간 엔티티는 한 단어로 찾습니다. 예를 들어 `OAuth2Client`는 `oauth2client`로, `SSOProvider`는 `ssoprovider`로 찾습니다. 주소에 `oauth2-client`나 `sso-provider`로 적혀 있으면 위반으로 보고하고, 훅 이름은 주소에 엔티티가 없을 때의 규칙으로 정합니다. 이런 태그는 `meta.ignoreTags`에 넣으세요. 엔티티 이름이 `Controller`로 끝나는 태그는 `tag-form` 위반으로 보고합니다. 생성할 때 이 접미사를 컨트롤러 클래스 이름의 일부로 보고 엔티티 이름에서 지우기 때문입니다.
+
 위반마다 경고를 출력하고 마지막에 요약 한 줄을 출력한 뒤 생성을 진행합니다. `meta.ignoreTags`의 태그는 검사하지 않습니다. 훅 이름에 관한 두 규칙은 이번 실행에서 생성하는 도메인에만 적용하므로, `--domain`으로 지정하지 않은 도메인과 패키지 폴더가 없는 도메인은 검사하지 않습니다. 아무것도 쓰지 않고 커밋된 스냅샷만 검사하면서 위반이 있으면 실패시키려면 다음과 같이 실행하세요.
 
 ```bash
