@@ -106,8 +106,14 @@ export interface EndpointTarget {
  */
 export interface NameCollision {
   name: string;
-  /** Every operation that resolved to the name, in document order. */
-  operations: OperationMeta[];
+  /** The operation that keeps the name, the first in document order. */
+  first: OperationMeta;
+  /**
+   * Every later operation, in document order, with the name its operation id gave it. `ownName` is
+   * absent where the operation id gives no name or a name already taken: the operation keeps the
+   * strategy's name and {@link dedupeByName} drops it, so it gets no function and no hook.
+   */
+  later: { operation: OperationMeta; ownName?: string }[];
 }
 
 /** One entity's operations, and the module both halves of it are written into. */
@@ -187,7 +193,7 @@ function withOwnNames(
 ): { targets: EndpointTarget[]; collisions: NameCollision[] } {
   const taken = new Set(targets.map((one) => one.name));
   const seen = new Map<string, OperationMeta>();
-  const collisions = new Map<string, OperationMeta[]>();
+  const collisions = new Map<string, NameCollision>();
   const entityPascal = entity.charAt(0).toUpperCase() + entity.slice(1);
   const named = targets.map((one) => {
     const first = seen.get(one.name);
@@ -195,12 +201,15 @@ function withOwnNames(
       seen.set(one.name, one.operation);
       return one;
     }
-    const held = collisions.get(one.name);
-    if (held) held.push(one.operation);
-    else collisions.set(one.name, [first, one.operation]);
+    const collision = collisions.get(one.name) ?? { name: one.name, first, later: [] };
+    collisions.set(one.name, collision);
     const own = ownAction(one.operation.id);
     const name = `${own}${entityPascal}`;
-    if (!own || taken.has(name)) return one;
+    if (!own || taken.has(name)) {
+      collision.later.push({ operation: one.operation });
+      return one;
+    }
+    collision.later.push({ operation: one.operation, ownName: name });
     taken.add(name);
     seen.set(name, one.operation);
     return target(domain, one.operation, entity, {
@@ -210,7 +219,7 @@ function withOwnNames(
   });
   return {
     targets: named,
-    collisions: [...collisions.entries()].map(([name, operations]) => ({ name, operations })),
+    collisions: [...collisions.values()],
   };
 }
 

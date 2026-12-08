@@ -375,14 +375,14 @@ simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 
 ### simplix-react meta: 이름 규칙 검사
 
-`simplix-react meta`는 훅 이름을 태그와 주소에서 읽어 내므로, 생성하기 전에 그 이름이 기대는 규칙에 맞는지 모든 태그를 검사합니다.
+`simplix-react meta`는 태그와 주소로 훅 이름을 정하므로, 생성하기 전에 모든 태그가 그 이름을 정하는 규칙에 맞는지 검사합니다.
 
 - `tag-form`: 태그가 `<namespace>(.<namespace>)*.<Entity>` 형식이고, 네임스페이스 세그먼트가 하나 이상이며, 엔티티는 PascalCase이고, 컨트롤러 클래스 이름이 아닙니다.
-- `entity-in-address`: 모든 오퍼레이션의 주소에 태그가 가리키는 엔티티 이름이 있습니다.
+- `entity-in-address`: 모든 오퍼레이션의 주소에 태그에 지정된 엔티티 이름이 kebab case로 있습니다. 한 세그먼트에 있거나 연속된 세그먼트에 나뉘어 있어도 됩니다.
 - `hook-name-collision`: 태그의 두 오퍼레이션이 같은 훅 이름으로 정해지지 않습니다.
 - `base-single-read-beside-id-read`: 기본 주소에서 파라미터 없이 레코드 하나를 읽는 조회와 아이디로 읽는 조회를 한 태그에 함께 두지 않습니다.
 
-위반마다 경고를 출력하고 마지막에 요약 한 줄을 출력한 뒤 생성을 진행합니다. `meta.ignoreTags`의 태그는 검사하지 않습니다. 아무것도 쓰지 않고 커밋된 스냅샷만 검사하면서 위반이 있으면 실패시키려면 다음과 같이 실행하세요.
+위반마다 경고를 출력하고 마지막에 요약 한 줄을 출력한 뒤 생성을 진행합니다. `meta.ignoreTags`의 태그는 검사하지 않습니다. 훅 이름에 관한 두 규칙은 이번 실행에서 생성하는 도메인에만 적용하므로, `--domain`으로 지정하지 않은 도메인과 패키지 폴더가 없는 도메인은 검사하지 않습니다. 아무것도 쓰지 않고 커밋된 스냅샷만 검사하면서 위반이 있으면 실패시키려면 다음과 같이 실행하세요.
 
 ```bash
 simplix-react meta --offline --check-only --strict-conventions

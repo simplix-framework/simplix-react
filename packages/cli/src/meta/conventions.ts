@@ -47,38 +47,49 @@ const TAG_FORM = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*\.[A-Z][A-Za-z0-9]*$/;
  * `tag-form` and `entity-in-address` read the tag and its addresses alone, so they cover the tags
  * no domain claims as well; a tag out of form is not read for `entity-in-address`, since it names
  * no entity to look for. `hook-name-collision` and `base-single-read-beside-id-read` are read
- * from the names the endpoint generator resolves, which exist for claimed tags only; a tag is
- * checked for them once a domain claims it.
+ * from the names the endpoint generator resolves, so they cover the domains the run generates
+ * (`generated`) and no other: resolving a domain the run leaves alone could refuse the run.
  *
  * @param meta - SimpliX Meta sliced per domain, as `simplix-react meta` holds it after reading it
  * @param naming - The spec profile's naming strategy; one without `locatesEntity` skips
  *   `entity-in-address`
  * @param ignored - Whether `meta.ignoreTags` names a tag; such a tag is not checked
+ * @param generated - The domains this run generates, whose hook names are checked
  * @returns every violation, ordered by tag and then by rule
  */
 export function checkConventions(
   meta: ResolvedMeta,
   naming: OpenApiNamingStrategy,
   ignored: (tag: string) => boolean,
+  generated: readonly string[],
 ): ConventionViolation[] {
   const violations: ConventionViolation[] = [];
   const tags: { tag: string; operations: OperationMeta[] }[] = [];
 
   for (const domain of meta.domains.values()) {
     for (const entity of domain.entities) tags.push({ tag: entity.tag, operations: entity.operations });
+  }
+  for (const name of generated) {
+    const domain = meta.domains.get(name);
+    if (!domain) continue;
     for (const entity of resolveEndpoints(domain, naming)) {
       if (ignored(entity.tag)) continue;
       for (const collision of entity.collisions) {
-        const later = collision.operations[1]!;
+        const later = collision.later[0]!.operation;
+        const outcomes = collision.later.map((one) =>
+          one.ownName === undefined
+            ? `${spell(one.operation)} gets no hook, since its operation id gives no free name`
+            : `${spell(one.operation)} is named '${one.ownName}' from its operation id`,
+        );
         violations.push({
           rule: "hook-name-collision",
           tag: entity.tag,
           method: later.method,
           path: later.path,
           message:
-            `Tag '${entity.tag}': ${collision.operations.map(spell).join(", ")} resolve to one hook name, ` +
-            `'${collision.name}'. The first keeps it and each later one is named from its operation id; ` +
-            "give each operation an address of its own.",
+            `Tag '${entity.tag}': ${[collision.first, ...collision.later.map((one) => one.operation)].map(spell).join(", ")} ` +
+            `resolve to one hook name, '${collision.name}'. ${spell(collision.first)} keeps it; ${outcomes.join("; ")}. ` +
+            "Give each operation an address of its own.",
         });
       }
       const byId = entity.targets.filter((one) => one.role === "get").map((one) => spell(one.operation));
@@ -108,6 +119,8 @@ export function checkConventions(
     }
     if (!naming.locatesEntity) continue;
     const entity = entityNameOf(tag);
+    const kebab = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+    const split = kebab.includes("-") ? ` (or its words over consecutive segments, \`${kebab.replace(/-/g, "/")}\`)` : "";
     for (const operation of operations) {
       if (naming.locatesEntity(operationContext(operation, entity, undefined))) continue;
       violations.push({
@@ -116,9 +129,9 @@ export function checkConventions(
         method: operation.method,
         path: operation.path,
         message:
-          `Tag '${tag}': the address of ${spell(operation)} does not spell the entity '${entity}', so its hook ` +
-          "name is read from segments that are not the entity's. Serve it under an address that names the entity, " +
-          "or move it to the tag of the entity its address names.",
+          `Tag '${tag}': the address of ${spell(operation)} does not contain the entity '${kebab}'${split}, so its ` +
+          "hook name is read from segments that are not the entity's. Serve it under an address that contains the " +
+          "entity, or move it to the tag of the entity its address names.",
       });
     }
   }

@@ -20,7 +20,7 @@ import {
 } from "./openapi.js";
 import { serverEntityOf, writeEntityLabels } from "../meta/entity-labels.js";
 import { checkConventions } from "../meta/conventions.js";
-import { ignoredTagMatcher, unclaimedTagMessage } from "../meta/resolve.js";
+import { ignoredTagMatcher, type ResolvedDomain, unclaimedTagMessage } from "../meta/resolve.js";
 import { metaEntities, META_DIR, writeMetaOutput, writeMetaSchemasProxy } from "../meta/write.js";
 import { resolveSpecConfig } from "../openapi/orchestration/resolve-spec-config.js";
 import { requireProjectRoot, pathExists, writeFileWithDir } from "../utils/fs.js";
@@ -117,10 +117,35 @@ export const metaCommand = new Command("meta")
     for (const one of meta.resolved.deadPatterns) {
       log.warn(`Domain "${one.domain}" pattern "${one.pattern}" matches no tag.`);
     }
+    // The domains this run generates: the ones asked for, less a domain not configured and one
+    // whose package does not exist yet, each said once here.
+    const wanted = flags.domain ? [flags.domain] : [...meta.resolved.domains.keys()];
+    const targets: { domainName: string; domain: ResolvedDomain; targetDir: string }[] = [];
+    for (const domainName of wanted) {
+      const domain = meta.resolved.domains.get(domainName);
+      if (!domain) {
+        log.warn(`Domain "${domainName}" is not configured; skipping.`);
+        continue;
+      }
+      const dirName = `domain-${domainName}`;
+      const targetDir = join(rootDir, "packages", dirName);
+      if (!(await pathExists(targetDir))) {
+        log.warn(`packages/${dirName} does not exist. Run \`simplix-react add-domain ${domainName}\` first.`);
+        continue;
+      }
+      targets.push({ domainName, domain, targetDir });
+    }
+
     // The names every hook is generated under are read from the tag and the address, so a tag
     // that breaks a convention still generates, under names nobody chose. Each is a warning unless
-    // `--strict-conventions` asks for the run to stop.
-    const violations = checkConventions(meta.resolved, meta.naming, ignored);
+    // `--strict-conventions` asks for the run to stop. The hook names are checked in the domains
+    // this run generates only.
+    const violations = checkConventions(
+      meta.resolved,
+      meta.naming,
+      ignored,
+      targets.map((one) => one.domainName),
+    );
     for (const one of violations) log.warn(`Convention ${one.rule}: ${one.message}`);
     const conventionSummary = violations.length > 0 ? conventionsSummary(violations) : undefined;
     if (conventionSummary) log.warn(conventionSummary);
@@ -142,7 +167,6 @@ export const metaCommand = new Command("meta")
       return;
     }
 
-    const wanted = flags.domain ? [flags.domain] : [...meta.resolved.domains.keys()];
     // The domains whose package entry is the meta output: every one where the config names no
     // OpenAPI `spec`, else the ones `meta.export` lists.
     const exported = new Set(
@@ -151,20 +175,9 @@ export const metaCommand = new Command("meta")
     const locales = config.i18n?.locales ?? ["en", "ko", "ja"];
     let generated = 0;
 
-    for (const domainName of wanted) {
-      const domain = meta.resolved.domains.get(domainName);
-      if (!domain) {
-        log.warn(`Domain "${domainName}" is not configured; skipping.`);
-        continue;
-      }
-
+    for (const { domainName, domain, targetDir } of targets) {
       const prefix = config.packages?.prefix ?? "";
       const dirName = `domain-${domainName}`;
-      const targetDir = join(rootDir, "packages", dirName);
-      if (!(await pathExists(targetDir))) {
-        log.warn(`packages/${dirName} does not exist. Run \`simplix-react add-domain ${domainName}\` first.`);
-        continue;
-      }
 
       const written = await writeMetaOutput({
         targetDir,

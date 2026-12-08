@@ -54,7 +54,7 @@ function metaOf(operations: OperationMeta[]): DtoMeta {
 /** The convention check over a document, with `domains` claiming its tags. */
 function check(operations: OperationMeta[], domains: Record<string, string[]>, ignoreTags: string[] = []) {
   const resolved = resolveMeta(metaOf(operations), { domains, containerTypes: {} });
-  return checkConventions(resolved, simplixBootNaming, ignoredTagMatcher(ignoreTags));
+  return checkConventions(resolved, simplixBootNaming, ignoredTagMatcher(ignoreTags), Object.keys(domains));
 }
 
 /** A tag that keeps every convention: a namespace, the entity in each address, one name per operation. */
@@ -79,6 +79,9 @@ describe("checkConventions", () => {
     expect(violations).toEqual([
       expect.objectContaining({ rule: "entity-in-address", tag, method: "GET", path: "/visitor-host/x" }),
     ]);
+    // The address is compared in kebab case, so the message shows the form it must contain.
+    expect(violations[0]!.message).toContain("'host-self'");
+    expect(violations[0]!.message).not.toContain("'hostSelf'");
   });
 
   it("reports two operations of one tag that resolve to one hook name, naming both", () => {
@@ -92,6 +95,28 @@ describe("checkConventions", () => {
     expect(violations[0]!.message).toContain("verifyThing");
     expect(violations[0]!.message).toContain("POST /api/v1/x/thing/{thingId}/verify");
     expect(violations[0]!.message).toContain("POST /api/v1/x/thing/verify");
+    expect(violations[0]!.message).toContain("POST /api/v1/x/thing/verify is named 'verifyAllThing' from its operation id");
+  });
+
+  it("says when a later operation of a collision gets no hook, its operation id giving a taken name", () => {
+    const violations = check([
+      operation("Thing_verify", "x.Thing", "POST", "/api/v1/x/thing/{thingId}/verify"),
+      operation("Thing_approve", "x.Thing", "POST", "/api/v1/x/thing/approve"),
+      // Its operation id gives `approveThing`, which the strategy already gave the operation above.
+      operation("ThingVerify_approve", "x.Thing", "POST", "/api/v1/x/thing/verify"),
+    ], { x: ["x.Thing"] });
+
+    expect(violations.map((one) => one.rule)).toEqual(["hook-name-collision"]);
+    expect(violations[0]!.message).toContain("POST /api/v1/x/thing/verify gets no hook");
+  });
+
+  it("checks the hook names of the domains it is given only", () => {
+    const operations = [
+      operation("Thing_settings", "x.Thing", "GET", "/api/v1/x/thing"),
+      operation("Thing_get", "x.Thing", "GET", "/api/v1/x/thing/{thingId}"),
+    ];
+    const resolved = resolveMeta(metaOf(operations), { domains: { x: ["x.Thing"] }, containerTypes: {} });
+    expect(checkConventions(resolved, simplixBootNaming, ignoredTagMatcher([]), [])).toEqual([]);
   });
 
   it("reports a tag holding a parameterless single-record read beside a read by id, naming both", () => {
@@ -144,6 +169,7 @@ describe("simplix-react meta and the convention check", () => {
     metaPath = join(projectDir, "source-meta.json");
     await writeFile(metaPath, JSON.stringify(metaOf(violating)));
     config.openapi[0]!.meta.source = metaPath;
+    config.openapi[0]!.domains = { x: ["x.Thing"] };
     process.chdir(projectDir);
     vi.mocked(log.warn).mockClear();
     vi.mocked(log.error).mockClear();
@@ -158,7 +184,7 @@ describe("simplix-react meta and the convention check", () => {
 
   /** Commander keeps the last parse's option values, so each run states every flag it relies on. */
   async function run(...args: string[]): Promise<void> {
-    for (const flag of ["strict", "strictConventions", "checkOnly", "offline"]) metaCommand.setOptionValue(flag, undefined);
+    for (const flag of ["domain", "strict", "strictConventions", "checkOnly", "offline"]) metaCommand.setOptionValue(flag, undefined);
     await metaCommand.parseAsync(["node", "simplix-react", ...args]);
   }
 
@@ -211,5 +237,39 @@ describe("simplix-react meta and the convention check", () => {
     await run("--check-only", "--strict-conventions");
     expect(log.error).not.toHaveBeenCalled();
     expect(warnings().filter((line) => line.includes("convention"))).toEqual([]);
+  });
+
+  describe("and a domain the run does not generate", () => {
+    /** Domain `y` holds two tags whose endpoint modules clash: resolving its names throws. */
+    const clashing = [
+      operation("Widget_one", "y.one.Widget", "GET", "/api/v1/y/one/widget/{widgetId}"),
+      operation("Widget_two", "y.two.Widget", "GET", "/api/v1/y/two/widget/{widgetId}"),
+    ];
+
+    beforeEach(async () => {
+      config.openapi[0]!.domains = { x: ["x.Thing"], y: ["y.one.Widget", "y.two.Widget"] };
+      await writeFile(metaPath, JSON.stringify(metaOf([...compliant, ...clashing])));
+    });
+
+    it("generates the domain -d names and exits 0", async () => {
+      await mkdir(join(projectDir, "packages", "domain-y"), { recursive: true });
+
+      await run("-d", "x");
+
+      expect(log.error).not.toHaveBeenCalled();
+      expect(await readdir(join(projectDir, "packages", "domain-x"))).toContain("src");
+      expect(await readdir(join(projectDir, "packages", "domain-y"))).toEqual([]);
+
+      await run("-d", "x", "--check-only", "--strict-conventions");
+      expect(log.error).not.toHaveBeenCalled();
+    });
+
+    it("generates the others where a configured domain has no package folder, and exits 0", async () => {
+      await run();
+
+      expect(log.error).not.toHaveBeenCalled();
+      expect(await readdir(join(projectDir, "packages", "domain-x"))).toContain("src");
+      expect(warnings()).toContain("packages/domain-y does not exist. Run `simplix-react add-domain y` first.");
+    });
   });
 });

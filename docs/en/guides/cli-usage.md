@@ -378,11 +378,11 @@ Operations whose tags match no configured domain are grouped under a fallback do
 `simplix-react meta` reads each hook name from a tag and an address, so it checks every tag against the conventions those names depend on before it generates:
 
 - `tag-form`: the tag is `<namespace>(.<namespace>)*.<Entity>`, with at least one namespace segment, the entity in PascalCase, and no controller class name.
-- `entity-in-address`: every operation's address spells the entity the tag names.
+- `entity-in-address`: every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments.
 - `hook-name-collision`: no two operations of the tag resolve to one hook name.
 - `base-single-read-beside-id-read`: the tag does not hold both a parameterless read of one record at its base and a read by id.
 
-Each violation is a warning, followed by a summary line, and generation proceeds. Tags in `meta.ignoreTags` are not checked. To check the committed snapshot without writing anything, and to fail on a violation:
+Each violation is a warning, followed by a summary line, and generation proceeds. Tags in `meta.ignoreTags` are not checked. The two hook name rules cover the domains the run generates only, so `--domain` and a domain whose package folder does not exist leave the other domains unchecked. To check the committed snapshot without writing anything, and to fail on a violation:
 
 ```bash
 simplix-react meta --offline --check-only --strict-conventions

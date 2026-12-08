@@ -732,11 +732,11 @@ The command checks every tag against the naming conventions the hook names are r
 | Rule | A tag keeps it when |
 | --- | --- |
 | `tag-form` | The tag is `<namespace>(.<namespace>)*.<Entity>`: at least one namespace segment, the entity in PascalCase, and not a controller class name |
-| `entity-in-address` | Every operation's address spells the entity the tag names (checked where the naming strategy implements `locatesEntity`) |
+| `entity-in-address` | Every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments (checked where the naming strategy implements `locatesEntity`) |
 | `hook-name-collision` | No two operations of the tag resolve to one hook name |
 | `base-single-read-beside-id-read` | The tag does not hold both a parameterless read of one record at its base and a read by id, which both want `get<Entity>` |
 
-`tag-form` and `entity-in-address` cover the tags no domain claims as well; the other two cover claimed tags. To check the committed snapshot without generating, run `simplix-react meta --offline --check-only`, and add `--strict-conventions` to fail on a violation.
+`tag-form` and `entity-in-address` cover the tags no domain claims as well. `hook-name-collision` and `base-single-read-beside-id-read` cover the domains the run generates only: the one `--domain` names, or every configured domain, less a domain whose package folder does not exist. To check the committed snapshot without generating, run `simplix-react meta --offline --check-only`, and add `--strict-conventions` to fail on a violation.
 
 ### simplix-react meta-info
 
