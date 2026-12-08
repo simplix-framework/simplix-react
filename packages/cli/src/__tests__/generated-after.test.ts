@@ -90,8 +90,12 @@ describe("commands run after a generation", () => {
 
     it("report a command that a signal ended and a directory that is gone", async () => {
       const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
-      const [killed] = await runAfterSteps(root, [{ command: `node -e "process.kill(process.pid, 'SIGKILL')"` }]);
+      // The signal ends the spawned shell itself. A program the shell started and a signal killed
+      // reaches the CLI as the shell reports it: dash, the /bin/sh of Debian and Ubuntu, exits
+      // 128 + 9 = 137, which is an exit code like any other.
+      const [killed] = await runAfterSteps(root, [{ command: "kill -KILL $$" }]);
       expect(killed).toMatchObject({ exitCode: null, signal: "SIGKILL" });
+      expect(error).toHaveBeenCalledWith("after: kill -KILL $$ was ended by SIGKILL");
       const [gone] = await runAfterSteps(root, [{ cwd: "nowhere", command: "node mark.cjs" }]);
       expect(gone?.exitCode).toBeNull();
       expect(gone?.error).toBeDefined();
