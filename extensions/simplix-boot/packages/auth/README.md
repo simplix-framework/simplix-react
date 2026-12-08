@@ -164,6 +164,7 @@ Creates a SimpliX Boot auth setup: a bearer-scheme `AuthInstance`, a token store
 | `storePrefix` | `string` | `"simplix:"` | Key prefix for the default `localStorage` token store |
 | `store` | `TokenStore` | `localStorageStore(storePrefix)` | Custom token store |
 | `basePath` | `string` | `"/api/v1"` | Base path for auth endpoints |
+| `userInfoEndpoint` | `string` | `"/user/me"` | Address of the signed-in user's information, joined to `basePath`; `authClient.userInfoFn` reads it |
 | `fetchFn` | `FetchFn` | `createBootHttpFetch(fetchOptions)` | Base fetch used for token requests |
 | `fetchOptions` | `BootFetchOptions` | - | Options forwarded to the default `createBootHttpFetch` |
 | `refreshBeforeExpiry` | `number` | `60` | Seconds before access-token expiry to trigger a proactive refresh |
@@ -284,6 +285,8 @@ Available from the `@simplix-react-ext/simplix-boot-auth/mock` subpath. Returns 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
 | `basePath` | `string` | `"/api/v1"` | Base path for the mocked endpoints |
+| `userInfoEndpoint` | `string` | `"/user/me"` | Address the user's information is answered on, joined to `basePath` |
+| `permissionsEndpoint` | `string` | `` `${userInfoEndpoint}/permissions` `` | Address the user's permissions are answered on, joined to `basePath` |
 | `users` | `Record<string, MockUserProfile>` | - | Username-keyed mock user profiles |
 
 **Behavior:**
@@ -321,7 +324,7 @@ interface BootAuthClient {
 }
 ```
 
-`loginFn` POSTs Basic-auth credentials (with the current request locale as `Accept-Language`) to `${basePath}/auth/token/issue` and returns the parsed `TokenPair`. It does not persist tokens: call `auth.set(...)` to store them. `revokeFn` POSTs to `${basePath}/auth/token/revoke` with the refresh token in `X-Refresh-Token`. `userInfoFn` fetches `${basePath}/user/me` and returns the unwrapped envelope body.
+`loginFn` POSTs Basic-auth credentials (with the current request locale as `Accept-Language`) to `${basePath}/auth/token/issue` and returns the parsed `TokenPair`. It does not persist tokens: call `auth.set(...)` to store them. `revokeFn` POSTs to `${basePath}/auth/token/revoke` with the refresh token in `X-Refresh-Token`. `userInfoFn` fetches `${basePath}${userInfoEndpoint}` (`/api/v1/user/me` by default) and returns the unwrapped envelope body.
 
 ### `ExternalTokenClient`
 

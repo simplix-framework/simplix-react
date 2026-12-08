@@ -240,6 +240,18 @@ describe("createBootAuth", () => {
     expect(userInfo).toEqual({ userId: "u1" });
   });
 
+  it("authClient.userInfoFn requests <basePath>/user/me when no address is given", async () => {
+    const result = createBootAuth();
+    await result.authClient.userInfoFn();
+    expect(mockAuthFetchFn).toHaveBeenCalledWith("/api/v1/user/me", { method: "GET" });
+  });
+
+  it("authClient.userInfoFn requests userInfoEndpoint under basePath", async () => {
+    const result = createBootAuth({ basePath: "/custom/api", userInfoEndpoint: "/current-user" });
+    await result.authClient.userInfoFn();
+    expect(mockAuthFetchFn).toHaveBeenCalledWith("/custom/api/current-user", { method: "GET" });
+  });
+
   it("cross-tab sync onExternalLogout calls auth.clear", () => {
     createBootAuth();
 

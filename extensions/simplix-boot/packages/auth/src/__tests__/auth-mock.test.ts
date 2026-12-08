@@ -219,3 +219,37 @@ describe("createAuthMock handlers", () => {
     });
   });
 });
+
+describe("createAuthMock user-info and permission addresses", () => {
+  const BASE = "http://addresses.local";
+  const moved = createAuthMock({ basePath: `${BASE}/api/v1`, userInfoEndpoint: "/current-user", users: testUsers });
+  const kept = createAuthMock({ basePath: `${BASE}/old/api/v1`, users: testUsers });
+  const server = setupServer(...([...moved.handlers, ...kept.handlers] as Parameters<typeof setupServer>));
+  const bearer = { headers: { Authorization: "Bearer mock-access-admin-12345" } };
+
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterAll(() => server.close());
+
+  it("answers on userInfoEndpoint and on its permissions sub-path when given the option", async () => {
+    const user = await fetch(`${BASE}/api/v1/current-user`, bearer);
+    expect(user.status).toBe(200);
+    expect((await user.json()).body.username).toBe("admin");
+
+    const permissions = await fetch(`${BASE}/api/v1/current-user/permissions`, bearer);
+    expect(permissions.status).toBe(200);
+    expect((await permissions.json()).body.permissions).toEqual({ Pet: ["list", "view", "create", "update", "delete"] });
+  });
+
+  it("answers on permissionsEndpoint where it is given apart from the user-info address", async () => {
+    const own = createAuthMock({ basePath: `${BASE}/own`, userInfoEndpoint: "/current-user", permissionsEndpoint: "/grants", users: testUsers });
+    server.use(...(own.handlers as Parameters<typeof server.use>));
+    const permissions = await fetch(`${BASE}/own/grants`, bearer);
+    expect(permissions.status).toBe(200);
+    expect((await permissions.json()).body.isSuperAdmin).toBe(true);
+  });
+
+  it("answers on /user/me and /user/me/permissions without the options", async () => {
+    expect((await fetch(`${BASE}/old/api/v1/user/me`, bearer)).status).toBe(200);
+    expect((await fetch(`${BASE}/old/api/v1/user/me/permissions`, bearer)).status).toBe(200);
+  });
+});

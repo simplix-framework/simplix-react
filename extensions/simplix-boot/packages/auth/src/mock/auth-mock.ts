@@ -21,6 +21,16 @@ export interface MockUserProfile {
 
 export interface AuthMockOptions {
   basePath?: string;
+  /**
+   * Address the signed-in user's information is answered on, joined to `basePath`. Defaults to
+   * `"/user/me"`, as `createBootAuth` requests it.
+   */
+  userInfoEndpoint?: string;
+  /**
+   * Address the signed-in user's permissions are answered on, joined to `basePath`. Defaults to
+   * `` `${userInfoEndpoint}/permissions` ``.
+   */
+  permissionsEndpoint?: string;
   users: Record<string, MockUserProfile>;
 }
 
@@ -44,7 +54,8 @@ function extractUsername(request: Request): string | null {
 }
 
 export function createAuthMock(options: AuthMockOptions): MockDomainConfig {
-  const { basePath = "/api/v1", users } = options;
+  const { basePath = "/api/v1", userInfoEndpoint = "/user/me", users } = options;
+  const permissionsEndpoint = options.permissionsEndpoint ?? `${userInfoEndpoint}/permissions`;
 
   const handlers = [
     http.post(`${basePath}/auth/token/issue`, async ({ request }) => {
@@ -70,7 +81,7 @@ export function createAuthMock(options: AuthMockOptions): MockDomainConfig {
       return new HttpResponse(null, { status: 204 });
     }),
 
-    http.get(`${basePath}/user/me`, ({ request }) => {
+    http.get(`${basePath}${userInfoEndpoint}`, ({ request }) => {
       const username = extractUsername(request);
       if (!username) {
         return HttpResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -82,7 +93,7 @@ export function createAuthMock(options: AuthMockOptions): MockDomainConfig {
       return HttpResponse.json(wrapEnvelope(profile.user));
     }),
 
-    http.get(`${basePath}/user/me/permissions`, ({ request }) => {
+    http.get(`${basePath}${permissionsEndpoint}`, ({ request }) => {
       const username = extractUsername(request);
       if (!username) {
         return HttpResponse.json({ message: "Unauthorized" }, { status: 401 });

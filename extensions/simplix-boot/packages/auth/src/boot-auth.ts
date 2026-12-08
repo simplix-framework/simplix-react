@@ -24,6 +24,11 @@ export interface BootAuthOptions {
   storePrefix?: string;
   store?: TokenStore;
   basePath?: string;
+  /**
+   * Address of the signed-in user's information, joined to `basePath`. `authClient.userInfoFn`
+   * reads it. Defaults to `"/user/me"`.
+   */
+  userInfoEndpoint?: string;
   fetchFn?: FetchFn;
   fetchOptions?: BootFetchOptions;
   refreshBeforeExpiry?: number;
@@ -252,7 +257,7 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
     },
     userInfoFn: async () => {
       const envelope = await (auth.fetchFn as FetchFn)<BootEnvelope>(
-        `${basePath}/user/me`,
+        `${basePath}${options.userInfoEndpoint ?? "/user/me"}`,
         { method: "GET" },
       );
       return unwrapEnvelope(envelope);

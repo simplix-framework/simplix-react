@@ -72,6 +72,7 @@ What this sets up automatically:
 | `storePrefix` | `string` | `"simplix:"` | Key prefix for `localStorageStore` |
 | `store` | `TokenStore` | `localStorageStore(storePrefix)` | Custom token store (overrides `storePrefix`) |
 | `basePath` | `string` | `"/api/v1"` | Base path for auth endpoints |
+| `userInfoEndpoint` | `string` | `"/user/me"` | Address of the signed-in user's information, joined to `basePath` |
 | `fetchFn` | `FetchFn` | `createBootHttpFetch()` | Custom base fetch function |
 | `fetchOptions` | `BootFetchOptions` | - | Options for the default `createBootHttpFetch` |
 | `refreshBeforeExpiry` | `number` | `60` | Seconds before expiry to proactively refresh |
@@ -129,7 +130,7 @@ const user = await authClient.userInfoFn();
 | POST | `/api/v1/auth/token/issue` | Issue tokens (Basic Auth header) |
 | POST | `/api/v1/auth/token/refresh` | Refresh token (`X-Refresh-Token` header) |
 | POST | `/api/v1/auth/token/revoke` | Revoke current token (`X-Refresh-Token` header) |
-| GET | `/api/v1/user/me` | Get current user profile |
+| GET | `/api/v1/user/me` | Get current user profile (`userInfoEndpoint`) |
 
 All paths are relative to the configured `basePath`.
 
