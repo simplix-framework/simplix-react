@@ -7,6 +7,7 @@ import type { ResolvedDomain, ResolvedType } from "../resolve.js";
 import {
   HEADER,
   innermostRef,
+  isArrayCollection,
   isCollection,
   memberName,
   payloadOf,
@@ -798,12 +799,6 @@ ${entries.join("\n")}
   }
 
   /**
-   * A list, answered as a page.
-   *
-   * `listPaged` returns the page shape whole; nothing here assembles one, because a hand-built
-   * page and the store's own disagree about the count the moment a row is added.
-   */
-  /**
    * The count of the stored rows per value of the field the request names.
    *
    * A chip row and a figure tile state how many rows each value holds, and the list beside them
@@ -852,8 +847,19 @@ ${entries.join("\n")}
     ].join("\n");
   }
 
+  /**
+   * A list, answered in the shape its response declares.
+   *
+   * A page is answered through `listPaged`, which returns the page shape whole; nothing here
+   * assembles one, because a hand-built page and the store's own disagree about the count the
+   * moment a row is added. A bare collection (an attachment list under its parent's id) is
+   * answered with the stored rows as an array: a caller of such a read spreads or filters the
+   * answer, and a page in its place throws.
+   */
   private listHandler(entity: MockEntity, target: EndpointTarget, open: string): string {
     const filter = this.filterKey(entity, target);
+    const whole = isArrayCollection(target.operation.response, this.domain);
+    if (whole && !filter) return `${open}() => ${this.json(target, "store.list()")}),`;
     const lines = [`${open}({ request }) => {`, "      const url = new URL(request.url);"];
 
     if (filter) {
@@ -866,6 +872,10 @@ ${entries.join("\n")}
       );
     }
 
+    if (whole) {
+      lines.push(`      return ${this.json(target, "store.list()")};`, "    }),");
+      return lines.join("\n");
+    }
     lines.push(
       '      const page = Number(url.searchParams.get("page") ?? "0");',
       '      const size = Number(url.searchParams.get("size") ?? "10");',

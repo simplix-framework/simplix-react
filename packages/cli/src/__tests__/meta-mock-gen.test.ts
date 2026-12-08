@@ -1410,6 +1410,96 @@ describe("the figures of a list are counted from the rows its store holds", () =
   });
 });
 
+describe("a list read answers the shape its response declares", () => {
+  // An attachment list sits under its parent's id, with the parameters between the entity's words,
+  // and declares a bare list; the entity's search declares a page. Both take the role `list`.
+  const idParam = (name: string) => ({ name, type: { kind: "string" } as TypeRef, required: true });
+  const document: DtoMeta = {
+    version: 1,
+    enums: {},
+    types: {
+      TicketDTO: {
+        javaClass: "app.TicketDTO",
+        typeParams: [],
+        fields: [{ name: "ticketId", type: { kind: "string" }, required: true, nullable: false }],
+      },
+      FileListResponse: {
+        javaClass: "app.FileListResponse",
+        typeParams: [],
+        fields: [{ name: "fileId", type: { kind: "string" }, required: true, nullable: false }],
+      },
+    },
+    operations: [
+      operation("readTicket", "GET", "/api/v1/shop/ticket/{ticketId}", {
+        response: { kind: "ref", name: "TicketDTO" },
+        path: [idParam("ticketId")],
+      }),
+      operation("searchTickets", "GET", "/api/v1/shop/ticket/search", {
+        response: { kind: "container", name: "Page", args: [{ kind: "ref", name: "TicketDTO" }] },
+      }),
+      operation(
+        "listAttachments",
+        "GET",
+        "/api/v1/shop/ticket/{id}/attachment/{group}/list",
+        {
+          response: { kind: "container", name: "List", args: [{ kind: "ref", name: "FileListResponse" }] },
+          path: [idParam("id"), idParam("group")],
+        },
+        "shop.TicketAttachment",
+      ),
+      operation(
+        "deleteAttachment",
+        "DELETE",
+        "/api/v1/shop/ticket/{id}/attachment/{group}/{fileId}",
+        { path: [idParam("id"), idParam("group"), idParam("fileId")] },
+        "shop.TicketAttachment",
+      ),
+    ],
+  };
+  const domain = resolveMeta(document, {
+    domains: { shop: ["shop.Ticket", "shop.TicketAttachment"] },
+    containerTypes,
+  }).domains.get("shop");
+  if (!domain) throw new Error("the hand-built domain is missing");
+  const handlers = generateMockFiles(domain, { naming: simplixBootNaming, envelope }).files.get("mock/handlers.ts") ?? "";
+
+  async function ask(factory: string, seeds: object[], idField: string, url: string): Promise<unknown> {
+    const routes = loadHandlers(handlers)[factory]?.(createMockEntityStore(seeds, idField)) ?? [];
+    const path = new URL(url).pathname;
+    const route = routes.find((one) => one.method === "get" && one.pattern.endsWith(path.slice(path.lastIndexOf("/"))));
+    if (!route) throw new Error(`no route answers ${url}`);
+    const answer = (await route.resolve({ request: new Request(url), params: {} })) as { body: { envelope: unknown } };
+    return answer.body.envelope;
+  }
+
+  it("names both reads with the role list", () => {
+    const named = new Map(
+      resolveEndpoints(domain, simplixBootNaming).flatMap((entity) =>
+        entity.targets.map((one) => [one.operation.id, [one.name, one.role]] as const),
+      ),
+    );
+    expect(named.get("listAttachments")).toEqual(["getTicketAttachmentList", "list"]);
+    expect(named.get("searchTickets")).toEqual(["listTickets", "list"]);
+  });
+
+  it("answers a bare list with the stored rows as an array", async () => {
+    const rows = [{ fileId: "a" }, { fileId: "b" }];
+    expect(
+      await ask("createTicketAttachmentHandlers", rows, "fileId", "http://localhost/api/v1/shop/ticket/1/attachment/main/list"),
+    ).toEqual(rows);
+  });
+
+  it("answers a page with the page the store builds", async () => {
+    const answer = await ask(
+      "createTicketHandlers",
+      [{ ticketId: "a" }, { ticketId: "b" }],
+      "ticketId",
+      "http://localhost/api/v1/shop/ticket/search?page=0&size=1",
+    );
+    expect(answer).toMatchObject({ content: [{ ticketId: "a" }] });
+  });
+});
+
 /**
  * A document whose operations answer shapes no store holds: an entity with one action and no CRUD
  * role, returning a DTO of its own, and a backed entity carrying a census, a list of numbers, a

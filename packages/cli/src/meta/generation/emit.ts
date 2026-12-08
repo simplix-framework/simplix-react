@@ -120,6 +120,16 @@ export function isCollection(ref: TypeRef | undefined, domain: ResolvedDomain): 
   return payload?.kind === "container" && payload.name !== "Map";
 }
 
+/**
+ * Whether a response is a bare collection - a container the spec profile writes as a TypeScript
+ * `Array` - rather than a page. A list read answers such a response with its rows whole; a page
+ * container carries its window and count, which only the store's page holds.
+ */
+export function isArrayCollection(ref: TypeRef | undefined, domain: ResolvedDomain): boolean {
+  const payload = payloadOf(ref, domain);
+  return payload?.kind === "container" && domain.containers.get(payload.name)?.ts === "Array";
+}
+
 /** The reference a type carries, inside however many containers hold it. */
 export function innermostRef(ref: TypeRef | undefined): TypeRef | undefined {
   if (!ref) return undefined;

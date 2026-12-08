@@ -31,6 +31,7 @@ After updating, run `simplix-react meta` and regenerate screens; hook names of s
 
 - `MenuLink` writes the address under the router's mount path in its `href` and opens it for a new tab and a new window, where a copied link or a new tab of an app mounted under a path opened an address the server does not serve.
 - The TanStack Router adapter's `navigate` reaches a destination that carries a search or a hash (`/orders?id=7`), which matched no route.
+- The mock `simplix-react meta` generates answers a list read whose response is a bare list (`List<FileListResponse>` of an attachment list) with the stored rows as an array, where it answered a page; a caller that spreads or filters the answer threw. A read whose response is a page is still answered through `listPaged`.
 
 ## [0.3.13] - 2026-11-30
 
