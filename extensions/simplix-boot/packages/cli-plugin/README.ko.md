@@ -100,6 +100,8 @@ simplix-react openapi my-api-spec.json
 
 내려받기 함수는 `<serverOrigin>/api/v1/dev/i18n/messages`에서 번역을 가져오고(제한 시간 30초), 응답이 Boot 응답 봉투이면 봉투를 벗깁니다. 서버 엔티티 키(PascalCase)를 도메인 엔티티 키(camelCase)에 대응시키며, 서버 엔티티 하나가 도메인 엔티티 여러 개에 쓰일 수 있습니다. 결과는 요청한 로케일(locale)별 데이터입니다. 요청이 실패하거나 쓸 수 있는 데이터가 없으면 아무것도 반환하지 않고, 코드 생성은 내려받은 번역 없이 계속합니다.
 
+백엔드가 개발용 엔드포인트를 다른 접두사 아래에서 제공하면 `simplix.config.ts`의 `openapi[].i18nEndpoint`에 경로를 지정합니다(예: `"/api/v1/console/dev/i18n/messages"`). 내려받기 함수는 지정한 경로에서 번역을 가져옵니다. SimpliX Meta 주소는 `openapi[].meta.source`로 같은 방식으로 지정합니다.
+
 ## 불러오는 방식
 
 플러그인은 설정 파일을 기준으로 불러옵니다. CLI는 `simplix.config.ts`의 `config.plugins`를 읽어 나열된 패키지를 하나씩 가져옵니다. 확장 이름을 코드에 고정하지 않으며 자동으로 불러오지도 않습니다. 이 패키지를 가져오면 등록 코드가 실행되고, 그 뒤부터 `openapi[].profile`에서 `simplix-boot` 프로필을 지정할 수 있습니다.

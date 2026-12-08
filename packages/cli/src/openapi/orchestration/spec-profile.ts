@@ -50,11 +50,16 @@ export interface I18nEntityInfo {
 /**
  * Callback that downloads and transforms i18n data from a server.
  * Returns a Map of locale → domain-scoped JSON data to overlay.
+ *
+ * @remarks
+ * `endpoint` is the server-relative path the spec resolved: `openapi[].i18nEndpoint` of the
+ * config, or the profile's `i18nEndpoint` when the config states none.
  */
 export type I18nDownloader = (
   serverOrigin: string,
   entities: I18nEntityInfo[],
   locales: string[],
+  endpoint?: string,
 ) => Promise<Map<string, Record<string, unknown>> | undefined>;
 
 /**

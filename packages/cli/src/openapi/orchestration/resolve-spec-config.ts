@@ -30,7 +30,7 @@ export function resolveSpecConfig(config: OpenAPISpecConfig): ResolvedSpecConfig
     mutatorHint: profile?.mutatorHint,
     mutatorStrategy: profile?.mutatorStrategy,
     dependencies: profile?.dependencies,
-    i18nEndpoint: profile?.i18nEndpoint,
+    i18nEndpoint: config.i18nEndpoint ?? profile?.i18nEndpoint,
     i18nDownloader: profile?.i18nDownloader,
   };
 }

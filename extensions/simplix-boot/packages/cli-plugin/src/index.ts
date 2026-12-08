@@ -33,8 +33,11 @@ registerPlugin({
         serverOrigin: string,
         entities: I18nEntityInfo[],
         locales: string[],
+        endpoint?: string,
       ) {
-        const serverData = await downloadI18nMessages(serverOrigin, I18N_ENDPOINT);
+        // The CLI hands the path the spec resolved, which is `openapi[].i18nEndpoint` when the
+        // config states one.
+        const serverData = await downloadI18nMessages(serverOrigin, endpoint ?? I18N_ENDPOINT);
         if (!serverData) return undefined;
         const entityKeyMap = buildEntityKeyMap(entities);
         const localeDataMap = transformToLocaleData(serverData, entityKeyMap, locales);

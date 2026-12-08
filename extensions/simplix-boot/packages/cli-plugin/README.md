@@ -100,6 +100,8 @@ Other custom sub-path segments are turned into camelCase action names (for examp
 
 The downloader fetches translations from `<serverOrigin>/api/v1/dev/i18n/messages` (with a 30-second timeout) and unwraps the Boot envelope when the response has one. It maps server entity keys (PascalCase) to domain entity keys (camelCase); one server entity can feed several domain entities and produces per-locale data for the requested locales. If the request fails or returns no usable data, it returns nothing and code generation proceeds without downloaded translations.
 
+A backend that serves its development endpoints under another prefix states the path in `simplix.config.ts` as `openapi[].i18nEndpoint` (for example `"/api/v1/console/dev/i18n/messages"`), and the downloader reads that path instead. `openapi[].meta.source` states the SimpliX Meta address the same way.
+
 ## How Loading Works
 
 Loading is config-driven. The CLI reads `config.plugins` from `simplix.config.ts` and imports each listed package; there is no hardcoded extension name and no auto-loading. Importing this package triggers its registration side effects, after which the `simplix-boot` profile can be referenced by `openapi[].profile`.

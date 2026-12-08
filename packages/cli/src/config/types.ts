@@ -434,6 +434,12 @@ export interface OpenAPISpecConfig {
   crud?: Partial<Record<CrudRole, CrudEndpointPattern>>;
   /** DTO metadata generation. Omit the block and the meta pipeline does not run for this spec. */
   meta?: OpenAPIMetaConfig;
+  /**
+   * Server-relative path of the i18n messages endpoint, over the profile's `i18nEndpoint`. State
+   * it when the backend serves its development endpoints under another prefix than the profile
+   * assumes; a download from an address the server does not answer only warns.
+   */
+  i18nEndpoint?: string;
 }
 
 /** Find the spec config that contains the given domain name */

@@ -835,6 +835,7 @@ async function generateDomainPackage(opts: DomainPackageOpts): Promise<void> {
       if (serverOrigin) {
         await overlayServerTranslations(
           targetDir, entities, locales, serverOrigin, resolvedSpecConfig.i18nDownloader,
+          resolvedSpecConfig.i18nEndpoint,
         );
       }
     }
@@ -1307,9 +1308,11 @@ export async function overlayServerTranslations(
     origin: string,
     entities: Array<{ pascalName: string; name: string }>,
     locales: string[],
+    endpoint?: string,
   ) => Promise<Map<string, Record<string, unknown>> | undefined>,
+  i18nEndpoint?: string,
 ): Promise<void> {
-  const localeDataMap = await i18nDownloader(serverOrigin, entities, locales);
+  const localeDataMap = await i18nDownloader(serverOrigin, entities, locales, i18nEndpoint);
   if (!localeDataMap) {
     // The locale files are already written from the contract's own words, which are the base
     // locale's: every other locale now reads in that language until the server answers.

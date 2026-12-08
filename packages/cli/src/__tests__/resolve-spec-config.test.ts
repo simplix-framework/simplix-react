@@ -51,6 +51,16 @@ describe("resolveSpecConfig", () => {
     expect(result.i18nEndpoint).toBe("/api/i18n");
   });
 
+  it("config i18nEndpoint overrides the profile's", () => {
+    const result = resolveSpecConfig({
+      profile: "resolve-test-profile",
+      i18nEndpoint: "/api/v1/console/dev/i18n/messages",
+      domains: { main: ["Main"] },
+    });
+
+    expect(result.i18nEndpoint).toBe("/api/v1/console/dev/i18n/messages");
+  });
+
   it("config naming overrides profile naming", () => {
     const customNaming: OpenApiNamingStrategy = {
       resolveEntityName: () => "custom",

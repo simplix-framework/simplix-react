@@ -173,7 +173,9 @@ export const metaCommand = new Command("meta")
             const source = domain.entities[index] ? serverEntityOf(domain.entities[index], known) : undefined;
             return source ? { ...one, pascalName: source } : one;
           });
-          await overlayServerTranslations(targetDir, byServerName, locales, origin, downloader);
+          await overlayServerTranslations(
+            targetDir, byServerName, locales, origin, downloader, resolved.i18nEndpoint,
+          );
         }
         // Last, so a server overlay that carries no entity names cannot drop the ones SimpliX Meta states.
         await writeEntityLabels(targetDir, domain, meta.document, locales);

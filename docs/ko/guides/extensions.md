@@ -291,7 +291,7 @@ export default defineConfig({
 - **명명 전략**(`simplixBootNaming`): `scope.crud.EntityName` 형식의 태그, 자동 생성된 operation ID, CRUD 경로 패턴(`/search`, `/create`, `/{id}`, `/{id}/edit`, `/batch`) 같은 Boot 방식의 OpenAPI 규칙을 처리합니다.
 - **응답 어댑터**(`boot`): 생성 코드의 Boot 봉투 처리를 구성합니다. 오류 변환용 `bootResponseAdapter`와 목 응답용 `wrapEnvelope`가 여기에 포함됩니다.
 - **스키마 어댑터**(`bootSchemaAdapter`): Boot 봉투 스키마를 풉니다(`type`, `message`, `timestamp`, `errorCode`, `errorDetail` 래퍼 제거). 그래서 생성된 타입은 봉투가 아니라 실제 `body` 내용을 나타냅니다.
-- **서버 엔드포인트**: 생성 과정에서 엔티티 레이블을 내려받는 i18n 메시지 엔드포인트(`/api/v1/dev/i18n/messages`)와 SimpliX Meta 엔드포인트(`/api/v1/dev/meta/dto`)입니다.
+- **서버 엔드포인트**: 생성 과정에서 엔티티 레이블을 내려받는 i18n 메시지 엔드포인트(`/api/v1/dev/i18n/messages`)와 SimpliX Meta 엔드포인트(`/api/v1/dev/meta/dto`)입니다. 백엔드가 두 엔드포인트를 다른 경로에서 제공하는 프로젝트는 `simplix.config.ts`의 `openapi[].i18nEndpoint`와 `openapi[].meta.source`에 경로를 지정합니다.
 - **레이블 enum**: Boot `LabeledEnum`을 담는 응답 필드는 `@simplix-react-ext/simplix-boot-utils`의 `LabeledEnumValue` 타입이 됩니다.
 
 `openapi` 설정의 명세마다 `simplix-boot` 프로필을 지정하고 코드 생성을 실행하세요.

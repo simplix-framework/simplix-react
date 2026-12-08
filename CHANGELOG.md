@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.14] - Unreleased
 
+### Added
+
+- `openapi[].i18nEndpoint` of `simplix.config.ts` states the server-relative path of the i18n messages endpoint, over the profile's. The CLI hands it to the profile's `i18nDownloader` as a fourth argument, and the SimpliX Boot plugin downloads from it, where it read `/api/v1/dev/i18n/messages` alone.
+
 ## [0.3.13] - 2026-11-30
 
 ### Added

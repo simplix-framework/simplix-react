@@ -25,6 +25,16 @@ describe("server translations that do not arrive", () => {
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("No server translations from http://localhost:8080"));
     expect(log.info).not.toHaveBeenCalledWith("Applied server i18n translations.");
   });
+
+  it("hands the downloader the endpoint the spec resolved", async () => {
+    const downloader = vi.fn(async () => undefined);
+    await overlayServerTranslations(
+      dir, [], ["en"], "http://localhost:8080", downloader, "/api/v1/console/dev/i18n/messages",
+    );
+    expect(downloader).toHaveBeenCalledWith(
+      "http://localhost:8080", [], ["en"], "/api/v1/console/dev/i18n/messages",
+    );
+  });
 });
 
 describe("server translations of an entity that holds a reference", () => {

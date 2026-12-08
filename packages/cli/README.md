@@ -836,6 +836,7 @@ export default defineConfig({
 | `openapi[].responseAdapter` | Response adapter, over the profile's | The profile's |
 | `openapi[].domains` | Tag-based domain splitting map: domain name → tag patterns (exact or `/regex/`); required | - |
 | `openapi[].crud` | CRUD role detection patterns (`CrudEndpointPattern` per role) | `undefined` (no CRUD roles) |
+| `openapi[].i18nEndpoint` | Server-relative path of the i18n messages endpoint the profile's downloader reads | The profile's `i18nEndpoint` |
 | `openapi[].meta.source` | SimpliX Meta endpoint URL or snapshot path | The spec's origin plus the profile's `metaEndpoint` |
 | `openapi[].meta.snapshot` | Where the fetched SimpliX Meta is committed, for `--offline` and for the change gate | `undefined` (the meta half runs every time) |
 | `openapi[].meta.export` | Domains whose barrel exports `src/generated-meta/` instead of the Orval output | `[]` |
