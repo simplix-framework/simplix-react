@@ -1,4 +1,4 @@
-import type { OpenApiNamingStrategy } from "../../openapi/naming/naming-strategy.js";
+import type { OpenApiNamingStrategy, OperationContext } from "../../openapi/naming/naming-strategy.js";
 import type { OperationMeta, ParamMeta, TypeRef } from "../types.js";
 import type { ResolvedDomain } from "../resolve.js";
 import {
@@ -131,11 +131,13 @@ export function resolveEndpoints(
     }
     owners.set(file, resolved.tag);
 
+    const byIdRead = holdsByIdRead(resolved.operations, entity, naming);
     const targets = withOwnNames(
       domain,
       entity,
       naming,
-      resolved.operations.map((operation) => target(domain, operation, entity, naming)),
+      byIdRead,
+      resolved.operations.map((operation) => target(domain, operation, entity, naming, byIdRead)),
     );
     entities.push({ tag: resolved.tag, entity, file, targets });
   }
@@ -160,6 +162,7 @@ function withOwnNames(
   domain: ResolvedDomain,
   entity: string,
   naming: OpenApiNamingStrategy,
+  byIdRead: boolean,
   targets: EndpointTarget[],
 ): EndpointTarget[] {
   const taken = new Set(targets.map((one) => one.name));
@@ -178,7 +181,7 @@ function withOwnNames(
     return target(domain, one.operation, entity, {
       ...naming,
       resolveOperation: () => ({ role: own, hookName: name }),
-    });
+    }, byIdRead);
   });
 }
 
@@ -341,15 +344,39 @@ export function toFormData(params: Record<string, unknown> | undefined): FormDat
 `;
 }
 
-/** One operation, with the naming strategy asked what everything generated from it is called. */
-function target(
-  domain: ResolvedDomain,
-  operation: OperationMeta,
+/**
+ * Whether one tag's operations hold a read of one record by its path id, the role `get`.
+ *
+ * That read owns the name `get<Entity>`, which a parameterless read of one record would be given
+ * too, and two reads cannot share a name: where a tag holds both, the parameterless read is given
+ * no single shape and keeps `getAll<Entities>`, whatever order the document states them in. The
+ * convention check reports such a tag, since one tag is not meant to hold both reads.
+ *
+ * @param operations - Every operation of the tag
+ * @param entity - The entity the tag names
+ * @param naming - The spec profile's naming strategy
+ * @returns whether the tag holds a read by id
+ */
+export function holdsByIdRead(
+  operations: OperationMeta[],
   entity: string,
   naming: OpenApiNamingStrategy,
-): EndpointTarget {
-  const queryParams = operation.request.query;
-  const resolved = naming.resolveOperation({
+): boolean {
+  // The role `get` does not depend on the response shape, so the shape is left out of the question.
+  return operations.some(
+    (operation) =>
+      operation.method === "GET" &&
+      naming.resolveOperation(operationContext(operation, entity, undefined)).role === "get",
+  );
+}
+
+/** What the naming strategy is told about one operation. */
+function operationContext(
+  operation: OperationMeta,
+  entity: string,
+  responseShape: OperationContext["responseShape"],
+): OperationContext {
+  return {
     operationId: operation.id,
     method: operation.method,
     // SimpliX Meta already spells a path parameter `{name}`, which is the form the strategy reads.
@@ -360,12 +387,30 @@ function target(
     // SimpliX Meta carries no description, and no `x-` extensions; the OpenAPI path passes `{}` too.
     description: undefined,
     responseType: innermostRef(operation.response),
-    responseShape: isCollection(operation.response, domain) ? "collection" : "single",
+    responseShape,
     requestType: innermostRef(operation.request.body),
     pathParams: operation.request.path.map((param) => param.name),
-    queryParams: queryParams.map((param) => param.name),
+    queryParams: operation.request.query.map((param) => param.name),
     extensions: {},
-  });
+  };
+}
+
+/**
+ * One operation, with the naming strategy asked what everything generated from it is called.
+ *
+ * `byIdRead` is {@link holdsByIdRead} of the operation's tag: a one-record response is stated as
+ * such only where no read by id owns `get<Entity>`.
+ */
+function target(
+  domain: ResolvedDomain,
+  operation: OperationMeta,
+  entity: string,
+  naming: OpenApiNamingStrategy,
+  byIdRead: boolean,
+): EndpointTarget {
+  const queryParams = operation.request.query;
+  const responseShape = isCollection(operation.response, domain) ? "collection" : byIdRead ? undefined : "single";
+  const resolved = naming.resolveOperation(operationContext(operation, entity, responseShape));
 
   const pascal = resolved.hookName.charAt(0).toUpperCase() + resolved.hookName.slice(1);
   const body = operation.request.body;

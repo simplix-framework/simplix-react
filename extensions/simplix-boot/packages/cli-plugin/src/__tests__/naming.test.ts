@@ -79,6 +79,13 @@ describe("the entity in an address", () => {
     expect(resolve({ method: "PUT", path, tag }).hookName).toBe("updateStaffCallRecipient");
   });
 
+  it("counts every parameter of a segment after the entity, as an address it does not spell is counted", () => {
+    // `{userId}-{size}` holds two parameters. Counted as one segment, the DELETE read as the
+    // entity's own delete; the same address without the entity reads as a sub-resource.
+    expect(resolve({ method: "DELETE", path: "/api/v1/user/avatar/size/{userId}-{size}", tag: "user.Avatar" }).hookName).toBe("deleteSizeAvatar");
+    expect(resolve({ method: "DELETE", path: "/api/v1/user/picture/size/{userId}-{size}", tag: "user.Avatar" }).hookName).toBe("deleteSizeAvatar");
+  });
+
   it("allows scope segments before the entity", () =>
     expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}", tag: "common.audit.Event" }).hookName).toBe("getEvent"));
 });

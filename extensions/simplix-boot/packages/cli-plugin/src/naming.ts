@@ -5,6 +5,11 @@ import type {
   ResolvedOperation,
 } from "@simplix-react/cli";
 
+/** The entity name in kebab case, the form its words take in an address. */
+function toKebabCase(name: string): string {
+  return name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+}
+
 function toCamelCase(str: string): string {
   return str
     .replace(/([a-z])([A-Z])/g, "$1-$2")
@@ -103,7 +108,7 @@ function isEntityNameSegment(segment: string, entityKebab: string): boolean {
  * - /api/v1/access-point → undefined
  */
 function findActionSuffix(segments: string[], entityName: string): string | undefined {
-  const entityKebab = entityName.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  const entityKebab = toKebabCase(entityName);
   const entityPrefixes = buildEntityPrefixes(entityKebab);
   for (let i = segments.length - 1; i >= 0; i--) {
     const seg = segments[i];
@@ -175,7 +180,7 @@ function locateEntity(segments: string[], entityKebab: string): { end: number } 
  * - /api/v1/event → undefined (no sub-path)
  */
 function findGetSubpath(segments: string[], entityName: string): string | undefined {
-  const entityKebab = entityName.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  const entityKebab = toKebabCase(entityName);
 
   // Find where the entity's path segments end; the action parts are the segments after it.
   // Entity "syncTransactionLog" may be spread over /sync/transaction-log/...
@@ -260,7 +265,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     const entity = context.entityName;
     const pascal = entity.charAt(0).toUpperCase() + entity.slice(1);
     const method = context.method.toUpperCase();
-    const entityKebab = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+    const entityKebab = toKebabCase(entity);
 
     // Read the address from the entity on: the scope before it and a parent's id between its words
     // name no action, so the rules below see the entity as one segment followed by its sub-path.
@@ -270,8 +275,9 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       ? [entityKebab, ...addressSegments.slice(located.end)]
       : addressSegments;
     const path = located ? `/${pathSegments.join("/")}` : context.path;
+    // Every `{...}` counts, as `context.pathParams` counts it: `{userId}-{size}` is two parameters.
     const pathParamCount = located
-      ? pathSegments.filter((seg) => seg.startsWith("{")).length
+      ? pathSegments.join("/").match(/\{[^}]+\}/g)?.length ?? 0
       : context.pathParams.length;
     const hasPathParam = pathParamCount > 0;
 
@@ -351,11 +357,10 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       // PUT with suffix after entity or param → custom action
       // e.g. /floor/{id}/zones, /floor/{id}/placements
       const entitySegment = entity.toLowerCase();
-      const entityKebabName = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
       const lastSegmentNormalized = toCamelCase(lastSegment).toLowerCase();
       const isEntityOrParam = lastSegment === entitySegment
         || lastSegmentNormalized === entitySegment
-        || isEntityNameSegment(lastSegment, entityKebabName)
+        || isEntityNameSegment(lastSegment, entityKebab)
         || lastSegment.startsWith("{");
       if (!isEntityOrParam) {
         const actionSuffix = toCamelCase(lastSegment);
@@ -402,11 +407,10 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       // PATCH with suffix after entity or param → custom action
       // e.g. /floor/order, /floor/{id}/password
       const entitySegment = entity.toLowerCase();
-      const entityKebabName = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
       const lastSegmentNormalized = toCamelCase(lastSegment).toLowerCase();
       const isEntityOrParam = lastSegment === entitySegment
         || lastSegmentNormalized === entitySegment
-        || isEntityNameSegment(lastSegment, entityKebabName)
+        || isEntityNameSegment(lastSegment, entityKebab)
         || lastSegment.startsWith("{");
       if (!isEntityOrParam) {
         const actionSuffix = toCamelCase(lastSegment);

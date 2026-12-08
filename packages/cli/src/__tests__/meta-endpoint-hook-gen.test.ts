@@ -729,3 +729,46 @@ describe("resolveEndpoints names a parameterless read by what it returns", () =>
     expect(nameOf({ kind: "binary" })).toEqual(["getThing", "getAll"]);
   });
 });
+
+describe("resolveEndpoints keeps get<Entity> for the read by id", () => {
+  // A tag that holds both a read by id and a parameterless read of one record would name both
+  // `get<Entity>`, and the document's order would decide which keeps it.
+  const namesOf = (domain: ResolvedDomain, tag: string) => {
+    const entity = resolveEndpoints(domain, simplixBootNaming).find((one) => one.tag === tag);
+    if (!entity) throw new Error(`no entity for ${tag}`);
+    return new Map(entity.targets.map((one) => [`${one.operation.method} ${one.operation.path}`, [one.name, one.role]]));
+  };
+
+  it("leaves the base read getAll<Entities> in the capture, where the read by id comes first", () => {
+    const domain = [...resolved.domains.values()].find((one) => one.entities.some((e) => e.tag === "system.ExportJob"));
+    if (!domain) throw new Error("the fixture has no system.ExportJob");
+    const names = namesOf(domain, "system.ExportJob");
+    expect(names.get("GET /api/v1/system/exports/options")).toEqual(["getAllExportJobs", "getAll"]);
+    expect(names.get("GET /api/v1/system/exports/{exportJobId}")).toEqual(["getExportJob", "get"]);
+  });
+
+  it("gives the same names when the base read comes first", () => {
+    const read = (id: string, path: string, params: string[]) => ({
+      id: `ThingRest_${id}`,
+      method: "GET",
+      path,
+      tag: "x.Thing",
+      summary: id,
+      request: { query: [], path: params.map((name) => ({ name, type: { kind: "string" }, required: true })) },
+      response: { kind: "container", name: "SimpliXApiResponse", args: [{ kind: "ref", name: "ThingDTO" }] },
+      access: { kind: "authenticated" },
+    });
+    const domain = {
+      ...org,
+      entities: [
+        {
+          tag: "x.Thing",
+          operations: [read("options", "/x/thing", []), read("get", "/x/thing/{thingId}", ["thingId"])],
+        },
+      ],
+    } as unknown as ResolvedDomain;
+    const names = namesOf(domain, "x.Thing");
+    expect(names.get("GET /x/thing")).toEqual(["getAllThings", "getAll"]);
+    expect(names.get("GET /x/thing/{thingId}")).toEqual(["getThing", "get"]);
+  });
+});
