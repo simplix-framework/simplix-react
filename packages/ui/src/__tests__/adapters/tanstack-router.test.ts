@@ -10,7 +10,7 @@ function fakeRouter(pathname = "/users", searchStr = "?page=2") {
   const listeners = new Map<string, Set<() => void>>();
   const router = {
     state: { location: { pathname, searchStr } },
-    navigate: vi.fn(async (options: { to: string; search?: Record<string, string>; replace?: boolean }) => {
+    navigate: vi.fn(async (options: { to: string; href?: string; search?: Record<string, string>; replace?: boolean }) => {
       router.state = { location: { pathname: options.to, searchStr: options.search ? flatSearch.stringifySearch(options.search) : "" } };
       for (const event of ["onBeforeLoad", "onLoad", "onResolved"]) for (const fn of listeners.get(event) ?? []) fn();
     }),
@@ -38,10 +38,47 @@ describe("flatSearch", () => {
 });
 
 describe("createTanstackRouterAdapter", () => {
+  it("builds the address of a route under the router's basepath, through its history", () => {
+    const { router } = fakeRouter();
+    const mounted = Object.assign(router, {
+      buildLocation: vi.fn((options: { to: string }) => ({ href: options.to, publicHref: `/console${options.to}` })),
+    });
+    const adapter = createTanstackRouterAdapter(mounted);
+
+    expect(adapter.buildHref?.("/users")).toBe("/console/users");
+    expect(adapter.buildHref?.("/users?page=2#notes")).toBe("/console/users?page=2#notes");
+    expect(mounted.buildLocation).toHaveBeenLastCalledWith({ to: "/users" });
+
+    const hashed = Object.assign(mounted, { history: { block: () => () => undefined, createHref: (href: string) => `#${href}` } });
+    expect(createTanstackRouterAdapter(hashed).buildHref?.("/users")).toBe("#/console/users");
+  });
+
+  it("falls back to the location's href for a router that reports no public address", () => {
+    const { router } = fakeRouter();
+    const plain = Object.assign(router, { buildLocation: (options: { to: string }) => ({ href: options.to }) });
+
+    expect(createTanstackRouterAdapter(plain).buildHref?.("/users")).toBe("/users");
+  });
+
+  it("offers no buildHref over a router that cannot resolve a location", () => {
+    const { router } = fakeRouter();
+
+    expect(createTanstackRouterAdapter(router).buildHref).toBeUndefined();
+  });
+
   it("navigates, replacing when asked", () => {
     const { router } = fakeRouter();
     createTanstackRouterAdapter(router).navigate("/billing", { replace: true });
     expect(router.navigate).toHaveBeenCalledWith({ to: "/billing", replace: true });
+  });
+
+  it("hands a destination that carries a search or a hash to the router as an address", () => {
+    const { router } = fakeRouter();
+    const adapter = createTanstackRouterAdapter(router);
+    adapter.navigate("/orders?id=7");
+    expect(router.navigate).toHaveBeenLastCalledWith({ to: "/orders", href: "/orders?id=7", replace: undefined });
+    adapter.navigate("/orders#notes", { replace: true });
+    expect(router.navigate).toHaveBeenLastCalledWith({ to: "/orders", href: "/orders#notes", replace: true });
   });
 
   it("reads and writes the search on the current path", () => {

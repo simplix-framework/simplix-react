@@ -83,7 +83,7 @@ export const flatSearch = {
  */
 export interface TanstackRouterLike {
   readonly state: { readonly location: { readonly pathname: string; readonly searchStr: string } };
-  navigate(options: { to: string; search?: Record<string, string>; replace?: boolean }): Promise<unknown>;
+  navigate(options: { to: string; href?: string; search?: Record<string, string>; replace?: boolean }): Promise<unknown>;
   subscribe(eventType: "onBeforeLoad" | "onLoad" | "onResolved", fn: () => void): () => void;
   /**
    * The router's history. Its `block` registers a function asked before every navigation, and a
@@ -91,7 +91,14 @@ export interface TanstackRouterLike {
    */
   readonly history?: {
     block(blocker: { blockerFn: () => Promise<boolean> | boolean; enableBeforeUnload?: boolean }): () => void;
+    /** The address the history writes for a location, which a hash history prefixes. */
+    createHref?(href: string): string;
   };
+  /**
+   * Resolves a route to its location. `publicHref` is the address under the router's `basepath`,
+   * which `href` leaves out. Without it the adapter offers no `buildHref`.
+   */
+  buildLocation?(options: { to: string }): { readonly href: string; readonly publicHref?: string };
 }
 
 /** The router events after which the current location may have changed. */
@@ -107,7 +114,8 @@ const LOCATION_EVENTS = ["onBeforeLoad", "onLoad", "onResolved"] as const;
  * contract and subscribes to the router's own location events, so it works anywhere below.
  * A widget that sends the reader elsewhere asks for this adapter rather than importing the router,
  * so a module stays independent of which router the app mounts; without it the hook answers null
- * and the affordance does not render.
+ * and the affordance does not render. `buildHref` gives the address of a route under the router's
+ * `basepath`, which a link writes in its `href` so that a new tab and a copied link open the app.
  *
  * @example
  * ```tsx
@@ -147,9 +155,24 @@ export function createTanstackRouterAdapter(router: TanstackRouterLike): RouterA
         }, [enabled]);
       }
     : undefined;
+  // The same address the router's own `Link` writes: the location under the basepath, through the
+  // history. What follows the path (`?page=2`, `#notes`) is kept as written.
+  const buildHref = router.buildLocation
+    ? (to: string) => {
+        const cut = to.search(/[?#]/);
+        const next = router.buildLocation?.({ to: cut === -1 ? to : to.slice(0, cut) });
+        if (!next) return to;
+        const href = next.publicHref ?? next.href;
+        return (history?.createHref?.(href) ?? href) + (cut === -1 ? "" : to.slice(cut));
+      }
+    : undefined;
   return {
     navigate: (to, options) => {
-      void router.navigate({ to, replace: options?.replace });
+      // The router reads `to` as a path alone: a destination that carries a search or a hash
+      // (`/orders?id=7`) matches no route that way, so it is handed over as an address too, which
+      // the router reads in place of `to`.
+      const cut = to.search(/[?#]/);
+      void router.navigate(cut === -1 ? { to, replace: options?.replace } : { to: to.slice(0, cut), href: to, replace: options?.replace });
     },
     getSearchParams: () => new URLSearchParams(router.state.location.searchStr),
     setSearchParams: (params, options) => {
@@ -161,5 +184,6 @@ export function createTanstackRouterAdapter(router: TanstackRouterLike): RouterA
     },
     useCurrentPath: () => useSyncExternalStore(subscribe, pathname, pathname),
     ...(useBlocker ? { useBlocker } : {}),
+    ...(buildHref ? { buildHref } : {}),
   };
 }

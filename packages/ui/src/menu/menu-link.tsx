@@ -18,6 +18,11 @@ function isExternalUrl(url: string): boolean {
   return /^(https?:\/\/|\/\/)/.test(url);
 }
 
+/** Whether the address is a route of the app, which the router may be mounted above. */
+function isRoute(url: string): boolean {
+  return url.startsWith("/") && !url.startsWith("//");
+}
+
 /**
  * Router-agnostic menu link.
  *
@@ -25,10 +30,15 @@ function isExternalUrl(url: string): boolean {
  * adapter is provided (no `<RouterContext.Provider>`), or for external / BLANK /
  * WINDOW targets, it renders a plain anchor. Modifier-clicks (cmd/ctrl/shift/alt,
  * middle/right button) fall through to native browser handling so new-tab works.
+ *
+ * The anchor's `href`, and the address a BLANK or WINDOW target opens, is the route under the path
+ * the router is mounted at (the adapter's `buildHref`), so a new tab and a copied link open the app.
+ * The click itself navigates by the route as written.
  */
-export function MenuLink({ href, linkTarget, className, attributes, children }: MenuLinkProps) {
+export function MenuLink({ href: route, linkTarget, className, attributes, children }: MenuLinkProps) {
   const router = useRouter();
   const target: LinkTarget = linkTarget ?? "SELF";
+  const href = router?.buildHref && isRoute(route) ? router.buildHref(route) : route;
 
   if (target === "BLANK") {
     return (
@@ -56,7 +66,7 @@ export function MenuLink({ href, linkTarget, className, attributes, children }: 
     );
   }
 
-  if (isExternalUrl(href) || !router) {
+  if (isExternalUrl(route) || !router) {
     return (
       <a href={href} className={className} {...attributes}>
         {children}
@@ -76,7 +86,7 @@ export function MenuLink({ href, linkTarget, className, attributes, children }: 
       return;
     }
     e.preventDefault();
-    router.navigate(href);
+    router.navigate(route);
   };
 
   return (

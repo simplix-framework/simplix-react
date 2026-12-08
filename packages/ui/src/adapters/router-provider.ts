@@ -34,6 +34,13 @@ export interface RouterAdapter {
    * only the navigations the page makes itself.
    */
   useBlocker?: (request: RouterBlockRequest) => void;
+  /**
+   * The address a browser opens for a route: the route under the path the router is mounted at
+   * (`/users` under `/console/` is `/console/users`). Optional: an adapter over a router that
+   * cannot say leaves it out, and a link then carries the route as it is written, which is right
+   * only for a router mounted at the root.
+   */
+  buildHref?: (to: string) => string;
 }
 
 /** Context for providing a router adapter to CRUD components. */

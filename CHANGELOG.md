@@ -14,6 +14,12 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - `openapi[].i18nEndpoint` of `simplix.config.ts` states the server-relative path of the i18n messages endpoint, over the profile's. The CLI hands it to the profile's `i18nDownloader` as a fourth argument, and the SimpliX Boot plugin downloads from it, where it read `/api/v1/dev/i18n/messages` alone.
+- `RouterAdapter` takes `buildHref`: the address a browser opens for a route, under the path the router is mounted at. `createTanstackRouterAdapter` provides it from the router's `basepath`.
+
+### Fixed
+
+- `MenuLink` writes the address under the router's mount path in its `href` and opens it for a new tab and a new window, where a copied link or a new tab of an app mounted under a path opened an address the server does not serve.
+- The TanStack Router adapter's `navigate` reaches a destination that carries a search or a hash (`/orders?id=7`), which matched no route.
 
 ## [0.3.13] - 2026-11-30
 
