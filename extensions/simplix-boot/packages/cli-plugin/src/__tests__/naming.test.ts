@@ -88,6 +88,14 @@ describe("the entity in an address", () => {
 
   it("allows scope segments before the entity", () =>
     expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}", tag: "common.audit.Event" }).hookName).toBe("getEvent"));
+
+  it("reads the entity where it first appears, so its name or plural in the sub-path is the sub-path", () => {
+    // Read from the later `events`, the sub-path would vanish and the read would name the collection.
+    expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}/events", tag: "common.audit.Event" })).toEqual({
+      role: "events",
+      hookName: "getEventEvents",
+    });
+  });
 });
 
 describe("simplixBootNaming", () => {
