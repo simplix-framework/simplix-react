@@ -44,7 +44,6 @@ import {
   crudFilterBarTrailingStyle,
   crudFilterBarTriggerStyle,
   crudFilterBarStyle,
-  crudFilterBarViewButtonStyle,
 } from "./filter-bar.style";
 import { crudFilterOptionCheckStyle, crudFilterOptionIconStyle } from "./filter-parts.style";
 import { TimezoneFormField } from "./timezone-form-field";

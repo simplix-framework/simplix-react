@@ -4,7 +4,6 @@ import { type MouseEvent, type ReactNode } from "react";
 
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Flex } from "../../primitives";
-import { cn } from "../../utils/cn";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { rowActionsStripButtonStyle, rowActionsStripStyle } from "./row-actions.style";
 import {

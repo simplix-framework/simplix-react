@@ -1,4 +1,4 @@
-import { type VariantProps, cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import { type ComponentPropsWithRef, forwardRef } from "react";
 
 import { createSelfResolving } from "../provider/self-resolving";

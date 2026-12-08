@@ -40,9 +40,9 @@ export function adaptForcedList<T>(
   // will ever end. A console with no workplace is a documented state, not a transient one.
   const known = Object.entries(forced).filter(([, value]) => value !== undefined);
   const ready = known.length === Object.keys(forced).length;
-  const withForced: OrvalListHookLike = (params, hookOptions) =>
+  const useWithForced: OrvalListHookLike = (params, hookOptions) =>
     useApiHook({ ...(params as object), ...Object.fromEntries(known) }, hookOptions);
-  const inner = adaptOrvalList<T>(withForced, {
+  const inner = adaptOrvalList<T>(useWithForced, {
     ...options,
     queryOptions: { ...options?.queryOptions, ...(ready ? {} : { enabled: false }) },
   });
