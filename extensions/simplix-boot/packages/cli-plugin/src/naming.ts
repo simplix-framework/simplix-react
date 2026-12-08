@@ -128,10 +128,14 @@ function findActionSuffix(segments: string[], entityName: string): string | unde
  * both ways: the backend generator's lodash kebab case gives `oauth-2-client` for `OAuth2Client`,
  * and a person writes `oauth2-client`, so the words beside one may be joined or apart.
  *
+ * A name that holds any other character (`Visit_Type`) is not split: it is one word, its kebab case
+ * (`visit_type`), and is found only where an address spells exactly that.
+ *
  * @param entityName the entity name, in camel or Pascal case
  * @returns the lower-case words and, for each gap between two of them, whether it may be closed
  */
 function entityWords(entityName: string): { words: string[]; joinable: boolean[] } {
+  if (/[^A-Za-z0-9]/.test(entityName)) return { words: [toKebabCase(entityName)], joinable: [] };
   const pascal = entityName.charAt(0).toUpperCase() + entityName.slice(1);
   const parts = pascal.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [pascal];
   const ordinary = (part: string) => /^[A-Z]?[a-z]+$/.test(part);
@@ -189,8 +193,9 @@ function locateEntity(segments: string[], entityName: string): { end: number } |
   for (let start = 0; start < segments.length; start++) {
     if (segments[start].startsWith("{") || isApiRootSegment(segments[start])) continue;
     let spelled = "";
-    // Segments are added until the run spells the entity; a run that does not is never completed by
-    // a longer one, which only adds `-<segment>` to it.
+    // Segments are added one at a time, a parameter skipped, and the run is tested after each: the
+    // entity's words may cover several segments, so a run that does not spell it yet is extended,
+    // and the first run that does ends the search from this start.
     for (let at = start; at < segments.length; at++) {
       if (segments[at].startsWith("{")) continue;
       spelled = spelled ? `${spelled}-${segments[at]}` : segments[at];

@@ -139,6 +139,14 @@ describe("the entity in an address", () => {
       }
     });
 
+    it("locates an entity whose name holds another character as its kebab case, as before", () => {
+      expect(located("/api/v1/admin/visit_type/statistics", "visit.Visit_Type")).toBe(true);
+      expect(resolve({ method: "GET", path: "/api/v1/admin/visit_type/statistics", tag: "visit.Visit_Type" })).toEqual({
+        role: "statistics",
+        hookName: "getVisit_TypeStatistics",
+      });
+    });
+
     it("still requires a hyphen or a segment between two ordinary words", () => {
       expect(located("/api/v1/visitor/visitorcompany/statistics", "visitor.VisitorCompany")).toBe(false);
       expect(located("/api/v1/visitor/visitor-company/statistics", "visitor.VisitorCompany")).toBe(true);
