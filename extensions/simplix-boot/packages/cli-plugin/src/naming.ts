@@ -141,11 +141,16 @@ function isPluralOf(combined: string, entityKebab: string): boolean {
  * The entity's words are matched over whole consecutive segments, and a `{param}` segment between
  * them is skipped: an attachment of an agreement document is served at
  * `/agreement/document/{id}/attachment/…`, where the parent's id sits inside the entity's name.
- * The last word may be in the plural (`/host/delegating-hosts`). Scope segments before the entity
- * (`/admin/audit/event`) are passed over, and where the name is spelled more than once the first
- * occurrence is the entity: a later one is a sub-path under it, so `/audit/event/{id}/events` is
- * the sub-path `events` of the event rather than the collection. Not finding the entity there read the parent's words after the parameter as
- * an action, and the hook repeated them: `getAgreementDocumentAttachmentDocumentAttachmentList`.
+ * Not finding the entity there read the parent's words after the parameter as an action, and the
+ * hook repeated them: `getAgreementDocumentAttachmentDocumentAttachmentList`. The last word may be
+ * in the plural (`/host/delegating-hosts`), and scope segments before the entity
+ * (`/admin/audit/event`) are passed over.
+ *
+ * Where the name is spelled more than once, the entity is the first occurrence that a parameter
+ * segment or the end of the address follows, and the last occurrence where none is. A later
+ * spelling after the entity's id is a sub-path under it (`/audit/event/{id}/events` is the
+ * sub-path `events`), and an earlier one followed by another segment is a scope
+ * (`/user/admin/user/{id}` reads the second `user`).
  *
  * @param segments the address split at `/`
  * @param entityKebab the entity name in kebab case
@@ -153,17 +158,23 @@ function isPluralOf(combined: string, entityKebab: string): boolean {
  * does not spell it
  */
 function locateEntity(segments: string[], entityKebab: string): { end: number } | undefined {
+  let last: number | undefined;
   for (let start = 0; start < segments.length; start++) {
     if (segments[start].startsWith("{") || isApiRootSegment(segments[start])) continue;
     let spelled = "";
     for (let at = start; at < segments.length; at++) {
       if (segments[at].startsWith("{")) continue;
       spelled = spelled ? `${spelled}-${segments[at]}` : segments[at];
-      if (spelled === entityKebab || isPluralOf(spelled, entityKebab)) return { end: at + 1 };
+      if (spelled === entityKebab || isPluralOf(spelled, entityKebab)) {
+        const end = at + 1;
+        if (end === segments.length || segments[end].startsWith("{")) return { end };
+        last = end;
+        break;
+      }
       if (!entityKebab.startsWith(`${spelled}-`)) break;
     }
   }
-  return undefined;
+  return last === undefined ? undefined : { end: last };
 }
 
 /**
