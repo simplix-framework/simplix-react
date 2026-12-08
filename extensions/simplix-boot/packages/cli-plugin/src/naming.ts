@@ -120,19 +120,45 @@ function findActionSuffix(segments: string[], entityName: string): string | unde
 }
 
 /**
- * Whether a run of path segments spells the entity's name in the plural.
+ * The words of an entity name, and between each two of them whether an address may join them.
  *
- * A collection is often served under its plural (`/account-events`) while the tag names one record
- * (`AccountEvent`). Without this the entity is not found in the path, a sub-path under the
- * collection (`/account-events/counts`) is read as the collection itself, and its operation takes
- * the name of the unpaged read.
+ * A word ends where a lower-case letter meets an upper-case one, where a letter meets a digit, and
+ * where an acronym meets the word after it (`SSOProvider` is `sso` and `provider`). Two ordinary
+ * words are always apart in an address, by a hyphen or a segment. A digit or an acronym is written
+ * both ways: the backend generator's lodash kebab case gives `oauth-2-client` for `OAuth2Client`,
+ * and a person writes `oauth2-client`, so the words beside one may be joined or apart.
  *
- * @param combined the path segments joined in kebab case
- * @param entityKebab the entity name in kebab case
- * @returns whether the segments are the entity's plural
+ * @param entityName the entity name, in camel or Pascal case
+ * @returns the lower-case words and, for each gap between two of them, whether it may be closed
  */
-function isPluralOf(combined: string, entityKebab: string): boolean {
-  return combined === pluralize(entityKebab) || combined === `${entityKebab}s`;
+function entityWords(entityName: string): { words: string[]; joinable: boolean[] } {
+  const pascal = entityName.charAt(0).toUpperCase() + entityName.slice(1);
+  const parts = pascal.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [pascal];
+  const ordinary = (part: string) => /^[A-Z]?[a-z]+$/.test(part);
+  return {
+    words: parts.map((part) => part.toLowerCase()),
+    joinable: parts.slice(1).map((part, at) => !(ordinary(parts[at]) && ordinary(part))),
+  };
+}
+
+/**
+ * Every spelling of the entity a run of address segments may be, as one pattern.
+ *
+ * The segments are joined with hyphens before they are tested, so a segment boundary counts as a
+ * hyphen. The last word may be in the plural (`/account-events` for `AccountEvent`): a collection is
+ * often served under its plural, and without this a sub-path under it (`/account-events/counts`) is
+ * read as the collection itself.
+ *
+ * @param entityName the entity name, in camel or Pascal case
+ * @returns a pattern that matches exactly the entity's spellings
+ */
+function entitySpelling(entityName: string): RegExp {
+  const { words, joinable } = entityWords(entityName);
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const last = words[words.length - 1];
+  const lastForms = [...new Set([last, pluralize(last), `${last}s`])].map(escape).join("|");
+  const leading = words.slice(0, -1).map((word, at) => `${escape(word)}${joinable[at] ? "-?" : "-"}`).join("");
+  return new RegExp(`^${leading}(?:${lastForms})$`);
 }
 
 /**
@@ -153,25 +179,27 @@ function isPluralOf(combined: string, entityKebab: string): boolean {
  * (`/user/admin/user/{id}` reads the second `user`).
  *
  * @param segments the address split at `/`
- * @param entityKebab the entity name in kebab case
+ * @param entityName the entity name, in camel case
  * @returns the index after the last segment of the entity's name, or nothing where the address
  * does not spell it
  */
-function locateEntity(segments: string[], entityKebab: string): { end: number } | undefined {
+function locateEntity(segments: string[], entityName: string): { end: number } | undefined {
+  const spelling = entitySpelling(entityName);
   let last: number | undefined;
   for (let start = 0; start < segments.length; start++) {
     if (segments[start].startsWith("{") || isApiRootSegment(segments[start])) continue;
     let spelled = "";
+    // Segments are added until the run spells the entity; a run that does not is never completed by
+    // a longer one, which only adds `-<segment>` to it.
     for (let at = start; at < segments.length; at++) {
       if (segments[at].startsWith("{")) continue;
       spelled = spelled ? `${spelled}-${segments[at]}` : segments[at];
-      if (spelled === entityKebab || isPluralOf(spelled, entityKebab)) {
+      if (spelling.test(spelled)) {
         const end = at + 1;
         if (end === segments.length || segments[end].startsWith("{")) return { end };
         last = end;
         break;
       }
-      if (!entityKebab.startsWith(`${spelled}-`)) break;
     }
   }
   return last === undefined ? undefined : { end: last };
@@ -186,14 +214,16 @@ function locateEntity(segments: string[], entityKebab: string): { end: number } 
  * - /api/v1/event/statistics/controller-ranking → "controllerRanking"
  * - /api/v1/event/statistics/controller/{id}/timeline → "controllerTimeline"
  * - /api/v1/event → undefined (no sub-path)
+ *
+ * @param segments the address, read from the entity on where the entity was located in it
+ * @param entityName the entity name, in camel case
+ * @param located whether {@link locateEntity} found the entity, which then stands first in `segments`
  */
-function findGetSubpath(segments: string[], entityName: string): string | undefined {
+function findGetSubpath(segments: string[], entityName: string, located: boolean): string | undefined {
   const entityKebab = toKebabCase(entityName);
 
-  // Find where the entity's path segments end; the action parts are the segments after it.
-  // Entity "syncTransactionLog" may be spread over /sync/transaction-log/...
-  const located = locateEntity(segments, entityKebab);
-  let entityEndIdx = located ? located.end - 1 : -1;
+  // Where the entity's segments end; the action parts are the segments after it.
+  let entityEndIdx = located ? 0 : -1;
 
   // Prefix fallback: when entity name from tag has a qualifier suffix.
   //
@@ -278,7 +308,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     // Read the address from the entity on: the scope before it and a parent's id between its words
     // name no action, so the rules below see the entity as one segment followed by its sub-path.
     const addressSegments = context.path.split("/").filter(Boolean);
-    const located = locateEntity(addressSegments, entityKebab);
+    const located = locateEntity(addressSegments, entity);
     const pathSegments = located
       ? [entityKebab, ...addressSegments.slice(located.end)]
       : addressSegments;
@@ -318,7 +348,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       }
       // Custom GET sub-path: /entity/summary, /entity/controller/{id}/timeline
       // Check BEFORE simple get to avoid collision between GET /{id} and GET /sub-path/{param}
-      const getAction = findGetSubpath(pathSegments, entity);
+      const getAction = findGetSubpath(pathSegments, entity, located !== undefined);
       if (getAction) {
         const actionPascal = getAction.charAt(0).toUpperCase() + getAction.slice(1);
         // Item-level sub-resource GET (path ends with a path param) must be
@@ -443,9 +473,17 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     return { role: context.operationId, hookName: context.operationId };
   },
 
+  entitySpellings(entityName: string): string[] {
+    // Every word apart, and every gap a digit or an acronym allows closed.
+    const { words, joinable } = entityWords(entityName);
+    const apart = words.join("-");
+    const joined = words.reduce((text, word, at) => (at === 0 ? word : `${text}${joinable[at - 1] ? "" : "-"}${word}`), "");
+    return apart === joined ? [apart] : [apart, joined];
+  },
+
   locatesEntity(context: OperationContext): boolean {
     // The same lookup `resolveOperation` reads the address with, so the check reports exactly the
     // addresses whose names are read from segments that are not the entity's.
-    return locateEntity(context.path.split("/").filter(Boolean), toKebabCase(context.entityName)) !== undefined;
+    return locateEntity(context.path.split("/").filter(Boolean), context.entityName) !== undefined;
   },
 };

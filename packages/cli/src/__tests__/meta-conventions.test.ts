@@ -72,6 +72,14 @@ describe("checkConventions", () => {
     expect(violations.map((one) => [one.rule, one.tag])).toEqual([["tag-form", tag]]);
   });
 
+  it("names every spelling it accepts for an entity with a digit or an acronym", () => {
+    const tag = "auth.OAuth2Client";
+    const [violation] = check([operation("Client_get", tag, "GET", "/api/v1/admin/oauth-client/{id}")], { auth: [tag] });
+
+    expect(violation).toEqual(expect.objectContaining({ rule: "entity-in-address", tag }));
+    expect(violation!.message).toContain("'o-auth-2-client' or 'oauth2client'");
+  });
+
   it("says why an entity named ...Controller is read as a class name", () => {
     const tag = "access.DoorController";
     const [violation] = check([operation("Door_get", tag, "GET", "/api/v1/access/door-controller/{id}")], { access: [tag] });

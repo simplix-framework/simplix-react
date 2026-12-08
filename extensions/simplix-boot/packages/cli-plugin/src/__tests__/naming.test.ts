@@ -103,6 +103,49 @@ describe("the entity in an address", () => {
     });
   });
 
+  describe("an entity with a digit or an acronym", () => {
+    const located = (path: string, tag: string) =>
+      simplixBootNaming.locatesEntity!({
+        operationId: "operation",
+        method: "GET",
+        path,
+        tag,
+        entityName: simplixBootNaming.resolveEntityName({ tag, paths: [], operations: [], schemaNames: [], extensions: {} }),
+        pathParams: [],
+        queryParams: [],
+        extensions: {},
+      });
+
+    // The generator writes such an address with lodash's kebab case, a person often joins a digit
+    // or an acronym to its word: both are the entity, over one segment or several.
+    it.each([
+      ["auth.OAuth2Client", "/api/v1/admin/oauth-2-client/statistics", "getOAuth2ClientStatistics"],
+      ["auth.OAuth2Client", "/api/v1/admin/oauth2-client/statistics", "getOAuth2ClientStatistics"],
+      ["auth.OAuth2Client", "/api/v1/admin/oauth/2/client/statistics", "getOAuth2ClientStatistics"],
+      ["auth.OAuth2Client", "/api/v1/admin/oauth2/client/statistics", "getOAuth2ClientStatistics"],
+      ["auth.SSOProvider", "/api/v1/admin/ssoprovider/statistics", "getSSOProviderStatistics"],
+      ["auth.SSOProvider", "/api/v1/admin/sso-provider/statistics", "getSSOProviderStatistics"],
+      ["cache.Level2Cache", "/api/v1/admin/level-2-cache/statistics", "getLevel2CacheStatistics"],
+      ["cache.Level2Cache", "/api/v1/admin/level2-cache/statistics", "getLevel2CacheStatistics"],
+    ])("%s at %s -> %s", (tag, path, name) => {
+      expect(located(path, tag)).toBe(true);
+      expect(resolve({ method: "GET", path, tag }).hookName).toBe(name);
+    });
+
+    it("names a read by id and a collection read the same way at either spelling", () => {
+      for (const path of ["/api/v1/admin/oauth-2-client", "/api/v1/admin/oauth2-client"]) {
+        expect(resolve({ method: "GET", path: `${path}/{id}`, tag: "auth.OAuth2Client" })).toEqual({ role: "get", hookName: "getOAuth2Client" });
+        expect(resolve({ method: "GET", path: `${path}/search`, tag: "auth.OAuth2Client" })).toEqual({ role: "list", hookName: "listOAuth2Clients" });
+      }
+    });
+
+    it("still requires a hyphen or a segment between two ordinary words", () => {
+      expect(located("/api/v1/visitor/visitorcompany/statistics", "visitor.VisitorCompany")).toBe(false);
+      expect(located("/api/v1/visitor/visitor-company/statistics", "visitor.VisitorCompany")).toBe(true);
+      expect(located("/api/v1/visitor/company/statistics", "visitor.VisitorCompany")).toBe(true);
+    });
+  });
+
   it("allows scope segments before the entity", () =>
     expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}", tag: "common.audit.Event" }).hookName).toBe("getEvent"));
 

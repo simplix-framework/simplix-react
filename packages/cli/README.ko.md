@@ -711,9 +711,9 @@ simplix-react meta [options]
 | 규칙 | 태그가 지키는 조건 |
 | --- | --- |
 | `tag-form` | 태그가 `<namespace>(.<namespace>)*.<Entity>` 형식임: 네임스페이스 세그먼트가 하나 이상이고, 엔티티는 PascalCase이며, 컨트롤러 클래스 이름이 아님. 엔티티 이름이 `Controller`로 끝나도 클래스 이름으로 봄(생성할 때 이 접미사를 지우므로) |
-| `entity-in-address` | 모든 오퍼레이션의 주소에 태그에 지정된 엔티티 이름이 kebab case로 있음. 한 세그먼트에 있거나 연속된 세그먼트에 나뉘어 있어도 됨(이름 전략이 `locatesEntity`를 구현한 경우에 검사). kebab case는 소문자 다음에 대문자가 오는 자리에서만 끊으므로 `OAuth2Client`는 `oauth2client`로, `SSOProvider`는 `ssoprovider`로 찾음 |
+| `entity-in-address` | 모든 오퍼레이션의 주소에 태그에 지정된 엔티티 이름이 kebab case로 있음. 한 세그먼트에 있거나 연속된 세그먼트에 나뉘어 있어도 됨(이름 전략이 `locatesEntity`를 구현한 경우에 검사). 숫자나 약어는 옆 단어에 붙여 써도 되고 떼어 써도 되므로 `OAuth2Client`는 `oauth-2-client`와 `oauth2-client`, `SSOProvider`는 `ssoprovider`와 `sso-provider`에서 찾음 |
 | `hook-name-collision` | 태그의 두 오퍼레이션이 같은 훅 이름으로 정해지지 않음 |
-| `base-single-read-beside-id-read` | 기본 주소에서 파라미터 없이 레코드 하나를 읽는 조회와 아이디로 읽는 조회를 한 태그에 함께 두지 않음(두 조회 모두 `get<Entity>` 이름이 필요함) |
+| `base-single-read-beside-id-read` | 기본 주소에서 매개변수 없이 레코드 하나를 읽는 조회와 아이디로 읽는 조회를 한 태그에 함께 두지 않음(두 조회 모두 `get<Entity>` 이름이 필요함) |
 
 `tag-form`과 `entity-in-address` 규칙은 어느 도메인에도 속하지 않는 태그에도 적용합니다. `hook-name-collision`과 `base-single-read-beside-id-read` 규칙은 이번 실행에서 생성하는 도메인에만 적용합니다. 생성하는 도메인은 `--domain`으로 지정한 도메인이나 설정된 모든 도메인 가운데 패키지 폴더가 있는 도메인입니다. 생성하지 않고 커밋된 스냅샷만 검사하려면 `simplix-react meta --offline --check-only`를 실행하고, 위반이 있을 때 실패시키려면 `--strict-conventions`를 함께 주세요.
 

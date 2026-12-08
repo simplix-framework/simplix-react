@@ -120,8 +120,13 @@ export function checkConventions(
     }
     if (!naming.locatesEntity) continue;
     const entity = entityNameOf(tag);
-    const kebab = toKebabCase(entity);
-    const split = kebab.includes("-") ? ` (or its words over consecutive segments, \`${kebab.replace(/-/g, "/")}\`)` : "";
+    const spellings = naming.entitySpellings?.(entity) ?? [toKebabCase(entity)];
+    const kebab = spellings[0];
+    const named = spellings.map((one) => `'${one}'`).join(" or ");
+    const notes: string[] = [];
+    if (spellings.length > 1) notes.push("or a spelling between them");
+    if (kebab.includes("-")) notes.push(`or its words over consecutive segments, \`${kebab.replace(/-/g, "/")}\``);
+    const split = notes.length > 0 ? ` (${notes.join(", ")})` : "";
     for (const operation of operations) {
       if (naming.locatesEntity(operationContext(operation, entity, undefined))) continue;
       violations.push({
@@ -130,7 +135,7 @@ export function checkConventions(
         method: operation.method,
         path: operation.path,
         message:
-          `Tag '${tag}': the address of ${spell(operation)} does not contain the entity '${kebab}'${split}, so its ` +
+          `Tag '${tag}': the address of ${spell(operation)} does not contain the entity ${named}${split}, so its ` +
           "hook name is read from segments that are not the entity's. Serve it under an address that contains the " +
           "entity, or move it to the tag of the entity its address names.",
       });

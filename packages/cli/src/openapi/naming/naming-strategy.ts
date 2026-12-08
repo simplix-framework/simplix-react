@@ -130,4 +130,15 @@ export interface OpenApiNamingStrategy {
    * @returns whether the address spells the entity
    */
   locatesEntity?(context: OperationContext): boolean;
+  /**
+   * The address spellings of an entity that {@link locatesEntity} accepts, the most apart first.
+   *
+   * @remarks
+   * Optional. The convention check names them in its `entity-in-address` message, so a developer
+   * reads which spellings would have passed; without it the check names the entity in kebab case.
+   *
+   * @param entityName - The entity name {@link resolveEntityName} derived (camelCase)
+   * @returns the spellings, one segment each; a hyphen in one may also be a segment boundary
+   */
+  entitySpellings?(entityName: string): string[];
 }
