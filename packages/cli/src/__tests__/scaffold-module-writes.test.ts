@@ -105,7 +105,7 @@ async function wireModule(): Promise<void> {
 }
 
 /** Templates that read neither the subjects map nor the widgets catalogue, as a UI kit's do. */
-async function useKitShapedTemplates(): Promise<void> {
+async function writeKitShapedTemplates(): Promise<void> {
   const marker = (kind: string) => `/**\n * @simplix-generated ${kind}\n */\n`;
   await put(".simplix/templates/list.hbs", `${marker("widget/list")}export function {{EntityPascal}}List() {\n  return <div />;\n}\n`);
   await put(".simplix/templates/form.hbs", `${marker("widget/form")}export function {{EntityPascal}}Form() {\n  return <div />;\n}\n`);
@@ -142,7 +142,7 @@ afterEach(async () => {
 
 describe("what a scaffold writes beside the screen", () => {
   it("leaves the module's support files alone when the screen's files need none of them", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     const before = await snapshot();
 
     await scaffold();
@@ -165,7 +165,7 @@ describe("what a scaffold writes beside the screen", () => {
   });
 
   it("adds a dependency only for a package a file of the screen imports", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     const pkg = JSON.parse(await readFile(join(root, MODULE, "package.json"), "utf-8"));
     pkg.dependencies = {};
     await put(`${MODULE}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
@@ -177,7 +177,7 @@ describe("what a scaffold writes beside the screen", () => {
   });
 
   it("adds @types/react to a module that resolves it nowhere, for a file that draws JSX", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     const pkg = JSON.parse(await readFile(join(root, MODULE, "package.json"), "utf-8"));
     pkg.devDependencies = {};
     await put(`${MODULE}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
@@ -188,7 +188,7 @@ describe("what a scaffold writes beside the screen", () => {
   });
 
   it("leaves the widgets catalogue as it is when a file reads it only for keys of its own", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await put(".simplix/templates/page.blocks.hbs", "export function usePageBlocks() {\n  return {};\n}\n");
     // The author's blocks file reads the catalogue for `page.note`; nothing reads `product.*`.
     await put(
@@ -213,7 +213,7 @@ describe("what a scaffold writes beside the screen", () => {
   });
 
   it("lays down no description key for a page that reads the screen's own", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     // A page states its line by the catalogue holding `screen.<entity>.description`; it asks
     // whether the key exists, so a catalogue without it is a screen without a line, not a gap.
     await put(
@@ -315,7 +315,7 @@ describe("the configured story directory", () => {
   }
 
   it("refuses a directory that does not exist before it writes anything", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await configure("board/screens");
     const before = await snapshot();
 
@@ -325,7 +325,7 @@ describe("the configured story directory", () => {
   });
 
   it("writes the screen's story into a directory that exists", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await configure("board/screens");
     await mkdir(join(root, "board/screens"), { recursive: true });
 
@@ -339,7 +339,7 @@ describe("the commands run after a scaffold", () => {
   const afterLog = () => readFile(join(root, "after.log"), "utf-8").catch(() => undefined);
 
   it("run once the command has written the screen, and not for the generator call a report makes", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await put("simplix.config.ts", 'export default { generated: { after: [{ command: "node mark.cjs" }] } };\n');
     await put("mark.cjs", 'require("node:fs").appendFileSync("after.log", "x");\n');
 
@@ -354,8 +354,8 @@ describe("the commands run after a scaffold", () => {
 describe("the list's design decisions", () => {
   const LIST_PATH = `${MODULE}/src/widgets/product/list.tsx`;
   /** A list template that draws the three decisions the way a UI kit's does. */
-  async function useDecisionAwareList(): Promise<void> {
-    await useKitShapedTemplates();
+  async function writeDecisionAwareList(): Promise<void> {
+    await writeKitShapedTemplates();
     await put(
       ".simplix/templates/list.hbs",
       [
@@ -384,7 +384,7 @@ describe("the list's design decisions", () => {
   const switchLines = (text: string) => text.match(/\n\s+viewToggle\n/g)?.length ?? 0;
 
   it("hands the presentation and the card title to the template, with the switch a cards list always has, and records them in the origin", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await decided();
     const text = await listText();
     expect(text).toContain('presentation="cards"');
@@ -395,7 +395,7 @@ describe("the list's design decisions", () => {
   });
 
   it("offers a table list the switch only when it is asked for, and records the flag", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await withSilentLog(() => runScaffold("product", { module: "mymod", quiet: true, viewToggle: true }));
     const text = await listText();
     expect(text).not.toContain("presentation=");
@@ -404,7 +404,7 @@ describe("the list's design decisions", () => {
   });
 
   it("replays an origin recorded before the standard, with both flags, as the same cards list", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await withSilentLog(() => runScaffold("product", { module: "mymod", quiet: true, listPresentation: "cards", viewToggle: true, cardTitle: "name" }));
     const text = await listText();
     expect(switchLines(text)).toBe(1);
@@ -412,7 +412,7 @@ describe("the list's design decisions", () => {
   });
 
   it("records the menu placement after the list's decisions, so a regeneration places a missing entry where the design put it", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await withSilentLog(() =>
       runScaffold("product", { module: "mymod", quiet: true, listPresentation: "cards", menuGroup: "people", menuIcon: "UsersIcon" }),
     );
@@ -423,7 +423,7 @@ describe("the list's design decisions", () => {
   });
 
   it("refuses a menu value the origin could not read back as one word", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await expect(withSilentLog(() => runScaffold("product", { module: "mymod", quiet: true, menuGroup: "my people" }))).rejects.toThrow(/--menu-group/);
   });
 
@@ -435,7 +435,7 @@ describe("the list's design decisions", () => {
   });
 
   it("renders the same list again from its origin, so a regeneration keeps the decisions", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await decided();
     const first = await listText();
     await withSilentLog(() => regenerateAll(root));
@@ -443,21 +443,21 @@ describe("the list's design decisions", () => {
   });
 
   it("refuses a presentation that is neither table nor cards before writing anything", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     const before = await snapshot();
     await expect(withSilentLog(() => runScaffold("product", { module: "mymod", quiet: true, listPresentation: "grid" }))).rejects.toThrow(/takes table or cards, not "grid"/);
     expect(await snapshot()).toEqual(before);
   });
 
   it("refuses a text filter the entity does not search by before writing anything (the run reports the reason and exits)", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     const before = await snapshot();
     await expect(withSilentLog(() => runScaffold("product", { module: "mymod", quiet: true, textFilter: "provider" }))).rejects.toThrow(/process\.exit\(1\)/);
     expect(await snapshot()).toEqual(before);
   });
 
   it("accepts a cards list without a switch flag", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "mymod", "--list-presentation", "cards", "--card-title", "name"]));
     const cards = await listText();
     expect(cards).toContain('cardTitle="name"');
@@ -465,7 +465,7 @@ describe("the list's design decisions", () => {
   });
 
   it("refuses the switch flag on a cards list before writing anything", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     const before = await snapshot();
     await expect(withSilentLog(() => scaffoldCrudCommand.parseAsync(["node", "simplix-react", "product", "--module", "mymod", "--list-presentation", "cards", "--view-toggle", "--card-title", "name"]))).rejects.toThrow(/--view-toggle is for a table list/);
     expect(await snapshot()).toEqual(before);
@@ -479,8 +479,8 @@ describe("recording the origin a list was designed with", () => {
   const entryOf = async () => (await generatedReport(root)).find((entry) => entry.path === LIST_PATH);
 
   /** A list template that draws the cards decision the way a UI kit's does. */
-  async function useDecisionAwareList(): Promise<void> {
-    await useKitShapedTemplates();
+  async function writeDecisionAwareList(): Promise<void> {
+    await writeKitShapedTemplates();
     await put(
       ".simplix/templates/list.hbs",
       [
@@ -511,7 +511,7 @@ describe("recording the origin a list was designed with", () => {
   }
 
   it("moves the origin of an edited list to the cards decision and leaves its edits and its merge a no-op", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await scaffold();
     await editIntoCards();
     expect(await originOf()).toMatch(/^scaffold product --module mymod$/);
@@ -532,7 +532,7 @@ describe("recording the origin a list was designed with", () => {
   });
 
   it("leaves a list that was not edited into cards showing the move the new origin makes", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await scaffold();
     // An untouched table list given the cards origin is stale: the render now draws cards.
     const [change] = await planOriginChange(root, root, [join(root, LIST_PATH)], CARDS_ORIGIN);
@@ -541,7 +541,7 @@ describe("recording the origin a list was designed with", () => {
   });
 
   it("refuses an origin that does not render the file, and writes nothing", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await scaffold();
     const before = await snapshot();
     const [change] = await planOriginChange(root, root, [join(root, LIST_PATH)], "scaffold product --output elsewhere --list-presentation cards");
@@ -551,7 +551,7 @@ describe("recording the origin a list was designed with", () => {
   });
 
   it("names the paths that hold no generated file", async () => {
-    await useDecisionAwareList();
+    await writeDecisionAwareList();
     await scaffold();
     await expect(planOriginChange(root, root, [join(root, "modules/none")], CARDS_ORIGIN)).rejects.toThrow(/no generated file at or under/);
   });
@@ -566,7 +566,7 @@ describe("a page that imports its blocks file", () => {
   const exists = (path: string) => readFile(path, "utf-8").then(() => true, () => false);
 
   it("is laid down by the regeneration of the page alone, where it is missing", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await scaffold();
     expect(await exists(blocksFile())).toBe(false);
     // The template now imports the blocks file, as the kit's crud page does.
@@ -583,7 +583,7 @@ describe("a page that imports its blocks file", () => {
   });
 
   it("is never overwritten by a regeneration once the screen has one", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await scaffold();
     await put(".simplix/templates/crud-page.hbs", pageImportingBlocks);
     await put(".simplix/templates/page.blocks.hbs", trackedBlocks);
@@ -594,7 +594,7 @@ describe("a page that imports its blocks file", () => {
   });
 
   it("leaves a blocks file already there at its earlier render when only the page is named", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await put(".simplix/templates/crud-page.hbs", pageImportingBlocks);
     await put(".simplix/templates/page.blocks.hbs", trackedBlocks);
     await scaffold();
@@ -607,14 +607,14 @@ describe("a page that imports its blocks file", () => {
   });
 
   it("is laid down by a scaffold as the departure stub where no template renders it", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await put(".simplix/templates/crud-page.hbs", pageImportingBlocks);
     await scaffold();
     expect(await readFile(blocksFile(), "utf-8")).toContain("usePageBlocks");
   });
 
   it("is named by the check when a regenerated page imports a file that is not there, and only then", async () => {
-    await useKitShapedTemplates();
+    await writeKitShapedTemplates();
     await scaffold();
     await put(`${MODULE}/src/pages/product/crud-page.tsx`, `${marker}import { usePageBlocks } from "./page.blocks";\nimport "./crud-page.css";\n`);
     const writes = [{ path: pageFile(), outcome: "merged" as const }];
