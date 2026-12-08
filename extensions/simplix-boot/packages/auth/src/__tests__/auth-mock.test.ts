@@ -228,6 +228,7 @@ describe("createAuthMock user-info and permission addresses", () => {
   const bearer = { headers: { Authorization: "Bearer mock-access-admin-12345" } };
 
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
 
   it("answers on userInfoEndpoint and on its permissions sub-path when given the option", async () => {
