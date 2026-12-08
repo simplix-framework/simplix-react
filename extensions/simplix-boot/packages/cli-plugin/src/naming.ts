@@ -283,7 +283,12 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       ? [entityKebab, ...addressSegments.slice(located.end)]
       : addressSegments;
     const path = located ? `/${pathSegments.join("/")}` : context.path;
-    // Every `{...}` counts, as `context.pathParams` counts it: `{userId}-{size}` is two parameters.
+    // Two counts, each for the rules that ask its question. Whether the address names one record
+    // (a PATCH that updates it, a tree under it) reads every parameter, a parent's id before the
+    // entity included. Whether the sub-path addresses the entity by its own id (a read or delete of
+    // one) reads only the parameters after the entity. Every `{...}` counts, as `context.pathParams`
+    // counts it: `{userId}-{size}` is two parameters.
+    const addressParamCount = context.pathParams.length;
     const pathParamCount = located
       ? pathSegments.join("/").match(/\{[^}]+\}/g)?.length ?? 0
       : context.pathParams.length;
@@ -306,7 +311,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       }
       // Tree pattern: /entity/tree or /entity/tree/{id}
       if (pathSegments.includes("tree")) {
-        if (hasPathParam) {
+        if (addressParamCount > 0) {
           return { role: "subtree", hookName: `get${pascal}Subtree` };
         }
         return { role: "tree", hookName: `get${pascal}Tree` };
@@ -427,8 +432,8 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
           hookName: `${actionSuffix}${pascal}`,
         };
       }
-      // PATCH /entity (no param) → multiUpdate
-      if (!hasPathParam) {
+      // PATCH /entity (no param anywhere in the address) → multiUpdate
+      if (addressParamCount === 0) {
         return { role: "multiUpdate", hookName: `multiUpdate${pluralize(pascal)}` };
       }
       return { role: "update", hookName: `update${pascal}` };

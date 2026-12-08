@@ -86,6 +86,23 @@ describe("the entity in an address", () => {
     expect(resolve({ method: "DELETE", path: "/api/v1/user/picture/size/{userId}-{size}", tag: "user.Avatar" }).hookName).toBe("deleteSizeAvatar");
   });
 
+  it("reads a parent's id before the entity as identifying one record", () => {
+    // A PATCH under a parent id updates one record, and a tree under one is that parent's subtree:
+    // both read every parameter of the address, not only those after the entity.
+    expect(resolve({ method: "PATCH", path: "/api/v1/user/{id}/profile", tag: "user.UserProfile" })).toEqual({
+      role: "update",
+      hookName: "updateUserProfile",
+    });
+    expect(resolve({ method: "PATCH", path: "/api/v1/admin/policy/{policyId}/version", tag: "policy.PolicyVersion" })).toEqual({
+      role: "update",
+      hookName: "updatePolicyVersion",
+    });
+    expect(resolve({ method: "GET", path: "/api/v1/site/{siteId}/zone/tree", tag: "site.Zone" })).toEqual({
+      role: "subtree",
+      hookName: "getZoneSubtree",
+    });
+  });
+
   it("allows scope segments before the entity", () =>
     expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}", tag: "common.audit.Event" }).hookName).toBe("getEvent"));
 
