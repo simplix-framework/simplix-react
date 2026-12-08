@@ -186,8 +186,11 @@ interface RouterAdapter {
   setSearchParams: (params, options?) => void;
   useCurrentPath: () => string;
   useBlocker?: (request: RouterBlockRequest) => void;
+  buildHref?: (to: string) => string;
 }
 ```
+
+`buildHref`는 브라우저가 라우트를 열 때 쓰는 주소를 반환합니다. 라우터를 마운트한 경로를 라우트 앞에 추가한 주소입니다(basepath가 `/console/`이면 `/users`의 주소는 `/console/users`). `MenuLink`는 이 주소를 `href`에 쓰고, 새 탭과 새 창도 이 주소로 엽니다. 그래서 복사한 링크와 새 탭에서 앱이 열립니다. 클릭했을 때의 화면 이동은 라우트 그대로 처리합니다. TanStack Router 어댑터는 라우터의 `basepath`로 이 함수를 제공합니다. 이 함수가 없는 어댑터에서는 라우트를 그대로 쓰며, 라우터를 루트에 마운트한 앱에서는 그 주소가 맞습니다.
 
 `createReactRouterAdapter` 함수는 React Router의 훅(`useNavigate`, `useSearchParams`, `useLocation`, 선택 항목 `useBlocker`)으로 어댑터를 만들므로 렌더링 중에 호출합니다. `createTanstackRouterAdapter(router)`는 TanStack Router 인스턴스로 어댑터를 만듭니다. 어댑터는 `RouterContext`를 감싸는 `CrudProvider`로 제공합니다.
 

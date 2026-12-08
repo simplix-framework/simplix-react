@@ -814,6 +814,7 @@ export default defineConfig({
 | `openapi[].responseAdapter` | 프로필의 응답 어댑터를 재정의 | 프로필의 값 |
 | `openapi[].domains` | 태그 기반 도메인 분할 맵: 도메인 이름 → 태그 패턴(정확한 문자열 또는 `/regex/`). 필수 | - |
 | `openapi[].crud` | CRUD 역할 감지 패턴(역할마다 `CrudEndpointPattern`) | `undefined`(CRUD 역할 없음) |
+| `openapi[].i18nEndpoint` | 프로필의 내려받기 함수가 읽는 i18n 메시지 엔드포인트의 서버 기준 경로 | 프로필의 `i18nEndpoint` |
 | `openapi[].meta.source` | SimpliX Meta 엔드포인트 URL 또는 스냅샷 경로 | 명세의 origin과 프로필의 `metaEndpoint`를 합친 값 |
 | `openapi[].meta.snapshot` | 가져온 SimpliX Meta를 커밋할 위치. `--offline`과 변경 검사에 씀 | `undefined`(Meta 단계를 매번 실행) |
 | `openapi[].meta.export` | 배럴이 Orval 출력 대신 `src/generated-meta/`를 내보내는 도메인 | `[]` |

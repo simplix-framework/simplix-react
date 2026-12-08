@@ -291,7 +291,7 @@ The plugin registers:
 - **Naming strategy** (`simplixBootNaming`): Handles Boot-style OpenAPI conventions like tag format `scope.crud.EntityName`, auto-generated operation IDs, and CRUD path patterns (`/search`, `/create`, `/{id}`, `/{id}/edit`, `/batch`).
 - **Response adapter** (`boot`): Configures Boot envelope handling for generated code, including `bootResponseAdapter` for error conversion and `wrapEnvelope` for mock responses.
 - **Schema adapter** (`bootSchemaAdapter`): Unwraps Boot envelope schemas (strips `type`, `message`, `timestamp`, `errorCode`, `errorDetail` wrappers) so generated types reflect the actual `body` payload, not the envelope.
-- **Server endpoints**: the i18n messages endpoint (`/api/v1/dev/i18n/messages`) that generation downloads entity labels from, and the SimpliX Meta endpoint (`/api/v1/dev/meta/dto`).
+- **Server endpoints**: the i18n messages endpoint (`/api/v1/dev/i18n/messages`) that generation downloads entity labels from, and the SimpliX Meta endpoint (`/api/v1/dev/meta/dto`). A project whose backend serves them elsewhere states `openapi[].i18nEndpoint` and `openapi[].meta.source` in `simplix.config.ts`.
 - **Labeled enums**: a response field holding a Boot `LabeledEnum` is typed `LabeledEnumValue` from `@simplix-react-ext/simplix-boot-utils`.
 
 Reference the `simplix-boot` profile per spec in the `openapi` config, then run code generation:

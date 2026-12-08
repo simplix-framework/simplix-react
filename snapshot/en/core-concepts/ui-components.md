@@ -186,8 +186,11 @@ interface RouterAdapter {
   setSearchParams: (params, options?) => void;
   useCurrentPath: () => string;
   useBlocker?: (request: RouterBlockRequest) => void;
+  buildHref?: (to: string) => string;
 }
 ```
+
+`buildHref` gives the address a browser opens for a route: the route under the path the router is mounted at (`/users` under the basepath `/console/` is `/console/users`). `MenuLink` writes it in its `href` and opens it for a new tab or a new window, so a copied link and a new tab open the app; the click itself navigates by the route. The TanStack Router adapter provides it from the router's `basepath`. An adapter that leaves it out keeps the route as written, which is right for a router mounted at the root.
 
 The `createReactRouterAdapter` function creates an adapter for React Router from its hooks (`useNavigate`, `useSearchParams`, `useLocation`, and optionally `useBlocker`), so it is called during render. `createTanstackRouterAdapter(router)` creates one from a TanStack Router instance. The adapter is provided via `CrudProvider`, which wraps `RouterContext`:
 
