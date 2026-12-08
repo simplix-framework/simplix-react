@@ -18,6 +18,26 @@ function toCamelCase(str: string): string {
 }
 
 /**
+ * Spells a name in the plural by its ending, as the collection hooks of an entity are named.
+ *
+ * @remarks
+ * The rule reads the last letters only and keeps no table of irregular words: a consonant and `y`
+ * take `ies` (`VisitorCompany` → `VisitorCompanies`); `x`, `ch`, `sh`, `ss`, `us` and `is` take `es`
+ * (`Status` → `Statuses`, `Analysis` → `Analysises`); any other `s` is read as a plural already
+ * (`SiteSettings`); everything else takes `s`. Appending `s` alone named a collection
+ * `VisitorCompanys` and a settings document `SiteSettingss`.
+ *
+ * @param name - The singular name, in any case style
+ * @returns The plural of `name`
+ */
+export function pluralize(name: string): string {
+  if (/[^aeiou]y$/i.test(name)) return `${name.slice(0, -1)}ies`;
+  if (/(x|ch|sh|ss|us|is)$/i.test(name)) return `${name}es`;
+  if (/s$/i.test(name)) return name;
+  return `${name}s`;
+}
+
+/**
  * Build a set of entity kebab-name prefixes for fuzzy path matching.
  * When the tag-derived entity name has a qualifier suffix (e.g., "PolicyOverview" → "policy-overview"),
  * the path may only contain the base resource name ("policy").
@@ -252,7 +272,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     // --- GET patterns ---
     if (method === "GET") {
       if (lastSegment === "search") {
-        return { role: "list", hookName: `list${pascal}s` };
+        return { role: "list", hookName: `list${pluralize(pascal)}` };
       }
       if (pathAfterParam === "/edit") {
         return { role: "getForEdit", hookName: `get${pascal}ForEdit` };
@@ -288,7 +308,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       }
       // GET /entity (base path, no sub-path, no path param) → getAll
       // Distinct from GET /entity/search which is the paginated "list" role
-      return { role: "getAll", hookName: `getAll${pascal}s` };
+      return { role: "getAll", hookName: `getAll${pluralize(pascal)}` };
     }
 
     // --- POST patterns ---
@@ -297,7 +317,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
         return { role: "create", hookName: `create${pascal}` };
       }
       if (lastSegment === "search") {
-        return { role: "search", hookName: `search${pascal}s` };
+        return { role: "search", hookName: `search${pluralize(pascal)}` };
       }
       // Custom POST action: /entity/{id}/unpair, /entity/{id}/pair/{targetId}
       const postAction = findActionSuffix(pathSegments, entity);
@@ -332,7 +352,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     // --- DELETE patterns ---
     if (method === "DELETE") {
       if (lastSegment === "batch") {
-        return { role: "batchDelete", hookName: `batchDelete${pascal}s` };
+        return { role: "batchDelete", hookName: `batchDelete${pluralize(pascal)}` };
       }
       // Standard DELETE addresses the entity by its own id and nothing else:
       // the path ends in a parameter and carries exactly that one parameter,
@@ -358,7 +378,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     // --- PATCH patterns ---
     if (method === "PATCH") {
       if (lastSegment === "batch") {
-        return { role: "batchUpdate", hookName: `batchUpdate${pascal}s` };
+        return { role: "batchUpdate", hookName: `batchUpdate${pluralize(pascal)}` };
       }
       // PATCH with suffix after entity or param → custom action
       // e.g. /floor/order, /floor/{id}/password
@@ -378,7 +398,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       }
       // PATCH /entity (no param) → multiUpdate
       if (!hasPathParam) {
-        return { role: "multiUpdate", hookName: `multiUpdate${pascal}s` };
+        return { role: "multiUpdate", hookName: `multiUpdate${pluralize(pascal)}` };
       }
       return { role: "update", hookName: `update${pascal}` };
     }

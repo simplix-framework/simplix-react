@@ -1,6 +1,45 @@
 import { describe, expect, it } from "vitest";
 
-import { simplixBootNaming } from "../naming.js";
+import { pluralize, simplixBootNaming } from "../naming.js";
+
+/** Resolves an operation the way the generator does: the entity from the tag, the parameters from the path. */
+function resolve(context: { method: string; path: string; tag: string }) {
+  return simplixBootNaming.resolveOperation({
+    operationId: "operation",
+    method: context.method,
+    path: context.path,
+    tag: context.tag,
+    entityName: simplixBootNaming.resolveEntityName({
+      tag: context.tag,
+      paths: [],
+      operations: [],
+      schemaNames: [],
+      extensions: {},
+    }),
+    pathParams: [...context.path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]),
+    queryParams: [],
+    extensions: {},
+  });
+}
+
+describe("pluralize", () => {
+  // `Analysis` pins that the rule reads the ending only (`is` takes `es`): no irregular table is kept.
+  it.each([
+    ["Visit", "Visits"], ["VisitorCompany", "VisitorCompanies"], ["Day", "Days"],
+    ["Inbox", "Inboxes"], ["Batch", "Batches"], ["Dish", "Dishes"],
+    ["Status", "Statuses"], ["Class", "Classes"], ["Analysis", "Analysises"],
+    ["SiteSettings", "SiteSettings"], ["AgreementTerms", "AgreementTerms"],
+  ])("%s -> %s", (one, many) => expect(pluralize(one)).toBe(many));
+
+  it("names the collection hooks with the plural", () => {
+    expect(resolve({ method: "GET", path: "/api/v1/visitor/company/search", tag: "visitor.VisitorCompany" }).hookName).toBe(
+      "listVisitorCompanies",
+    );
+    expect(resolve({ method: "POST", path: "/api/v1/visitor/company/search", tag: "visitor.VisitorCompany" }).hookName).toBe(
+      "searchVisitorCompanies",
+    );
+  });
+});
 
 describe("simplixBootNaming", () => {
   const baseEntityCtx = {

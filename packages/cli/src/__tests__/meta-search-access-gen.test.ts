@@ -348,7 +348,7 @@ describe("a searchable route's params are its filters, its own query and the pag
       ["audit", "model/getAuditLogCountsParams.ts", ["from", "to", "buckets"]],
       // Served under the plural `/audit-events`, and named as the counts read it is.
       ["audit", "model/getAuditEventCountsParams.ts", ["from", "to", "buckets"]],
-      ["approval", "model/listApprovalInboxsParams.ts", ["tab"]],
+      ["approval", "model/listApprovalInboxesParams.ts", ["tab"]],
       ["regulation", "model/listPolicyParametersParams.ts", ["siteId"]],
     ];
 
@@ -369,7 +369,7 @@ describe("a searchable route's params are its filters, its own query and the pag
     )).toContain("  from: string;");
     const approval = fileOf(
       generateSearchFiles(domainOf("approval"), { naming: simplixBootNaming }).files,
-      "model/listApprovalInboxsParams.ts",
+      "model/listApprovalInboxesParams.ts",
     );
     expect(approval).toContain("  tab: InboxTab;");
     expect(approval).toContain("import type { ApprovalStatus, InboxTab } from './_enums';");
