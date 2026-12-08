@@ -72,6 +72,14 @@ describe("checkConventions", () => {
     expect(violations.map((one) => [one.rule, one.tag])).toEqual([["tag-form", tag]]);
   });
 
+  it("says why an entity named ...Controller is read as a class name", () => {
+    const tag = "access.DoorController";
+    const [violation] = check([operation("Door_get", tag, "GET", "/api/v1/access/door-controller/{id}")], { access: [tag] });
+
+    expect(violation).toEqual(expect.objectContaining({ rule: "tag-form", tag }));
+    expect(violation!.message).toContain("strips the suffix");
+  });
+
   it("reports an operation whose address does not name the tag's entity", () => {
     const tag = "visitor.self.HostSelf";
     const violations = check([operation("HostSelf_x", tag, "GET", "/visitor-host/x")], { visitor: [tag] });

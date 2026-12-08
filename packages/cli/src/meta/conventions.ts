@@ -7,6 +7,7 @@
 
 import type { OpenApiNamingStrategy } from "../openapi/naming/naming-strategy.js";
 import type { OperationMeta } from "./types.js";
+import { toKebabCase } from "../utils/case.js";
 import type { ResolvedMeta } from "./resolve.js";
 import { entityNameOf, operationContext, resolveEndpoints } from "./generation/endpoint-gen.js";
 
@@ -119,7 +120,7 @@ export function checkConventions(
     }
     if (!naming.locatesEntity) continue;
     const entity = entityNameOf(tag);
-    const kebab = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+    const kebab = toKebabCase(entity);
     const split = kebab.includes("-") ? ` (or its words over consecutive segments, \`${kebab.replace(/-/g, "/")}\`)` : "";
     for (const operation of operations) {
       if (naming.locatesEntity(operationContext(operation, entity, undefined))) continue;
@@ -152,7 +153,12 @@ const RULES: readonly ConventionRule[] = [
 
 /** What is wrong with a tag's form, or nothing where it keeps it. */
 function tagFormProblem(tag: string): string | undefined {
-  if (/Controller$/.test(tag)) return "is a controller class name rather than <namespace>.<Entity>";
+  if (/Controller$/.test(tag)) {
+    return (
+      "is read as a controller class name rather than <namespace>.<Entity>: the generator strips the suffix " +
+      "`Controller` from an entity name, so an entity whose own name ends in it is renamed"
+    );
+  }
   if (!tag.includes(".")) return "has no namespace segment before the entity";
   if (!TAG_FORM.test(tag)) {
     return "is not <namespace>.<Entity>: each namespace segment opens in lower case and the entity is in PascalCase";
