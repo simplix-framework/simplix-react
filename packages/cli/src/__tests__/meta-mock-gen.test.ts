@@ -1426,7 +1426,10 @@ describe("a list read answers the shape its response declares", () => {
       FileListResponse: {
         javaClass: "app.FileListResponse",
         typeParams: [],
-        fields: [{ name: "fileId", type: { kind: "string" }, required: true, nullable: false }],
+        fields: [
+          { name: "fileId", type: { kind: "string" }, required: true, nullable: false },
+          { name: "kind", type: { kind: "string" }, required: false, nullable: true },
+        ],
       },
     },
     operations: [
@@ -1444,6 +1447,7 @@ describe("a list read answers the shape its response declares", () => {
         {
           response: { kind: "container", name: "List", args: [{ kind: "ref", name: "FileListResponse" }] },
           path: [idParam("id"), idParam("group")],
+          query: [{ name: "kind", type: { kind: "string" }, required: false }],
         },
         "shop.TicketAttachment",
       ),
@@ -1484,6 +1488,16 @@ describe("a list read answers the shape its response declares", () => {
 
   it("answers a bare list with the stored rows as an array", async () => {
     const rows = [{ fileId: "a" }, { fileId: "b" }];
+    expect(
+      await ask("createTicketAttachmentHandlers", rows, "fileId", "http://localhost/api/v1/shop/ticket/1/attachment/main/list"),
+    ).toEqual(rows);
+  });
+
+  it("applies a filter parameter to a bare list and still answers an array", async () => {
+    const rows = [{ fileId: "a", kind: "photo" }, { fileId: "b", kind: "pdf" }, { fileId: "c", kind: "photo" }];
+    expect(
+      await ask("createTicketAttachmentHandlers", rows, "fileId", "http://localhost/api/v1/shop/ticket/1/attachment/main/list?kind=photo"),
+    ).toEqual([rows[0], rows[2]]);
     expect(
       await ask("createTicketAttachmentHandlers", rows, "fileId", "http://localhost/api/v1/shop/ticket/1/attachment/main/list"),
     ).toEqual(rows);
