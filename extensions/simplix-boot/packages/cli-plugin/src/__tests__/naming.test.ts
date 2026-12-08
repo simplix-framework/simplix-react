@@ -61,6 +61,28 @@ describe("a parameterless read", () => {
   });
 });
 
+describe("the entity in an address", () => {
+  const att = "common.agreement.AgreementDocumentAttachment";
+  it.each([
+    ["GET",    "/api/v1/backoffice/agreement/document/{id}/attachment/{group}/list",     "getAgreementDocumentAttachmentList"],
+    ["POST",   "/api/v1/backoffice/agreement/document/{id}/attachment/{group}/upload",   "uploadAgreementDocumentAttachment"],
+    ["DELETE", "/api/v1/backoffice/agreement/document/{id}/attachment/{group}/{fileId}", "deleteAgreementDocumentAttachment"],
+  ])("%s %s -> %s", (method, path, name) => expect(resolve({ method, path, tag: att }).hookName).toBe(name));
+
+  it("reads a plural last word", () =>
+    expect(resolve({ method: "GET", path: "/api/v1/backoffice/host/delegating-hosts", tag: "visitor.self.DelegatingHost", responseShape: "collection" }).hookName).toBe("getAllDelegatingHosts"));
+
+  it("reads a plural last word that closes the address, for every method", () => {
+    const path = "/api/v1/backoffice/visitor/kiosk/staff-call/recipients";
+    const tag = "visitor.kiosk.StaffCallRecipient";
+    expect(resolve({ method: "GET", path, tag, responseShape: "collection" }).hookName).toBe("getAllStaffCallRecipients");
+    expect(resolve({ method: "PUT", path, tag }).hookName).toBe("updateStaffCallRecipient");
+  });
+
+  it("allows scope segments before the entity", () =>
+    expect(resolve({ method: "GET", path: "/api/v1/backoffice/admin/audit/event/{id}", tag: "common.audit.Event" }).hookName).toBe("getEvent"));
+});
+
 describe("simplixBootNaming", () => {
   const baseEntityCtx = {
     paths: [] as string[],
@@ -187,7 +209,9 @@ describe("simplixBootNaming", () => {
       expect(byCategory).toEqual({ role: "summary", hookName: "getCategorySummary" });
     });
 
-    it("keeps the name of a read whose path closes on the plural", () => {
+    it("reads a path that closes on the plural as the collection itself", () => {
+      // The plural closing the path is the entity, not an action on it: read as an action it
+      // repeated the entity's words, `getVisitorSpiOptionSpiOptions`.
       const options = simplixBootNaming.resolveOperation({
         ...baseContext,
         entityName: "visitorSpiOption",
@@ -195,7 +219,7 @@ describe("simplixBootNaming", () => {
         path: "/api/v1/visitor/spi/options",
         pathParams: [],
       });
-      expect(options).toEqual({ role: "spiOptions", hookName: "getVisitorSpiOptionSpiOptions" });
+      expect(options).toEqual({ role: "getAll", hookName: "getAllVisitorSpiOptions" });
     });
 
     it("keeps the unpaged read of a collection served in the plural", () => {

@@ -127,8 +127,41 @@ function findActionSuffix(segments: string[], entityName: string): string | unde
  * @returns whether the segments are the entity's plural
  */
 function isPluralOf(combined: string, entityKebab: string): boolean {
-  if (combined === `${entityKebab}s` || combined === `${entityKebab}es`) return true;
-  return entityKebab.endsWith("y") && combined === `${entityKebab.slice(0, -1)}ies`;
+  return combined === pluralize(entityKebab) || combined === `${entityKebab}s`;
+}
+
+/**
+ * Finds where the entity's name ends in an address.
+ *
+ * The entity's words are matched over whole consecutive segments, and a `{param}` segment between
+ * them is skipped: an attachment of an agreement document is served at
+ * `/agreement/document/{id}/attachment/…`, where the parent's id sits inside the entity's name.
+ * The last word may be in the plural (`/host/delegating-hosts`). Scope segments before the entity
+ * (`/admin/audit/event`) are passed over, and where the name is spelled more than once the match
+ * that ends last wins. Not finding the entity there read the parent's words after the parameter as
+ * an action, and the hook repeated them: `getAgreementDocumentAttachmentDocumentAttachmentList`.
+ *
+ * @param segments the address split at `/`
+ * @param entityKebab the entity name in kebab case
+ * @returns the index after the last segment of the entity's name, or nothing where the address
+ * does not spell it
+ */
+function locateEntity(segments: string[], entityKebab: string): { end: number } | undefined {
+  let end: number | undefined;
+  for (let start = 0; start < segments.length; start++) {
+    if (segments[start].startsWith("{") || isApiRootSegment(segments[start])) continue;
+    let spelled = "";
+    for (let at = start; at < segments.length; at++) {
+      if (segments[at].startsWith("{")) continue;
+      spelled = spelled ? `${spelled}-${segments[at]}` : segments[at];
+      if (spelled === entityKebab || isPluralOf(spelled, entityKebab)) {
+        if (end === undefined || at + 1 > end) end = at + 1;
+        break;
+      }
+      if (!entityKebab.startsWith(`${spelled}-`)) break;
+    }
+  }
+  return end === undefined ? undefined : { end };
 }
 
 /**
@@ -144,31 +177,10 @@ function isPluralOf(combined: string, entityKebab: string): boolean {
 function findGetSubpath(segments: string[], entityName: string): string | undefined {
   const entityKebab = entityName.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
 
-  // Find where the entity's path segments end.
-  // Entity "syncTransactionLog" → kebab "sync-transaction-log" → parts ["sync","transaction","log"]
-  // Path may spread entity across multiple segments: /sync/transaction-log/...
-  // Strategy: find the last segment that belongs to the entity name, then extract action parts after it.
-
-  // Build all possible contiguous kebab sequences from path segments
-  // and find the longest match that covers the entity parts
-  let entityEndIdx = -1;
-
-  // Try matching entity parts against consecutive path segments (joining with "-")
-  for (let start = 0; start < segments.length; start++) {
-    if (segments[start].startsWith("{")) continue;
-    let combined = "";
-    for (let end = start; end < segments.length; end++) {
-      if (segments[end].startsWith("{")) break;
-      combined = combined ? combined + "-" + segments[end] : segments[end];
-      // A plural names the collection only where something follows it: one that closes the path
-      // keeps the reading it had, which the names already generated from it rest on.
-      if (combined === entityKebab || (end < segments.length - 1 && isPluralOf(combined, entityKebab))) {
-        entityEndIdx = end;
-        break;
-      }
-    }
-    if (entityEndIdx >= 0) break;
-  }
+  // Find where the entity's path segments end; the action parts are the segments after it.
+  // Entity "syncTransactionLog" may be spread over /sync/transaction-log/...
+  const located = locateEntity(segments, entityKebab);
+  let entityEndIdx = located ? located.end - 1 : -1;
 
   // Prefix fallback: when entity name from tag has a qualifier suffix.
   //
@@ -180,16 +192,6 @@ function findGetSubpath(segments: string[], entityName: string): string | undefi
     for (let i = segments.length - 1; i >= 0; i--) {
       const seg = segments[i];
       if (!seg.startsWith("{") && !isApiRootSegment(seg) && prefixes.has(seg)) {
-        entityEndIdx = i;
-        break;
-      }
-    }
-  }
-
-  // Single segment exact match
-  if (entityEndIdx < 0) {
-    for (let i = 0; i < segments.length; i++) {
-      if (segments[i] === entityKebab) {
         entityEndIdx = i;
         break;
       }
@@ -258,15 +260,26 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
     const entity = context.entityName;
     const pascal = entity.charAt(0).toUpperCase() + entity.slice(1);
     const method = context.method.toUpperCase();
-    const path = context.path;
-    const hasPathParam = context.pathParams.length > 0;
+    const entityKebab = entity.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+
+    // Read the address from the entity on: the scope before it and a parent's id between its words
+    // name no action, so the rules below see the entity as one segment followed by its sub-path.
+    const addressSegments = context.path.split("/").filter(Boolean);
+    const located = locateEntity(addressSegments, entityKebab);
+    const pathSegments = located
+      ? [entityKebab, ...addressSegments.slice(located.end)]
+      : addressSegments;
+    const path = located ? `/${pathSegments.join("/")}` : context.path;
+    const pathParamCount = located
+      ? pathSegments.filter((seg) => seg.startsWith("{")).length
+      : context.pathParams.length;
+    const hasPathParam = pathParamCount > 0;
 
     // Extract the path suffix after the entity base path for pattern matching
     const lastParamIdx = path.lastIndexOf("/{");
     const pathAfterParam = lastParamIdx >= 0
       ? path.slice(path.indexOf("}", lastParamIdx) + 1)
       : "";
-    const pathSegments = path.split("/").filter(Boolean);
     const lastSegment = pathSegments[pathSegments.length - 1];
 
     // --- GET patterns ---
@@ -363,7 +376,7 @@ export const simplixBootNaming: OpenApiNamingStrategy = {
       // Standard DELETE addresses the entity by its own id and nothing else:
       // the path ends in a parameter and carries exactly that one parameter,
       // however many namespace segments precede it (/licensing/products/{productId}).
-      if (lastSegment.startsWith("{") && context.pathParams.length === 1) {
+      if (lastSegment.startsWith("{") && pathParamCount === 1) {
         return { role: "delete", hookName: `delete${pascal}` };
       }
       // Anything else addresses something below the entity — a sub-resource
