@@ -62,6 +62,18 @@ import { updateBody } from "@simplix-react-ext/simplix-boot-utils";
 await update.mutateAsync({ areaId, data: { ...updateBody(loaded), areaId, areaName } });
 ```
 
+### 테스트 픽스처 작성하기
+
+생성된 응답 타입은 열거형을 레이블이 있는 값으로 담으므로, 상수로 쓴 픽스처는 그 타입으로 검사를 통과하지 못합니다. `readFixture`는 픽스처를 상수 기준으로 검사하고, 테스트할 코드에는 서버가 보낸 응답으로 넘깁니다.
+
+```ts
+import { readFixture } from "@simplix-react-ext/simplix-boot-utils";
+
+const visit = readFixture<VisitDTO>({ status: "APPROVED", participants: [{ presence: "ARRIVED" }] });
+```
+
+열거형에 없는 상수나 레코드에 없는 필드를 쓰면 타입 오류가 납니다.
+
 ### 검색 필터 변환하기
 
 `transformSearchableFilters()`는 일반 CRUD 필터 값을 searchable-jpa 백엔드가 기대하는 연산자와 형식으로 다시 씁니다.
@@ -163,6 +175,10 @@ const result = transformSearchableFilters({
 - `type`과 `value`가 모두 있는 객체(Boot 열거형)는 `value`로 바꾸고, 그 밖의 객체(예: 번역 맵)는 그대로 둡니다
 - 감사 필드 `createdBy`, `createdAt`, `updatedBy`, `updatedAt`은 지웁니다. 그 밖에는 추가, 삭제, 순서 변경을 하지 않습니다
 - `null`이나 `undefined`를 전달하면 `{}`를 반환합니다
+
+### `readFixture(written)`
+
+테스트가 작성한 레코드를 생성된 응답 타입으로 반환합니다. 인자는 `Fixture<T>`로 검사하며, 레이블이 있는 열거형은 모두 상수로 쓰고 모든 필드는 깊이와 관계없이 생략할 수 있습니다. 열거형을 `resolveBootEnum`으로 읽는 코드에서 그대로 쓸 수 있습니다.
 
 ### `serverMessage(error)`
 

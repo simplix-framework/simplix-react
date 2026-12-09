@@ -164,6 +164,7 @@ SimpliX Boot 인증 구성을 만듭니다. Bearer 방식 `AuthInstance`, 토큰
 | `storePrefix` | `string` | `"simplix:"` | 기본 `localStorage` 토큰 저장소의 키 접두사 |
 | `store` | `TokenStore` | `localStorageStore(storePrefix)` | 사용자 지정 토큰 저장소 |
 | `basePath` | `string` | `"/api/v1"` | 인증 엔드포인트의 기본 경로 |
+| `userInfoEndpoint` | `string` | `"/user/me"` | 로그인한 사용자 정보의 주소. `basePath` 뒤에 붙이며 `authClient.userInfoFn`이 이 주소를 조회함 |
 | `fetchFn` | `FetchFn` | `createBootHttpFetch(fetchOptions)` | 토큰 요청에 쓰는 기본 fetch 함수 |
 | `fetchOptions` | `BootFetchOptions` | - | 기본 `createBootHttpFetch`에 전달하는 옵션 |
 | `refreshBeforeExpiry` | `number` | `60` | 액세스 토큰 만료 몇 초 전에 미리 갱신할지 |
@@ -284,6 +285,8 @@ Spring `Page` 페이지네이션 메타데이터(`totalPages`, `totalElements`, 
 | 속성 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `basePath` | `string` | `"/api/v1"` | 목 엔드포인트의 기본 경로 |
+| `userInfoEndpoint` | `string` | `"/user/me"` | 사용자 정보를 응답하는 주소. `basePath` 뒤에 붙임 |
+| `permissionsEndpoint` | `string` | `` `${userInfoEndpoint}/permissions` `` | 사용자 권한을 응답하는 주소. `basePath` 뒤에 붙임 |
 | `users` | `Record<string, MockUserProfile>` | - | 사용자 이름을 키로 하는 목 사용자 프로필 |
 
 **동작:**
@@ -321,7 +324,7 @@ interface BootAuthClient {
 }
 ```
 
-`loginFn`은 Basic 인증 자격 증명을 현재 요청 로케일(`Accept-Language`)과 함께 `${basePath}/auth/token/issue`로 POST 요청하고, 파싱한 `TokenPair`를 반환합니다. 토큰을 저장하지는 않으므로 `auth.set(...)`을 호출해 저장하세요. `revokeFn`은 리프레시 토큰을 `X-Refresh-Token`에 담아 `${basePath}/auth/token/revoke`로 POST 요청합니다. `userInfoFn`은 `${basePath}/user/me`를 조회해 봉투를 푼 본문을 반환합니다.
+`loginFn`은 Basic 인증 자격 증명을 현재 요청 로케일(`Accept-Language`)과 함께 `${basePath}/auth/token/issue`로 POST 요청하고, 파싱한 `TokenPair`를 반환합니다. 토큰을 저장하지는 않으므로 `auth.set(...)`을 호출해 저장하세요. `revokeFn`은 리프레시 토큰을 `X-Refresh-Token`에 담아 `${basePath}/auth/token/revoke`로 POST 요청합니다. `userInfoFn`은 `${basePath}${userInfoEndpoint}`(기본값 `/api/v1/user/me`)를 조회해 봉투를 푼 본문을 반환합니다.
 
 ### `ExternalTokenClient`
 

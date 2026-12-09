@@ -724,6 +724,19 @@ simplix-react meta [options]
 | `--offline` | Read SimpliX Meta from `meta.snapshot` instead of the server |
 | `-f, --force` | Rewrite `crud.config.ts` even where one already exists |
 | `--strict` | Exit non-zero, generating nothing, when a tag in SimpliX Meta is claimed by no domain (tags in `meta.ignoreTags` excepted) |
+| `--strict-conventions` | Exit non-zero, generating nothing, when a tag breaks a naming convention (tags in `meta.ignoreTags` excepted) |
+| `--check-only` | Run the checks and write nothing: no package and no snapshot |
+
+The command checks every tag against the naming conventions the hook names are read from, and warns once per violation with a summary line; generation proceeds unless you pass `--strict-conventions`. `--strict` keeps its meaning and fails on unclaimed tags only.
+
+| Rule | A tag keeps it when |
+| --- | --- |
+| `tag-form` | The tag is `<namespace>(.<namespace>)*.<Entity>`: at least one namespace segment, the entity in PascalCase, and not a controller class name. An entity name ending in `Controller` counts as one, since generation strips that suffix |
+| `entity-in-address` | Every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments (checked where the naming strategy implements `locatesEntity`). A digit or an acronym may be joined to the word beside it or written apart: `OAuth2Client` passes at `oauth-2-client` and `oauth2-client`, `SSOProvider` at `ssoprovider` and `sso-provider` |
+| `hook-name-collision` | No two operations of the tag resolve to one hook name |
+| `base-single-read-beside-id-read` | The tag does not hold both a parameterless read of one record at its base and a read by id, which both want `get<Entity>` |
+
+`tag-form` and `entity-in-address` cover the tags no domain claims as well. `hook-name-collision` and `base-single-read-beside-id-read` cover the domains the run generates only: the one `--domain` names, or every configured domain, less a domain whose package folder does not exist. To check the committed snapshot without generating, run `simplix-react meta --offline --check-only`, and add `--strict-conventions` to fail on a violation.
 
 ### simplix-react meta-info
 
@@ -840,7 +853,7 @@ export default defineConfig({
 | `openapi[].meta.source` | SimpliX Meta endpoint URL or snapshot path | The spec's origin plus the profile's `metaEndpoint` |
 | `openapi[].meta.snapshot` | Where the fetched SimpliX Meta is committed, for `--offline` and for the change gate | `undefined` (the meta half runs every time) |
 | `openapi[].meta.export` | Domains whose barrel exports `src/generated-meta/` instead of the Orval output | `[]` |
-| `openapi[].meta.ignoreTags` | Tags no domain claims on purpose, as glob patterns; not warned about and not refused by `--strict` | `[]` |
+| `openapi[].meta.ignoreTags` | Tags no domain claims on purpose, as glob patterns; not warned about, not refused by `--strict`, and not checked against the naming conventions | `[]` |
 | `modules.groups` | Directories under `modules/` that hold modules rather than being one | `[]` |
 | `modules.dependencies` | Packages every module `add-module` writes declares as a dependency (name → version range) | `{}` |
 | `routes` | The route file a list screen is reached through, by module group (`dir`, `template`, `paths`, `except`, `menu`) | `undefined` (no route written) |

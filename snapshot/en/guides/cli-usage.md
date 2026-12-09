@@ -373,6 +373,30 @@ simplix-react openapi https://petstore.swagger.io/v2/swagger.json -y
 
 Operations whose tags match no configured domain are grouped under a fallback domain named after the spec title. That domain has no package, so the command skips its operations with a notice. Domains with zero matching entities are skipped.
 
+### simplix-react meta: Check the Naming Conventions
+
+`simplix-react meta` reads each hook name from a tag and an address, so it checks every tag against the conventions those names depend on before it generates:
+
+- `tag-form`: the tag is `<namespace>(.<namespace>)*.<Entity>`, with at least one namespace segment, the entity in PascalCase, and no controller class name.
+- `entity-in-address`: every operation's address contains the entity the tag names, in kebab case, as one segment or over consecutive segments.
+- `hook-name-collision`: no two operations of the tag resolve to one hook name.
+- `base-single-read-beside-id-read`: the tag does not hold both a parameterless read of one record at its base and a read by id.
+
+The entity's words end where a lower-case letter meets an upper-case one, where a letter meets a digit, and where an acronym meets the next word. Two ordinary words are written apart, by a hyphen or a segment; a digit or an acronym may be joined to the word beside it or written apart, so `OAuth2Client` is found at `/oauth-2-client` (the backend generator's spelling), `/oauth2-client`, `/oauth2/client` and `/oauth/2/client`, and `SSOProvider` at `/ssoprovider` and `/sso-provider`. The hook names are built from the entity name as before (`getOAuth2Client`). A tag whose entity name ends in `Controller` is reported under `tag-form`, because generation strips that suffix from the entity name as part of a controller class name.
+
+Each violation is a warning, followed by a summary line, and generation proceeds. Tags in `meta.ignoreTags` are not checked. The two hook name rules cover the domains the run generates only, so `--domain` and a domain whose package folder does not exist leave the other domains unchecked. To check the committed snapshot without writing anything, and to fail on a violation:
+
+```bash
+simplix-react meta --offline --check-only --strict-conventions
+```
+
+| Option | Description |
+| --- | --- |
+| `--strict-conventions` | Exit non-zero, generating nothing, when a tag breaks a naming convention |
+| `--check-only` | Run the checks and write nothing: no package and no snapshot |
+
+`--strict` keeps its meaning: it fails on a tag no domain claims, not on a convention violation.
+
 ### Other Commands
 
 | Command | Description |

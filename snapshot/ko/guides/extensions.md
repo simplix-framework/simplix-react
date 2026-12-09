@@ -72,6 +72,7 @@ const { auth, authClient, store, bootMutator, rawAuthFetch, getToken } =
 | `storePrefix` | `string` | `"simplix:"` | `localStorageStore`의 키 접두사 |
 | `store` | `TokenStore` | `localStorageStore(storePrefix)` | 직접 지정하는 토큰 저장소(`storePrefix`보다 우선) |
 | `basePath` | `string` | `"/api/v1"` | 인증 엔드포인트의 기본 경로 |
+| `userInfoEndpoint` | `string` | `"/user/me"` | 로그인한 사용자 정보의 주소. `basePath` 뒤에 붙임 |
 | `fetchFn` | `FetchFn` | `createBootHttpFetch()` | 직접 지정하는 기본 fetch 함수 |
 | `fetchOptions` | `BootFetchOptions` | - | 기본 `createBootHttpFetch`의 옵션 |
 | `refreshBeforeExpiry` | `number` | `60` | 만료 몇 초 전에 선제 갱신할지 |
@@ -129,7 +130,7 @@ const user = await authClient.userInfoFn();
 | POST | `/api/v1/auth/token/issue` | 토큰 발급(Basic Auth 헤더) |
 | POST | `/api/v1/auth/token/refresh` | 토큰 갱신(`X-Refresh-Token` 헤더) |
 | POST | `/api/v1/auth/token/revoke` | 현재 토큰 폐기(`X-Refresh-Token` 헤더) |
-| GET | `/api/v1/user/me` | 현재 사용자 프로필 조회 |
+| GET | `/api/v1/user/me` | 현재 사용자 프로필 조회(`userInfoEndpoint`) |
 
 모든 경로는 설정한 `basePath`를 기준으로 합니다.
 
