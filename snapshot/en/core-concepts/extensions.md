@@ -55,8 +55,7 @@ simplix-react/
     ...
   extensions/                       # Environment-specific implementations
     simplix-boot/                   #   Spring Boot adapters
-      package.json                  #     Workspace root (private: true)
-      pnpm-workspace.yaml           #     packages: ["packages/*"]
+      package.json                  #     Extension version (private: true)
       packages/
         auth/                       #     Boot authentication
         access/                     #     Boot access control
@@ -136,7 +135,7 @@ A mobile UI kit, Expo runtime glue, and device-layer packages (capture, kiosk, Q
 
 To create an extension for a new backend environment:
 
-1. **Create the directory structure** under `extensions/<extension-name>/` with its own `package.json` (private), `pnpm-workspace.yaml`, and `packages/` directory.
+1. **Create the directory structure** under `extensions/<extension-name>/` with a private `package.json` that holds the extension's version, and a `packages/` directory. Do not add a `pnpm-workspace.yaml` to the extension: pnpm resolves the `catalog:` dependencies of its sub-packages from the root catalog, and a nested workspace file has none.
 
 2. **Register in root workspace** by adding `"extensions/<extension-name>/packages/*"` to the root `pnpm-workspace.yaml`.
 

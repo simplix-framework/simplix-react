@@ -192,7 +192,7 @@ Returns the current `StreamContextValue` from the nearest `StreamProvider`. Thro
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event |
+| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped or unmounted) |
 | `connectionStatus` | `ConnectionStatus` | Current connection state |
 | `lastHeartbeat` | `number` | Timestamp (ms) of the last heartbeat or activity |
 | `registerSubscription` | `(id: string, request: SubscriptionRequest) => void` | Register a subscription in the global registry |
@@ -220,7 +220,7 @@ Returns `{ connectionStatus, sessionId }` from the nearest `StreamProvider`; the
 | Field | Type | Description |
 | --- | --- | --- |
 | `connectionStatus` | `ConnectionStatus` | Current connection state |
-| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event |
+| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped or unmounted) |
 
 ### `useStreamSubscription(resource, options?)`
 

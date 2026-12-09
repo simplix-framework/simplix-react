@@ -4,7 +4,7 @@
 
 확장(extension)은 핵심 `simplix-react` 프레임워크가 범용으로 다룰 수 없는 환경별 구현을 제공합니다. 핵심 패키지(`packages/`)는 어느 환경에서나 쓸 수 있게 설계하고, 확장은 특정 플랫폼, 서버 프레임워크, 인프라 구성에 필요한 부분을 맡습니다.
 
-각 확장은 `extensions/` 아래 자체 워크스페이스에 있으며 환경 하나를 맡습니다. simplix-boot는 핵심 인터페이스를 Spring Boot용으로 구현하고(CLI 플러그인은 구현 대신 CLI에 등록합니다), native는 핵심 인터페이스를 구현하지 않고 핵심 패키지를 React Native에서 재사용합니다.
+각 확장은 `extensions/` 아래 자체 폴더에 있으며 환경 하나를 맡습니다. simplix-boot는 핵심 인터페이스를 Spring Boot용으로 구현하고(CLI 플러그인은 구현 대신 CLI에 등록합니다), native는 핵심 인터페이스를 구현하지 않고 핵심 패키지를 React Native에서 재사용합니다.
 
 ## 구조
 
@@ -31,20 +31,20 @@ simplix-react/
 
 ## 새 확장 만들기
 
-확장은 `extensions/` 안에 중첩된 독립 pnpm 워크스페이스입니다. 각 확장은 다음 조건을 갖춥니다.
+확장은 `extensions/` 안의 폴더이며, 그 패키지는 루트 pnpm 워크스페이스에 속합니다. 각 확장은 다음 조건을 갖춥니다.
 
-1. 자체 `pnpm-workspace.yaml`과 `package.json`이 있습니다
-2. `packages/` 아래에 하위 패키지를 하나 이상 둡니다
-3. 핵심 패키지를 `peerDependencies`로 선언합니다
-4. 루트 `pnpm-workspace.yaml`에 등록합니다
+1. `packages/` 아래에 하위 패키지를 하나 이상 둡니다
+2. 핵심 패키지를 `peerDependencies`로 선언합니다
+3. 루트 `pnpm-workspace.yaml`에 등록합니다. 패키지의 `catalog:` 의존성은 이 파일의 카탈로그에서 버전을 찾습니다
+
+확장에는 자체 `pnpm-workspace.yaml`을 두지 않습니다. 중첩된 파일이 있으면 pnpm이 확장의 패키지를 카탈로그가 없는 워크스페이스 기준으로 해석하므로 `catalog:` 의존성을 모두 찾지 못합니다.
 
 ### 디렉터리 구조
 
 ```text
 extensions/
   <extension-name>/
-    package.json            # Workspace root (private: true)
-    pnpm-workspace.yaml     # packages: ["packages/*"]
+    package.json            # Extension version (private: true)
     tsconfig.json           # Shared compiler options
     packages/
       <sub-package>/

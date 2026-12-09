@@ -192,7 +192,7 @@ function StreamLogPanel() {
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정됩니다 |
+| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트) 다시 `null`이 됩니다 |
 | `connectionStatus` | `ConnectionStatus` | 현재 연결 상태 |
 | `lastHeartbeat` | `number` | 마지막 하트비트나 활동의 타임스탬프(ms) |
 | `registerSubscription` | `(id: string, request: SubscriptionRequest) => void` | 전역 레지스트리에 구독을 등록합니다 |
@@ -220,7 +220,7 @@ function StreamLogPanel() {
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `connectionStatus` | `ConnectionStatus` | 현재 연결 상태 |
-| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정됩니다 |
+| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트) 다시 `null`이 됩니다 |
 
 ### `useStreamSubscription(resource, options?)`
 
