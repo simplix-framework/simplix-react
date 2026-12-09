@@ -358,8 +358,11 @@ export function StreamProvider({
         currentHandlers = null;
       }
       eventSourceRef.current = null;
-      // The session id belongs to the connection that announced it: the server ends that
-      // session when the connection closes, and the next connection announces a new one.
+      // The session id belongs to the connection that announced it. The provider never resumes
+      // a session (it connects through `url`, never through the server's reconnect call), so
+      // the next connection announces a new one. The server marks a closed connection's session
+      // disconnected and ends it after its grace period (30 s by default); no close call is
+      // sent here, since after a sign-out the old account's credentials are gone.
       // Kept past here, a subscription sync between a sign-out and the next sign-in's
       // "connected" goes out with the previous account's session, which the server refuses.
       // The ref is cleared now rather than by the state effect, since a sync may be scheduled
