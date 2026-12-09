@@ -4,7 +4,7 @@
 
 Extensions provide environment-specific implementations that the core `simplix-react` framework cannot cover generically. While core packages (`packages/`) are designed to be universally applicable, extensions address the needs of particular platforms, server frameworks, or infrastructure setups.
 
-Each extension lives in its own workspace under `extensions/` and serves one environment: simplix-boot implements core interfaces for Spring Boot (its CLI plugin registers with the CLI instead), and native reuses the core packages for React Native without implementing core interfaces.
+Each extension lives in its own folder under `extensions/` and serves one environment: simplix-boot implements core interfaces for Spring Boot (its CLI plugin registers with the CLI instead), and native reuses the core packages for React Native without implementing core interfaces.
 
 ## Architecture
 
@@ -31,20 +31,20 @@ Core packages define abstract contracts (e.g., `AccessAdapter`, `TokenPair`). si
 
 ## Creating a New Extension
 
-An extension is a standalone pnpm workspace nested inside `extensions/`. Each extension:
+An extension is a folder inside `extensions/` whose packages belong to the root pnpm workspace. Each extension:
 
-1. Has its own `pnpm-workspace.yaml` and `package.json`
-2. Contains one or more sub-packages under `packages/`
-3. Declares core packages as `peerDependencies`
-4. Is registered in the root `pnpm-workspace.yaml`
+1. Contains one or more sub-packages under `packages/`
+2. Declares core packages as `peerDependencies`
+3. Is registered in the root `pnpm-workspace.yaml`, whose catalog its packages' `catalog:` dependencies resolve from
+
+An extension has no `pnpm-workspace.yaml` of its own: a nested one makes pnpm resolve the extension's packages against a workspace with no catalog, and every `catalog:` dependency fails.
 
 ### Directory Structure
 
 ```text
 extensions/
   <extension-name>/
-    package.json            # Workspace root (private: true)
-    pnpm-workspace.yaml     # packages: ["packages/*"]
+    package.json            # Extension version (private: true)
     tsconfig.json           # Shared compiler options
     packages/
       <sub-package>/
