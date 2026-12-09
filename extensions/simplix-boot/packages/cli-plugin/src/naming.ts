@@ -106,6 +106,14 @@ function isEntityNameSegment(segment: string, entityKebab: string): boolean {
  * - /api/v1/access-point/{id}/unpair → "unpair"
  * - /api/v1/access-point/{id}/pair/{targetId} → "pair"
  * - /api/v1/access-point → undefined
+ *
+ * @remarks
+ * One segment names the action, and the hook is `<action><Entity>`. The segments between the entity
+ * and that one are not read, so what the action is done to does not reach the name unless the
+ * segment itself says it: `POST /access-point/{id}/schedules/{scheduleId}/remove` is
+ * `removeAccessPoint`, which reads as removing the access point. An address whose action is done to
+ * something other than the entity spells that in its last segment (`.../remove-schedule` is
+ * `removeScheduleAccessPoint`). PUT, PATCH and DELETE read their last segment the same way.
  */
 function findActionSuffix(segments: string[], entityName: string): string | undefined {
   const entityKebab = toKebabCase(entityName);
