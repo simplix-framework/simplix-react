@@ -1,11 +1,5 @@
 {
   "name": "native",
   "private": true,
-  "scripts": {
-    "typecheck": "turbo typecheck",
-    "lint": "turbo lint",
-    "test": "turbo test",
-    "clean": "turbo clean"
-  },
   "version": "0.3.14-SNAPSHOT"
 }

@@ -55,8 +55,7 @@ simplix-react/
     ...
   extensions/                       # Environment-specific implementations
     simplix-boot/                   #   Spring Boot adapters
-      package.json                  #     Workspace root (private: true)
-      pnpm-workspace.yaml           #     packages: ["packages/*"]
+      package.json                  #     Extension version (private: true)
       packages/
         auth/                       #     Boot authentication
         access/                     #     Boot access control
@@ -136,7 +135,7 @@ Expo로 만드는 React Native 앱을 위한 모바일 UI 키트, Expo 런타임
 
 새 백엔드 환경용 확장을 만드는 순서는 다음과 같습니다.
 
-1. **디렉터리 구조를 만듭니다.** `extensions/<extension-name>/` 아래에 비공개 `package.json`, `pnpm-workspace.yaml`, `packages/` 디렉터리를 둡니다.
+1. **디렉터리 구조를 만듭니다.** `extensions/<extension-name>/` 아래에 확장 버전을 기록하는 비공개 `package.json`과 `packages/` 디렉터리를 둡니다. 확장 폴더에는 `pnpm-workspace.yaml`을 두지 않습니다. pnpm은 하위 패키지의 `catalog:` 의존성 버전을 루트 카탈로그에서 찾는데, 중첩된 워크스페이스 파일에는 카탈로그가 없습니다.
 
 2. **루트 워크스페이스에 등록합니다.** 루트 `pnpm-workspace.yaml`에 `"extensions/<extension-name>/packages/*"`를 추가합니다.
 
