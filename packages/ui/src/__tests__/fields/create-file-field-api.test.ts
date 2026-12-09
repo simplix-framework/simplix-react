@@ -1,0 +1,199 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configureMutator } from "@simplix-react/api";
+import { configureAttachmentTransport } from "../../fields/file-attachment/attachment-transport";
+import { createFileFieldApi } from "../../fields/file-attachment/create-file-field-api";
+import type { AttachmentTransport } from "../../fields/file-attachment/attachment-transport";
+
+const BASE = "/api/v1/training/video/7/attachment/video";
+const TICKET = {
+  attachmentId: "att-1",
+  url: "https://bucket.example/videos/att-1?X-Amz-Signature=abc",
+  method: "PUT",
+  headers: { "Content-Type": "video/mp4" },
+  expiresAt: "2026-12-10T10:15:00Z",
+};
+const RECORD = { attachmentId: "att-1", originalName: "intro.mp4", fileSize: 5, mimeType: "video/mp4" };
+
+type Call = { url: string; method?: string; body?: unknown; headers?: unknown; signal?: unknown };
+
+function file(): File {
+  return new File(["12345"], "intro.mp4", { type: "video/mp4" });
+}
+
+describe("createFileFieldApi upload", () => {
+  let calls: string[];
+  let requests: Call[];
+  let answers: Record<string, unknown>;
+
+  beforeEach(() => {
+    calls = [];
+    requests = [];
+    answers = {
+      [`POST ${BASE}/upload-ticket`]: TICKET,
+      [`POST ${BASE}/att-1/upload-complete`]: RECORD,
+      [`POST ${BASE}/upload`]: RECORD,
+      [`DELETE ${BASE}/att-1`]: undefined,
+    };
+    configureMutator("boot", async <T>(url: string, options?: RequestInit) => {
+      const key = `${options?.method} ${url}`;
+      calls.push(key);
+      requests.push({ url, method: options?.method, body: options?.body, headers: options?.headers, signal: options?.signal });
+      if (!(key in answers)) throw new Error(`unexpected request ${key}`);
+      return answers[key] as T;
+    });
+  });
+
+  afterEach(() => {
+    configureAttachmentTransport({});
+    vi.unstubAllGlobals();
+  });
+
+  function source(extra: { directUpload?: boolean; onMutated?: () => void } = {}) {
+    return { basePath: "/api/v1/training/video", group: "video", entityId: "7", ...extra };
+  }
+
+  describe("with directUpload", () => {
+    it("asks for a ticket, puts the file to the ticket's address and completes the upload", async () => {
+      const put = vi.fn<NonNullable<AttachmentTransport["put"]>>(async (url) => {
+        calls.push(`put ${url}`);
+      });
+      configureAttachmentTransport({ put });
+      const onMutated = vi.fn();
+      const picked = file();
+
+      const record = await createFileFieldApi(source({ directUpload: true, onMutated })).upload(picked);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `put ${TICKET.url}`, `POST ${BASE}/att-1/upload-complete`]);
+      expect(requests[0].headers).toEqual({ "Content-Type": "application/json" });
+      expect(JSON.parse(requests[0].body as string)).toEqual({ fileName: "intro.mp4", mimeType: "video/mp4", fileSize: 5 });
+      expect(put).toHaveBeenCalledTimes(1);
+      const [url, body, opts] = put.mock.calls[0];
+      expect(url).toBe(TICKET.url);
+      expect(body).toBe(picked);
+      expect(opts.method).toBe("PUT");
+      expect(opts.headers).toEqual({ "Content-Type": "video/mp4" });
+      expect(requests[1].body).toBeUndefined();
+      expect(record).toEqual(RECORD);
+      expect(onMutated).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports the transfer's progress up to 99 and 100 once the upload is completed", async () => {
+      const seen: (number | string)[] = [];
+      configureAttachmentTransport({
+        put: async (_url, _body, opts) => {
+          opts.onProgress?.(40);
+          opts.onProgress?.(100);
+          seen.push("transferred");
+        },
+      });
+
+      await createFileFieldApi(source({ directUpload: true })).upload(file(), (percent) => seen.push(percent));
+
+      expect(seen).toEqual([40, 99, "transferred", 100]);
+    });
+
+    it("hands the cancel signal to the ticket request, the transfer and the completion", async () => {
+      const put = vi.fn<NonNullable<AttachmentTransport["put"]>>(async () => {});
+      configureAttachmentTransport({ put });
+      const controller = new AbortController();
+
+      await createFileFieldApi(source({ directUpload: true })).upload(file(), undefined, controller.signal);
+
+      expect(requests[0].signal).toBe(controller.signal);
+      expect(put.mock.calls[0][2].signal).toBe(controller.signal);
+      expect(requests[1].signal).toBe(controller.signal);
+    });
+
+    it("deletes the attachment and throws the transfer's error when the transfer fails", async () => {
+      const failure = new Error("storage refused the file");
+      configureAttachmentTransport({
+        put: async () => {
+          throw failure;
+        },
+      });
+      const onMutated = vi.fn();
+
+      await expect(createFileFieldApi(source({ directUpload: true, onMutated })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+      expect(onMutated).not.toHaveBeenCalled();
+    });
+
+    it("deletes the attachment and throws the abort when the transfer is cancelled", async () => {
+      const controller = new AbortController();
+      configureAttachmentTransport({
+        put: (_url, _body, opts) =>
+          new Promise<void>((_resolve, reject) => {
+            opts.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+          }),
+      });
+
+      const upload = createFileFieldApi(source({ directUpload: true })).upload(file(), undefined, controller.signal);
+      await vi.waitFor(() => expect(calls).toEqual([`POST ${BASE}/upload-ticket`]));
+      controller.abort();
+
+      await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+    });
+
+    it("sends the file with fetch, without credentials of its own, where the host registered no put", async () => {
+      const controller = new AbortController();
+      const fetchFn = vi.fn(async (..._args: Parameters<typeof fetch>) => new Response(null, { status: 200 }));
+      vi.stubGlobal("fetch", fetchFn);
+      const seen: number[] = [];
+      const picked = file();
+
+      const record = await createFileFieldApi(source({ directUpload: true })).upload(picked, (percent) => seen.push(percent), controller.signal);
+
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(fetchFn.mock.calls[0][0]).toBe(TICKET.url);
+      expect(fetchFn.mock.calls[0][1]).toEqual({ method: "PUT", headers: { "Content-Type": "video/mp4" }, body: picked, signal: controller.signal });
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`]);
+      expect(seen).toEqual([100]);
+      expect(record).toEqual(RECORD);
+    });
+
+    it("deletes the attachment and throws when the storage answers the fetch with an error status", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 403 })));
+
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toMatchObject({ status: 403 });
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+    });
+  });
+
+  describe("without directUpload", () => {
+    it("posts the file as multipart through the registered transport", async () => {
+      const upload = vi.fn(async (url: string) => {
+        calls.push(`upload ${url}`);
+        return RECORD;
+      });
+      const put = vi.fn(async () => {});
+      configureAttachmentTransport({ upload: upload as AttachmentTransport["upload"], put });
+      const controller = new AbortController();
+      const onProgress = vi.fn();
+      const picked = file();
+
+      const record = await createFileFieldApi(source()).upload(picked, onProgress, controller.signal);
+
+      expect(calls).toEqual([`upload ${BASE}/upload`]);
+      const [, form, opts] = upload.mock.calls[0] as unknown as [string, FormData, { onProgress?: unknown; signal?: unknown }];
+      expect(form.get("file")).toBe(picked);
+      expect(opts).toEqual({ onProgress, signal: controller.signal });
+      expect(put).not.toHaveBeenCalled();
+      expect(record).toEqual(RECORD);
+    });
+
+    it("posts the file as multipart through the mutator where no transport is registered", async () => {
+      const seen: number[] = [];
+      const picked = file();
+
+      const record = await createFileFieldApi(source()).upload(picked, (percent) => seen.push(percent));
+
+      expect(calls).toEqual([`POST ${BASE}/upload`]);
+      expect((requests[0].body as FormData).get("file")).toBe(picked);
+      expect(seen).toEqual([100]);
+      expect(record).toEqual(RECORD);
+    });
+  });
+});

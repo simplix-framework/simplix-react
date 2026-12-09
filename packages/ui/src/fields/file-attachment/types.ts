@@ -109,11 +109,41 @@ export interface FileFieldSource {
     opts?: { thumbnail?: boolean },
   ) => string | undefined
   /**
+   * When true, `upload` sends the file straight to the storage instead of
+   * posting it to the server as multipart: it asks `{base}/upload-ticket` for
+   * an {@link AttachmentUploadTicket}, sends the file to the ticket's address
+   * and confirms with `{base}/{attachmentId}/upload-complete`, which answers
+   * the same record the multipart upload answers. Use it for a file too large
+   * to pass through the server (a video), on a backend that serves the two
+   * endpoints. Omit (default) to keep the multipart `{base}/upload`.
+   */
+  directUpload?: boolean
+  /**
    * Called after a successful mutating op (upload / delete / reorder /
    * representative / updateDescription) — e.g. to invalidate host caches. NOT
    * called for read ops (list / fetchBlobUrl).
    */
   onMutated?: () => void
+}
+
+/**
+ * Permission the server issues for one direct upload
+ * ({@link FileFieldSource.directUpload}): where to send the file, and how.
+ *
+ * The address is a presigned storage URL on another origin, so the file is sent
+ * with exactly this method and these headers, and with no auth header.
+ */
+export interface AttachmentUploadTicket {
+  /** Id of the attachment the server reserved for the file. */
+  attachmentId: string
+  /** Presigned storage address the file is sent to. */
+  url: string
+  /** HTTP method the storage expects, e.g. `"PUT"`. */
+  method: string
+  /** Headers the storage expects with the file (they are part of the signature). */
+  headers: Record<string, string>
+  /** ISO-8601 instant after which the storage refuses the address. */
+  expiresAt: string
 }
 
 /** Upload lifecycle state for a single item in the hook's internal list. */

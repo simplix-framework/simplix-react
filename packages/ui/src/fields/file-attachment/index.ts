@@ -3,6 +3,7 @@ export type {
   AttachmentRecord,
   AttachmentOrderUpdate,
   AttachmentDescriptionUpdate,
+  AttachmentUploadTicket,
   FileFieldApi,
   FileAttachmentItem,
   AttachmentStatus,
