@@ -750,6 +750,68 @@ describe("StreamProvider", () => {
       const callCountAfter = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
       expect(callCountAfter).toBeGreaterThan(callCountBefore);
     });
+
+    it("never syncs to the session of a connection that was disabled (sign-out, then another sign-in)", async () => {
+      let disabled = false;
+      function Wrapper({ children }: { children: ReactNode }) {
+        return createElement(StreamProvider, { disabled, children });
+      }
+      const { result, rerender } = renderHook(() => useStreamContext(), { wrapper: Wrapper });
+
+      act(() => {
+        MockEventSource.latest!.__emit("connected", JSON.stringify({ payload: { sessionId: "sess-first-account" } }));
+      });
+      expect(result.current.sessionId).toBe("sess-first-account");
+
+      // Sign-out: the app disables the stream.
+      disabled = true;
+      rerender();
+      expect(result.current.sessionId).toBeNull();
+
+      // Sign-in as another account: the stream is enabled again and the next page subscribes
+      // before the new connection has announced its session.
+      disabled = false;
+      rerender();
+      act(() => {
+        result.current.registerSubscription("sub-1", { resource: "visits" });
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+
+      const urls = () => (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0]);
+      expect(urls()).not.toContain("/api/stream/sessions/sess-first-account/subscriptions");
+
+      act(() => {
+        MockEventSource.latest!.__emit("connected", JSON.stringify({ payload: { sessionId: "sess-second-account" } }));
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+
+      expect(urls()).toEqual(["/api/stream/sessions/sess-second-account/subscriptions"]);
+    });
+
+    it("forgets the session of a connection that dropped until the next one announces its own", async () => {
+      const { result } = renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+
+      act(() => {
+        MockEventSource.latest!.__emit("connected", JSON.stringify({ payload: { sessionId: "sess-dropped" } }));
+      });
+      act(() => {
+        MockEventSource.latest!.__triggerError();
+      });
+      expect(result.current.sessionId).toBeNull();
+
+      act(() => {
+        result.current.registerSubscription("sub-1", { resource: "visits" });
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(0);
+      });
+
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
   });
 
   describe("custom protocol", () => {
