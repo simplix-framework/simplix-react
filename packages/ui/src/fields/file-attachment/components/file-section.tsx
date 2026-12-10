@@ -40,6 +40,7 @@ interface SortableFileListItemProps {
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
+  fetchDownloadUrl?: (attachmentId: string) => Promise<string>
 }
 
 
@@ -53,6 +54,7 @@ function SortableFileListItem({
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
+  fetchDownloadUrl,
 }: SortableFileListItemProps) {
   const { t } = useTranslation('simplix/ui')
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
@@ -137,6 +139,7 @@ function SortableFileListItem({
             fileName: item.attachment?.originalName ?? item.file?.name,
             url: item.attachment?.url,
             fetchBlobUrl,
+            fetchDownloadUrl,
           })
         }} />
       )}
@@ -185,6 +188,7 @@ export interface FileSectionProps {
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
+  fetchDownloadUrl?: (attachmentId: string) => Promise<string>
   children?: ReactNode
 }
 
@@ -213,6 +217,7 @@ export function FileSection({
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
+  fetchDownloadUrl,
 }: FileSectionProps) {
   const { t } = useTranslation('simplix/ui')
   const sensors = useSensors(useSensor(PointerSensor))
@@ -259,6 +264,7 @@ export function FileSection({
                 onCancel={onCancel}
                 onSetRepresentative={onSetRepresentative}
                 fetchBlobUrl={fetchBlobUrl}
+                fetchDownloadUrl={fetchDownloadUrl}
               />
             ))}
           </div>

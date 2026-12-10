@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { serverMessage } from '@simplix-react/api'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { formatBytes } from '../../utils/format-bytes'
 import { generateLocalId } from '../../utils/local-id'
@@ -233,11 +234,8 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           if (controller.signal.aborted) {
             // no-op
           } else {
-            const serverMessage =
-              typeof error === 'object' && error !== null && 'message' in error
-                ? (error as { message?: string }).message
-                : undefined
-            const message = serverMessage ?? t('file.uploadFailed')
+            // The server's own sentence when the response carried one, else the translated text.
+            const message = serverMessage(error) ?? t('file.uploadFailed')
             setItems((prev) =>
               prev.map((i) =>
                 i.localId === localId
@@ -312,11 +310,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           ),
         )
       } catch (error) {
-        const serverMessage =
-          typeof error === 'object' && error !== null && 'message' in error
-            ? (error as { message?: string }).message
-            : undefined
-        const message = serverMessage ?? t('file.uploadFailed')
+        const message = serverMessage(error) ?? t('file.uploadFailed')
         setItems((prev) =>
           prev.map((i) =>
             i.localId === localId

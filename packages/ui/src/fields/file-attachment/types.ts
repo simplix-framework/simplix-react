@@ -68,6 +68,13 @@ export interface FileFieldApi {
     attachmentId: string,
     opts?: { thumbnail?: boolean; size?: number },
   ) => Promise<string>
+  /**
+   * Asks the server for the address the browser saves an attachment from, so
+   * the file is downloaded by the browser itself instead of being read into
+   * memory as a blob. When provided, a download takes it over `fetchBlobUrl`
+   * and the record's public `url`; thumbnails and previews do not use it.
+   */
+  fetchDownloadUrl?: (attachmentId: string) => Promise<string>
 }
 
 /**
@@ -109,11 +116,64 @@ export interface FileFieldSource {
     opts?: { thumbnail?: boolean },
   ) => string | undefined
   /**
+   * When true, `upload` sends the file straight to the storage instead of
+   * posting it to the server as multipart: it asks `{base}/upload-ticket` for
+   * an {@link AttachmentUploadTicket}, sends the file to the ticket's address
+   * and confirms with `{base}/{attachmentId}/upload-complete`, which answers
+   * the same record the multipart upload answers. Use it for a file too large
+   * to pass through the server (a video), on a backend that serves the two
+   * endpoints. Omit (default) to keep the multipart `{base}/upload`.
+   */
+  directUpload?: boolean
+  /**
+   * When true, a download saves the file from an address the server names
+   * instead of fetching it as a blob: the API exposes `fetchDownloadUrl`,
+   * which asks `{base}/{attachmentId}/download-ticket` for an
+   * {@link AttachmentDownloadTicket} and answers the ticket's address. Use it
+   * for a file too large to hold in memory (a video), on a backend whose
+   * attachment controller serves the endpoint. Omit (default) to download
+   * through `fetchBlobUrl` or the record's public `url`.
+   */
+  directDownload?: boolean
+  /**
    * Called after a successful mutating op (upload / delete / reorder /
    * representative / updateDescription) — e.g. to invalidate host caches. NOT
    * called for read ops (list / fetchBlobUrl).
    */
   onMutated?: () => void
+}
+
+/**
+ * Permission the server issues for one direct upload
+ * ({@link FileFieldSource.directUpload}): where to send the file, and how.
+ *
+ * The address is a presigned storage URL on another origin, so the file is sent
+ * with exactly this method and these headers, and with no auth header.
+ */
+export interface AttachmentUploadTicket {
+  /** Id of the attachment the server reserved for the file. */
+  attachmentId: string
+  /** Presigned storage address the file is sent to. */
+  url: string
+  /** HTTP method the storage expects, e.g. `"PUT"`. */
+  method: string
+  /** Headers the storage expects with the file (they are part of the signature). */
+  headers: Record<string, string>
+  /** ISO-8601 instant after which the storage refuses the address. */
+  expiresAt: string
+}
+
+/**
+ * Permission the server issues for one direct download
+ * ({@link FileFieldSource.directDownload}): where the browser saves the file from.
+ *
+ * The address is one the browser can open on its own, e.g. a same-origin path
+ * the answer's cookie grants for a short time, so it is saved with an
+ * `<a download>` and no auth header.
+ */
+export interface AttachmentDownloadTicket {
+  /** Address the browser saves the file from. */
+  url: string
 }
 
 /** Upload lifecycle state for a single item in the hook's internal list. */

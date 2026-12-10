@@ -1,6 +1,6 @@
 /**
- * Host-registered transport for attachment upload (with real progress) and
- * authenticated blob reads.
+ * Host-registered transport for attachment upload (with real progress),
+ * authenticated blob reads and the file transfer of a direct upload.
  *
  * The library stays HTTP-agnostic: the host registers an implementation backed
  * by its own auth stack (e.g. boot-auth's `uploadWithProgress` /
@@ -17,6 +17,30 @@ export interface AttachmentTransport {
   ) => Promise<T>
   /** Authenticated blob fetch for download/thumbnail bytes. */
   fetchBlob?: (url: string) => Promise<Blob>
+  /**
+   * Sends a file to a presigned storage address for a direct upload
+   * (`FileFieldSource.directUpload`), reporting 0–100 progress.
+   *
+   * The address is on another origin and carries its own signature: send
+   * exactly `opts.method` and `opts.headers`, and NO auth header or cookie.
+   * Reject when the storage answers outside 2xx, and with an `AbortError` when
+   * `opts.signal` aborts. The file row shows an error's `message` only where
+   * `serverMessage` (`@simplix-react/api`) reads it as a response's own
+   * sentence, and the translated `file.uploadFailed` otherwise: an error for a
+   * storage status carries `status` and `statusOnlyMessage(status)` as its
+   * message, and an error without a response carries no `status`. When omitted, {@link createFileFieldApi} sends the
+   * file with `fetch`, which reports no progress until the upload is complete.
+   */
+  put?: (
+    url: string,
+    body: Blob,
+    opts: {
+      method: string
+      headers: Record<string, string>
+      onProgress?: (percent: number) => void
+      signal?: AbortSignal
+    },
+  ) => Promise<void>
 }
 
 let registered: AttachmentTransport = {}

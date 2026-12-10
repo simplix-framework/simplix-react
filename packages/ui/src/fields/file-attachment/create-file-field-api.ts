@@ -1,6 +1,12 @@
-import { getMutator } from '@simplix-react/api'
+import { getMutator, statusOnlyMessage } from '@simplix-react/api'
 import { getAttachmentTransport } from './attachment-transport'
-import type { AttachmentRecord, FileFieldApi, FileFieldSource } from './types'
+import type {
+  AttachmentDownloadTicket,
+  AttachmentRecord,
+  AttachmentUploadTicket,
+  FileFieldApi,
+  FileFieldSource,
+} from './types'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
@@ -20,9 +26,22 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
  * the host-registered {@link AttachmentTransport} when present — giving real
  * upload progress and authenticated blob bytes — and fall back to the mutator
  * (terminal progress, public `url`) otherwise.
+ *
+ * With {@link FileFieldSource.directUpload}, `upload` asks
+ * `{base}/upload-ticket` for an {@link AttachmentUploadTicket}, sends the file
+ * to the ticket's storage address (the transport's `put`, else `fetch`) and
+ * confirms with `{base}/{attachmentId}/upload-complete`. Progress stays at 99
+ * or below until the confirmation answers. When the transfer or the
+ * confirmation fails or is aborted, the reserved attachment is deleted and the
+ * error is thrown again; a delete that fails as well does not replace it.
+ *
+ * With {@link FileFieldSource.directDownload}, the API exposes
+ * `fetchDownloadUrl`, which asks `{base}/{attachmentId}/download-ticket` for an
+ * {@link AttachmentDownloadTicket} through the mutator and answers the ticket's
+ * `url`. It rejects when the ticket carries none.
  */
 export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
-  const { basePath, group, entityId, tempEntityId, strategy = 'boot', authenticatedBlob, publicUrlBuilder, onMutated } = source
+  const { basePath, group, entityId, tempEntityId, strategy = 'boot', authenticatedBlob, publicUrlBuilder, directUpload, directDownload, onMutated } = source
   const id = entityId ?? `TEMP_${tempEntityId}`
   const base = `${basePath}/${id}/attachment/${group}`
   const transport = getAttachmentTransport()
@@ -38,8 +57,66 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
     }
   }
 
+  const transfer = async (
+    ticket: AttachmentUploadTicket,
+    file: File,
+    onProgress?: (progress: number) => void,
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    const { url, method, headers } = ticket
+    if (transport.put) {
+      await transport.put(url, file, {
+        method,
+        headers,
+        onProgress: (percent) => onProgress?.(Math.min(percent, 99)),
+        signal,
+      })
+      return
+    }
+    const response = await fetch(url, { method, headers, body: file, signal })
+    if (!response.ok) {
+      throw Object.assign(new Error(statusOnlyMessage(response.status)), { status: response.status })
+    }
+  }
+
+  const uploadDirect = async (
+    file: File,
+    onProgress?: (progress: number) => void,
+    signal?: AbortSignal,
+  ): Promise<AttachmentRecord> => {
+    const mutator = getMutator(strategy)
+    const ticket = await mutator<AttachmentUploadTicket>(`${base}/upload-ticket`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ fileName: file.name, mimeType: file.type, fileSize: file.size }),
+      signal,
+    })
+    let record: AttachmentRecord
+    try {
+      await transfer(ticket, file, onProgress, signal)
+      record = await mutator<AttachmentRecord>(`${base}/${ticket.attachmentId}/upload-complete`, {
+        method: 'POST',
+        signal,
+      })
+    } catch (error) {
+      // The server may have completed the upload before the cancel or the failure reached it, and
+      // no row refers to the attachment any more. The delete carries no signal: it must be sent
+      // after a cancel too.
+      try {
+        await mutator(`${base}/${ticket.attachmentId}`, { method: 'DELETE' })
+      } catch {
+        // The row shows why the upload failed, not why the delete after it did.
+      }
+      throw error
+    }
+    onProgress?.(100)
+    onMutated?.()
+    return mapRecord(record)
+  }
+
   return {
     async upload(file, onProgress, signal) {
+      if (directUpload) return uploadDirect(file, onProgress, signal)
       const form = new FormData()
       form.append('file', file)
       if (transport.upload) {
@@ -97,6 +174,20 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
               ? `${base}/${attachmentId}/thumbnail?width=${opts.size ?? 128}&height=${opts.size ?? 128}`
               : `${base}/${attachmentId}/download`
             return URL.createObjectURL(await transport.fetchBlob!(url))
+          },
+        }
+      : {}),
+    ...(directDownload
+      ? {
+          async fetchDownloadUrl(attachmentId: string) {
+            const ticket = await getMutator(strategy)<AttachmentDownloadTicket>(
+              `${base}/${attachmentId}/download-ticket`,
+              { method: 'POST' },
+            )
+            if (typeof ticket?.url !== 'string' || ticket.url === '') {
+              throw new Error('Attachment download ticket carries no url')
+            }
+            return ticket.url
           },
         }
       : {}),

@@ -803,6 +803,8 @@ export type {
 export { createFileFieldApi } from "./fields/file-attachment";
 export type {
   AttachmentRecord,
+  AttachmentUploadTicket,
+  AttachmentDownloadTicket,
   FileFieldApi,
   FileFieldSource,
 } from "./fields/file-attachment";
