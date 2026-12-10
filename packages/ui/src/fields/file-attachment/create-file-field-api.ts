@@ -1,6 +1,12 @@
 import { getMutator } from '@simplix-react/api'
 import { getAttachmentTransport } from './attachment-transport'
-import type { AttachmentRecord, AttachmentUploadTicket, FileFieldApi, FileFieldSource } from './types'
+import type {
+  AttachmentDownloadTicket,
+  AttachmentRecord,
+  AttachmentUploadTicket,
+  FileFieldApi,
+  FileFieldSource,
+} from './types'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
@@ -27,9 +33,14 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
  * confirms with `{base}/{attachmentId}/upload-complete`. Progress stays at 99
  * or below until the confirmation answers. When the transfer fails or is
  * aborted, the reserved attachment is deleted and the error is thrown again.
+ *
+ * With {@link FileFieldSource.directDownload}, the API exposes
+ * `fetchDownloadUrl`, which asks `{base}/{attachmentId}/download-ticket` for an
+ * {@link AttachmentDownloadTicket} through the mutator and answers the ticket's
+ * `url`. It rejects when the ticket carries none.
  */
 export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
-  const { basePath, group, entityId, tempEntityId, strategy = 'boot', authenticatedBlob, publicUrlBuilder, directUpload, onMutated } = source
+  const { basePath, group, entityId, tempEntityId, strategy = 'boot', authenticatedBlob, publicUrlBuilder, directUpload, directDownload, onMutated } = source
   const id = entityId ?? `TEMP_${tempEntityId}`
   const base = `${basePath}/${id}/attachment/${group}`
   const transport = getAttachmentTransport()
@@ -156,6 +167,20 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
               ? `${base}/${attachmentId}/thumbnail?width=${opts.size ?? 128}&height=${opts.size ?? 128}`
               : `${base}/${attachmentId}/download`
             return URL.createObjectURL(await transport.fetchBlob!(url))
+          },
+        }
+      : {}),
+    ...(directDownload
+      ? {
+          async fetchDownloadUrl(attachmentId: string) {
+            const ticket = await getMutator(strategy)<AttachmentDownloadTicket>(
+              `${base}/${attachmentId}/download-ticket`,
+              { method: 'POST' },
+            )
+            if (typeof ticket?.url !== 'string' || ticket.url === '') {
+              throw new Error('Attachment download ticket carries no url')
+            }
+            return ticket.url
           },
         }
       : {}),

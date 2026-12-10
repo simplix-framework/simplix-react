@@ -68,6 +68,13 @@ export interface FileFieldApi {
     attachmentId: string,
     opts?: { thumbnail?: boolean; size?: number },
   ) => Promise<string>
+  /**
+   * Asks the server for the address the browser saves an attachment from, so
+   * the file is downloaded by the browser itself instead of being read into
+   * memory as a blob. When provided, a download takes it over `fetchBlobUrl`
+   * and the record's public `url`; thumbnails and previews do not use it.
+   */
+  fetchDownloadUrl?: (attachmentId: string) => Promise<string>
 }
 
 /**
@@ -119,6 +126,16 @@ export interface FileFieldSource {
    */
   directUpload?: boolean
   /**
+   * When true, a download saves the file from an address the server names
+   * instead of fetching it as a blob: the API exposes `fetchDownloadUrl`,
+   * which asks `{base}/{attachmentId}/download-ticket` for an
+   * {@link AttachmentDownloadTicket} and answers the ticket's address. Use it
+   * for a file too large to hold in memory (a video), on a backend whose
+   * attachment controller serves the endpoint. Omit (default) to download
+   * through `fetchBlobUrl` or the record's public `url`.
+   */
+  directDownload?: boolean
+  /**
    * Called after a successful mutating op (upload / delete / reorder /
    * representative / updateDescription) — e.g. to invalidate host caches. NOT
    * called for read ops (list / fetchBlobUrl).
@@ -144,6 +161,19 @@ export interface AttachmentUploadTicket {
   headers: Record<string, string>
   /** ISO-8601 instant after which the storage refuses the address. */
   expiresAt: string
+}
+
+/**
+ * Permission the server issues for one direct download
+ * ({@link FileFieldSource.directDownload}): where the browser saves the file from.
+ *
+ * The address is one the browser can open on its own, e.g. a same-origin path
+ * the answer's cookie grants for a short time, so it is saved with an
+ * `<a download>` and no auth header.
+ */
+export interface AttachmentDownloadTicket {
+  /** Address the browser saves the file from. */
+  url: string
 }
 
 /** Upload lifecycle state for a single item in the hook's internal list. */

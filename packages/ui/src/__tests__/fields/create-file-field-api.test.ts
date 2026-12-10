@@ -197,3 +197,62 @@ describe("createFileFieldApi upload", () => {
     });
   });
 });
+
+describe("createFileFieldApi fetchDownloadUrl", () => {
+  let calls: Call[];
+  let answer: unknown;
+
+  beforeEach(() => {
+    calls = [];
+    answer = { url: "/cdn/videos/att-1.mp4" };
+    configureMutator("boot", async <T>(url: string, options?: RequestInit) => {
+      calls.push({ url, method: options?.method, body: options?.body, headers: options?.headers, signal: options?.signal });
+      return answer as T;
+    });
+  });
+
+  afterEach(() => {
+    configureAttachmentTransport({});
+  });
+
+  function source(extra: { directDownload?: boolean; authenticatedBlob?: boolean } = {}) {
+    return { basePath: "/api/v1/training/video", group: "video", entityId: "7", ...extra };
+  }
+
+  it("asks for a download ticket through the mutator and answers the ticket's address", async () => {
+    const api = createFileFieldApi(source({ directDownload: true }));
+
+    await expect(api.fetchDownloadUrl?.("att-1")).resolves.toBe("/cdn/videos/att-1.mp4");
+
+    expect(calls).toEqual([
+      { url: `${BASE}/att-1/download-ticket`, method: "POST", body: undefined, headers: undefined, signal: undefined },
+    ]);
+  });
+
+  it("rejects when the ticket carries no address", async () => {
+    answer = {};
+
+    await expect(createFileFieldApi(source({ directDownload: true })).fetchDownloadUrl?.("att-1")).rejects.toThrow(
+      "Attachment download ticket carries no url",
+    );
+  });
+
+  it("keeps fetchBlobUrl beside fetchDownloadUrl where the source asks for both", () => {
+    configureAttachmentTransport({ fetchBlob: async () => new Blob() });
+
+    const api = createFileFieldApi(source({ directDownload: true, authenticatedBlob: true }));
+
+    expect(api.fetchDownloadUrl).toBeTypeOf("function");
+    expect(api.fetchBlobUrl).toBeTypeOf("function");
+  });
+
+  it("offers no fetchDownloadUrl without directDownload", () => {
+    configureAttachmentTransport({ fetchBlob: async () => new Blob() });
+
+    const api = createFileFieldApi(source({ authenticatedBlob: true }));
+
+    expect("fetchDownloadUrl" in api).toBe(false);
+    expect(api.fetchBlobUrl).toBeTypeOf("function");
+    expect(calls).toEqual([]);
+  });
+});

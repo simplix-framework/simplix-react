@@ -4,6 +4,7 @@ export type {
   AttachmentOrderUpdate,
   AttachmentDescriptionUpdate,
   AttachmentUploadTicket,
+  AttachmentDownloadTicket,
   FileFieldApi,
   FileAttachmentItem,
   AttachmentStatus,

@@ -130,12 +130,14 @@ export function FileField({
   }
 
   function handleDownload(item: FileAttachmentItem) {
-    // Authenticated path (Bearer via fetchBlobUrl) + original filename; falls back to public url.
+    // Download ticket address (fetchDownloadUrl) first, then the authenticated path (Bearer via
+    // fetchBlobUrl) + original filename; falls back to public url.
     void downloadAttachment({
       attachmentId: item.attachment?.attachmentId,
       fileName: item.attachment?.originalName ?? item.file?.name,
       url: item.attachment?.url,
       fetchBlobUrl: api.fetchBlobUrl,
+      fetchDownloadUrl: api.fetchDownloadUrl,
     })
   }
 
@@ -204,6 +206,7 @@ export function FileField({
           onRetry={retryUpload}
           onCancel={removeItem}
           fetchBlobUrl={api.fetchBlobUrl}
+          fetchDownloadUrl={api.fetchDownloadUrl}
         />
 
         <FileSection
@@ -226,6 +229,7 @@ export function FileField({
           onCancel={removeItem}
           onSetRepresentative={setRepresentative}
           fetchBlobUrl={api.fetchBlobUrl}
+          fetchDownloadUrl={api.fetchDownloadUrl}
         />
 
         {/* Image preview modal */}
