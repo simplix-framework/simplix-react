@@ -66,6 +66,10 @@ const DEFAULT_HEARTBEAT_TIMEOUT_MS = 10_000;
 // restart or transient network glitch to self-heal.
 const DEFAULT_MAX_CONSECUTIVE_RETRIES = 20;
 
+// Waits before a failed subscription request is sent again. When the request sent after the
+// last wait fails as well, the connection is made anew.
+const SUBSCRIPTION_SYNC_RETRY_DELAYS_MS = [1000, 2000, 4000];
+
 // ── Context ──
 
 const StreamContext = createContext<StreamContextValue | null>(null);
@@ -133,6 +137,10 @@ interface StreamProviderProps {
    * up and stops the heartbeat watchdog. The user must reload (or the
    * provider must remount) to retry. Default: 20 (~3 minutes with the
    * built-in exponential backoff).
+   *
+   * A connection whose subscription request fails counts as a failed one:
+   * the count returns to 0 when that request succeeds, or at connect when
+   * there is nothing to subscribe to or `subscriptionSync` is `false`.
    */
   maxConsecutiveRetries?: number;
   /**
@@ -229,35 +237,112 @@ export function StreamProvider({
   const subscriptionRegistryRef = useRef<Map<string, SubscriptionRequest>>(new Map());
   const sessionIdRef = useRef<string | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Names the attempt sequence in progress. An answer or a timer of an earlier sequence finds
+  // another number here and does nothing.
+  const syncSequenceRef = useRef(0);
+  // The connection effect's reconnect(), while a real connection is mounted. Null in mock mode
+  // and while disabled.
+  const reconnectRef = useRef<(() => void) | null>(null);
+
+  /** Ends the attempt sequence in progress: its waiting retry is dropped and a late answer is ignored. */
+  const cancelSyncRetry = useCallback(() => {
+    syncSequenceRef.current += 1;
+    if (syncRetryTimerRef.current) {
+      clearTimeout(syncRetryTimerRef.current);
+      syncRetryTimerRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Sends the subscription list as it stands now to the current session. `attempt` counts the
+   * failed requests of the sequence before this one.
+   */
+  const sendSubscriptions = useCallback(async (sequence: number, attempt: number) => {
+    const sid = sessionIdRef.current;
+    const cfg = syncConfigRef.current;
+    if (!sid || !cfg) return;
+    // Deduplicate by resource
+    const seen = new Set<string>();
+    const subscriptions: SubscriptionRequest[] = [];
+    for (const req of subscriptionRegistryRef.current.values()) {
+      if (!seen.has(req.resource)) {
+        seen.add(req.resource);
+        subscriptions.push(req);
+      }
+    }
+    const bodyBuilder = cfg.body ?? DEFAULT_SUBSCRIPTION_SYNC.body!;
+    const request = fetch(cfg.url(sid), {
+      method: cfg.method ?? "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...cfg.headers?.(),
+      },
+      body: JSON.stringify(bodyBuilder(subscriptions)),
+    });
+
+    let failure: string;
+    try {
+      const response = await request;
+      if (sequence !== syncSequenceRef.current) return;
+      if (response.ok) {
+        // The stream delivers only now: a connection whose subscription request keeps failing
+        // counts as a failed one, so it stops at maxConsecutiveRetries too.
+        retryCountRef.current = 0;
+        return;
+      }
+      if (response.status === 401 || response.status === 403) {
+        // An expired sign-in answers the same every time, and a new connection would not
+        // change it. The application handles it (it disables the provider).
+        appendStreamLog({
+          timestamp: Date.now(),
+          type: "error",
+          summary: `Subscription sync refused (HTTP ${response.status}); not retried`,
+        });
+        return;
+      }
+      failure = `HTTP ${response.status}`;
+    } catch (error) {
+      if (sequence !== syncSequenceRef.current) return;
+      failure = error instanceof Error ? error.message : String(error);
+    }
+
+    // Mock mode has no connection to make anew: the request is sent once, as before.
+    const reconnect = reconnectRef.current;
+    if (!reconnect) return;
+
+    if (attempt >= SUBSCRIPTION_SYNC_RETRY_DELAYS_MS.length) {
+      appendStreamLog({
+        timestamp: Date.now(),
+        type: "error",
+        summary: `Subscription sync failed (${failure}) after ${attempt + 1} attempts; reconnecting`,
+      });
+      reconnect();
+      return;
+    }
+
+    const delay = SUBSCRIPTION_SYNC_RETRY_DELAYS_MS[attempt];
+    appendStreamLog({
+      timestamp: Date.now(),
+      type: "error",
+      summary: `Subscription sync failed (${failure}); retry ${attempt + 1} of ${SUBSCRIPTION_SYNC_RETRY_DELAYS_MS.length} in ${delay}ms`,
+    });
+    syncRetryTimerRef.current = setTimeout(() => {
+      syncRetryTimerRef.current = null;
+      void sendSubscriptions(sequence, attempt + 1);
+    }, delay);
+  }, []);
 
   const syncSubscriptions = useCallback(() => {
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    syncTimerRef.current = setTimeout(async () => {
+    syncTimerRef.current = setTimeout(() => {
       syncTimerRef.current = null;
-      const sid = sessionIdRef.current;
-      const cfg = syncConfigRef.current;
-      if (!sid || !cfg) return;
-      // Deduplicate by resource
-      const seen = new Set<string>();
-      const subscriptions: SubscriptionRequest[] = [];
-      for (const req of subscriptionRegistryRef.current.values()) {
-        if (!seen.has(req.resource)) {
-          seen.add(req.resource);
-          subscriptions.push(req);
-        }
-      }
-      const bodyBuilder = cfg.body ?? DEFAULT_SUBSCRIPTION_SYNC.body!;
-      await fetch(cfg.url(sid), {
-        method: cfg.method ?? "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone,
-          ...cfg.headers?.(),
-        },
-        body: JSON.stringify(bodyBuilder(subscriptions)),
-      });
+      // A new sync starts its own attempt sequence; the one it replaces sends nothing more.
+      cancelSyncRetry();
+      void sendSubscriptions(syncSequenceRef.current, 0);
     }, 0);
-  }, []);
+  }, [cancelSyncRetry, sendSubscriptions]);
 
   const registerSubscription = useCallback(
     (id: string, request: SubscriptionRequest) => {
@@ -278,10 +363,12 @@ export function StreamProvider({
   // Sync subscriptions when sessionId becomes available (or changes after reconnect)
   useEffect(() => {
     sessionIdRef.current = sessionId;
+    // A retry waits for the session it failed on.
+    cancelSyncRetry();
     if (sessionId && subscriptionRegistryRef.current.size > 0) {
       syncSubscriptions();
     }
-  }, [sessionId, syncSubscriptions]);
+  }, [sessionId, syncSubscriptions, cancelSyncRetry]);
 
   // Mock mode
   useEffect(() => {
@@ -369,6 +456,8 @@ export function StreamProvider({
       // before that effect runs.
       sessionIdRef.current = null;
       setSessionId(null);
+      // Nor is a failed subscription request sent again once its connection is closed.
+      cancelSyncRetry();
     }
 
     function reconnect() {
@@ -412,6 +501,16 @@ export function StreamProvider({
       }, delay);
     }
 
+    reconnectRef.current = reconnect;
+
+    /**
+     * Whether a subscription request follows this connection's session. Its success then resets
+     * the consecutive-retry counter; with nothing to send, the connection itself does.
+     */
+    function awaitsSubscriptionSync() {
+      return syncConfigRef.current !== null && subscriptionRegistryRef.current.size > 0;
+    }
+
     async function connect() {
       setConnectionStatus((prev) =>
         prev === "disconnected" || retryCountRef.current > 0 ? "reconnecting" : "connecting",
@@ -449,7 +548,7 @@ export function StreamProvider({
         setSessionId(parsed.sessionId);
         setConnectionStatus("connected");
         touchHeartbeat();
-        retryCountRef.current = 0;
+        if (!awaitsSubscriptionSync()) retryCountRef.current = 0;
         appendStreamLog({
           timestamp: Date.now(),
           type: "connected",
@@ -462,7 +561,7 @@ export function StreamProvider({
         setSessionId(parsed.sessionId);
         setConnectionStatus("connected");
         touchHeartbeat();
-        retryCountRef.current = 0;
+        if (!awaitsSubscriptionSync()) retryCountRef.current = 0;
         appendStreamLog({
           timestamp: Date.now(),
           type: "reconnected",
@@ -545,6 +644,7 @@ export function StreamProvider({
 
     return () => {
       cancelled = true;
+      reconnectRef.current = null;
       if (retryTimerRef.current) {
         clearTimeout(retryTimerRef.current);
         retryTimerRef.current = null;
@@ -559,7 +659,7 @@ export function StreamProvider({
       }
       cleanupEventSource();
     };
-  }, [url, mock, dispatch, heartbeatTimeoutMs, disabled, ticketUrl, requestTicket]);
+  }, [url, mock, dispatch, heartbeatTimeoutMs, disabled, ticketUrl, requestTicket, cancelSyncRetry]);
 
   const api = useMemo<StreamApiValue>(
     () => ({ registerSubscription, unregisterSubscription, addEventListener }),

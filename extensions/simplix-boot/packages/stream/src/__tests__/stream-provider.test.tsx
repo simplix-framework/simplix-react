@@ -5,6 +5,12 @@ import { createElement, type ComponentProps, type ReactNode } from "react";
 
 import { StreamProvider, useStreamApi, useStreamContext, useStreamStatus } from "../stream-provider";
 import type { StreamProtocol } from "../types";
+import { appendStreamLog } from "../stream-log";
+
+vi.mock("../stream-log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../stream-log")>()),
+  appendStreamLog: vi.fn(),
+}));
 
 // ── Mock EventSource ──
 
@@ -811,6 +817,359 @@ describe("StreamProvider", () => {
       });
 
       expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("subscription sync retry", () => {
+    const SYNC_URL = (sessionId: string) => `/api/stream/sessions/${sessionId}/subscriptions`;
+    const fetchMock = () => globalThis.fetch as ReturnType<typeof vi.fn>;
+    const syncUrls = () => fetchMock().mock.calls.map((c) => c[0] as string);
+    const answer = (status: number) => () => Promise.resolve(new Response(null, { status }));
+    const logSummaries = () =>
+      vi.mocked(appendStreamLog).mock.calls.map((c) => c[0].summary ?? "");
+
+    function announce(sessionId: string, event = "connected") {
+      act(() => {
+        MockEventSource.latest!.__emit(event, JSON.stringify({ payload: { sessionId } }));
+      });
+    }
+
+    async function advance(ms: number) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    }
+
+    /** A provider with one subscription registered before the connection announces its session. */
+    function renderSubscribed(props: Record<string, unknown> = {}) {
+      const rendered = renderHook(() => useStreamContext(), {
+        // The watchdog is kept out of these tests: they wait longer than a heartbeat without sending one.
+        wrapper: createWrapper({ heartbeatTimeoutMs: 3_600_000, ...props }),
+      });
+      act(() => {
+        rendered.result.current.registerSubscription("sub-1", { resource: "visits" });
+      });
+      return rendered;
+    }
+
+    beforeEach(() => {
+      vi.mocked(appendStreamLog).mockClear();
+      // No jitter: the reconnect backoff is exactly 1 s, 2 s, 4 s, ...
+      vi.spyOn(Math, "random").mockReturnValue(0.5);
+    });
+
+    afterEach(() => {
+      vi.mocked(Math.random).mockRestore();
+    });
+
+    it("sends exactly one request when the first one succeeds", async () => {
+      renderSubscribed();
+      announce("sess-1");
+      await advance(60_000);
+
+      expect(syncUrls()).toEqual([SYNC_URL("sess-1")]);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("sends the request again 1 s after a 500, and stops once it succeeds", async () => {
+      fetchMock().mockImplementationOnce(answer(500));
+      renderSubscribed();
+      announce("sess-1");
+
+      await advance(0);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      await advance(999);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      await advance(1);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+
+      await advance(60_000);
+      expect(syncUrls()).toEqual([SYNC_URL("sess-1"), SYNC_URL("sess-1")]);
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(logSummaries()).toContain("Subscription sync failed (HTTP 500); retry 1 of 3 in 1000ms");
+    });
+
+    it("sends the request again 1 s after a network error, and stops once it succeeds", async () => {
+      fetchMock().mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch")));
+      renderSubscribed();
+      announce("sess-1");
+
+      await advance(0);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      await advance(999);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      await advance(1);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+
+      await advance(60_000);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(logSummaries()).toContain("Subscription sync failed (Failed to fetch); retry 1 of 3 in 1000ms");
+    });
+
+    it("waits 1 s, 2 s and 4 s between attempts, then reconnects when the fourth fails", async () => {
+      fetchMock().mockImplementation(answer(500));
+      const { result } = renderSubscribed();
+      announce("sess-1");
+
+      await advance(0);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      await advance(1000);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+      await advance(1999);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+      await advance(1);
+      expect(fetchMock()).toHaveBeenCalledTimes(3);
+      await advance(3999);
+      expect(fetchMock()).toHaveBeenCalledTimes(3);
+      expect(result.current.connectionStatus).toBe("connected");
+      await advance(1);
+      expect(fetchMock()).toHaveBeenCalledTimes(4);
+
+      // The fourth failure closes the connection and opens a new one after the reconnect backoff.
+      expect(result.current.connectionStatus).toBe("disconnected");
+      expect(result.current.sessionId).toBeNull();
+      expect(MockEventSource.instances[0].readyState).toBe(2);
+      expect(MockEventSource.instances.length).toBe(1);
+      await advance(1000);
+      expect(MockEventSource.instances.length).toBe(2);
+      expect(fetchMock()).toHaveBeenCalledTimes(4);
+      expect(logSummaries()).toContain("Subscription sync failed (HTTP 500) after 4 attempts; reconnecting");
+    });
+
+    it("stops at maxConsecutiveRetries when the subscription keeps failing across reconnects", async () => {
+      fetchMock().mockImplementation(answer(500));
+      const { result } = renderSubscribed({ maxConsecutiveRetries: 2 });
+
+      announce("sess-1");
+      await advance(7000); // four attempts, then reconnect #1 (backoff 1 s)
+      await advance(1000);
+      expect(MockEventSource.instances.length).toBe(2);
+
+      announce("sess-2");
+      await advance(7000); // four attempts, then reconnect #2 (backoff 2 s)
+      await advance(2000);
+      expect(MockEventSource.instances.length).toBe(3);
+
+      announce("sess-3");
+      await advance(7000); // four attempts, then the cap
+      expect(logSummaries()).toContain("Max retries (2) reached; stopped reconnecting");
+
+      await advance(600_000);
+      expect(MockEventSource.instances.length).toBe(3);
+      expect(fetchMock()).toHaveBeenCalledTimes(12);
+      expect(result.current.connectionStatus).toBe("disconnected");
+    });
+
+    it("keeps retrying and reconnecting with maxConsecutiveRetries={Infinity}", async () => {
+      fetchMock().mockImplementation(answer(500));
+      renderSubscribed({ maxConsecutiveRetries: Infinity });
+
+      for (let cycle = 1; cycle <= 6; cycle++) {
+        announce(`sess-${cycle}`);
+        await advance(7000);
+        await advance(10_000);
+        expect(MockEventSource.instances.length).toBe(cycle + 1);
+      }
+      expect(logSummaries().some((s) => s.startsWith("Max retries"))).toBe(false);
+    });
+
+    it("sends the waiting retry to the new session only, when the session changes meanwhile", async () => {
+      fetchMock().mockImplementationOnce(answer(500));
+      renderSubscribed();
+      announce("sess-old");
+      await advance(500);
+      expect(syncUrls()).toEqual([SYNC_URL("sess-old")]);
+
+      announce("sess-new", "reconnected");
+      await advance(60_000);
+
+      expect(syncUrls()).toEqual([SYNC_URL("sess-old"), SYNC_URL("sess-new")]);
+    });
+
+    it("drops the waiting retry when the connection drops", async () => {
+      fetchMock().mockImplementationOnce(answer(500));
+      renderSubscribed();
+      announce("sess-old");
+      await advance(500);
+
+      act(() => {
+        MockEventSource.latest!.__triggerError();
+      });
+      // Past the retry (1 s after the failure) and short of the reconnect (1 s after the drop).
+      await advance(900);
+
+      expect(syncUrls()).toEqual([SYNC_URL("sess-old")]);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("schedules nothing for a late failure of an attempt sent to an old session", async () => {
+      let failOld!: (response: Response) => void;
+      fetchMock().mockImplementationOnce(() => new Promise<Response>((resolve) => { failOld = resolve; }));
+      renderSubscribed();
+      announce("sess-old");
+      await advance(0);
+
+      announce("sess-new", "reconnected");
+      await advance(0);
+      expect(syncUrls()).toEqual([SYNC_URL("sess-old"), SYNC_URL("sess-new")]);
+
+      await act(async () => {
+        failOld(new Response(null, { status: 500 }));
+      });
+      await advance(60_000);
+
+      expect(syncUrls()).toEqual([SYNC_URL("sess-old"), SYNC_URL("sess-new")]);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("drops the waiting retry and sends the new list once when the subscription list changes", async () => {
+      fetchMock().mockImplementationOnce(answer(500));
+      const { result } = renderSubscribed();
+      announce("sess-1");
+      await advance(500);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        result.current.registerSubscription("sub-2", { resource: "alarms" });
+      });
+      await advance(60_000);
+
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+      const body = JSON.parse(fetchMock().mock.calls[1][1].body);
+      expect(body.subscriptions.map((s: { resource: string }) => s.resource)).toEqual(["visits", "alarms"]);
+    });
+
+    it.each([401, 403])("neither retries nor reconnects on a %i", async (status) => {
+      fetchMock().mockImplementation(answer(status));
+      const { result } = renderSubscribed();
+      announce("sess-1");
+      await advance(60_000);
+
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(result.current.connectionStatus).toBe("connected");
+      expect(logSummaries()).toContain(`Subscription sync refused (HTTP ${status}); not retried`);
+
+      // The next sync that is asked for is sent.
+      act(() => {
+        result.current.registerSubscription("sub-2", { resource: "alarms" });
+      });
+      await advance(0);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+    });
+
+    it("sends nothing after the provider is disabled while a retry is waiting", async () => {
+      fetchMock().mockImplementation(answer(500));
+      // createWrapper reads the props at each render, so the change below reaches the provider.
+      const props = { disabled: false, heartbeatTimeoutMs: 3_600_000 };
+      const { result, rerender } = renderHook(() => useStreamContext(), { wrapper: createWrapper(props) });
+      act(() => {
+        result.current.registerSubscription("sub-1", { resource: "visits" });
+      });
+      announce("sess-1");
+      await advance(500);
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+
+      props.disabled = true;
+      rerender();
+      expect(vi.getTimerCount()).toBe(0);
+      await advance(60_000);
+
+      expect(fetchMock()).toHaveBeenCalledTimes(1);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("sends nothing and leaves no timer after an unmount while a retry is waiting", async () => {
+      fetchMock().mockImplementation(answer(500));
+      const { unmount } = renderSubscribed();
+      announce("sess-1");
+      // Past the heartbeat throttle, so the retry is the only timer of the provider left to clear.
+      await advance(1500);
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      await advance(60_000);
+
+      expect(fetchMock()).toHaveBeenCalledTimes(2);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("sends a failed request once in mock mode, as before", async () => {
+      fetchMock().mockImplementation(answer(500));
+      renderSubscribed({ mock: { enabled: true } });
+      await advance(60_000);
+
+      expect(syncUrls()).toEqual([SYNC_URL("mock-session")]);
+    });
+
+    describe("consecutive-retry counter", () => {
+      /** Two failed connections in a row: the next backoff would be 4 s. */
+      async function failTwice() {
+        act(() => {
+          MockEventSource.latest!.__triggerError();
+        });
+        await advance(1000);
+        act(() => {
+          MockEventSource.latest!.__triggerError();
+        });
+        await advance(2000);
+        expect(MockEventSource.instances.length).toBe(3);
+      }
+
+      /** The connection drops; a counter at 0 gives a backoff of 1 s. */
+      async function expectBackoffOfOneSecond() {
+        const before = MockEventSource.instances.length;
+        act(() => {
+          MockEventSource.latest!.__triggerError();
+        });
+        await advance(999);
+        expect(MockEventSource.instances.length).toBe(before);
+        await advance(1);
+        expect(MockEventSource.instances.length).toBe(before + 1);
+      }
+
+      it("is reset at connect when nothing is registered", async () => {
+        renderHook(() => useStreamContext(), { wrapper: createWrapper({ heartbeatTimeoutMs: 3_600_000 }) });
+        await failTwice();
+        announce("sess-1");
+        await expectBackoffOfOneSecond();
+        expect(fetchMock()).not.toHaveBeenCalled();
+      });
+
+      it("is reset at connect when subscriptionSync is false", async () => {
+        renderSubscribed({ subscriptionSync: false });
+        await failTwice();
+        announce("sess-1");
+        await expectBackoffOfOneSecond();
+        expect(fetchMock()).not.toHaveBeenCalled();
+      });
+
+      it("is reset when the subscription request succeeds", async () => {
+        renderSubscribed();
+        await failTwice();
+        announce("sess-1");
+        await advance(0);
+        expect(fetchMock()).toHaveBeenCalledTimes(1);
+        await expectBackoffOfOneSecond();
+      });
+
+      it("is not reset by a connection whose subscription request has not succeeded", async () => {
+        fetchMock().mockImplementation(answer(500));
+        renderSubscribed();
+        await failTwice();
+        announce("sess-1");
+        await advance(0);
+
+        act(() => {
+          MockEventSource.latest!.__triggerError();
+        });
+        await advance(3999);
+        expect(MockEventSource.instances.length).toBe(3);
+        await advance(1);
+        expect(MockEventSource.instances.length).toBe(4);
+      });
     });
   });
 
