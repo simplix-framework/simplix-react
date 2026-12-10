@@ -39,7 +39,8 @@ describe("createFileFieldApi upload", () => {
       calls.push(key);
       requests.push({ url, method: options?.method, body: options?.body, headers: options?.headers, signal: options?.signal });
       if (!(key in answers)) throw new Error(`unexpected request ${key}`);
-      return answers[key] as T;
+      const answer = answers[key];
+      return (typeof answer === "function" ? await answer(options) : answer) as T;
     });
   });
 
@@ -136,6 +137,65 @@ describe("createFileFieldApi upload", () => {
       expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
     });
 
+    it("deletes the attachment, without the cancel signal, when the completion is cancelled", async () => {
+      const controller = new AbortController();
+      configureAttachmentTransport({ put: async () => {} });
+      answers[`POST ${BASE}/att-1/upload-complete`] = (options?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        });
+      const onMutated = vi.fn();
+      const seen: number[] = [];
+
+      const upload = createFileFieldApi(source({ directUpload: true, onMutated })).upload(file(), (percent) => seen.push(percent), controller.signal);
+      await vi.waitFor(() => expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`]));
+      controller.abort();
+
+      await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`, `DELETE ${BASE}/att-1`]);
+      expect(requests[2].signal).toBeUndefined();
+      expect(seen).toEqual([]);
+      expect(onMutated).not.toHaveBeenCalled();
+    });
+
+    it("deletes the attachment and throws the completion's error when the completion is rejected", async () => {
+      const failure = Object.assign(new Error("HTTP 500"), { status: 500 });
+      configureAttachmentTransport({ put: async () => {} });
+      answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+      const onMutated = vi.fn();
+
+      await expect(createFileFieldApi(source({ directUpload: true, onMutated })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`, `DELETE ${BASE}/att-1`]);
+      expect(requests[2].signal).toBeUndefined();
+      expect(onMutated).not.toHaveBeenCalled();
+    });
+
+    it("throws the transfer's error when the delete that follows it fails as well", async () => {
+      const failure = new Error("storage refused the file");
+      configureAttachmentTransport({
+        put: async () => {
+          throw failure;
+        },
+      });
+      answers[`DELETE ${BASE}/att-1`] = () => Promise.reject(new Error("delete refused"));
+
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+    });
+
+    it("throws the completion's error when the delete that follows it fails as well", async () => {
+      const failure = Object.assign(new Error("HTTP 502"), { status: 502 });
+      configureAttachmentTransport({ put: async () => {} });
+      answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+      answers[`DELETE ${BASE}/att-1`] = () => Promise.reject(new Error("delete refused"));
+
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`, `DELETE ${BASE}/att-1`]);
+    });
+
     it("sends the file with fetch, without credentials of its own, where the host registered no put", async () => {
       const controller = new AbortController();
       const fetchFn = vi.fn(async (..._args: Parameters<typeof fetch>) => new Response(null, { status: 200 }));
@@ -156,7 +216,7 @@ describe("createFileFieldApi upload", () => {
     it("deletes the attachment and throws when the storage answers the fetch with an error status", async () => {
       vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 403 })));
 
-      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toMatchObject({ status: 403 });
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toMatchObject({ status: 403, message: "HTTP 403" });
 
       expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
     });

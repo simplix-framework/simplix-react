@@ -24,7 +24,11 @@ export interface AttachmentTransport {
    * The address is on another origin and carries its own signature: send
    * exactly `opts.method` and `opts.headers`, and NO auth header or cookie.
    * Reject when the storage answers outside 2xx, and with an `AbortError` when
-   * `opts.signal` aborts. When omitted, {@link createFileFieldApi} sends the
+   * `opts.signal` aborts. The file row shows an error's `message` only where
+   * `serverMessage` (`@simplix-react/api`) reads it as a response's own
+   * sentence, and the translated `file.uploadFailed` otherwise: an error for a
+   * storage status carries `status` and `statusOnlyMessage(status)` as its
+   * message, and an error without a response carries no `status`. When omitted, {@link createFileFieldApi} sends the
    * file with `fetch`, which reports no progress until the upload is complete.
    */
   put?: (

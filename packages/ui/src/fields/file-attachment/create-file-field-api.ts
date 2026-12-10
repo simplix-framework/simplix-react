@@ -1,4 +1,4 @@
-import { getMutator } from '@simplix-react/api'
+import { getMutator, statusOnlyMessage } from '@simplix-react/api'
 import { getAttachmentTransport } from './attachment-transport'
 import type {
   AttachmentDownloadTicket,
@@ -31,8 +31,9 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
  * `{base}/upload-ticket` for an {@link AttachmentUploadTicket}, sends the file
  * to the ticket's storage address (the transport's `put`, else `fetch`) and
  * confirms with `{base}/{attachmentId}/upload-complete`. Progress stays at 99
- * or below until the confirmation answers. When the transfer fails or is
- * aborted, the reserved attachment is deleted and the error is thrown again.
+ * or below until the confirmation answers. When the transfer or the
+ * confirmation fails or is aborted, the reserved attachment is deleted and the
+ * error is thrown again; a delete that fails as well does not replace it.
  *
  * With {@link FileFieldSource.directDownload}, the API exposes
  * `fetchDownloadUrl`, which asks `{base}/{attachmentId}/download-ticket` for an
@@ -74,9 +75,7 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
     }
     const response = await fetch(url, { method, headers, body: file, signal })
     if (!response.ok) {
-      throw Object.assign(new Error(`Attachment transfer failed with status ${response.status}`), {
-        status: response.status,
-      })
+      throw Object.assign(new Error(statusOnlyMessage(response.status)), { status: response.status })
     }
   }
 
@@ -92,16 +91,24 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
       body: JSON.stringify({ fileName: file.name, mimeType: file.type, fileSize: file.size }),
       signal,
     })
+    let record: AttachmentRecord
     try {
       await transfer(ticket, file, onProgress, signal)
+      record = await mutator<AttachmentRecord>(`${base}/${ticket.attachmentId}/upload-complete`, {
+        method: 'POST',
+        signal,
+      })
     } catch (error) {
-      await mutator(`${base}/${ticket.attachmentId}`, { method: 'DELETE' })
+      // The server may have completed the upload before the cancel or the failure reached it, and
+      // no row refers to the attachment any more. The delete carries no signal: it must be sent
+      // after a cancel too.
+      try {
+        await mutator(`${base}/${ticket.attachmentId}`, { method: 'DELETE' })
+      } catch {
+        // The row shows why the upload failed, not why the delete after it did.
+      }
       throw error
     }
-    const record = await mutator<AttachmentRecord>(`${base}/${ticket.attachmentId}/upload-complete`, {
-      method: 'POST',
-      signal,
-    })
     onProgress?.(100)
     onMutated?.()
     return mapRecord(record)
