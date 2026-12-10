@@ -168,6 +168,8 @@ function StreamLogPanel() {
 
 Provides the SSE connection to descendant hooks. Opens a single `EventSource`, dispatches resource events to subscribers, syncs subscriptions to the server, and manages reconnection with exponential backoff (1s → 2s → 4s → 8s → 10s cap, with +/-25% jitter).
 
+A subscription sync request fails when its response is not 2xx or the request does not reach the server. The provider sends it again after 1 s, 2 s and 4 s, each time with the subscriptions registered at that moment, and reconnects when the fourth request in a row fails. A `401` or a `403` is neither sent again nor followed by a reconnect: turn `disabled` on when the sign-in has expired. A waiting retry is dropped when the connection closes, the session changes or the subscriptions change (the new sync starts its own sequence). In mock mode a failed request is not sent again.
+
 **Props:**
 
 | Prop | Type | Default | Description |
@@ -182,7 +184,7 @@ Provides the SSE connection to descendant hooks. Opens a single `EventSource`, d
 | `disabled` | `boolean` | `false` | When `true`, mounts the context but skips the SSE connection (gate on auth readiness) |
 | `ticketUrl` | `string` | - | Endpoint that mints a single-use connect ticket for apps whose session does not travel in a cookie; the ticket is appended to the connect URL |
 | `requestTicket` | `(url: string) => Promise<string \| null>` | same-origin `POST` reading `{ ticket }` | How to ask for a connect ticket, for a request that needs the app's own auth header |
-| `maxConsecutiveRetries` | `number` | `20` | Cap on consecutive failed reconnect attempts before the provider gives up and stops the watchdog (~3 minutes with the built-in backoff); a reload or remount is required to retry |
+| `maxConsecutiveRetries` | `number` | `20` | Cap on consecutive failed reconnect attempts before the provider gives up and stops the watchdog (~3 minutes with the built-in backoff); a reload or remount is required to retry. A connection whose subscription sync fails counts as failed: the count returns to 0 when the sync succeeds, or at connect when nothing is subscribed or `subscriptionSync` is `false` |
 
 ### `useStreamContext()`
 
