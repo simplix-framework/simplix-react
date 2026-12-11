@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/access",
-  "version": "0.3.14",
+  "version": "0.3.15-SNAPSHOT",
   "description": "Authorization and access control for @simplix-react with CASL integration",
   "type": "module",
   "sideEffects": false,

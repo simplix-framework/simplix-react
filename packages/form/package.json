@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/form",
-  "version": "0.3.14",
+  "version": "0.3.15-SNAPSHOT",
   "description": "TanStack Form hooks derived from @simplix-react/contract schemas",
   "type": "module",
   "sideEffects": false,
