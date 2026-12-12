@@ -477,40 +477,44 @@ function LocationPickerDialog({
 // ── Geocoding search ──
 
 function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
-  const { Input } = useFlatUIComponents();
+  const { Button, Input } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<NominatimResult[]>([]);
+  // Null until a search has answered, so "no results" is said only about a search that was made.
+  const [results, setResults] = useState<NominatimResult[] | null>(null);
   const [showResults, setShowResults] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [searching, setSearching] = useState(false);
 
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5`,
-        );
-        if (res.ok) {
-          const data = (await res.json()) as NominatimResult[];
-          setResults(data);
-          setShowResults(true);
-        }
-      } catch {
-        // Silently fail on network error
+  // One request per search the user asks for: the public Nominatim server forbids searching while
+  // the user types (https://operations.osmfoundation.org/policies/nominatim/).
+  const search = async () => {
+    const term = query.trim();
+    if (!term || searching) return;
+    setSearching(true);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(term)}&format=json&limit=5`,
+      );
+      if (res.ok) {
+        setResults((await res.json()) as NominatimResult[]);
+        setShowResults(true);
       }
-    }, 300);
-
-    return () => clearTimeout(debounceRef.current);
-  }, [query]);
+    } catch {
+      // Silently fail on network error
+    } finally {
+      setSearching(false);
+    }
+  };
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      // The results close when focus leaves the search as a whole: the button and the list are part
+      // of it, so pressing either keeps them open.
+      onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShowResults(false);
+      }}
+    >
       <span className="relative flex items-center">
         <MagnifyingGlassIcon
           className="pointer-events-none absolute left-2 h-4 w-4"
@@ -519,19 +523,42 @@ function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void 
         <Input
           type="text"
           value={query}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            setQuery(e.target.value);
+            setResults(null);
+          }}
+          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            // The picker opens inside a record form: Enter searches and never submits that form.
+            e.preventDefault();
+            void search();
+          }}
           placeholder={t("field.searchLocation")}
           {...partAttributes(locationSearchInputStyle, {})}
-          onFocus={() => results.length > 0 && setShowResults(true)}
-          onBlur={() => setTimeout(() => setShowResults(false), 200)}
+          onFocus={() => results !== null && setShowResults(true)}
         />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="ml-2 shrink-0"
+          disabled={searching || !query.trim()}
+          onClick={() => void search()}
+        >
+          {t("common.search")}
+        </Button>
       </span>
 
-      {showResults && results.length > 0 && (
+      {showResults && results !== null && (
         <ul
           className="absolute z-50 max-h-48 w-full overflow-auto"
           {...slotAttributes(locationResultsStyle, {})}
         >
+          {results.length === 0 && (
+            <li>
+              <span className="block" {...slotAttributes(locationResultTextStyle, {})}>{t("field.noResults")}</span>
+            </li>
+          )}
           {results.map((r) => (
             <li key={r.place_id}>
               <button

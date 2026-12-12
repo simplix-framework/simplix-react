@@ -523,4 +523,71 @@ describe("LocationPickerField", () => {
 
     Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   });
+
+  describe("address search", () => {
+    const openPicker = () => {
+      render(
+        <LocationPickerField
+          label="Location"
+          latitude={37.5665}
+          longitude={126.978}
+          onLocationChange={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByLabelText("field.selectLocationOnMap"));
+      return screen.getByPlaceholderText("field.searchLocation");
+    };
+    const answer = (rows: unknown[]) =>
+      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(rows) });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it("sends no request while the user types", () => {
+      vi.useFakeTimers();
+      const fetchMock = answer([]);
+      vi.stubGlobal("fetch", fetchMock);
+      const input = openPicker();
+      fireEvent.change(input, { target: { value: "Gimje" } });
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("searches once when the search button is pressed and lists what came back", async () => {
+      const fetchMock = answer([{ place_id: 1, display_name: "Gimje, Jeonbuk, South Korea", lat: "35.8", lon: "126.88" }]);
+      vi.stubGlobal("fetch", fetchMock);
+      const input = openPicker();
+      fireEvent.change(input, { target: { value: "Gimje" } });
+      await act(async () => {
+        fireEvent.click(screen.getByText("common.search"));
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain("q=Gimje");
+      expect(screen.getByText("Gimje, Jeonbuk, South Korea")).toBeDefined();
+    });
+
+    it("searches on Enter without submitting the surrounding form", async () => {
+      const fetchMock = answer([]);
+      vi.stubGlobal("fetch", fetchMock);
+      const input = openPicker();
+      fireEvent.change(input, { target: { value: "Gimje" } });
+      let notPrevented = true;
+      await act(async () => {
+        notPrevented = fireEvent.keyDown(input, { key: "Enter" });
+      });
+      expect(notPrevented).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("field.noResults")).toBeDefined();
+    });
+
+    it("keeps the search button disabled while the box is empty", () => {
+      vi.stubGlobal("fetch", answer([]));
+      openPicker();
+      expect((screen.getByText("common.search").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
 });
