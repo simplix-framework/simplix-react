@@ -38,7 +38,7 @@ export interface FileListItemProps {
 
 /**
  * File/image list row atom: the file's mark, its name over one line of facts, and its actions.
- * Status-branching display: an upload turns a mark beside the name and moves a bar under it, in the
+ * Status-branching display: an upload turns a mark beside the name and moves a bar along the row's lower edge, in the
  * upload colour; a failed one takes the destructive tone and shows the error panel.
  *
  * Carries className="group" for file-thumbnail hover-star cooperation (plan §5.5-3).
@@ -98,9 +98,9 @@ export function FileListItem({
               {caption}
             </span>
           )}
-          {busy && <UploadProgressBar value={progress} label={t('file.status.uploading')} />}
         </div>
 
+        {busy && <UploadProgressBar value={progress} label={t('file.status.uploading')} />}
         {busy && <LoaderCircle aria-hidden="true" {...slotAttributes(fileListItemSpinStyle, {})} />}
 
         {/* Actions */}

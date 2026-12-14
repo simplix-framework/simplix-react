@@ -1,9 +1,9 @@
 import { defineSlotStyle } from "../../../design/slot-style";
 
-/** One file or image row. */
+/** One file or image row. It is as tall while the file is uploaded as once it is stored: the bar of an upload lies along its lower edge and takes no line of its own. */
 export const fileListItemStyle = defineSlotStyle({
   slot: "file-list-item",
-  base: "rounded-lg border bg-card transition-shadow",
+  base: "relative overflow-hidden rounded-lg border bg-card transition-shadow",
   variants: {
     // The error border replaces the resting border, so each sits in its own value.
     tone: { default: "border-input", error: "border-destructive/50 bg-destructive/5" },
@@ -15,7 +15,7 @@ export const fileListItemStyle = defineSlotStyle({
 /** The main row; gaps and padding step up with container width. */
 export const fileListItemRowStyle = defineSlotStyle({
   slot: "file-list-item-row",
-  base: "gap-3 px-3 py-2",
+  base: "min-h-14.5 gap-3 px-3 py-2",
   variants: {},
   defaultVariants: {},
 });

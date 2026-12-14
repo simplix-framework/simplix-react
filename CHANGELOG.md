@@ -17,7 +17,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
-- A row of `FileField` and `ImageField` (`FileListItem`) draws the file's name over one line of facts: its size, "Uploading" while it is on its way, "Upload failed" in the destructive tone when it failed. An upload turns a mark beside the name and moves a bar under it. The size badge and the percentage are no longer drawn, and `UploadProgressBar` takes `label` where it took `showPct`.
+- A row of `FileField` and `ImageField` (`FileListItem`) draws the file's name over one line of facts: its size, "Uploading" while it is on its way, "Upload failed" in the destructive tone when it failed. An upload turns a mark beside the name and moves a bar along the row's lower edge. The size badge and the percentage are no longer drawn, and `UploadProgressBar` takes `label` where it took `showPct`.
+- A `FileField` that holds one file (`maxAttachments: 1`) draws that file where the dropzone stood, with no section header and no drag handle, and offers the dropzone again once the file is deleted. The dropzone and a row are equally tall, and the bar of an upload lies along the row's lower edge, so the field keeps its height empty, uploading and filled. `FileSection` takes `bare` for this.
 - `UploadProgressBar` moves a third of its track across it while its value is 0, so an upload whose transport reports no progress until it is complete is not drawn as a bar standing still.
 - `FileActionButton` is an outlined icon button named by a tooltip of its own scope, the retry of a failed upload in the destructive tone, and the preview is an eye.
 - `FileDropzone` opens the picker from an upload icon in the upload colour beside its title, in place of the primary button at its end. The Korean, English and Japanese title reads "Upload file", and the size limit "Up to {{size}} each".

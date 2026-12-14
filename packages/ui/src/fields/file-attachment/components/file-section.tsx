@@ -31,6 +31,8 @@ import {
 // Inline sortable wrapper per DEC-5: useSortable + FileListItem in this file.
 
 interface SortableFileListItemProps {
+  /** No drag handle: the one file of a field that holds one has nothing to be moved past. */
+  hideHandle?: boolean
   item: FileAttachmentItem
   type: 'file' | 'image'
   onDelete: (localId: string) => void
@@ -47,6 +49,7 @@ interface SortableFileListItemProps {
 function SortableFileListItem({
   item,
   type,
+  hideHandle,
   onDelete,
   onEdit,
   onPreview,
@@ -166,6 +169,7 @@ function SortableFileListItem({
         errorMessage={item.error}
         iconSlot={iconSlot}
         actions={actions}
+        hideHandle={hideHandle}
         dragListeners={listeners}
         dragAttributes={attributes}
         isDragging={isDragging}
@@ -177,6 +181,11 @@ function SortableFileListItem({
 // ── FileSection ───────────────────────────────────────────────────────────────
 
 export interface FileSectionProps {
+  /**
+   * Draws the rows alone, with no header and no drag handle: for a field that holds one file,
+   * where a header counting one and a handle moving nothing only add height.
+   */
+  bare?: boolean
   type: 'file' | 'image'
   title?: string
   items: FileAttachmentItem[]
@@ -207,6 +216,7 @@ const SECTION_META = {
  */
 export function FileSection({
   type,
+  bare,
   title,
   items,
   onReorder,
@@ -239,11 +249,13 @@ export function FileSection({
   return (
     <div className="flex flex-col" {...slotAttributes(fileSectionStyle, {})}>
       {/* Section header: i18n title + total count (all statuses) */}
-      <div className="inline-flex items-center" {...slotAttributes(fileSectionHeaderStyle, {})}>
-        <Icon size={12} aria-hidden="true" />
-        <span>{title ?? t(i18nKey)}</span>
-        <span {...slotAttributes(fileSectionCountStyle, {})}>({items.length})</span>
-      </div>
+      {!bare && (
+        <div className="inline-flex items-center" {...slotAttributes(fileSectionHeaderStyle, {})}>
+          <Icon size={12} aria-hidden="true" />
+          <span>{title ?? t(i18nKey)}</span>
+          <span {...slotAttributes(fileSectionCountStyle, {})}>({items.length})</span>
+        </div>
+      )}
 
       {/* Sortable list */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -257,6 +269,7 @@ export function FileSection({
                 key={item.localId}
                 item={item}
                 type={type}
+                hideHandle={bare}
                 onDelete={onDelete}
                 onEdit={onEdit}
                 onPreview={onPreview}

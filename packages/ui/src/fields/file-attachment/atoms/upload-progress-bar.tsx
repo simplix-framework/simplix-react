@@ -13,7 +13,8 @@ export interface UploadProgressBarProps {
 }
 
 /**
- * Upload progress bar atom, drawn in the upload colour.
+ * Upload progress bar atom, drawn in the upload colour along the lower edge of the nearest
+ * positioned ancestor, so the row it belongs to keeps its height while the file is uploaded.
  *
  * A transport that reports progress fills the track to its value. One that reports nothing until
  * the upload is complete leaves the value at 0, and the bar then moves a third of the track across

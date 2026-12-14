@@ -11,6 +11,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
 import { UploadProgressBar } from "../../fields/file-attachment/atoms/upload-progress-bar";
 import { FileActionButton } from "../../fields/file-attachment/components/file-action-button";
 import { FileListItem } from "../../fields/file-attachment/components/file-list-item";
+import { FileSection } from "../../fields/file-attachment/components/file-section";
 
 describe("FileListItem", () => {
   it("draws a stored file as its name over its size, with no upload mark", () => {
@@ -70,5 +71,22 @@ describe("FileActionButton", () => {
     cleanup();
     render(<FileActionButton kind="delete" />);
     expect(screen.getByRole("button", { name: "file.action.delete" }).getAttribute("data-part-retry")).toBe("false");
+  });
+});
+
+describe("FileSection", () => {
+  const item = { localId: "a", status: "completed" as const, progress: 100, attachment: { attachmentId: "a", originalName: "policy.pdf", fileSize: 10 } };
+  const handlers = { onReorder: vi.fn(), onDelete: vi.fn(), onEdit: vi.fn(), onRetry: vi.fn(), onCancel: vi.fn() };
+
+  it("heads its rows with a title and a count", () => {
+    const { container } = render(<FileSection type="file" items={[item]} {...handlers} />);
+    expect(container.querySelector('[data-slot="file-section-header"]')).not.toBeNull();
+  });
+
+  it("draws the row alone, with no header and no drag handle, when bare", () => {
+    const { container } = render(<FileSection type="file" bare items={[item]} {...handlers} />);
+    expect(container.querySelector('[data-slot="file-section-header"]')).toBeNull();
+    expect(container.querySelector('[data-slot="file-list-item"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "file.handle.reorder" })).toBeNull();
   });
 });

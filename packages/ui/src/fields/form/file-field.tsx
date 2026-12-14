@@ -117,6 +117,9 @@ export function FileField({
   const maxFiles = config?.maxAttachments ?? DEFAULT_MAX_FILES
   const maxFileSize = resolveMaxFileSize(config)
   const maxSizeLabel = t('file.dropzone.maxSize', { size: formatBytes(maxFileSize) })
+  // A field that holds one file draws that file where the dropzone stood, at the same height, so
+  // the field is as tall empty, uploading and filled; the next file is picked once this one is deleted.
+  const single = maxFiles === 1
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return
@@ -181,18 +184,21 @@ export function FileField({
         </Dialog>
 
         {/* §C: dropzone receives currentCount (all statuses), maxFiles, allowedExtensions, maxSizeLabel */}
-        <FileDropzone
-          onDrop={addFiles}
-          disabled={disabled}
-          multiple
-          currentCount={currentCount}
-          maxFiles={maxFiles}
-          allowedExtensions={config?.allowedExtensions}
-          maxSizeLabel={maxSizeLabel}
-        />
+        {single && currentCount > 0 ? null : (
+          <FileDropzone
+            onDrop={addFiles}
+            disabled={disabled}
+            multiple={!single}
+            currentCount={currentCount}
+            maxFiles={maxFiles}
+            allowedExtensions={config?.allowedExtensions}
+            maxSizeLabel={maxSizeLabel}
+          />
+        )}
 
         <FileSection
           type="file"
+          bare={single}
           items={fileItems}
           onReorder={reorderItems}
           onDelete={(localId) => {
@@ -211,6 +217,7 @@ export function FileField({
 
         <FileSection
           type="image"
+          bare={single}
           items={imageItems}
           onReorder={reorderItems}
           onDelete={(localId) => {

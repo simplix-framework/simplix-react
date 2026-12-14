@@ -3,7 +3,7 @@ import { defineSlotStyle } from "../../../design/slot-style";
 /** The compact dropzone row. */
 export const fileDropzoneStyle = defineSlotStyle({
   slot: "file-dropzone",
-  base: "gap-3 rounded-lg border border-dashed px-3 py-2.5 transition-colors",
+  base: "min-h-15 gap-3 rounded-lg border border-dashed px-3 py-2 transition-colors",
   variants: {
     // The dragged-over colours replace the resting ones, so each sits in its own value.
     over: {
