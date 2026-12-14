@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.15] - Unreleased
 
+### Fixed
+
+- `LocationPickerField` searches for a place when the user presses Enter or the search button, where it sent a Nominatim request 300 ms after every keystroke, which the public server's usage policy forbids. It says when nothing was found and keeps its results open while the focus stays inside the search.
+
 ## [0.3.14] - 2026-12-11
 
 ### Added
