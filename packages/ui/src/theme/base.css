@@ -62,6 +62,11 @@
   --warning: oklch(0.55 0.2 65);
   --warn-soft: oklch(0.96 0.05 80);
   --info: oklch(0.55 0.2 250);
+  /* A file on its way to the server: the turning mark, the moving bar and the control that picks
+     a file. A colour of its own, apart from the primary and from the destructive red of a failed
+     upload, so the two states are never read as one. A product theme overrides both. */
+  --upload: oklch(0.535 0.127 256);
+  --upload-soft: oklch(0.95 0.02 256);
 
   /* ── accent (purple) ── */
   --purple: oklch(0.55 0.2 295);
@@ -270,6 +275,8 @@
   --warning: oklch(0.75 0.17 75);
   --warn-soft: oklch(0.3 0.05 80);
   --info: oklch(0.72 0.17 250);
+  --upload: oklch(0.74 0.11 256);
+  --upload-soft: oklch(0.27 0.045 256);
 
   /* ── accent (purple) ── */
   --purple: oklch(0.7 0.15 295);
@@ -335,6 +342,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  --color-upload: var(--upload);
+  --color-upload-soft: var(--upload-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -404,6 +413,20 @@
 
 /* Status indicator animation — the one-shot ring used by StatusDot
    animation="flash" (re-triggered by a changing key on data updates). */
+/* An upload bar whose progress is not known: a third of the track that crosses it. */
+@theme {
+  --animate-upload-sweep: upload-sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes upload-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
 @theme {
   --animate-status-flash: status-flash 0.9s ease-out;
 }

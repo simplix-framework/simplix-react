@@ -2,11 +2,12 @@ import { useRef } from 'react'
 import { Upload, Layers, HardDrive, FileCheck } from 'lucide-react'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { cn } from '../../../utils/cn'
-import { slotAttributes } from '../../../design/slot-style'
+import { partAttributes, slotAttributes } from '../../../design/slot-style'
 import { useFlatUIComponents } from '../../../provider/ui-provider'
 import { PillDot } from '../../shared/pill-dot'
 import { useDropzoneDrag } from '../../shared/use-dropzone-drag'
 import {
+  fileDropzoneBodyStyle,
   fileDropzoneCountStyle,
   fileDropzoneExtensionsStyle,
   fileDropzoneExtensionsTitleStyle,
@@ -14,6 +15,7 @@ import {
   fileDropzoneMetaStyle,
   fileDropzonePillStyle,
   fileDropzoneStyle,
+  fileDropzoneTitleStyle,
 } from './file-dropzone.style'
 
 export interface FileDropzoneProps {
@@ -63,9 +65,10 @@ function ExtensionsPill({ allowedExtensions }: ExtensionsPillProps) {
 }
 
 /**
- * Horizontal dashed-border dropzone atom.
+ * Horizontal dashed-border dropzone atom: the control that opens the picker, drawn as an upload
+ * icon in the upload colour, beside the zone's title over what the field takes.
  * Supports click-to-select and drag-and-drop file input.
- * CTA button uses useFlatUIComponents().Button.
+ * The control uses useFlatUIComponents().Button and is named by `cta`.
  *
  * Prop contract (brief §C):
  *   currentCount  - total item count (all statuses) from file-field
@@ -112,55 +115,55 @@ export function FileDropzone({
     <div
       role="group"
       aria-label={resolvedTitle}
-      // Compact single row at any width: small icon + constraint meta + inline CTA.
+      // Compact single row at any width: the picking control, then the title over the constraint meta.
       className={cn('flex items-center', disabled && 'pointer-events-none')}
       {...dragProps}
       onClick={() => inputRef.current?.click()}
       {...slotAttributes(fileDropzoneStyle, { over: isDragOver && !disabled, disabled })}
     >
-      {/* Icon */}
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center" {...slotAttributes(fileDropzoneIconStyle, {})}>
-        <Upload size={15} aria-hidden="true" />
-      </div>
-
-      {/* Constraint pills: lucide icon + label. Each pill is an atomic inline-flex unit and
-          carries its separator dot as a TRAILING child, so a wrapped second line never starts
-          with a dot. gap-x for inline spacing, smaller gap-y for the wrapped line. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center" {...slotAttributes(fileDropzoneMetaStyle, {})}>
-        {maxFiles != null && (
-          <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
-            <Layers size={12} aria-hidden="true" />
-            {t('file.dropzone.maxFiles', { max: maxFiles })}
-            <span {...slotAttributes(fileDropzoneCountStyle, {})}>
-              {t('file.dropzone.count', { current: currentCount, max: maxFiles })}
-            </span>
-            <PillDot />
-          </span>
-        )}
-        {maxSizeLabel && (
-          <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
-            <HardDrive size={12} aria-hidden="true" />
-            {maxSizeLabel}
-            <PillDot />
-          </span>
-        )}
-        <ExtensionsPill allowedExtensions={allowedExtensions} />
-      </div>
-
-      {/* CTA button - inline, compact */}
+      {/* The control that opens the picker, drawn in the upload colour */}
       <Button
         type="button"
-        variant="default"
-        size="sm"
-        className="h-7 shrink-0"
+        variant="outline"
+        size="icon-sm"
+        aria-label={resolvedCta}
         disabled={disabled}
         onClick={(e) => {
           e.stopPropagation()
           inputRef.current?.click()
         }}
+        {...partAttributes(fileDropzoneIconStyle, {})}
       >
-        {resolvedCta}
+        <Upload aria-hidden="true" />
       </Button>
+
+      <div className="flex min-w-0 flex-1 flex-col" {...slotAttributes(fileDropzoneBodyStyle, {})}>
+        <span className="min-w-0 truncate" {...slotAttributes(fileDropzoneTitleStyle, {})}>{resolvedTitle}</span>
+
+        {/* Constraint pills: lucide icon + label. Each pill is an atomic inline-flex unit and
+            carries its separator dot as a TRAILING child, so a wrapped second line never starts
+            with a dot. gap-x for inline spacing, smaller gap-y for the wrapped line. */}
+        <div className="flex min-w-0 flex-wrap items-center" {...slotAttributes(fileDropzoneMetaStyle, {})}>
+          {maxFiles != null && (
+            <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
+              <Layers size={12} aria-hidden="true" />
+              {t('file.dropzone.maxFiles', { max: maxFiles })}
+              <span {...slotAttributes(fileDropzoneCountStyle, {})}>
+                {t('file.dropzone.count', { current: currentCount, max: maxFiles })}
+              </span>
+              <PillDot />
+            </span>
+          )}
+          {maxSizeLabel && (
+            <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
+              <HardDrive size={12} aria-hidden="true" />
+              {maxSizeLabel}
+              <PillDot />
+            </span>
+          )}
+          <ExtensionsPill allowedExtensions={allowedExtensions} />
+        </div>
+      </div>
 
       <input
         ref={inputRef}

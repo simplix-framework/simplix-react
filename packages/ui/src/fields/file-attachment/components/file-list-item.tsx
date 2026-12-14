@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react'
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { LoaderCircle, TriangleAlert } from 'lucide-react'
 import { useTranslation } from '@simplix-react/i18n/react'
-import { partAttributes, slotAttributes } from '../../../design/slot-style'
-import { useFlatUIComponents } from '../../../provider/ui-provider'
+import { slotAttributes } from '../../../design/slot-style'
 import { DragHandleCell } from '../../../crud/reorder/drag-handle'
 import { UploadProgressBar } from '../atoms/upload-progress-bar'
 import type { AttachmentStatus } from '../types'
 import {
   fileListItemActionsStyle,
+  fileListItemBodyStyle,
+  fileListItemCaptionStyle,
   fileListItemErrorIconStyle,
   fileListItemErrorMessageStyle,
   fileListItemErrorStyle,
   fileListItemNameStyle,
-  fileListItemProgressStyle,
   fileListItemRowStyle,
-  fileListItemSizeBadgeStyle,
+  fileListItemSpinStyle,
   fileListItemStyle,
 } from './file-list-item.style'
 
@@ -36,8 +37,9 @@ export interface FileListItemProps {
 }
 
 /**
- * File/image list row atom.
- * Status-branching display: uploading shows progress bar; error shows error panel.
+ * File/image list row atom: the file's mark, its name over one line of facts, and its actions.
+ * Status-branching display: an upload turns a mark beside the name and moves a bar under it, in the
+ * upload colour; a failed one takes the destructive tone and shows the error panel.
  *
  * Carries className="group" for file-thumbnail hover-star cooperation (plan §5.5-3).
  * DragHandleCell reused from crud/reorder (DEC-5).
@@ -57,21 +59,22 @@ export function FileListItem({
   isDragging,
   hideHandle,
 }: FileListItemProps) {
-  const { Badge } = useFlatUIComponents()
   const { t } = useTranslation('simplix/ui')
+  const busy = status === 'uploading' || status === 'pending'
+  const failed = status === 'error'
+  const caption = busy ? t('file.status.uploading') : failed ? t('file.status.failed') : sizeLabel
 
   return (
     <div
       data-status={status}
       className="group flex flex-col"
       {...slotAttributes(fileListItemStyle, {
-        tone: status === 'error' ? 'error' : 'default',
-        busy: status === 'uploading' || status === 'pending',
+        tone: failed ? 'error' : 'default',
         dragging: isDragging,
       })}
     >
-      {/* Main row: gaps/padding step up with container width (@md, @2xl) */}
-      <div className="flex min-h-[34px] items-center" {...slotAttributes(fileListItemRowStyle, {})}>
+      {/* Main row: the mark, the name over its facts, then the state mark and the actions */}
+      <div className="flex items-center" {...slotAttributes(fileListItemRowStyle, {})}>
         {!hideHandle && (
           <DragHandleCell
             disabled={status !== 'completed'}
@@ -84,18 +87,21 @@ export function FileListItem({
         {/* Icon / thumbnail */}
         <div className="shrink-0">{iconSlot}</div>
 
-        {/* File name */}
-        <span className="min-w-0 flex-1 truncate" {...slotAttributes(fileListItemNameStyle, {})}>{name}</span>
+        <div className="flex min-w-0 flex-1 flex-col" {...slotAttributes(fileListItemBodyStyle, {})}>
+          <span className="min-w-0 truncate" title={name} {...slotAttributes(fileListItemNameStyle, {})}>{name}</span>
+          {caption && (
+            <span
+              className="min-w-0 truncate"
+              aria-live={busy || failed ? 'polite' : undefined}
+              {...slotAttributes(fileListItemCaptionStyle, { tone: failed ? 'failed' : busy ? 'upload' : 'muted' })}
+            >
+              {caption}
+            </span>
+          )}
+          {busy && <UploadProgressBar value={progress} label={t('file.status.uploading')} />}
+        </div>
 
-        {/* File size badge (UD-9). Wrapper controls visibility so Badge's own display
-            isn't overridden: hidden on narrow/medium, shown from @2xl (3rd stage). */}
-        {sizeLabel && (
-          <span className="hidden shrink-0 @2xl:inline-flex">
-            <Badge variant="secondary" {...partAttributes(fileListItemSizeBadgeStyle, {})}>
-              {sizeLabel}
-            </Badge>
-          </span>
-        )}
+        {busy && <LoaderCircle aria-hidden="true" {...slotAttributes(fileListItemSpinStyle, {})} />}
 
         {/* Actions */}
         {actions && (
@@ -103,34 +109,10 @@ export function FileListItem({
         )}
       </div>
 
-      {/* Uploading/pending expansion: progress bar (brief §E) */}
-      {(status === 'uploading' || status === 'pending') && (
-        <div {...slotAttributes(fileListItemProgressStyle, {})}>
-          <UploadProgressBar value={progress} showPct />
-        </div>
-      )}
-
       {/* Error expansion: per-item error body (UD-6) */}
-      {status === 'error' && errorMessage && (
+      {failed && errorMessage && (
         <div className="flex items-center" {...slotAttributes(fileListItemErrorStyle, {})}>
-          {/* AlertTriangle inline SVG (no external icon dependency for atoms) */}
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0"
-            aria-hidden="true"
-            {...slotAttributes(fileListItemErrorIconStyle, {})}
-          >
-            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/>
-            <line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
+          <TriangleAlert size={12} className="shrink-0" aria-hidden="true" {...slotAttributes(fileListItemErrorIconStyle, {})} />
           <span {...slotAttributes(fileListItemErrorMessageStyle, {})}>{errorMessage}</span>
         </div>
       )}

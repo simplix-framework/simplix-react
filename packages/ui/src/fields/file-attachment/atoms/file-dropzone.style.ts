@@ -3,12 +3,12 @@ import { defineSlotStyle } from "../../../design/slot-style";
 /** The compact dropzone row. */
 export const fileDropzoneStyle = defineSlotStyle({
   slot: "file-dropzone",
-  base: "gap-2.5 rounded-md border border-dashed px-3 py-2 transition-colors",
+  base: "gap-3 rounded-lg border border-dashed px-3 py-2.5 transition-colors",
   variants: {
     // The dragged-over colours replace the resting ones, so each sits in its own value.
     over: {
-      true: "border-primary bg-primary/10",
-      false: "border-input bg-muted/60",
+      true: "border-upload bg-upload-soft",
+      false: "border-input bg-muted/30",
     },
     disabled: { true: "opacity-50", false: "" },
   },
@@ -18,7 +18,8 @@ export const fileDropzoneStyle = defineSlotStyle({
 /** The upload icon tile. */
 export const fileDropzoneIconStyle = defineSlotStyle({
   slot: "file-dropzone-icon",
-  base: "rounded bg-primary/10 text-primary",
+  as: "part",
+  base: "shrink-0 border-upload text-upload hover:bg-upload-soft hover:text-upload",
   variants: {},
   defaultVariants: {},
 });
@@ -59,6 +60,22 @@ export const fileDropzoneExtensionsStyle = defineSlotStyle({
 export const fileDropzoneExtensionsTitleStyle = defineSlotStyle({
   slot: "file-dropzone-extensions-title",
   base: "mb-0.5 text-(length:--fs-2xs) leading-(--lh-2xs) font-semibold uppercase tracking-wide opacity-75",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The title of the zone over the line of what the field takes. */
+export const fileDropzoneBodyStyle = defineSlotStyle({
+  slot: "file-dropzone-body",
+  base: "gap-0.5",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The title of the zone. */
+export const fileDropzoneTitleStyle = defineSlotStyle({
+  slot: "file-dropzone-title",
+  base: "text-sm font-medium",
   variants: {},
   defaultVariants: {},
 });

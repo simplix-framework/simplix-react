@@ -335,11 +335,11 @@
   },
   "file": {
     "dropzone": {
-      "title": "ファイルをドラッグまたはクリックして選択",
-      "cta": "ファイル選択",
+      "title": "ファイルをアップロード",
+      "cta": "ファイルを選択",
       "maxFiles": "最大{{max}}個",
       "count": "({{current}}/{{max}})",
-      "maxSize": "1ファイルあたり最大{{size}}",
+      "maxSize": "1件 {{size}}まで",
       "extensions": "許可拡張子",
       "extensionsTitle": "アップロード可能な形式",
       "extensionsAll": "すべて許可"
@@ -354,7 +354,7 @@
       "delete": "削除",
       "preview": "プレビュー",
       "retry": "再アップロード",
-      "cancel": "キャンセル"
+      "cancel": "アップロードをキャンセル"
     },
     "handle": {
       "reorder": "並べ替え",
@@ -427,6 +427,10 @@
     },
     "thumb": {
       "uploadFailed": "アップロード失敗"
+    },
+    "status": {
+      "uploading": "アップロード中",
+      "failed": "アップロード失敗"
     }
   },
   "wizard": {

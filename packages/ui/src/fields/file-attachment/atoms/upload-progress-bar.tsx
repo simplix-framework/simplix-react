@@ -1,7 +1,6 @@
 import { slotAttributes } from '../../../design/slot-style'
 import {
   uploadProgressBarFillStyle,
-  uploadProgressBarLabelStyle,
   uploadProgressBarStyle,
   uploadProgressBarTrackStyle,
 } from './upload-progress-bar.style'
@@ -9,42 +8,36 @@ import {
 export interface UploadProgressBarProps {
   /** Progress value 0-100. */
   value: number
-  showPct?: boolean
+  /** What the bar measures, for a reader who cannot see it. */
+  label?: string
 }
 
 /**
- * Upload progress bar atom.
+ * Upload progress bar atom, drawn in the upload colour.
  *
- * ★ UD-3/FX-1: Uses own fill div (bg-primary) - NO generic Progress primitive.
- * Track height is 3px (hardcoded - no token equivalent, plan §5.4).
+ * A transport that reports progress fills the track to its value. One that reports nothing until
+ * the upload is complete leaves the value at 0, and the bar then moves a third of the track across
+ * it, so an upload in progress is never drawn as a bar standing still.
  */
-export function UploadProgressBar({ value, showPct }: UploadProgressBarProps) {
+export function UploadProgressBar({ value, label }: UploadProgressBarProps) {
   const pct = Math.min(100, Math.max(0, value))
+  const known = pct > 0
 
   return (
-    <div className="flex items-center" {...slotAttributes(uploadProgressBarStyle, {})}>
-      {/* Track - 3px height hardcoded (no token) */}
-      <div
-        className="flex-1 overflow-hidden"
-        style={{ height: 3 }}
-        {...slotAttributes(uploadProgressBarTrackStyle, {})}
-      >
-        {/* Fill div - bg-primary, no Progress primitive (UD-3) */}
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={known ? pct : undefined}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      {...slotAttributes(uploadProgressBarStyle, {})}
+    >
+      <div {...slotAttributes(uploadProgressBarTrackStyle, {})}>
         <div
-          className="h-full"
-          style={{ width: `${pct}%` }}
-          {...slotAttributes(uploadProgressBarFillStyle, {})}
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
+          style={known ? { width: `${pct}%` } : undefined}
+          {...slotAttributes(uploadProgressBarFillStyle, { known })}
         />
       </div>
-      {showPct && (
-        <span {...slotAttributes(uploadProgressBarLabelStyle, {})}>
-          {pct}%
-        </span>
-      )}
     </div>
   )
 }

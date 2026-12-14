@@ -11,6 +11,17 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.16] - Unreleased
 
+### Added
+
+- `--upload` and `--upload-soft` (the theme colours `upload` and `upload-soft`) are the colour of a file on its way to the server: the turning mark and the bar of an upload, and the control of `FileDropzone` that opens the picker. They stand apart from the primary and from the destructive red of a failed upload, and a product theme overrides them.
+
+### Changed
+
+- A row of `FileField` and `ImageField` (`FileListItem`) draws the file's name over one line of facts: its size, "Uploading" while it is on its way, "Upload failed" in the destructive tone when it failed. An upload turns a mark beside the name and moves a bar under it. The size badge and the percentage are no longer drawn, and `UploadProgressBar` takes `label` where it took `showPct`.
+- `UploadProgressBar` moves a third of its track across it while its value is 0, so an upload whose transport reports no progress until it is complete is not drawn as a bar standing still.
+- `FileActionButton` is an outlined icon button named by a tooltip of its own scope, the retry of a failed upload in the destructive tone, and the preview is an eye.
+- `FileDropzone` opens the picker from an upload icon in the upload colour beside its title, in place of the primary button at its end. The Korean, English and Japanese title reads "Upload file", and the size limit "Up to {{size}} each".
+
 ## [0.3.15] - 2026-12-14
 
 ### Fixed

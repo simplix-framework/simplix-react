@@ -72,7 +72,7 @@ function SortableFileListItem({
   const sizeBytes =
     item.attachment?.fileSize ?? item.file?.size
 
-  // Size badge hidden during uploading/pending (brief §E)
+  // The size is the row's caption once the upload is done; the state of the upload stands there before (brief §E)
   const isInProgress = item.status === 'uploading' || item.status === 'pending'
   const sizeLabel = !isInProgress && sizeBytes != null ? formatBytes(sizeBytes) : undefined
 
@@ -108,14 +108,14 @@ function SortableFileListItem({
             ? () => onSetRepresentative(item.localId)
             : undefined
         }
-        size={32}
+        size={40}
       />
     ) : (
       <FileTypeIcon
         extension={extension}
         mimeType={item.attachment?.mimeType ?? item.file?.type}
         fileName={name}
-        size={28}
+        size={32}
       />
     )
 

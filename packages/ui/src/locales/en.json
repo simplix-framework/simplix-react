@@ -335,11 +335,11 @@
   },
   "file": {
     "dropzone": {
-      "title": "Drag files here or click to select",
-      "cta": "Browse",
+      "title": "Upload file",
+      "cta": "Choose a file",
       "maxFiles": "Up to {{max}} files",
       "count": "({{current}}/{{max}})",
-      "maxSize": "Max {{size}} per file",
+      "maxSize": "Up to {{size}} each",
       "extensions": "Allowed types",
       "extensionsTitle": "Accepted formats",
       "extensionsAll": "All types allowed"
@@ -354,7 +354,7 @@
       "delete": "Delete",
       "preview": "Preview",
       "retry": "Retry upload",
-      "cancel": "Cancel"
+      "cancel": "Cancel upload"
     },
     "handle": {
       "reorder": "Reorder",
@@ -427,6 +427,10 @@
     },
     "thumb": {
       "uploadFailed": "Upload failed"
+    },
+    "status": {
+      "uploading": "Uploading",
+      "failed": "Upload failed"
     }
   },
   "wizard": {
