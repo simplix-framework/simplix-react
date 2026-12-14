@@ -4617,6 +4617,9 @@
   :where([data-slot="dialog-content"])[data-s-dialog-content] {
     @apply data-[state=closed]:duration-[var(--dur-base)] data-[state=closed]:ease-[var(--ease)] sm:data-[state=open]:[--tw-enter-scale:0.97]! sm:data-[state=open]:[--tw-enter-translate-y:8px]! sm:data-[state=closed]:[--tw-exit-scale:0.98]!;
   }
+  :where([data-slot="dialog-content"][data-bodiless="true"])[data-s-dialog-content] {
+    @apply [&>[data-slot=dialog-header]]:border-b-0;
+  }
   :where([data-slot="dialog-corner-button"])[data-s-dialog-corner-button] {
     @apply hover:opacity-100 active:scale-[0.98] focus:outline-hidden focus-visible:shadow-[var(--focus-halo)] hover:bg-[color-mix(in_oklch,var(--surface-2),var(--foreground)_7%)] hover:text-foreground;
   }

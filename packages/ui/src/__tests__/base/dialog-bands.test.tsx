@@ -49,6 +49,24 @@ describe("DialogContent bands", () => {
     expect(body.getAttribute("data-foot")).toBe("true");
   });
 
+  it("draws no body where nothing stands between the header and the footer", () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete the file?</DialogTitle>
+          </DialogHeader>
+          <DialogFooter>
+            <button type="button">Delete</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    );
+    const content = screen.getByRole("dialog");
+    expect(content.querySelector("[data-slot=dialog-body]")).toBeNull();
+    expect(content.getAttribute("data-bodiless")).toBe("true");
+  });
+
   it("keeps an explicit DialogBody instead of wrapping it in a second one", () => {
     render(
       <Dialog open>

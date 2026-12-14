@@ -23,8 +23,10 @@ export const dialogContentStyle = defineSlotStyle({
     flush: { true: "p-0", false: "" },
     /** Laid out as header, scrolling body and footer bands (see `DialogContent`). */
     banded: { true: "gap-0 p-0", false: "" },
+    /** Banded with nothing between the header and the footer: the header's rule is dropped, since the footer's stands in the same place. */
+    bodiless: { true: "[&>[data-slot=dialog-header]]:border-b-0", false: "" },
   },
-  defaultVariants: { flush: false, banded: false },
+  defaultVariants: { flush: false, banded: false, bodiless: false },
 });
 
 /** The maximize and close icon buttons in the top-right corner, drawn as one group. */

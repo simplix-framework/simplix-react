@@ -98,7 +98,9 @@ const INSET_BELOW_SM =
 /**
  * Splits a dialog's children into its bands. A dialog is banded when a {@link DialogHeader} or a
  * {@link DialogFooter} is a direct child: the headers lead, the footers close, and everything else
- * goes into one {@link DialogBody} between them, the only part that scrolls. A dialog without
+ * goes into one {@link DialogBody} between them, the only part that scrolls. A dialog with nothing
+ * between them (a confirmation that is a title, a sentence and its buttons) draws no body, since an
+ * empty one is a blank band between two rules. A dialog without
  * either (a palette, a viewer drawing its own frame) is left exactly as written.
  */
 function splitBands(children: ReactNode) {
@@ -211,13 +213,13 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               event.preventDefault();
               opener.focus();
             }}
-            {...slotAttributes(dialogContentStyle, { flush, banded: column })}
+            {...slotAttributes(dialogContentStyle, { flush, banded: column, bodiless: bands.banded && bands.middle.length === 0 && bands.foot.length > 0 })}
           >
             {maximizable && <ResetMaximizeOnClose onReset={setMaximized} />}
             {bands.banded ? (
               <>
                 {bands.head}
-                {bands.explicitBody && bands.middle.length === 1 ? bands.middle : <DialogBody>{bands.middle}</DialogBody>}
+                {bands.middle.length === 0 ? null : bands.explicitBody && bands.middle.length === 1 ? bands.middle : <DialogBody>{bands.middle}</DialogBody>}
                 {bands.foot}
               </>
             ) : (
