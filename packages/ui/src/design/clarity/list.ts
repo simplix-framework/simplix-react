@@ -81,11 +81,11 @@ export const listSlots: Record<string, string> = {
     // Row actions: plain icon buttons that show on the row being pointed at, focused or open. On a card
     // there is no row to point at and a touch screen has no pointer, so the strip is always drawn.
     "row-actions-strip": "border-0 gap-0.5 opacity-0 translate-x-1 transition-[opacity,translate] duration-[var(--dur-base)] ease-[var(--ease)] [[data-slot=crud-card]_&]:opacity-100 [[data-slot=crud-card]_&]:translate-x-0 [tr:hover_&]:ease-[var(--ease-spring)] [tr:focus-within_&]:ease-[var(--ease-spring)] [tr:hover_&]:opacity-100 [tr:hover_&]:translate-x-0 [tr:focus-within_&]:opacity-100 [tr:focus-within_&]:translate-x-0 [tr[data-part-active=true]_&]:opacity-100 [tr[data-part-active=true]_&]:translate-x-0 [tr[data-part-focused=true]_&]:opacity-100 [tr[data-part-focused=true]_&]:translate-x-0",
-    "row-actions-strip-button": `size-[26px] rounded-[var(--radius-control)] border-0 text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:text-foreground active:scale-[0.98] ${NEUTRAL_FILL}`,
-    "row-actions-strip-button ruled=true": "border-l-0",
-    // A card's button stands on the card's own ground, which a pointer or a selection tints in the
-    // button's grey: a hairline and the card colour keep it apart.
-    "row-actions-strip-button large=true": "size-10 border border-[var(--border)] bg-card hover:bg-[var(--surface-2)]",
+    // A row's button stands on the row's ground, which a pointer or a selection tints in the grey a
+    // filled button would take: a hairline on the card colour keeps it apart, in a table as in a card.
+    "row-actions-strip-button": "size-[26px] rounded-[var(--radius-control)] border border-[var(--border)] bg-card text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-[var(--surface-2)] hover:text-foreground active:scale-[0.98]",
+    "row-actions-strip-button ruled=true": "",
+    "row-actions-strip-button large=true": "size-10",
     // A list too narrow for its table draws each row as a card (the proposal's rcard), inset in the list card.
     "crud-list-view": "[&:not(:has(table))]:p-2.5",
     "crud-card": "rounded-[var(--radius-surface)] border-[var(--border)] bg-card hover:bg-card hover:border-[var(--border-strong)] focus-within:border-[var(--border-strong)] hover:shadow-[var(--shadow-2)] hover:-translate-y-px transition-[border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)]",
@@ -99,8 +99,9 @@ export const listSlots: Record<string, string> = {
     "crud-filter-bar-leading": "gap-2",
     "crud-filter-bar-trailing": "gap-2",
     // The total of the rows shown, read as a figure and not as a control: the number large over a
-    // muted 「전체」 and unit on one baseline, ruled off from the chips and the sort that follow it.
-    "list-total-badge": "relative h-auto items-baseline gap-0 border-0 bg-transparent py-0 pl-0 pr-3 mr-1 text-(length:--fs-control) leading-(--lh-control) font-normal text-muted-foreground after:absolute after:right-0 after:top-1/2 after:h-4 after:w-px after:-translate-y-1/2 after:bg-[var(--border)]",
+    // muted 「전체」 and unit on one baseline, the whole centred on the line of the chips and the sort
+    // that follow it and ruled off from them.
+    "list-total-badge": "relative h-auto items-center gap-0 border-0 bg-transparent py-0 pl-0 pr-3 mr-1 text-(length:--fs-control) leading-(--lh-control) font-normal text-muted-foreground after:absolute after:right-0 after:top-1/2 after:h-4 after:w-px after:-translate-y-1/2 after:bg-[var(--border)]",
     "list-total-badge-icon": "hidden",
     "list-total-badge-figure": "mx-1 text-lg leading-none font-bold text-foreground tabular-nums",
     "crud-chip-filter-chip": "h-7 gap-1.5 px-[11px] py-0 text-(length:--fs-control) leading-(--lh-control) font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-fast)] active:scale-[0.98]",

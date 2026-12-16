@@ -17,10 +17,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../navigation/dropdown-menu";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClearIcon } from "./icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { CHART_HEIGHT, CUSTOM_PRESET_KEY, type WindowPreset } from "./types";
 import {
-  timeRangeClearStyle,
   timeRangeFieldColonStyle,
   timeRangeFieldInputStyle,
   timeRangeFieldLabelStyle,
@@ -108,21 +107,6 @@ interface PresetBarProps {
 export const PRESET_ROW_MIN_PX = 620;
 
 export function PresetBar({ presets, activeKey, onSelect, onClear, compact, onExpand, t }: PresetBarProps) {
-  // A selected window is cleared by the small 「×」 after the presets. A window no preset names (one
-  // dragged out on the strip) lights none of them, which is how a custom window reads.
-  const clearButton = activeKey !== null && onClear && (
-    <button
-      type="button"
-      className="inline-flex size-6 shrink-0 items-center justify-center"
-      {...slotAttributes(timeRangeClearStyle, {})}
-      onClick={onClear}
-      aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
-      title={t("timeRange.clear", { defaultValue: "Clear selection" })}
-    >
-      <ClearIcon size={9} />
-    </button>
-  );
-
   // Narrow: one control instead of eleven. The presets are mutually exclusive, so a menu says the
   // same thing as the row and costs one button. It is a button and a menu rather than a native
   // select: a phone enlarges a form control's text to 16px, which made the select taller than the
@@ -170,7 +154,6 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, compact, onEx
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {clearButton}
       </div>
     );
   }
@@ -191,7 +174,6 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, compact, onEx
           {formatPresetLabel(preset, t)}
         </button>
       ))}
-      {clearButton}
     </div>
   );
 }

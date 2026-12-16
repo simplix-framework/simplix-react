@@ -1097,7 +1097,7 @@
     @apply rounded-r-md border-y border-r px-1.5 text-xs font-medium;
   }
   [data-slot="time-range-clear"][data-slot][data-s-time-range-clear] {
-    @apply ml-0.5 rounded-full text-muted-foreground transition-colors relative;
+    @apply border-y border-r border-input bg-background text-muted-foreground transition-colors relative;
   }
   [data-slot="time-range-controls"][data-slot][data-s-time-range-controls] {
     @apply gap-2 px-2 pt-2 pb-1;

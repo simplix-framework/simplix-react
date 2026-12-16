@@ -103,10 +103,10 @@ export const timeRangeNavButtonStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The small 「×」 after the presets that clears the selected window. */
+/** The small 「×」 beside the range in the calendar set, which clears the selected window. */
 export const timeRangeClearStyle = defineSlotStyle({
   slot: "time-range-clear",
-  base: `ml-0.5 rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${RAISED_RING}`,
+  base: `border-y border-r border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${RAISED_RING}`,
   variants: {},
   defaultVariants: {},
 });

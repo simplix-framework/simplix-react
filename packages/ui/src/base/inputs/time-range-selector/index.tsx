@@ -19,10 +19,11 @@ import {
   SelectionBox,
   TimeLabels,
 } from "./components";
-import { AlertIcon, CalendarIcon, ExpandIcon } from "./icons";
+import { AlertIcon, CalendarIcon, ClearIcon, ExpandIcon } from "./icons";
 import {
   timeRangeActionStyle,
   timeRangeRangeGlyphStyle,
+  timeRangeClearStyle,
   timeRangeControlsStartStyle,
   timeRangeControlsStyle,
   timeRangeErrorStyle,
@@ -669,6 +670,20 @@ export function TimeRangeSelector({
             </PopoverTrigger>
             {calendarPopover}
           </Popover>
+          {/* The 「×」 beside the range clears it. A window no preset names (one dragged out on the
+              strip) lights none of the presets, which is how a custom window reads. */}
+          {value && onClear && (
+            <button
+              type="button"
+              className="inline-flex h-7 w-6 shrink-0 items-center justify-center"
+              {...slotAttributes(timeRangeClearStyle, {})}
+              onClick={handleReset}
+              aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
+              title={t("timeRange.clear", { defaultValue: "Clear selection" })}
+            >
+              <ClearIcon size={9} />
+            </button>
+          )}
           <button
             type="button"
             className="inline-flex h-7 shrink-0 items-center"
@@ -678,7 +693,7 @@ export function TimeRangeSelector({
             {t("timeRange.now", { defaultValue: "Now" })}
           </button>
           {/* Widening the window to a span selected inside it. The narrow bar keeps it in its preset
-              menu; the selection is cleared by the 「×」 after the presets. */}
+              menu; the selection is cleared by the 「×」 beside the range. */}
           {!compact && selectionOverlay && (
             <button
               type="button"

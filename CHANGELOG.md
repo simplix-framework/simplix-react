@@ -24,10 +24,10 @@ workflow stamps it with the released version and date, then opens a fresh
 - `TimeRangeSelector` names the selected range inside its calendar button at every width, a rule setting the glyph apart from the range, where the wide bar drew the range in a badge of its own before the calendar.
 - A picker opened from a field on a phone-width window (`ResponsivePopover`, the date picker's calendar among them) is centred and as tall as its content, where it filled the screen and left most of it blank. `DialogContent` takes `fillPhone` for this.
 - A selected card is tinted as a selected table row is, where it was ringed in the accent.
-- `TimeRangeSelector` clears a selected window with a small 「×」 after its presets (`time-range-clear`) and draws no 「Custom」 chip: a window no preset names lights none of them. The calendar and 「Now」 meet without a gap, and the narrow bar writes the range without the current year. The from and to fields open their calendar under the field on a phone too (`DatePicker` `popoverOnPhone`, `ResponsivePopover` `popoverOnPhone`).
+- `TimeRangeSelector` clears a selected window with a small 「×」 beside the range, between it and 「Now」 (`time-range-clear`), and draws no 「Custom」 chip: a window no preset names lights none of them. The calendar and 「Now」 meet without a gap, and the narrow bar writes the range without the current year. The from and to fields open their calendar under the field on a phone too (`DatePicker` `popoverOnPhone`, `ResponsivePopover` `popoverOnPhone`).
 - A list's server read keeps the page it has while the request for a changed filter, sort or page is in flight (`adaptOrvalList`), where the rows went blank and the total read 「-」 between two counts.
-- A card's row-action button carries a hairline on the card colour, apart from a pointed or selected card's grey.
-- The clarity design draws a list's total as a large figure between a muted 「Total」 and unit, ruled off from the chips after it.
+- A row-action button of the clarity design, in a table as in a card, carries a hairline on the card colour, apart from a pointed or selected row's grey.
+- The clarity design draws a list's total as a large figure between a muted 「Total」 and unit, centred on the line of the chips after it and ruled off from them.
 - `TimeRangeSelector` writes a range within one year without the end's year, joined by an en dash (「2026. 12. 10. 21:00 – 12. 17. 21:00」).
 - The country code of `PhoneField` and the detect button of `CountryField` and `TimezoneField` are as tall as the input beside them in a `size="sm"` field of the clarity design (36px), where they stayed 32px.
 
