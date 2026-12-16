@@ -101,7 +101,7 @@ import {EmptyState} from "../shared/empty-state";
 import {TableCardFrame, useTableCardFrame} from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import {AlertTriangleIcon, CloudOffIcon, FunnelIcon, MagnifyingGlassIcon} from "../shared/icons";
-import {getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef} from "../shared/row-actions";
+import {getActionColumnWidth, RowActionCell, type ActionFold, type ActionVariant, type RowActionDef} from "../shared/row-actions";
 import {
   AdvancedSelectFilter,
   AdvancedTextFilter,
@@ -1129,7 +1129,7 @@ function ReorderableCardList<T>({
                 density={density}
                 onRowClick={onRowClick}
                 onSelectionChange={onSelectionChange}
-                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} /> : undefined}
+                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} fold="keep-view" /> : undefined}
                 cardTitle={createElement(cardTitle, { row, index })}
                 cardContent={createElement(cardContent, { row, index })}
               />
@@ -1269,6 +1269,12 @@ function ListTable<T>({
   const [measuredNeed, setMeasuredNeed] = useState<Readonly<Record<string, number>>>({});
   const effectiveCardBreakpoint = cardBreakpoint ? Math.max(cardBreakpoint, measuredNeed.card ?? 0) : cardBreakpoint;
 
+  // The first thing a table too wide for its list gives up is its row of action buttons: they fold
+  // into one 「⋯」 button, which costs no information, before any column is dropped. Learned from the
+  // drawn table like the tiers below, so it holds for any column count rather than a fixed width.
+  const foldActions: ActionFold =
+    measuredNeed.actions != null && containerWidth > 0 && containerWidth < measuredNeed.actions ? "all" : "none";
+
   const responsiveCardMode = !!(
     effectiveCardBreakpoint &&
     hasCard &&
@@ -1360,7 +1366,10 @@ function ListTable<T>({
     const need = Math.ceil(table.getBoundingClientRect().width);
     if (need <= containerWidth + 1) return;
     const tiers = columnDefs.map((d) => d.minTableWidth).filter((w): w is number => w != null);
-    const key = tiers.length > 0 ? String(Math.max(...tiers)) : hasCard && cardBreakpoint ? "card" : null;
+    const canFold = foldActions === "none" && !slots?.rowActions && (actions?.length ?? 0) > 1;
+    const key = canFold
+      ? "actions"
+      : tiers.length > 0 ? String(Math.max(...tiers)) : hasCard && cardBreakpoint ? "card" : null;
     if (key === null || (measuredNeed[key] ?? 0) >= need) return;
     setMeasuredNeed((current) => ({ ...current, [key]: need }));
   });
@@ -1537,7 +1546,7 @@ function ListTable<T>({
     if (hasActions || slots?.rowActions) {
       const colWidth =
         actionColumnWidthOverride ??
-        (hasActions ? getActionColumnWidth(actions as RowActionDef<unknown>[], actionVariant) : 120);
+        (hasActions ? getActionColumnWidth(actions as RowActionDef<unknown>[], actionVariant, foldActions) : 120);
       cols.push({
         id: "_actions",
         header: () => "",
@@ -1545,7 +1554,7 @@ function ListTable<T>({
           slots?.rowActions ? (
             slots.rowActions({ row: row.original })
           ) : (
-            <RowActionCell row={row.original} actions={actions!} variant={actionVariant} />
+            <RowActionCell row={row.original} actions={actions!} variant={actionVariant} fold={foldActions} />
           ),
         size: colWidth,
         meta: { fixed: true } satisfies ColumnSizing,
@@ -1564,6 +1573,7 @@ function ListTable<T>({
     onSelectionChange,
     actions,
     actionVariant,
+    foldActions,
     actionColumnWidthOverride,
     slots,
     defaultDisplayZone,
@@ -1761,7 +1771,7 @@ function ListTable<T>({
                             {slots?.rowActions
                               ? slots.rowActions({ row })
                               : actions && actions.length > 0 && (
-                                  <RowActionCell row={row} actions={actions} variant={actionVariant} />
+                                  <RowActionCell row={row} actions={actions} variant={actionVariant} fold="keep-view" />
                                 )}
                             {selectable && (
                               <input

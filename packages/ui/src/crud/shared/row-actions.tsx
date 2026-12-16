@@ -1,16 +1,23 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { MenuLink } from "../../menu/menu-link";
+import { useRouter } from "../../adapters/router-provider";
 import { type MouseEvent, type ReactNode } from "react";
 
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Flex } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
-import { rowActionsStripButtonStyle, rowActionsStripStyle } from "./row-actions.style";
+import {
+  rowActionsMenuItemReasonStyle,
+  rowActionsMenuItemStyle,
+  rowActionsStripButtonStyle,
+  rowActionsStripStyle,
+} from "./row-actions.style";
 import {
   ArrowUpDownIcon,
   CheckIcon,
   CopyIcon,
   DownloadIcon,
+  EllipsisIcon,
   EyeIcon,
   FolderTreeIcon,
   MapPinIcon,
@@ -35,6 +42,19 @@ export type ActionType = "view" | "edit" | "delete" | "download" | "cancel" | "d
 
 /** How the action cluster renders: labelled buttons (outline/ghost) or a compact icon strip. */
 export type ActionVariant = "outline" | "ghost" | "icon";
+
+/**
+ * How many of a row's actions stand as buttons, the rest being entries of one 「⋯」 menu.
+ *
+ * - `none`: every action is a button.
+ * - `all`: one 「⋯」 button holds every action. A table whose actions do not fit beside its
+ *   columns draws this, so the row keeps its columns instead of scrolling the buttons out of sight.
+ * - `keep-view`: the `view` action stays a button beside the 「⋯」 that holds the rest. A card
+ *   draws this, so a narrow card carries two large targets rather than a row of small ones.
+ *
+ * A menu is drawn only for two or more actions: a single one stays a button of its own.
+ */
+export type ActionFold = "none" | "all" | "keep-view";
 
 /** One row action. `label`/`icon` fall back to the type's defaults when omitted. */
 export interface RowActionDef<T> {
@@ -131,9 +151,16 @@ const ACTION_ICONS: Record<ActionType, ReactNode> = {
  *
  * @param actions every action declared for the row, including the ones a given row hides
  * @param variant how the cluster renders — bare glyphs, or buttons carrying their labels
+ * @param fold how many of the actions stand as buttons; `all` is one 「⋯」 button
  * @returns the column width in px
  */
-export function getActionColumnWidth(actions: RowActionDef<unknown>[], variant: ActionVariant): number {
+export function getActionColumnWidth(
+  actions: RowActionDef<unknown>[],
+  variant: ActionVariant,
+  fold: ActionFold = "none",
+): number {
+  // A folded cluster is one 「⋯」 button whatever the count, as wide as a one-glyph strip.
+  if (fold === "all" && actions.length > 1) return 29 + 25;
   // 28 per `size-7` button, 1 for each divider between two of them, 2 for the strip's own border.
   if (variant === "icon") return actions.length * 29 + 25;
   return Math.max(120, actions.length * 78 + (actions.length - 1) * 8 + 24);
@@ -151,15 +178,29 @@ export function RowActionCell<T>({
   actions,
   variant,
   size = "xs",
+  fold = "none",
 }: {
   row: T;
   actions: RowActionDef<T>[];
   variant: ActionVariant;
   /** Button size for the outline/ghost variant. Lists render `xs`, trees `sm`. */
   size?: "xs" | "sm";
+  /** How many of the actions stand as buttons; the rest go into one 「⋯」 menu. */
+  fold?: ActionFold;
 }) {
   const { t } = useTranslation("simplix/ui");
-  const { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } = useFlatUIComponents();
+  const router = useRouter();
+  const {
+    Button,
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+  } = useFlatUIComponents();
   const visible = actions.filter((a) => !a.when || a.when(row));
   if (visible.length === 0) return null;
 
@@ -168,12 +209,74 @@ export function RowActionCell<T>({
     action.onClick(row);
   };
 
-  if (variant === "icon") {
+  // Which actions stand as buttons and which go into the 「⋯」 menu.
+  const view = fold === "keep-view" ? visible.find((a) => a.type === "view") : undefined;
+  const rest = view ? visible.filter((a) => a !== view) : visible;
+  const folded = fold !== "none" && rest.length > 1;
+  const standing = folded ? (view ? [view] : []) : visible;
+  // A card's buttons are touch targets; a table row keeps the strip's own size.
+  const large = fold === "keep-view";
+
+  // A menu entry does what its button would: the action's own handler, then its destination.
+  const selectFromMenu = (action: RowActionDef<T>) => {
+    action.onClick(row);
+    const href = action.href?.(row);
+    if (!href) return;
+    if (router && href.startsWith("/") && !href.startsWith("//")) router.navigate(href);
+    else window.location.assign(href);
+  };
+
+  const menu = folded && (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t("common.moreActions")}
+              {...partAttributes(rowActionsStripButtonStyle, { ruled: standing.length > 0, large })}
+              onClick={(e: MouseEvent) => e.stopPropagation()}
+            >
+              <EllipsisIcon className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{t("common.moreActions")}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" onClick={(e: MouseEvent) => e.stopPropagation()}>
+        {rest.map((action, i) => {
+          const label = actionLabel(action, row, t(ACTION_LABEL_KEYS[action.type]));
+          const resolvedIcon = typeof action.icon === "function" ? action.icon(row) : action.icon;
+          const icon = resolvedIcon ?? ACTION_ICONS[action.type];
+          const isDisabled = action.disabled?.(row) ?? false;
+          const reason = isDisabled ? action.disabledReason?.(row) : undefined;
+          return (
+            <DropdownMenuItem
+              key={`${action.type}-${i}`}
+              disabled={isDisabled}
+              onSelect={() => selectFromMenu(action)}
+              {...partAttributes(rowActionsMenuItemStyle, {})}
+            >
+              {icon}
+              <span className="flex min-w-0 flex-col">
+                <span>{label}</span>
+                {/* A disabled entry says why, the way the button's tooltip did. */}
+                {reason && <span {...slotAttributes(rowActionsMenuItemReasonStyle, {})}>{reason}</span>}
+              </span>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  if (variant === "icon" || folded) {
     return (
       <TooltipProvider>
         <Flex justify="end" align="center">
           <div className="inline-flex items-center overflow-hidden" {...slotAttributes(rowActionsStripStyle, {})}>
-            {visible.map((action, i) => {
+            {standing.map((action, i) => {
               const label = actionLabel(action, row, t(ACTION_LABEL_KEYS[action.type]));
               const resolvedIcon = typeof action.icon === "function" ? action.icon(row) : action.icon;
               const icon = resolvedIcon ?? ACTION_ICONS[action.type];
@@ -188,7 +291,7 @@ export function RowActionCell<T>({
                   // not name one, and a control nobody has hovered is never open. Assistive
                   // technology would announce every row's actions as unlabelled buttons.
                   aria-label={label}
-                  {...partAttributes(rowActionsStripButtonStyle, { ruled: i > 0 })}
+                  {...partAttributes(rowActionsStripButtonStyle, { ruled: i > 0, large })}
                   onClick={(e) => handleClick(e, action)}
                   disabled={isDisabled}
                 >
@@ -217,6 +320,7 @@ export function RowActionCell<T>({
                 </Tooltip>
               );
             })}
+            {menu}
           </div>
         </Flex>
       </TooltipProvider>

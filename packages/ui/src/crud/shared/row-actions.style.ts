@@ -12,11 +12,31 @@ export const rowActionsStripStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** An icon action inside the strip: square-cornered, ruled off from the one before it. */
+/**
+ * An icon action inside the strip: square-cornered, ruled off from the one before it. `large` is a
+ * card's button, a 40px touch target.
+ */
 export const rowActionsStripButtonStyle = defineSlotStyle({
   slot: "row-actions-strip-button",
   as: "part",
   base: "rounded-none transition-[background-color,color,scale] duration-[var(--dur-fast)] active:scale-[0.98]",
-  variants: { ruled: { true: "border-l", false: "" } },
-  defaultVariants: { ruled: false },
+  variants: { ruled: { true: "border-l", false: "" }, large: { true: "size-10", false: "" } },
+  defaultVariants: { ruled: false, large: false },
+});
+
+/** An action folded into the row's 「⋯」 menu: its glyph, then its name. */
+export const rowActionsMenuItemStyle = defineSlotStyle({
+  slot: "row-actions-menu-item",
+  as: "part",
+  base: "gap-2",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** Why a folded action cannot be taken on this row, under its name. */
+export const rowActionsMenuItemReasonStyle = defineSlotStyle({
+  slot: "row-actions-menu-item-reason",
+  base: "text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
 });

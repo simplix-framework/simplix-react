@@ -82,6 +82,7 @@ export const listSlots: Record<string, string> = {
     "row-actions-strip": "border-0 gap-0.5 opacity-0 translate-x-1 transition-[opacity,translate] duration-[var(--dur-base)] ease-[var(--ease)] [[data-slot=crud-card]_&]:opacity-100 [[data-slot=crud-card]_&]:translate-x-0 [tr:hover_&]:ease-[var(--ease-spring)] [tr:focus-within_&]:ease-[var(--ease-spring)] [tr:hover_&]:opacity-100 [tr:hover_&]:translate-x-0 [tr:focus-within_&]:opacity-100 [tr:focus-within_&]:translate-x-0 [tr[data-part-active=true]_&]:opacity-100 [tr[data-part-active=true]_&]:translate-x-0 [tr[data-part-focused=true]_&]:opacity-100 [tr[data-part-focused=true]_&]:translate-x-0",
     "row-actions-strip-button": `size-[26px] rounded-[var(--radius-control)] border-0 text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:text-foreground active:scale-[0.98] ${NEUTRAL_FILL}`,
     "row-actions-strip-button ruled=true": "border-l-0",
+    "row-actions-strip-button large=true": "size-10",
     // A list too narrow for its table draws each row as a card (the proposal's rcard), inset in the list card.
     "crud-list-view": "[&:not(:has(table))]:p-2.5",
     "crud-card": "rounded-[var(--radius-surface)] border-[var(--border)] bg-card hover:bg-card hover:border-[var(--border-strong)] focus-within:border-[var(--border-strong)] hover:shadow-[var(--shadow-2)] hover:-translate-y-px transition-[border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)]",
