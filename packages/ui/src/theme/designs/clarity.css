@@ -1111,9 +1111,6 @@
   [data-slot="time-range-action"][data-kind="now"][data-s-time-range-action] {
     @apply rounded-r-md border-y border-r px-2 text-xs font-medium;
   }
-  [data-slot="time-range-action"][data-kind="nowAlone"][data-s-time-range-action] {
-    @apply rounded-[var(--radius-control)] border px-2 text-xs font-medium;
-  }
   [data-slot="time-range-badge"][data-slot][data-s-time-range-badge] {
     @apply rounded-l-md border border-[var(--border-strong)] bg-[var(--table-head)] px-2 text-xs font-semibold tabular-nums;
   }
@@ -1199,7 +1196,7 @@
     @apply gap-1;
   }
   [data-slot="time-range-range-button"][data-slot][data-s-time-range-range-button] {
-    @apply gap-1 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-background px-1.5 text-xs leading-none tabular-nums relative;
+    @apply gap-1 rounded-l-md border border-[var(--border-strong)] bg-background px-1.5 text-xs leading-none tabular-nums relative;
   }
   [data-slot="time-range-range-button"][data-filled="true"][data-s-time-range-range-button] {
     @apply font-medium text-foreground;

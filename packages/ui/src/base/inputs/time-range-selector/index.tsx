@@ -613,8 +613,8 @@ export function TimeRangeSelector({
 
   const isCustom = activePreset.key === CUSTOM_PRESET_KEY;
 
-  // A narrow bar is one line of three controls: the calendar naming the selected range, the preset
-  // menu and 「Now」. The range never runs under the others, which once covered them.
+  // A narrow bar is one line: the calendar naming the selected range with 「Now」 beside it, and the
+  // preset menu at the end. The range never runs under the others, which once covered them.
   const controlsRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -663,23 +663,36 @@ export function TimeRangeSelector({
       >
         {compact ? (
           <>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn("inline-flex h-7 min-w-0 items-center", value ? "flex-1" : "w-7 shrink-0")}
-                  {...slotAttributes(timeRangeRangeButtonStyle, { filled: !!value })}
-                  aria-label={value ? `${calendarLabel}: ${rangeText}` : calendarLabel}
-                  title={calendarLabel}
-                >
-                  {/* The digits' ink sits 1.5px under the centre of their line box, so the glyph comes down a
-                      pixel to stand level with them. */}
-                  <CalendarIcon className="relative top-px size-3.5 shrink-0" />
-                  {value && <span className="truncate">{rangeText}</span>}
-                </button>
-              </PopoverTrigger>
-              {calendarPopover}
-            </Popover>
+            {/* The calendar naming the selected range and 「Now」 stay one set, as on the wide bar;
+                the preset menu stands at the far end. The calendar is as wide as the range it names
+                and narrows, cutting the range, only when the line runs out. */}
+            <div className="flex min-w-0 items-center">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn("inline-flex h-7 items-center", value ? "min-w-0" : "w-7 shrink-0")}
+                    {...slotAttributes(timeRangeRangeButtonStyle, { filled: !!value })}
+                    aria-label={value ? `${calendarLabel}: ${rangeText}` : calendarLabel}
+                    title={calendarLabel}
+                  >
+                    {/* The digits' ink sits 1.5px under the centre of their line box, so the glyph
+                        comes down a pixel to stand level with them. */}
+                    <CalendarIcon className="relative top-px size-3.5 shrink-0" />
+                    {value && <span className="truncate">{rangeText}</span>}
+                  </button>
+                </PopoverTrigger>
+                {calendarPopover}
+              </Popover>
+              <button
+                type="button"
+                className="inline-flex h-7 shrink-0 items-center"
+                {...slotAttributes(timeRangeActionStyle, { kind: "now" })}
+                onClick={handleNow}
+              >
+                {t("timeRange.now", { defaultValue: "Now" })}
+              </button>
+            </div>
             <PresetBar
               presets={presets}
               activeKey={value ? activePreset.key : null}
@@ -691,14 +704,6 @@ export function TimeRangeSelector({
               onExpand={selectionOverlay ? handleExpandToSelection : undefined}
               t={t}
             />
-            <button
-              type="button"
-              className="inline-flex h-7 shrink-0 items-center"
-              {...slotAttributes(timeRangeActionStyle, { kind: "nowAlone" })}
-              onClick={handleNow}
-            >
-              {t("timeRange.now", { defaultValue: "Now" })}
-            </button>
           </>
         ) : (
         <>

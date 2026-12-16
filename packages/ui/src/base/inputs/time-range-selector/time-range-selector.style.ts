@@ -58,8 +58,6 @@ export const timeRangeActionStyle = defineSlotStyle({
       clear: "rounded-r-md border-y border-r",
       calendar: "rounded-l-md border",
       now: "rounded-r-md border-y border-r px-2 text-xs font-medium",
-      // The narrow bar's 「Now」, a control of its own beside the preset menu.
-      nowAlone: "rounded-md border px-2 text-xs font-medium",
     },
   },
   defaultVariants: { kind: "expand" },
@@ -155,7 +153,7 @@ export const timeRangePresetTriggerStyle = defineSlotStyle({
  */
 export const timeRangeRangeButtonStyle = defineSlotStyle({
   slot: "time-range-range-button",
-  base: `gap-1 rounded-md border border-input bg-background px-1.5 text-xs leading-none tabular-nums hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
+  base: `gap-1 rounded-l-md border border-input bg-background px-1.5 text-xs leading-none tabular-nums hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
   variants: {
     filled: { true: "font-medium text-foreground", false: "justify-center text-muted-foreground" },
   },

@@ -280,7 +280,7 @@ describe("TimeRangeSelector narrow bar", () => {
     return render(<TimeRangeSelector value={value} onChange={vi.fn()} fetchCounts={fetchCounts} />);
   }
 
-  it("names the selected range on the calendar button, beside the preset menu and Now, on one line", () => {
+  it("names the selected range on the calendar button, set with Now, the preset menu at the end of the line", () => {
     try {
       const view = renderNarrow(POPULATED);
       const controls = view.container.querySelector('[data-slot="time-range-controls"]')!;
@@ -291,10 +291,11 @@ describe("TimeRangeSelector narrow bar", () => {
       // The badge and its separate actions are the wide bar's; the narrow one draws none.
       expect(controls.querySelector('[data-slot="time-range-badge"]')).toBeNull();
       expect(controls.querySelector("select")).toBeNull();
-      expect(Array.from(controls.querySelectorAll("button")).map((b) => b.getAttribute("data-slot"))).toEqual([
-        "time-range-range-button",
-        "time-range-preset-trigger",
-        "time-range-action",
+      // The calendar and Now are one set, the preset menu at the end.
+      expect(Array.from(controls.querySelectorAll("button")).map((b) => b.getAttribute("data-slot") + ":" + (b.getAttribute("data-kind") ?? ""))).toEqual([
+        "time-range-range-button:",
+        "time-range-action:now",
+        "time-range-preset-trigger:",
       ]);
     } finally {
       vi.unstubAllGlobals();

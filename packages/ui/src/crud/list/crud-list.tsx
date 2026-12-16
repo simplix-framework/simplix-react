@@ -1777,6 +1777,16 @@ function ListTable<T>({
                     >
                       {cardTitle && (
                         <Flex align="center" justify="between" wrap gap="xs" {...partAttributes(crudListCardHeaderStyle, {})}>
+                          {/* The selection box leads the title, where the table draws it at the row's start. */}
+                          {selectable && (
+                            <input
+                              type="checkbox"
+                              checked={isSelected ?? false}
+                              onChange={() => onSelectionChange?.(index)}
+                              className="h-4 w-4 shrink-0" {...rowClickIgnoreProps} {...slotAttributes(crudSelectCheckboxStyle, {})}
+                              aria-label={t("list.selectRow", { index: index + 1 })}
+                            />
+                          )}
                           <div className="min-w-0 flex-1">{createElement(cardTitle, { row, index })}</div>
                           {/* Wraps under the title rather than past the card's edge when labelled actions outgrow the row. */}
                           <Flex gap="xs" align="center" wrap justify="end" className="ml-auto min-w-0 max-w-full" {...rowClickIgnoreProps} {...partAttributes(crudCardActionsStyle, {})}>
@@ -1785,15 +1795,6 @@ function ListTable<T>({
                               : actions && actions.length > 0 && (
                                   <RowActionCell row={row} actions={actions} variant={actionVariant} fold="all" large />
                                 )}
-                            {selectable && (
-                              <input
-                                type="checkbox"
-                                checked={isSelected ?? false}
-                                onChange={() => onSelectionChange?.(index)}
-                                className="h-4 w-4" {...slotAttributes(crudSelectCheckboxStyle, {})}
-                                aria-label={t("list.selectRow", { index: index + 1 })}
-                              />
-                            )}
                           </Flex>
                         </Flex>
                       )}

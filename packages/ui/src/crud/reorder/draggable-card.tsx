@@ -93,19 +93,21 @@ export function DraggableCard<T>({
               attributes={attributes}
             />
           </div>
+          {/* The selection box leads the title, where the table draws it at the row's start. */}
+          {selectable && (
+            <input
+              type="checkbox"
+              checked={isSelected ?? false}
+              onChange={() => onSelectionChange?.(index)}
+              className="h-4 w-4 shrink-0"
+              {...rowClickIgnoreProps}
+              {...slotAttributes(crudSelectCheckboxStyle, {})}
+              aria-label={t("list.selectRow", { index: index + 1 })}
+            />
+          )}
           <div className="min-w-0 flex-1">{cardTitle}</div>
           <Flex gap="xs" align="center" className="shrink-0" {...rowClickIgnoreProps} {...partAttributes(crudCardActionsStyle, {})}>
             {cardActions}
-            {selectable && (
-              <input
-                type="checkbox"
-                checked={isSelected ?? false}
-                onChange={() => onSelectionChange?.(index)}
-                className="h-4 w-4"
-                {...slotAttributes(crudSelectCheckboxStyle, {})}
-                aria-label={t("list.selectRow", { index: index + 1 })}
-              />
-            )}
           </Flex>
         </Flex>
       )}
