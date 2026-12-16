@@ -110,29 +110,24 @@ describe("a table too wide for its list folds its row actions", () => {
   });
 });
 
-describe("a card keeps 「보기」 and folds the rest", () => {
+describe("a card folds every action into one 「⋯」", () => {
   const cell = (actions: RowActionDef<Row>[]) =>
     render(
       <UIProvider>
-        <RowActionCell<Row> row={data[0]} actions={actions} variant="icon" fold="keep-view" />
+        <RowActionCell<Row> row={data[0]} actions={actions} variant="icon" fold="all" large />
       </UIProvider>,
     );
 
-  it("draws 「보기」 and 「⋯」 as two large buttons", () => {
+  it("draws one large 「⋯」 for several actions", () => {
     cell(actionsOf());
     const buttons = screen.getAllByRole("button");
-    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["common.view", "common.moreActions"]);
-    for (const b of buttons) expect(b.getAttribute("data-part-large")).toBe("true");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["common.moreActions"]);
+    expect(buttons[0].getAttribute("data-part-large")).toBe("true");
   });
 
-  it("draws a lone second action as a button of its own, with no menu", () => {
-    cell(actionsOf().filter((a) => a.type !== "edit"));
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["common.view", "common.delete"]);
-  });
-
-  it("folds every action when the card has no 「보기」", () => {
-    cell(actionsOf().filter((a) => a.type !== "view"));
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["common.moreActions"]);
+  it("draws a lone action as a button of its own, with no menu", () => {
+    cell(actionsOf().filter((a) => a.type === "view"));
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["common.view"]);
   });
 });
 

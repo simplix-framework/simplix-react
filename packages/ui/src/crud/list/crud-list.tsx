@@ -1131,7 +1131,7 @@ function ReorderableCardList<T>({
                 density={density}
                 onRowClick={onRowClick}
                 onSelectionChange={onSelectionChange}
-                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} fold="keep-view" /> : undefined}
+                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} fold="all" large /> : undefined}
                 cardTitle={createElement(cardTitle, { row, index })}
                 cardContent={createElement(cardContent, { row, index })}
               />
@@ -1783,7 +1783,7 @@ function ListTable<T>({
                             {slots?.rowActions
                               ? slots.rowActions({ row })
                               : actions && actions.length > 0 && (
-                                  <RowActionCell row={row} actions={actions} variant={actionVariant} fold="keep-view" />
+                                  <RowActionCell row={row} actions={actions} variant={actionVariant} fold="all" large />
                                 )}
                             {selectable && (
                               <input

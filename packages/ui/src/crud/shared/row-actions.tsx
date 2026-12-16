@@ -48,13 +48,12 @@ export type ActionVariant = "outline" | "ghost" | "icon";
  *
  * - `none`: every action is a button.
  * - `all`: one 「⋯」 button holds every action. A table whose actions do not fit beside its
- *   columns draws this, so the row keeps its columns instead of scrolling the buttons out of sight.
- * - `keep-view`: the `view` action stays a button beside the 「⋯」 that holds the rest. A card
- *   draws this, so a narrow card carries two large targets rather than a row of small ones.
+ *   columns draws this, and so does every card, which carries one target rather than a row of
+ *   small ones.
  *
  * A menu is drawn only for two or more actions: a single one stays a button of its own.
  */
-export type ActionFold = "none" | "all" | "keep-view";
+export type ActionFold = "none" | "all";
 
 /** One row action. `label`/`icon` fall back to the type's defaults when omitted. */
 export interface RowActionDef<T> {
@@ -179,6 +178,7 @@ export function RowActionCell<T>({
   variant,
   size = "xs",
   fold = "none",
+  large = false,
 }: {
   row: T;
   actions: RowActionDef<T>[];
@@ -187,6 +187,8 @@ export function RowActionCell<T>({
   size?: "xs" | "sm";
   /** How many of the actions stand as buttons; the rest go into one 「⋯」 menu. */
   fold?: ActionFold;
+  /** A card's buttons: 40px touch targets, where a table row keeps the strip's own size. */
+  large?: boolean;
 }) {
   const { t } = useTranslation("simplix/ui");
   const router = useRouter();
@@ -210,12 +212,8 @@ export function RowActionCell<T>({
   };
 
   // Which actions stand as buttons and which go into the 「⋯」 menu.
-  const view = fold === "keep-view" ? visible.find((a) => a.type === "view") : undefined;
-  const rest = view ? visible.filter((a) => a !== view) : visible;
-  const folded = fold !== "none" && rest.length > 1;
-  const standing = folded ? (view ? [view] : []) : visible;
-  // A card's buttons are touch targets; a table row keeps the strip's own size.
-  const large = fold === "keep-view";
+  const folded = fold === "all" && visible.length > 1;
+  const standing = folded ? [] : visible;
 
   // A menu entry does what its button would: the action's own handler, then its destination.
   const selectFromMenu = (action: RowActionDef<T>) => {
@@ -245,7 +243,7 @@ export function RowActionCell<T>({
         <TooltipContent>{t("common.moreActions")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" onClick={(e: MouseEvent) => e.stopPropagation()}>
-        {rest.map((action, i) => {
+        {visible.map((action, i) => {
           const label = actionLabel(action, row, t(ACTION_LABEL_KEYS[action.type]));
           const resolvedIcon = typeof action.icon === "function" ? action.icon(row) : action.icon;
           const icon = resolvedIcon ?? ACTION_ICONS[action.type];
