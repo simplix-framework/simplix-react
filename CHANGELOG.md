@@ -11,6 +11,17 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.17] - Unreleased
 
+### Added
+
+- A list's row actions fold into one 「⋯」 button (`RowActionCell` `fold`, `ActionFold`) when its table is wider than the list: the list measures the drawn table and folds the actions before it drops a column, so the decision holds for any column count. A folded action keeps its glyph, its name and the reason it is disabled, and `getActionColumnWidth` takes the fold. A card keeps 「보기」 as a button beside the 「⋯」 that holds the rest, both 40px (`row-actions-strip-button large=true`); a single other action stays a button of its own. `common.moreActions` names the button in Korean, English and Japanese.
+
+### Fixed
+
+- The narrow `TimeRangeSelector` names its preset select 「기간」, "Range" and 「期間」 (`timeRange.window`), where it showed the English default "Window" in every language, and the select is 32px high so the 16px text a phone forces on it fits.
+- The time axis of `TimeRangeSelector` drops the label before the last when the two would touch, where it drew 「00:0000:00」.
+- A `TimeRangeSelector` narrower than its preset row puts the selected range on a line of its own above the calendar, 「현재」 and the preset select, where the range ran under the select and covered the calendar and 「현재」.
+- The country code of `PhoneField` and the detect button of `CountryField` and `TimezoneField` are as tall as the input beside them in a `size="sm"` field of the clarity design (36px), where they stayed 32px.
+
 ## [0.3.16] - 2026-12-15
 
 ### Added

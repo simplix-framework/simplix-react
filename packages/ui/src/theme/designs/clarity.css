@@ -1123,6 +1123,9 @@
   [data-slot="time-range-controls"][data-slot][data-s-time-range-controls] {
     @apply gap-2 px-2 pt-2 pb-1;
   }
+  [data-slot="time-range-controls"][data-layout="stacked"][data-s-time-range-controls] {
+    @apply gap-y-1.5;
+  }
   [data-slot="time-range-custom-chip-clear"][data-slot][data-s-time-range-custom-chip-clear] {
     @apply rounded-[calc(var(--radius-control)-2px)];
   }
@@ -2085,6 +2088,9 @@
   }
   [data-slot="query-fallback-spinner"][data-slot][data-s-query-fallback-spinner] {
     @apply animate-spin rounded-full border-2 border-primary border-t-transparent;
+  }
+  [data-slot="row-actions-menu-item-reason"][data-slot][data-s-row-actions-menu-item-reason] {
+    @apply text-xs text-muted-foreground;
   }
   [data-slot="row-actions-strip"][data-slot][data-s-row-actions-strip] {
     @apply [--focus-halo:var(--focus-halo-inset)] rounded-[var(--radius-control)] border-0 gap-0.5 opacity-0 translate-x-1 transition-[opacity,translate] duration-[var(--dur-base)] ease-[var(--ease)];
@@ -3975,11 +3981,17 @@
   :where([data-part="list-total-badge"])[data-part][data-p-list-total-badge] {
     @apply h-auto gap-0 border-0 bg-transparent px-0 py-0 text-(length:--fs-control) leading-(--lh-control) font-normal text-muted-foreground;
   }
+  :where([data-part="row-actions-menu-item"])[data-part][data-p-row-actions-menu-item] {
+    @apply gap-2;
+  }
   :where([data-part="row-actions-strip-button"])[data-part][data-p-row-actions-strip-button] {
     @apply size-[26px] rounded-[var(--radius-control)] border-0 text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:text-foreground active:scale-[0.98] bg-[var(--surface-2)] hover:bg-[color-mix(in_oklch,var(--surface-2),var(--foreground)_7%)];
   }
   :where([data-part="row-actions-strip-button"][data-part-ruled="true"])[data-part][data-p-row-actions-strip-button] {
     @apply border-l-0;
+  }
+  :where([data-part="row-actions-strip-button"][data-part-large="true"])[data-part][data-p-row-actions-strip-button] {
+    @apply size-10;
   }
   :where([data-part="crud-tree-empty"])[data-part][data-p-crud-tree-empty] {
     @apply py-12;
@@ -5122,7 +5134,7 @@
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-foreground;
   }
   :where([data-slot="field-wrapper"][data-size="sm"])[data-s-field-wrapper] {
-    @apply [&_label]:text-(length:--fs-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-multiselect-box]]:min-h-9;
+    @apply [&_label]:text-(length:--fs-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-phone-trigger]]:h-9 [&_[data-slot=field-detect-button]]:size-9 [&_[data-slot=field-multiselect-box]]:min-h-9;
   }
   :where([data-slot="field-wrapper"][data-size="md"])[data-s-field-wrapper] {
     @apply [&_label]:text-sm [&_input]:h-10 [&_input]:text-base;
