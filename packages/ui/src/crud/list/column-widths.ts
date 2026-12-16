@@ -175,6 +175,9 @@ export interface ColumnSizing {
  * its natural width; any other cell ellipsizes at the column's edge.
  */
 export function cellFitClass(meta: ColumnSizing | undefined): string {
+  // A pinned cell holds a control of a known width and draws the fade of the columns passing under
+  // it just outside its own box, which clipping would cut off.
+  if (meta?.pinned === "end") return "whitespace-nowrap";
   return meta?.fitContent === true && meta.flexible !== true ? "whitespace-nowrap" : "truncate";
 }
 

@@ -140,6 +140,9 @@ describe("the row actions' column", () => {
       const pinned = view.container.querySelectorAll('[data-part="crud-list-pinned-cell"]');
       // The header and the one row's cell.
       expect(pinned).toHaveLength(2);
+      // The row's cell is not clipped: the fade of the columns passing under it is drawn just
+      // outside its box, and clipping it hid the fade.
+      expect(view.container.querySelector('td[data-part="crud-list-pinned-cell"]')?.className).not.toContain("truncate");
       // Folded, the table measures 840px in the 850px list: it no longer overflows.
       expect(view.container.querySelector("[data-overflowing]")?.getAttribute("data-overflowing")).toBe("false");
     } finally {

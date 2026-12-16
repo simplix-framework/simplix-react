@@ -5,7 +5,7 @@ import type { Row } from "@tanstack/react-table";
 
 import { partAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
-import { type ColumnSizing, type ColumnWidths, columnAlignClass, columnPinProps, sizedCellProps } from "../list/column-widths";
+import { type ColumnSizing, type ColumnWidths, cellFitClass, columnAlignClass, columnPinProps, sizedCellProps } from "../list/column-widths";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import type { ReorderConfig } from "../shared";
 import { rowClickHandler, rowClickIgnoreForColumn, rowClickIgnoreProps } from "../shared";
@@ -76,7 +76,7 @@ export function DraggableRow<T>({
       {row.getVisibleCells().map((cell) => (
         <TableCell
           key={cell.id}
-          className={cn("truncate", columnAlignClass(cell.column.columnDef.meta as ColumnSizing | undefined))}
+          className={cn(cellFitClass(cell.column.columnDef.meta as ColumnSizing | undefined), columnAlignClass(cell.column.columnDef.meta as ColumnSizing | undefined))}
           {...columnPinProps(cell.column.columnDef.meta as ColumnSizing | undefined)}
           {...rowClickIgnoreForColumn(cell.column.id)}
           {...sizedCellProps(
