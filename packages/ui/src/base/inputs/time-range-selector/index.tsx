@@ -22,7 +22,7 @@ import {
 import { AlertIcon, CalendarIcon, ClearIcon, ExpandIcon } from "./icons";
 import {
   timeRangeActionStyle,
-  timeRangeBadgeStyle,
+  timeRangeRangeGlyphStyle,
   timeRangeControlsStartStyle,
   timeRangeControlsStyle,
   timeRangeErrorStyle,
@@ -613,8 +613,7 @@ export function TimeRangeSelector({
 
   const isCustom = activePreset.key === CUSTOM_PRESET_KEY;
 
-  // A narrow bar is one line: the calendar naming the selected range with 「Now」 beside it, and the
-  // preset menu at the end. The range never runs under the others, which once covered them.
+  // A bar narrower than the preset row folds the presets into a menu at its end.
   const controlsRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -658,127 +657,68 @@ export function TimeRangeSelector({
           scrolling root turns it into a vertical scrollbar. */}
       <div
         ref={controlsRef}
-        className={cn("flex min-w-0 items-center", compact ? "" : "justify-between overflow-x-auto")}
+        className={cn("flex min-w-0 items-center justify-between", !compact && "overflow-x-auto")}
         {...slotAttributes(timeRangeControlsStyle, { layout: compact ? "compact" : "row" })}
       >
-        {compact ? (
-          <>
-            {/* The calendar naming the selected range and 「Now」 stay one set, as on the wide bar;
-                the preset menu stands at the far end. The calendar is as wide as the range it names
-                and narrows, cutting the range, only when the line runs out. */}
-            <div className="flex min-w-0 items-center">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn("inline-flex h-7 items-center", value ? "min-w-0" : "w-7 shrink-0")}
-                    {...slotAttributes(timeRangeRangeButtonStyle, { filled: !!value })}
-                    aria-label={value ? `${calendarLabel}: ${rangeText}` : calendarLabel}
-                    title={calendarLabel}
-                  >
-                    {/* The digits' ink sits 1.5px under the centre of their line box, so the glyph
-                        comes down a pixel to stand level with them. */}
-                    <CalendarIcon className="relative top-px size-3.5 shrink-0" />
-                    {value && <span className="truncate">{rangeText}</span>}
-                  </button>
-                </PopoverTrigger>
-                {calendarPopover}
-              </Popover>
+        {/* The calendar naming the selected range and 「Now」 are one set at every width: the range
+            is read where it is changed. The calendar is as wide as the range it names and narrows,
+            cutting the range, only when the line runs out. A rule inside it sets the glyph apart
+            from the range, as the rule beside it sets 「Now」 apart. */}
+        <div className="flex min-w-0 items-center" {...slotAttributes(timeRangeControlsStartStyle, {})}>
+          <Popover>
+            <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-7 shrink-0 items-center"
-                {...slotAttributes(timeRangeActionStyle, { kind: "now" })}
-                onClick={handleNow}
+                className={cn("inline-flex h-7 items-center", value ? "min-w-0" : "w-7 shrink-0 justify-center")}
+                {...slotAttributes(timeRangeRangeButtonStyle, { filled: !!value })}
+                aria-label={value ? `${calendarLabel}: ${rangeText}` : calendarLabel}
+                title={calendarLabel}
               >
-                {t("timeRange.now", { defaultValue: "Now" })}
+                {/* The digits' ink sits 1.5px under the centre of their line box, so the glyph
+                    comes down a pixel to stand level with them. */}
+                <span className="inline-flex shrink-0 items-center self-stretch" {...slotAttributes(timeRangeRangeGlyphStyle, { ruled: !!value })}>
+                  <CalendarIcon className="relative top-px size-3.5" />
+                </span>
+                {value && <span className="truncate">{rangeText}</span>}
+              </button>
+            </PopoverTrigger>
+            {calendarPopover}
+          </Popover>
+          <button
+            type="button"
+            className="inline-flex h-7 shrink-0 items-center"
+            {...slotAttributes(timeRangeActionStyle, { kind: "now" })}
+            onClick={handleNow}
+          >
+            {t("timeRange.now", { defaultValue: "Now" })}
+          </button>
+          {/* The two things that can be done to a span selected inside the window. The narrow bar
+              keeps them in its preset menu. */}
+          {!compact && selectionOverlay && (
+            <div className="ml-1.5 flex items-center">
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center"
+                {...slotAttributes(timeRangeActionStyle, { kind: "expand" })}
+                onClick={handleExpandToSelection}
+                aria-label={t("timeRange.expand", { defaultValue: "Expand to selection" })}
+                title={t("timeRange.expand", { defaultValue: "Expand to selection" })}
+              >
+                <ExpandIcon size={9} />
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center"
+                {...slotAttributes(timeRangeActionStyle, { kind: "clear" })}
+                onClick={handleReset}
+                aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
+                title={t("timeRange.clear", { defaultValue: "Clear selection" })}
+              >
+                <ClearIcon size={9} />
               </button>
             </div>
-            <PresetBar
-              presets={presets}
-              activeKey={value ? activePreset.key : null}
-              onSelect={handlePresetChange}
-              onClear={onClear ? handleReset : undefined}
-              isCustom={isCustom}
-              onZoomOut={handleZoomOut}
-              compact
-              onExpand={selectionOverlay ? handleExpandToSelection : undefined}
-              t={t}
-            />
-          </>
-        ) : (
-        <>
-        <div
-          className="flex min-w-0 items-center"
-          {...slotAttributes(timeRangeControlsStartStyle, {})}
-        >
-          {/* The selected span, and the two things that can be done to the selection inside it, as
-              one set, because all three are about the span itself. With nothing selected there is
-              no span to name: the window on screen is only the strip's default, and writing its
-              range here would read as a selection the list under it does not carry. */}
-          {value && (
-            <div className="flex items-center">
-              {/* The badge closes the group's right edge itself when nothing follows it, rather
-                  than leaning on a filler element to round the corner. */}
-              <span
-                className="inline-flex h-6 items-center whitespace-nowrap"
-                {...slotAttributes(timeRangeBadgeStyle, { closed: !selectionOverlay })}
-              >
-                {rangeText}
-              </span>
-              {selectionOverlay && (
-                <>
-                  <button
-                    type="button"
-                    className="inline-flex h-6 w-6 items-center justify-center"
-                    {...slotAttributes(timeRangeActionStyle, { kind: "expand" })}
-                    onClick={handleExpandToSelection}
-                    aria-label={t("timeRange.expand", { defaultValue: "Expand to selection" })}
-                    title={t("timeRange.expand", { defaultValue: "Expand to selection" })}
-                  >
-                    <ExpandIcon size={9} />
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex h-6 w-6 items-center justify-center"
-                    {...slotAttributes(timeRangeActionStyle, { kind: "clear" })}
-                    onClick={handleReset}
-                    aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
-                    title={t("timeRange.clear", { defaultValue: "Clear selection" })}
-                  >
-                    <ClearIcon size={9} />
-                  </button>
-                </>
-              )}
-            </div>
           )}
-
-          {/* Picking a window outright, rather than acting on the one already shown. */}
-          <div className="flex items-center">
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex h-6 w-6 items-center justify-center"
-                  {...slotAttributes(timeRangeActionStyle, { kind: "calendar" })}
-                  aria-label={t("timeRange.calendar", { defaultValue: "Calendar" })}
-                  title={t("timeRange.calendar", { defaultValue: "Calendar" })}
-                >
-                  <CalendarIcon className="size-3" />
-                </button>
-              </PopoverTrigger>
-              {calendarPopover}
-            </Popover>
-            <button
-              type="button"
-              className="inline-flex h-6 items-center"
-              {...slotAttributes(timeRangeActionStyle, { kind: "now" })}
-              onClick={handleNow}
-            >
-              {t("timeRange.now", { defaultValue: "Now" })}
-            </button>
-          </div>
         </div>
-
         <PresetBar
           presets={presets}
           // A preset is lit only for a window the reader selected; the default one is not.
@@ -787,11 +727,10 @@ export function TimeRangeSelector({
           onClear={onClear ? handleReset : undefined}
           isCustom={isCustom}
           onZoomOut={handleZoomOut}
-          compact={false}
+          compact={compact}
+          onExpand={compact && selectionOverlay ? handleExpandToSelection : undefined}
           t={t}
         />
-        </>
-        )}
       </div>
 
       {/* Heatmap with nav buttons */}

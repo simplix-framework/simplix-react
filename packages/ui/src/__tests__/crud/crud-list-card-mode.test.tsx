@@ -315,7 +315,7 @@ describe("CrudList.Table (card mode)", () => {
     expect(buttons.length).toBeGreaterThan(0);
   });
 
-  it("renders selected card with ring style", () => {
+  it("tints a selected card as a selected row", () => {
     render(
       <CrudList>
         <CrudList.Table cardBreakpoint={600}
@@ -332,6 +332,8 @@ describe("CrudList.Table (card mode)", () => {
       </CrudList>,
     );
     const selectedCard = screen.getByTestId("list-row-1");
-    expect(drawnClasses(selectedCard)).toContain("ring-2");
+    // A selected card is tinted as a selected table row is, not ringed in the accent.
+    expect(drawnClasses(selectedCard)).toContain("bg-muted");
+    expect(drawnClasses(selectedCard)).not.toContain("ring-2");
   });
 });

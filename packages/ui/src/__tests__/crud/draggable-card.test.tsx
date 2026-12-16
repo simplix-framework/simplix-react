@@ -116,7 +116,9 @@ describe("DraggableCard", () => {
       />,
     );
     const card = container.querySelector("[data-testid='list-row-1']");
-    expect(drawnClasses(card ?? null)).toContain("ring-2");
+    // A selected card is tinted as a selected table row is, not ringed in the accent.
+    expect(drawnClasses(card ?? null)).toContain("bg-muted");
+    expect(drawnClasses(card ?? null)).not.toContain("ring-2");
   });
 
   it("calls onRowClick when clicked", () => {

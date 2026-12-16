@@ -1088,7 +1088,7 @@
     @apply border-input bg-background text-muted-foreground transition-colors relative;
   }
   [data-slot="time-range-action"][data-kind="expand"][data-s-time-range-action] {
-    @apply border-y border-r;
+    @apply rounded-l-md border;
   }
   [data-slot="time-range-action"][data-kind="clear"][data-s-time-range-action] {
     @apply rounded-r-md border-y border-r;
@@ -1097,13 +1097,7 @@
     @apply rounded-l-md border;
   }
   [data-slot="time-range-action"][data-kind="now"][data-s-time-range-action] {
-    @apply rounded-r-md border-y border-r px-2 text-xs font-medium;
-  }
-  [data-slot="time-range-badge"][data-slot][data-s-time-range-badge] {
-    @apply rounded-l-md border border-input bg-muted/40 px-2 text-xs font-semibold tabular-nums;
-  }
-  [data-slot="time-range-badge"][data-closed="true"][data-s-time-range-badge] {
-    @apply rounded-r-md;
+    @apply rounded-r-md border-y border-r px-1.5 text-xs font-medium;
   }
   [data-slot="time-range-controls-start"][data-slot][data-s-time-range-controls-start] {
     @apply gap-1.5;
@@ -1175,7 +1169,7 @@
     @apply text-muted-foreground;
   }
   [data-slot="time-range-preset-trigger"][data-slot][data-s-time-range-preset-trigger] {
-    @apply gap-1 rounded-md border border-input bg-background px-2 text-xs font-medium text-muted-foreground relative;
+    @apply gap-0.5 rounded-md border border-input bg-background px-1.5 text-xs font-medium text-muted-foreground relative;
   }
   [data-slot="time-range-presets"][data-layout="row"][data-s-time-range-presets] {
     @apply gap-px;
@@ -1191,6 +1185,9 @@
   }
   [data-slot="time-range-range-button"][data-filled="false"][data-s-time-range-range-button] {
     @apply justify-center text-muted-foreground;
+  }
+  [data-slot="time-range-range-glyph"][data-ruled="true"][data-s-time-range-range-glyph] {
+    @apply border-r border-input pr-1.5;
   }
   [data-slot="time-range-retry"][data-slot][data-s-time-range-retry] {
     @apply rounded border border-input bg-background px-1.5 py-0.5 transition-colors;
@@ -1970,7 +1967,7 @@
     @apply rounded-lg border transition-[background-color,border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)];
   }
   [data-slot="crud-card"][data-selected="true"][data-s-crud-card] {
-    @apply ring-2 ring-primary;
+    @apply bg-muted;
   }
   [data-slot="crud-card"][data-active="true"][data-s-crud-card] {
     @apply bg-muted/50;
@@ -4817,6 +4814,9 @@
   }
   :where([data-slot="crud-card"])[data-s-crud-card] {
     @apply hover:bg-muted/50 hover:shadow-md hover:-translate-y-px;
+  }
+  :where([data-slot="crud-card"][data-selected="true"])[data-s-crud-card] {
+    @apply hover:bg-muted;
   }
   :where([data-slot="error-boundary-retry"])[data-s-error-boundary-retry] {
     @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];

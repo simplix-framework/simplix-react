@@ -20,7 +20,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 - The narrow `TimeRangeSelector` names its preset menu 「기간」, "Range" and 「期間」 (`timeRange.window`), where it showed the English default "Window" in every language.
 - The time axis of `TimeRangeSelector` drops the label before the last when the two would touch, where it drew 「00:0000:00」.
-- A `TimeRangeSelector` narrower than its preset row is one line of 28px controls: the calendar button naming the selected range, set with 「현재」 as on the wide bar and as wide as the range it names, and a preset menu at the end. The presets were a native select, which a phone draws in 16px text and so taller than the calendar, and the range ran under it and covered the calendar and 「현재」. The menu also holds 「Expand to selection」 and 「Clear selection」.
+- A `TimeRangeSelector` narrower than its preset row is one line of 28px controls: the calendar button naming the selected range, set with 「현재」 and as wide as the range it names, and a preset menu at the end. The presets were a native select, which a phone draws in 16px text and so taller than the calendar, and the range ran under it and covered the calendar and 「현재」. The menu also holds 「Expand to selection」 and 「Clear selection」.
+- `TimeRangeSelector` names the selected range inside its calendar button at every width, a rule setting the glyph apart from the range, where the wide bar drew the range in a badge of its own before the calendar.
+- A picker opened from a field on a phone-width window (`ResponsivePopover`, the date picker's calendar among them) is centred and as tall as its content, where it filled the screen and left most of it blank. `DialogContent` takes `fillPhone` for this.
+- A selected card is tinted as a selected table row is, where it was ringed in the accent.
 - `TimeRangeSelector` writes a range within one year without the end's year, joined by an en dash (「2026. 12. 10. 21:00 – 12. 17. 21:00」).
 - The country code of `PhoneField` and the detect button of `CountryField` and `TimezoneField` are as tall as the input beside them in a `size="sm"` field of the clarity design (36px), where they stayed 32px.
 

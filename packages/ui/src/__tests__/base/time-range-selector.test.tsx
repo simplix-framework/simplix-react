@@ -68,7 +68,8 @@ function Controlled({
 }
 
 const pressedPresets = () => screen.queryAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true");
-const rangeBadge = () => document.querySelector('[data-slot="time-range-badge"]');
+// The selected range, written in the calendar button; absent while nothing is selected.
+const rangeBadge = () => document.querySelector('[data-slot="time-range-range-button"] .truncate');
 
 describe("TimeRangeSelector with nothing selected", () => {
   it("lights no preset and writes no range label for a null value", () => {
@@ -288,8 +289,8 @@ describe("TimeRangeSelector narrow bar", () => {
       const calendar = controls.querySelector('[data-slot="time-range-range-button"]')!;
       expect(calendar.getAttribute("data-filled")).toBe("true");
       expect(calendar.textContent).toMatch(/\d/);
-      // The badge and its separate actions are the wide bar's; the narrow one draws none.
-      expect(controls.querySelector('[data-slot="time-range-badge"]')).toBeNull();
+      // The selection's own actions are the wide bar's; the narrow one keeps them in its menu.
+      expect(controls.querySelector('[data-kind="expand"]')).toBeNull();
       expect(controls.querySelector("select")).toBeNull();
       // The calendar and Now are one set, the preset menu at the end.
       expect(Array.from(controls.querySelectorAll("button")).map((b) => b.getAttribute("data-slot") + ":" + (b.getAttribute("data-kind") ?? ""))).toEqual([

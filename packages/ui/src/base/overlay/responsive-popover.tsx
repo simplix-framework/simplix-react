@@ -55,6 +55,8 @@ export function ResponsivePopover({
           showCloseButton={false}
           aria-describedby={undefined}
           flush
+          // Centred and as tall as the picker: the phone's full-height frame is for a page.
+          fillPhone={false}
           className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto", contentClassName)}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>

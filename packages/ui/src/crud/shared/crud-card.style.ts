@@ -22,7 +22,8 @@ export const crudCardStyle = defineSlotStyle({
   // Pointed at, a card lifts 1px with a shadow.
   base: "rounded-lg border transition-[background-color,border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)] hover:bg-muted/50 hover:shadow-md hover:-translate-y-px",
   variants: {
-    selected: { true: "ring-2 ring-primary", false: "" },
+    // Selected, a card is tinted as a selected table row is, not ringed in the accent.
+    selected: { true: "bg-muted hover:bg-muted", false: "" },
     active: { true: "bg-muted/50", false: "" },
     dragging: { true: "opacity-50", false: "" },
   },

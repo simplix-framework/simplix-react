@@ -153,6 +153,12 @@ export type DialogContentProps = ComponentPropsWithRef<
    * body and footer (a CRUD detail or form). Otherwise the frame follows the children (`"auto"`).
    */
   frame?: "auto" | "column";
+  /**
+   * Whether a phone-width window draws the dialog as a frame inset one gap from every edge. Off,
+   * the dialog stays centred and as tall as its content: a picker opened from a field (a calendar)
+   * is not a page, and stretched to the screen it left most of it blank.
+   */
+  fillPhone?: boolean;
 };
 
 // Structure shared by the top-right corner icon buttons (maximize + close); their look is the
@@ -161,7 +167,7 @@ const CORNER_BUTTON_CLASS =
   "disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", style, onOpenAutoFocus, onCloseAutoFocus, ...rest }, ref) => {
+  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", fillPhone = true, style, onOpenAutoFocus, onCloseAutoFocus, ...rest }, ref) => {
     const [maximized, setMaximized] = useState(false);
     // The element that held the focus when the dialog opened. Radix hands the focus back to its
     // Trigger only, so a dialog opened from state (no Trigger) would leave it on the body.
@@ -188,7 +194,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               // and footer stay put.
               column ? "flex max-h-[calc(100dvh-2rem)] flex-col" : "grid",
               CONTENT_MOTION,
-              !isMaximized && INSET_BELOW_SM,
+              !isMaximized && fillPhone && INSET_BELOW_SM,
               className,
             )}
             // Maximized: pin every edge a uniform gap from the viewport (not %-based vw/vh,

@@ -38,26 +38,16 @@ export const timeRangeControlsStartStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The badge naming the shown range. It closes the group's right edge itself when nothing follows it, rather than leaning on a filler element to round the corner. */
-export const timeRangeBadgeStyle = defineSlotStyle({
-  slot: "time-range-badge",
-  base: "rounded-l-md border border-input bg-muted/40 px-2 text-xs font-semibold tabular-nums",
-  variants: {
-    closed: { true: "rounded-r-md", false: "" },
-  },
-  defaultVariants: { closed: false },
-});
-
 /** One button of the window and calendar groups; the kind sets which corners are rounded. */
 export const timeRangeActionStyle = defineSlotStyle({
   slot: "time-range-action",
   base: `border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
   variants: {
     kind: {
-      expand: "border-y border-r",
+      expand: "rounded-l-md border",
       clear: "rounded-r-md border-y border-r",
       calendar: "rounded-l-md border",
-      now: "rounded-r-md border-y border-r px-2 text-xs font-medium",
+      now: "rounded-r-md border-y border-r px-1.5 text-xs font-medium",
     },
   },
   defaultVariants: { kind: "expand" },
@@ -142,13 +132,23 @@ export const timeRangePresetsStyle = defineSlotStyle({
 /** The button that opens the preset menu when the bar is narrow: the lit window's name, or 「Range」. */
 export const timeRangePresetTriggerStyle = defineSlotStyle({
   slot: "time-range-preset-trigger",
-  base: `gap-1 rounded-md border border-input bg-background px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
+  base: `gap-0.5 rounded-md border border-input bg-background px-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
   variants: {},
   defaultVariants: {},
 });
 
+/** The calendar glyph inside the calendar button; ruled off from the range it names when it names one. */
+export const timeRangeRangeGlyphStyle = defineSlotStyle({
+  slot: "time-range-range-glyph",
+  base: "",
+  variants: {
+    ruled: { true: "border-r border-input pr-1.5", false: "" },
+  },
+  defaultVariants: { ruled: false },
+});
+
 /**
- * The narrow bar's calendar button, which names the selected range beside its glyph: the range is
+ * The calendar button, which names the selected range beside its glyph: the range is
  * read where it is changed. With nothing selected it is the glyph alone.
  */
 export const timeRangeRangeButtonStyle = defineSlotStyle({
