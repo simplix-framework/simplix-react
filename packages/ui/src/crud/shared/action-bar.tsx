@@ -1,0 +1,313 @@
+import { useTranslation } from "@simplix-react/i18n/react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
+import { useFlatUIComponents } from "../../provider/ui-provider";
+import { partAttributes, slotAttributes } from "../../design/slot-style";
+import {
+  actionBarButtonStyle,
+  actionBarGroupStyle,
+  actionBarMenuItemReasonStyle,
+  actionBarMenuItemStyle,
+  actionBarRuleStyle,
+  actionBarStyle,
+} from "./action-bar.style";
+import { EllipsisIcon } from "./icons";
+
+/**
+ * How a leading action is drawn: `emphasis` is the one to press first (filled with the commit
+ * hue, put first by the caller), `caution` is hard to take back (its label in the delete ink),
+ * `plain` is anything else.
+ */
+export type ActionBarTone = "emphasis" | "caution" | "plain";
+
+/** An action of the leading group: the record's own work, which no other record shares. */
+export interface ActionBarAction {
+  /** Unique within the bar. */
+  readonly key: string;
+  readonly label: string;
+  readonly icon?: ReactNode;
+  readonly onClick?: () => void;
+  readonly tone?: ActionBarTone;
+  readonly disabled?: boolean;
+  /** Why it cannot be pressed now; shown as the button's title and under its name in the menu. */
+  readonly disabledReason?: string;
+  readonly loading?: boolean;
+  readonly loadingText?: ReactNode;
+  /**
+   * The first to go into the 「⋯」 menu when the bar is short of room. Actions not marked go in
+   * after the marked ones, from the end of the group.
+   */
+  readonly low?: boolean;
+}
+
+/** One button of the standard group. */
+export interface ActionBarStandard {
+  readonly label: string;
+  readonly onClick?: () => void;
+  readonly disabled?: boolean;
+  readonly disabledReason?: string;
+  readonly loading?: boolean;
+  readonly loadingText?: ReactNode;
+  /** `submit` for a form's commit; the bar then sends no click of its own. */
+  readonly type?: "button" | "submit";
+  /** The form a submit button belongs to, when it stands outside it. */
+  readonly form?: string;
+  /** Extra attributes tests and stylesheets read, such as `data-action`. */
+  readonly attributes?: Record<string, string>;
+}
+
+/** Props of {@link ActionBar}. */
+export interface ActionBarProps {
+  /** The leading group's actions, in order: an action to press first stands first. */
+  readonly actions?: readonly ActionBarAction[];
+  /**
+   * Nodes drawn ahead of `actions` in the leading group as they are. They are never folded into
+   * the menu and keep their own widths: a caller's own control (a status line) that the bar
+   * cannot redraw.
+   */
+  readonly leading?: ReactNode;
+  /** Delete: the first of the standard group. */
+  readonly remove?: ActionBarStandard;
+  /** Edit, save or register: the second of the standard group. */
+  readonly confirm?: ActionBarStandard;
+  /** Close or cancel: the last of the standard group. */
+  readonly exit?: ActionBarStandard;
+  readonly className?: string;
+}
+
+const GAP = 8;
+/** The 「⋯」 button's width: drawn only once something folds, so it is not measured. */
+const MORE_WIDTH = 40;
+
+const OPEN_LAYOUT: Layout = { stack: false, folded: [] };
+
+interface Layout {
+  readonly stack: boolean;
+  /** Keys of the actions in the 「⋯」 menu. */
+  readonly folded: readonly string[];
+}
+
+/**
+ * Which actions to fold so the leading group fits `room`: the `low` ones from the end first, then
+ * the rest from the end. `widths` are the natural widths in the order of `actions`.
+ */
+export function foldToFit(
+  actions: readonly Pick<ActionBarAction, "key" | "low">[],
+  widths: readonly number[],
+  fixed: number,
+  more: number,
+  room: number,
+): string[] {
+  const order = [
+    ...actions.map((a, i) => ({ a, i })).filter(({ a }) => a.low).reverse(),
+    ...actions.map((a, i) => ({ a, i })).filter(({ a }) => !a.low).reverse(),
+  ];
+  const folded: string[] = [];
+  const width = () =>
+    fixed + actions.reduce((sum, a, i) => (folded.includes(a.key) ? sum : sum + (widths[i] ?? 0)), 0) + (folded.length > 0 ? more : 0);
+  for (const { a } of order) {
+    if (width() <= room) break;
+    folded.push(a.key);
+  }
+  return folded;
+}
+
+/**
+ * Decides the bar's layout from measured widths: one line while both groups fit side by side,
+ * otherwise two lines (leading first), folding leading actions into the menu only when even a line
+ * of its own cannot hold them.
+ */
+export function layoutActionBar(input: {
+  readonly room: number;
+  readonly actions: readonly Pick<ActionBarAction, "key" | "low">[];
+  readonly widths: readonly number[];
+  readonly leading: number;
+  readonly standard: number;
+  readonly more: number;
+}): Layout {
+  const { room, actions, widths, leading, standard, more } = input;
+  const all = leading + widths.reduce((sum, w) => sum + w, 0);
+  const hasLeading = leading > 0 || actions.length > 0;
+  if (room <= 0 || !hasLeading || all + GAP + standard <= room) return { stack: false, folded: [] };
+  return { stack: true, folded: foldToFit(actions, widths, leading, more, room) };
+}
+
+/**
+ * The footer row of a record, a form or a window: the record's own actions in a leading group,
+ * the standard group of delete, commit and close at the end, every group a row of joined buttons.
+ *
+ * <p>Too narrow for one line, it takes two: the leading group on the first, the standard group on
+ * the second, each sharing its line evenly. A leading group too wide even for a line of its own
+ * folds its actions into a 「⋯」 menu, the `low` ones first. The standard group never folds.
+ */
+export function ActionBar({ actions = [], leading, remove, confirm, exit, className }: ActionBarProps) {
+  const { t } = useTranslation("simplix/ui");
+  const { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = useFlatUIComponents();
+  const barRef = useRef<HTMLDivElement>(null);
+  const leadingRef = useRef<HTMLSpanElement>(null);
+  const standardRef = useRef<HTMLDivElement>(null);
+  // Natural widths, read while the bar draws every action on one line (the layout it starts in):
+  // a stacked bar stretches its buttons and a folded action is not drawn, so neither can be read then.
+  const natural = useRef<{ actions: Map<string, number>; standard: number; more: number }>({
+    actions: new Map(),
+    standard: 0,
+    more: MORE_WIDTH,
+  });
+  const [layout, setLayout] = useState<Layout>(OPEN_LAYOUT);
+  // What the layout depends on besides the room: the actions, the standard buttons' labels and
+  // whether caller nodes lead. A new array of the same actions does not lay out again.
+  const signature = [
+    actions.map((a) => `${a.key}:${a.label}:${a.low ? 1 : 0}`).join("|"),
+    [remove?.label, confirm?.label, exit?.label].join("|"),
+    leading ? "leading" : "",
+  ].join("#");
+  const measuredSignature = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof ResizeObserver === "undefined") return;
+    const open = !layout.stack && layout.folded.length === 0;
+    if (measuredSignature.current !== signature) {
+      // Something new to lay out: draw it on one line first, then read it.
+      if (!open) {
+        setLayout(OPEN_LAYOUT);
+        return;
+      }
+      const widths = new Map<string, number>();
+      bar.querySelectorAll<HTMLElement>("[data-action-bar-key]").forEach((el) => {
+        widths.set(el.dataset.actionBarKey ?? "", el.offsetWidth);
+      });
+      natural.current = { ...natural.current, actions: widths, standard: standardRef.current?.offsetWidth ?? 0 };
+      measuredSignature.current = signature;
+    }
+    const decide = () => {
+      const n = natural.current;
+      const next = layoutActionBar({
+        room: bar.clientWidth,
+        actions,
+        widths: actions.map((a) => n.actions.get(a.key) ?? 0),
+        // The caller's nodes keep their own width on either layout, so they are read as they stand:
+        // they can grow after the bar is laid out (a record's verbs arrive with the record).
+        leading: leadingRef.current?.offsetWidth ?? 0,
+        standard: n.standard,
+        more: n.more,
+      });
+      setLayout((prev) => (prev.stack === next.stack && prev.folded.join() === next.folded.join() ? prev : next));
+    };
+    decide();
+    const observer = new ResizeObserver(decide);
+    observer.observe(bar);
+    if (leadingRef.current) observer.observe(leadingRef.current);
+    return () => observer.disconnect();
+    // `signature` stands for the actions and the labels.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, layout]);
+
+  const standing = actions.filter((a) => !layout.folded.includes(a.key));
+  const folded = actions.filter((a) => layout.folded.includes(a.key));
+  const hasLeading = Boolean(leading) || actions.length > 0;
+  const standards = [
+    remove ? { key: "remove", tone: "remove" as const, action: remove } : null,
+    confirm ? { key: "confirm", tone: "confirm" as const, action: confirm } : null,
+    exit ? { key: "exit", tone: "plain" as const, action: exit } : null,
+  ].filter((one) => one !== null);
+
+  const actionButton = (action: ActionBarAction) => (
+    <Button
+      key={action.key}
+      type="button"
+      size="sm"
+      variant="outline"
+      onClick={action.onClick}
+      disabled={action.disabled}
+      loading={action.loading}
+      loadingText={action.loadingText}
+      title={action.disabled ? action.disabledReason : undefined}
+      data-action-bar-key={action.key}
+      {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
+    >
+      {action.icon}
+      {action.label}
+    </Button>
+  );
+
+  const standardButton = (one: (typeof standards)[number]) => (
+    <Button
+      key={one.key}
+      type={one.action.type ?? "button"}
+      form={one.action.form}
+      size="sm"
+      variant="outline"
+      onClick={one.action.onClick}
+      disabled={one.action.disabled}
+      loading={one.action.loading}
+      loadingText={one.action.loadingText}
+      title={one.action.disabled ? one.action.disabledReason : undefined}
+      {...(one.action.attributes ?? {})}
+      {...partAttributes(actionBarButtonStyle, { tone: one.tone })}
+    >
+      {one.action.label}
+    </Button>
+  );
+
+  const moreButton = () => (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      aria-label={t("common.moreActions")}
+      title={t("common.moreActions")}
+      {...partAttributes(actionBarButtonStyle, { tone: "plain" })}
+    >
+      <EllipsisIcon className="size-4" />
+    </Button>
+  );
+
+  const menu = folded.length > 0 && (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{moreButton()}</DropdownMenuTrigger>
+      {/* The bar stands at the foot of its panel, so the menu opens upward over it. */}
+      <DropdownMenuContent side="top" align={layout.stack ? "end" : "start"}>
+        {folded.map((action) => (
+          <DropdownMenuItem
+            key={action.key}
+            disabled={action.disabled}
+            onSelect={() => action.onClick?.()}
+            {...partAttributes(actionBarMenuItemStyle, { caution: action.tone === "caution" })}
+          >
+            {action.icon}
+            <span className="flex min-w-0 flex-col">
+              <span>{action.label}</span>
+              {action.disabled && action.disabledReason ? (
+                <span {...slotAttributes(actionBarMenuItemReasonStyle, {})}>{action.disabledReason}</span>
+              ) : null}
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  return (
+    <div ref={barRef} className={className} {...slotAttributes(actionBarStyle, { stack: layout.stack, lone: !hasLeading })}>
+      {hasLeading ? (
+        <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack })}>
+          {leading ? (
+            // Measured where it stands: a caller's nodes are not drawn twice.
+            <span ref={leadingRef} className="!flex-none flex gap-2">
+              {leading}
+            </span>
+          ) : null}
+          {standing.map((action) => actionButton(action))}
+          {menu}
+        </div>
+      ) : null}
+      {hasLeading && standards.length > 0 && layout.stack ? <div aria-hidden {...slotAttributes(actionBarRuleStyle, {})} /> : null}
+      {standards.length > 0 ? (
+        <div ref={standardRef} {...slotAttributes(actionBarGroupStyle, { fill: layout.stack })}>
+          {standards.map((one) => standardButton(one))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

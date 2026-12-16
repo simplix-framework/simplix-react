@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ActionBar } from "../../../crud/shared/action-bar";
 import { Image as ImageIcon, X } from 'lucide-react'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { useFlatUIComponents } from '../../../provider/ui-provider'
@@ -104,19 +105,12 @@ export function ImageViewerModal({
 
           {/* Actions - below on mobile (full-width stacked; flex-col-reverse puts download on top,
               close below, matching the description dialog) / right on desktop (close, download) */}
-          <div className="flex flex-col-reverse sm:flex-row" {...slotAttributes(imageViewerModalActionsStyle, {})}>
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-              {t('file.viewer.close')}
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              className="w-full sm:w-auto"
-              onClick={onDownload}
-              disabled={!onDownload}
-            >
-              {t('file.viewer.download')}
-            </Button>
+          <div className="flex min-w-0 flex-1" {...slotAttributes(imageViewerModalActionsStyle, {})}>
+            {/* Download is the viewer's own action and leads; Close ends the bar. */}
+            <ActionBar
+              actions={[{ key: "download", label: t('file.viewer.download'), onClick: onDownload, disabled: !onDownload }]}
+              exit={{ label: t('file.viewer.close'), onClick: onClose }}
+            />
           </div>
         </DialogFooter>
       </DialogContent>

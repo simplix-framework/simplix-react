@@ -3,7 +3,7 @@ import { useTranslation } from "@simplix-react/i18n/react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 
 import { useRouter, type RouterBlockDecision } from "../../adapters/router-provider";
-import { ALERT_BUTTON_STRUCTURE, alertCancelAttributes, alertDangerActionAttributes, AlertPanel } from "../shared/alert-panel";
+import { ALERT_BAR_BUTTON_STRUCTURE, alertBarAttributes, AlertBarActions, AlertPanel } from "../shared/alert-panel";
 import { useBeforeUnload } from "./use-before-unload";
 
 /** Options for the {@link useUnsavedChanges} hook. */
@@ -113,20 +113,25 @@ export function useUnsavedChanges({ isDirty }: UseUnsavedChangesOptions): UseUns
       title={t("common.unsavedTitle")}
       description={t("common.unsavedDescription")}
       actions={
-        <>
-          <AlertDialog.Cancel className={ALERT_BUTTON_STRUCTURE} {...alertCancelAttributes} onClick={handleCancel}>
-            {t("common.cancel")}
-          </AlertDialog.Cancel>
-          <AlertDialog.Action
-            onClick={(e) => {
-              e.preventDefault();
-              handleConfirm();
-            }}
-            className={ALERT_BUTTON_STRUCTURE} {...alertDangerActionAttributes}
-          >
-            {t("common.discard")}
-          </AlertDialog.Action>
-        </>
+        <AlertBarActions
+          standard={
+            <>
+              <AlertDialog.Action
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleConfirm();
+                }}
+                className={ALERT_BAR_BUTTON_STRUCTURE}
+                {...alertBarAttributes("remove")}
+              >
+                {t("common.discard")}
+              </AlertDialog.Action>
+              <AlertDialog.Cancel className={ALERT_BAR_BUTTON_STRUCTURE} {...alertBarAttributes("plain")} onClick={handleCancel}>
+                {t("common.cancel")}
+              </AlertDialog.Cancel>
+            </>
+          }
+        />
       }
     />
   );

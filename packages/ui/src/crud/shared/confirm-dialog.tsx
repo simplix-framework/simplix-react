@@ -1,7 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 
-import { ALERT_BUTTON_STRUCTURE, alertActionAttributes, alertCancelAttributes, alertDangerActionAttributes, AlertPanel } from "./alert-panel";
+import { ALERT_BAR_BUTTON_STRUCTURE, alertBarAttributes, AlertBarActions, AlertPanel } from "./alert-panel";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -57,26 +57,42 @@ export function ConfirmDialog({
       title={title}
       description={description}
       notice={notice}
-      actions={
-        <>
-          {!hideCancel && (
-            <AlertDialog.Cancel className={ALERT_BUTTON_STRUCTURE} {...alertCancelAttributes} disabled={isPending}>
-              {resolvedCancelLabel}
-            </AlertDialog.Cancel>
-          )}
+      actions={(() => {
+        const cancel = hideCancel ? null : (
+          <AlertDialog.Cancel className={ALERT_BAR_BUTTON_STRUCTURE} {...alertBarAttributes("plain")} disabled={isPending}>
+            {resolvedCancelLabel}
+          </AlertDialog.Cancel>
+        );
+        // A confirmation that deletes or discards is the standard group's delete; any other is the
+        // panel's own action and leads, filled to be pressed first. An info-only panel's single
+        // button is its way out, plain at the end.
+        const tone = destructive ? "remove" : hideCancel ? "plain" : "emphasis";
+        const action = (
           <AlertDialog.Action
             onClick={(e) => {
               e.preventDefault();
               onConfirm();
             }}
-            className={ALERT_BUTTON_STRUCTURE}
-            {...(destructive ? alertDangerActionAttributes : alertActionAttributes)}
+            className={ALERT_BAR_BUTTON_STRUCTURE}
+            {...alertBarAttributes(tone)}
             disabled={isPending}
           >
             {isPending ? (pendingLabel ?? resolvedConfirmLabel) : resolvedConfirmLabel}
           </AlertDialog.Action>
-        </>
-      }
+        );
+        return tone === "emphasis" ? (
+          <AlertBarActions leading={action} standard={cancel} />
+        ) : (
+          <AlertBarActions
+            standard={
+              <>
+                {action}
+                {cancel}
+              </>
+            }
+          />
+        );
+      })()}
     />
   );
 }

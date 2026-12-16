@@ -129,35 +129,3 @@ export const crudDetailActionFooterStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The standard row beneath the domain-action tier; a divider separates the two. */
-export const crudDetailActionFooterRowStyle = defineSlotStyle({
-  slot: "crud-detail-action-footer-row",
-  as: "part",
-  // 12px under the divider, as the footer leaves 12px under the buttons.
-  base: "border-t pt-3",
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The footer's close or back button; `redundant` when the header already draws a close control. */
-export const crudDetailCloseActionStyle = defineSlotStyle({
-  slot: "crud-detail-close-action",
-  as: "part",
-  base: "",
-  // The header already holds the close control, so the footer's second 닫기 is hidden.
-  variants: { redundant: { true: "hidden", false: "" } },
-  defaultVariants: { redundant: false },
-});
-
-/** The end group of the standard actions: delete, the record's own verbs, edit. */
-export const crudDetailActionsGroupStyle = defineSlotStyle({
-  slot: "crud-detail-actions-group",
-  as: "part",
-  // A destructive verb (a destructive button, or the standard delete) stands alone at the far
-  // start; every other verb sits at the end, the primary one last. The group wraps on its own:
-  // the row around it can only move the group whole, so a group that cannot break pushes its
-  // last verbs past the panel edge, where nothing scrolls them back.
-  base: "ml-auto min-w-0 flex-1 flex-wrap justify-end [&>[data-variant=destructive]]:order-first [&>[data-variant=destructive]]:mr-auto [&>[data-action=delete]]:order-first [&>[data-action=delete]]:mr-auto",
-  variants: {},
-  defaultVariants: {},
-});

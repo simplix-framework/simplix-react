@@ -1,0 +1,83 @@
+import { defineSlotStyle } from "../../design/slot-style";
+
+/**
+ * A footer's row of actions: the record's own actions in a leading group, the standard group
+ * (delete, commit, close) at the end. `stack` puts the two groups on two full-width lines, the
+ * leading one first, when one line cannot hold them.
+ */
+export const actionBarStyle = defineSlotStyle({
+  slot: "action-bar",
+  base: "relative flex w-full min-w-0 gap-2",
+  variants: {
+    stack: { true: "flex-col items-stretch", false: "flex-row items-center justify-between" },
+    // Only the standard group: it keeps the end of the row.
+    lone: { true: "justify-end", false: "" },
+  },
+  defaultVariants: { stack: false, lone: false },
+});
+
+/**
+ * One group of joined buttons. In a stacked bar every group fills its line and its buttons share
+ * the line evenly; `min-w-fit` keeps a share from cutting a label.
+ */
+export const actionBarGroupStyle = defineSlotStyle({
+  slot: "action-bar-group",
+  base: "flex min-w-0",
+  variants: {
+    fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "" },
+  },
+  defaultVariants: { fill: false },
+});
+
+/** The rule between the two lines of a stacked bar. */
+export const actionBarRuleStyle = defineSlotStyle({
+  slot: "action-bar-rule",
+  base: "h-px w-full bg-border",
+  variants: {},
+  defaultVariants: {},
+});
+
+/**
+ * A button inside a group. Joined to its neighbours: square inner corners, the line it shares with
+ * the one before drawn once (`-ml-px`, with a coloured line raised over a neutral one).
+ *
+ * <p>`remove` (delete) and `confirm` (edit, save, register) are soft fills of the action hues so
+ * the two read as one pattern; `emphasis` is a leading action to press first, filled with the
+ * commit hue; `caution` is a leading action that is hard to take back, its label in the delete
+ * ink; `plain` is anything else, the close and the cancel among them.
+ */
+export const actionBarButtonStyle = defineSlotStyle({
+  slot: "action-bar-button",
+  as: "part",
+  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:opacity-100 disabled:border-input disabled:bg-muted disabled:text-muted-foreground",
+  variants: {
+    tone: {
+      remove:
+        "z-[1] border-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-line),var(--background))] bg-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-fill),var(--background))] text-[var(--action-remove-ink)] hover:bg-[color-mix(in_oklab,var(--action-remove)_calc(var(--action-soft-fill)_+_6%),var(--background))] hover:text-[var(--action-remove-ink)]",
+      confirm:
+        "z-[1] border-[color-mix(in_oklab,var(--action-confirm)_var(--action-soft-line),var(--background))] bg-[color-mix(in_oklab,var(--action-confirm)_var(--action-soft-fill),var(--background))] text-[var(--action-confirm-ink)] hover:bg-[color-mix(in_oklab,var(--action-confirm)_calc(var(--action-soft-fill)_+_6%),var(--background))] hover:text-[var(--action-confirm-ink)]",
+      emphasis:
+        "z-[1] border-[var(--action-confirm)] bg-[var(--action-confirm)] text-[var(--action-confirm-foreground)] hover:bg-[color-mix(in_oklab,var(--action-confirm),var(--foreground)_10%)] hover:text-[var(--action-confirm-foreground)]",
+      caution: "border-input bg-background text-[var(--action-remove-ink)] hover:text-[var(--action-remove-ink)]",
+      plain: "border-input bg-background",
+    },
+  },
+  defaultVariants: { tone: "plain" },
+});
+
+/** An action folded into the bar's 「⋯」 menu: its glyph, then its name. */
+export const actionBarMenuItemStyle = defineSlotStyle({
+  slot: "action-bar-menu-item",
+  as: "part",
+  base: "gap-2",
+  variants: { caution: { true: "text-[var(--action-remove-ink)]", false: "" } },
+  defaultVariants: { caution: false },
+});
+
+/** Why a folded action cannot be taken now, under its name. */
+export const actionBarMenuItemReasonStyle = defineSlotStyle({
+  slot: "action-bar-menu-item-reason",
+  base: "text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});

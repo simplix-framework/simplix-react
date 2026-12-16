@@ -51,5 +51,4 @@ export const detailSlots: Record<string, string> = {
   "crud-detail-actions":
     "border-[var(--border)] [&_[data-slot=button][data-variant=destructive]]:bg-[var(--danger-soft)] [&_[data-slot=button][data-variant=destructive]]:text-[var(--destructive-text)] [&_[data-slot=button][data-variant=destructive]]:shadow-none [&_[data-slot=button][data-variant=destructive]:focus-visible]:shadow-[var(--focus-halo)] [&_[data-slot=button][data-variant=destructive]:hover]:bg-[color-mix(in_oklch,var(--danger-soft),var(--destructive)_14%)] [&_[data-slot=button][data-size=sm]]:h-8 [&_[data-slot=button][data-size=sm]]:px-3 [&_[data-slot=button][data-size=sm]]:text-(length:--fs-body-sm) leading-(--lh-body-sm)",
   "crud-detail-action-footer": "border-[var(--border)] [&_[data-slot=button][data-size=sm]]:h-8 [&_[data-slot=button][data-size=sm]]:px-3 [&_[data-slot=button][data-size=sm]]:text-(length:--fs-body-sm) leading-(--lh-body-sm)",
-  "crud-detail-action-footer-row": "border-[var(--border)]",
 };

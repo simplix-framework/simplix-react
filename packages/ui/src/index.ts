@@ -453,6 +453,11 @@ export type {
 // not exporting it is what left every hand-built table to invent the column again.
 export { RowActionCell, getActionColumnWidth } from "./crud/shared/row-actions";
 
+// The footer row of a record, a form or a window: the record's own actions leading, the standard
+// group (delete, commit, close) at the end, folding and stacking as the room shrinks.
+export { ActionBar, layoutActionBar, foldToFit } from "./crud/shared/action-bar";
+export type { ActionBarAction, ActionBarProps, ActionBarStandard, ActionBarTone } from "./crud/shared/action-bar";
+
 // Icon picker primitive
 export { IconPicker, Icon } from "./base/inputs/icon-picker";
 export type {

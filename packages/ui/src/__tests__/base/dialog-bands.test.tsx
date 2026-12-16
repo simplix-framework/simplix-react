@@ -146,14 +146,30 @@ describe("ConfirmDialog destructive", () => {
         onConfirm={() => {}}
       />,
     );
-    expect(screen.getByRole("button", { name: "Delete" }).getAttribute("data-tone")).toBe("danger");
+    const remove = screen.getByRole("button", { name: "Delete" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    // The standard group: delete, then the way out, joined at the end of the bar.
+    expect(remove.getAttribute("data-part-tone")).toBe("remove");
+    expect(cancel.getAttribute("data-part-tone")).toBe("plain");
+    expect(remove.parentElement).toBe(cancel.parentElement);
+    expect(remove.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.activeElement?.textContent).toBe("Cancel");
   });
 
-  it("keeps the primary tone by default", () => {
+  it("leads with any other confirmation, filled, and keeps Cancel in the standard group", () => {
     render(
-      <ConfirmDialog open onOpenChange={() => {}} title="Save?" confirmLabel="Save" onConfirm={() => {}} />,
+      <ConfirmDialog open onOpenChange={() => {}} title="Resume?" confirmLabel="Resume" cancelLabel="Cancel" onConfirm={() => {}} />,
     );
-    expect(screen.getByRole("button", { name: "Save" }).getAttribute("data-tone")).toBe("primary");
+    const action = screen.getByRole("button", { name: "Resume" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(action.getAttribute("data-part-tone")).toBe("emphasis");
+    expect(action.parentElement).not.toBe(cancel.parentElement);
+    expect(action.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Cancel");
+  });
+
+  it("draws an info-only panel's single button as its plain way out", () => {
+    render(<ConfirmDialog open onOpenChange={() => {}} title="Done" confirmLabel="OK" hideCancel onConfirm={() => {}} />);
+    expect(screen.getByRole("button", { name: "OK" }).getAttribute("data-part-tone")).toBe("plain");
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ActionBar } from "../../../crud/shared/action-bar";
 import { FileText, X } from 'lucide-react'
 import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
@@ -108,12 +109,10 @@ export function DescriptionEditDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('file.description.cancel')}
-          </Button>
-          <Button type="button" variant="default" onClick={handleSave}>
-            {t('file.description.save')}
-          </Button>
+          <ActionBar
+            confirm={{ label: t('file.description.save'), onClick: handleSave }}
+            exit={{ label: t('file.description.cancel'), onClick: onClose }}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

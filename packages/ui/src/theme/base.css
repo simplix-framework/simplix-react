@@ -62,6 +62,18 @@
   --warning: oklch(0.55 0.2 65);
   --warn-soft: oklch(0.96 0.05 80);
   --info: oklch(0.55 0.2 250);
+  /* ── footer actions ──
+     A footer's standard group draws its delete and its commit (edit, save, register) as a soft
+     fill of these hues, so the two read as one pattern in either theme; a leading action that is
+     to be pressed first fills with the commit hue. `--action-soft-fill` and `--action-soft-line`
+     are how much of the hue the soft fill and its line carry over the background. */
+  --action-confirm: #2563eb;
+  --action-confirm-ink: #1d4ed8;
+  --action-confirm-foreground: #ffffff;
+  --action-remove: #b50015;
+  --action-remove-ink: #b50015;
+  --action-soft-fill: 10%;
+  --action-soft-line: 35%;
   /* A file on its way to the server: the turning mark, the moving bar and the control that picks
      a file. A colour of its own, apart from the primary and from the destructive red of a failed
      upload, so the two states are never read as one. A product theme overrides both. */
@@ -275,6 +287,15 @@
   --warning: oklch(0.75 0.17 75);
   --warn-soft: oklch(0.3 0.05 80);
   --info: oklch(0.72 0.17 250);
+  /* A dark ground takes more of the hue for the soft fill to read as a colour at all, a lighter
+     ink for the label to keep 4.5:1, and a commit hue that keeps white text at 4.5:1. */
+  --action-confirm: #3570dc;
+  --action-confirm-ink: #9bbcff;
+  --action-confirm-foreground: #ffffff;
+  --action-remove: #c8283c;
+  --action-remove-ink: #f4a3a3;
+  --action-soft-fill: 22%;
+  --action-soft-line: 50%;
   --upload: oklch(0.74 0.11 256);
   --upload-soft: oklch(0.27 0.045 256);
 

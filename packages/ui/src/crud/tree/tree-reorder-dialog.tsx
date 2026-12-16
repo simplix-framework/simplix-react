@@ -1,4 +1,5 @@
 import { closestCenter, DndContext, type Announcements, type DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, type UniqueIdentifier, useSensor, useSensors } from "@dnd-kit/core";
+import { ActionBar } from "../shared/action-bar";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "@simplix-react/i18n/react";
@@ -95,7 +96,7 @@ export function TreeReorderDialog<T>({
   title,
   description,
 }: TreeReorderDialogProps<T>) {
-  const { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } = useFlatUIComponents();
+  const { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const idField = config.idField ?? ("id" as keyof T & string);
 
@@ -194,10 +195,11 @@ export function TreeReorderDialog<T>({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {items.length <= 1 ? t("common.close") : t("common.cancel")}
-          </Button>
-          {items.length > 1 && <Button onClick={handleConfirm}>{t("tree.confirm")}</Button>}
+          {/* Applying the new order saves it: the standard group's commit, then the way out. */}
+          <ActionBar
+            confirm={items.length > 1 ? { label: t("tree.confirm"), onClick: handleConfirm } : undefined}
+            exit={{ label: items.length <= 1 ? t("common.close") : t("common.cancel"), onClick: () => onOpenChange(false) }}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

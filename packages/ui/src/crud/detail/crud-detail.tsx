@@ -8,15 +8,13 @@ import { Stack } from "../../primitives/stack";
 import { slotAttributes, partAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { useFlatUIComponents } from "../../provider/ui-provider";
-import { ArrowLeftIcon, XIcon, TrashIcon } from "../shared/icons";
+import { ArrowLeftIcon, XIcon } from "../shared/icons";
+import { ActionBar, type ActionBarAction } from "../shared/action-bar";
 import type { SectionShellProps } from "../shared/section-shell";
 import { type FieldVariant, FieldVariantContext } from "../shared/types";
 import {
-  crudDetailActionFooterRowStyle,
   crudDetailActionFooterStyle,
-  crudDetailActionsGroupStyle,
   crudDetailActionsStyle,
-  crudDetailCloseActionStyle,
   crudDetailAuditStyle,
   crudDetailBodyStyle,
   crudDetailContentStyle,
@@ -347,19 +345,6 @@ export interface CrudDetailActionsProps {
   children?: ReactNode;
 }
 
-// The domain-action tier divides its row evenly; the standard row below it does not. The two rows
-// are different kinds of thing — the tier is a set of peers the record's state offers, and an even
-// share says so, while the standard row is Close on one side and what acts on the record on the
-// other, and that opposition is what its layout carries. Making the standard row divide evenly
-// dissolves it: Close becomes a fourth action of equal weight rather than the way out.
-//
-// `min-w-fit` overrides the primary variant's `min-w-32`. A flex child floors at its own content,
-// so a primary in this tier would claim 128px of a row whose even share is less and its neighbours
-// would absorb the difference — the row would fill the width without dividing it. `min-w-0` would
-// even out a genuinely longer label too, by cutting it off, and a footer button without its whole
-// label is what this tier exists to avoid.
-const ACTION_TIER_FILL = "flex-wrap [&>*]:min-w-fit [&>*]:flex-1";
-
 function DetailActions({ spread, className, children }: CrudDetailActionsProps) {
   return (
     <ActionsRow spread={spread} className={className}>
@@ -412,7 +397,12 @@ export interface CrudDetailDefaultActionsProps {
   /** Overrides the delete button label (defaults to the translated `common.delete`). */
   deleteLabel?: string;
   className?: string;
-  /** Extra action buttons rendered in the right-side group, before Edit. */
+  /**
+   * The record's own actions, drawn in the leading group ahead of the standard group; the bar folds
+   * them into a 「⋯」 menu when it is short of room, the `low` ones first.
+   */
+  actions?: readonly ActionBarAction[];
+  /** Nodes drawn at the head of the leading group as they are, never folded. Prefer `actions`. */
   children?: React.ReactNode;
   /** Disables Edit on its own (independent of `isPending`); pair with `editDisabledReason`. */
   editDisabled?: boolean;
@@ -424,131 +414,82 @@ export interface CrudDetailDefaultActionsProps {
   deleteDisabledReason?: string;
 }
 
-/**
- * Builds the standard footer row parts — the left Close/Back button and the right
- * Delete / children / Edit group — shared by {@link DetailDefaultActions} and
- * {@link DetailActionFooter}. A not-applicable Edit/Delete stays visible but disabled,
- * carrying a `title` reason, rather than being hidden — the action bar is stable.
- */
-function useStandardDetailActions({ onClose, onBack, onDelete, onEdit, isPending, closeLabel, backLabel, editLabel, deleteLabel, children, editDisabled, editDisabledReason, deleteDisabled, deleteDisabledReason }: CrudDetailDefaultActionsProps) {
-  const { Button } = useFlatUIComponents();
+/** The bar's standard group and leading actions for the props a detail footer takes. */
+function useStandardDetailBar({ onClose, onBack, onDelete, onEdit, isPending, closeLabel, backLabel, editLabel, deleteLabel, children, actions = [], editDisabled, editDisabledReason, deleteDisabled, deleteDisabledReason }: CrudDetailDefaultActionsProps) {
   const { t } = useTranslation("simplix/ui");
-  const hasLeft = Boolean(onBack || onClose);
   const headerHasClose = useContext(HeaderCloseContext);
   // Nothing but a close the header already draws: no way back, no command, no extra action.
-  const bare = !onBack && !onDelete && !onEdit && Children.toArray(children).length === 0 && (!onClose || headerHasClose);
-
-  // Close and Back leave the record, and they are the only way back out of the panel — so they
-  // are drawn as ordinary buttons, with a border the reader can find without hovering. A ghost
-  // tone would separate them from the domain actions beside them at the cost of the one thing
-  // they have to be: visible. What separates them here is the end of the row they sit at, and
-  // in `ActionFooter` the rule above them.
-  const leftButton = onBack ? (
-    <Button type="button" size="sm" variant="outline" onClick={onBack}>
-      <ArrowLeftIcon className="h-4 w-4" />
-      {backLabel ?? t("common.back")}
-    </Button>
-  ) : onClose ? (
-    <Button type="button" size="sm" variant="outline" onClick={onClose} {...partAttributes(crudDetailCloseActionStyle, { redundant: headerHasClose })}>
-      {closeLabel ?? t("common.close")}
-    </Button>
-  ) : null;
-
-  const rightGroup = (
-    <Flex gap="sm" {...partAttributes(crudDetailActionsGroupStyle, {})}>
-      {onDelete && (
-        // Named like the row's other actions: an icon-only button reaches
-        // assistive technology as an unnamed button, and the reader is left
-        // guessing what it removes.
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          data-action="delete"
-          onClick={onDelete}
-          disabled={isPending || deleteDisabled}
-          title={deleteDisabled ? deleteDisabledReason : undefined}
-        >
-          <TrashIcon className="h-4 w-4" />
-          {deleteLabel ?? t("common.delete")}
-        </Button>
-      )}
-      {children}
-      {onEdit && (
-        <Button
-          type="button"
-          size="sm"
-          variant="primary"
-          onClick={onEdit}
-          disabled={isPending || editDisabled}
-          title={editDisabled ? editDisabledReason : undefined}
-        >
-          {editLabel ?? t("common.edit")}
-        </Button>
-      )}
-    </Flex>
-  );
-
-  return { leftButton, rightGroup, hasLeft, bare };
+  const bare = !onBack && !onDelete && !onEdit && actions.length === 0 && Children.toArray(children).length === 0 && (!onClose || headerHasClose);
+  // Back is no CRUD verb: it leads the record's own actions, first because it goes back a step.
+  const leadingActions: ActionBarAction[] = [
+    ...(onBack ? [{ key: "back", label: backLabel ?? t("common.back"), icon: <ArrowLeftIcon className="h-4 w-4" />, onClick: onBack }] : []),
+    ...actions,
+  ];
+  const standard = {
+    remove: onDelete
+      ? {
+          label: deleteLabel ?? t("common.delete"),
+          onClick: onDelete,
+          disabled: isPending || deleteDisabled,
+          disabledReason: deleteDisabled ? deleteDisabledReason : undefined,
+          attributes: { "data-action": "delete" },
+        }
+      : undefined,
+    confirm: onEdit
+      ? {
+          label: editLabel ?? t("common.edit"),
+          onClick: onEdit,
+          disabled: isPending || editDisabled,
+          disabledReason: editDisabled ? editDisabledReason : undefined,
+          attributes: { "data-action": "edit" },
+        }
+      : undefined,
+    // The footer's close stands at the end of the standard group even where the header draws one,
+    // so every footer ends the same way.
+    exit: onClose && !onBack ? { label: closeLabel ?? t("common.close"), onClick: onClose, attributes: { "data-action": "close" } } : undefined,
+  };
+  return { leadingActions, standard, bare };
 }
 
 /**
- * Standard single-row detail footer: Close/Back on the left, Delete / extra children /
- * Edit on the right. Use {@link DetailActionFooter} when the entity has domain
- * lifecycle actions that need their own row above this one.
+ * Standard detail footer: the record's own actions in a leading group, the standard group of
+ * Delete, Edit and Close at the end (see {@link ActionBar}). A not-applicable Edit or Delete stays
+ * visible but disabled, carrying its reason, rather than being hidden: the bar is stable.
  */
 function DetailDefaultActions(props: CrudDetailDefaultActionsProps) {
-  const { leftButton, rightGroup, hasLeft, bare } = useStandardDetailActions(props);
+  const { leadingActions, standard, bare } = useStandardDetailBar(props);
+  const leading = Children.toArray(props.children).length > 0 ? props.children : undefined;
   return (
-    // `flex-wrap` without a grow: the buttons keep their own widths, and where they no longer fit
-    // the row takes a second line rather than pushing one of them outside the panel with nothing
-    // to scroll it back.
-    <ActionsRow bare={bare} className={cn("flex-wrap", hasLeft ? "justify-between" : "justify-end", props.className)}>
-      {leftButton}
-      {rightGroup}
+    <ActionsRow bare={bare} className={props.className}>
+      <ActionBar actions={leadingActions} leading={leading} {...standard} />
     </ActionsRow>
   );
 }
 
 // ── Detail.ActionFooter ──
 //
-// ┌─────────────────────────────────────┐
-// │ ActionFooter  (border-t)            │
-// │  [ Submit ] [ Review ] [ Cancel ]   │  ← domain lifecycle actions (wrap)
-// │ ┌──────────┐   ┌──────────┐ ┌──────┐│
-// │ │ ← Close  │   │ 🗑 Delete │ │ Edit ││  ← standard row
-// │ └──────────┘   └──────────┘ └──────┘│
-// └─────────────────────────────────────┘
+// The same bar as DefaultActions, with the domain actions handed as nodes.
 
 /** Props for the CrudDetail.ActionFooter sub-component. */
-export interface CrudDetailActionFooterProps extends CrudDetailDefaultActionsProps {
+export interface CrudDetailActionFooterProps extends Omit<CrudDetailDefaultActionsProps, "actions"> {
   /**
-   * Domain lifecycle action buttons (submit, review, cancel, resend, renew, …) that
-   * fill the footer's top row. Actions that are not currently applicable stay visible
-   * but disabled (with a `title` reason) rather than being hidden, so the action bar is
-   * stable regardless of the record's state.
+   * Domain lifecycle action buttons (submit, review, cancel, resend, renew, …) the caller draws,
+   * at the head of the leading group. They are never folded; `leadingActions` are.
    */
   actions: ReactNode;
+  /** Leading actions the bar draws and can fold into its 「⋯」 menu, after `actions`. */
+  leadingActions?: readonly ActionBarAction[];
 }
 
 /**
- * Two-tier detail footer: a wrapping row of domain lifecycle `actions` on top, the
- * standard Close/Back + Delete/Edit row beneath — for detail panels whose entity has
- * more actions than the single {@link DetailDefaultActions} row holds. The two rows
- * share one divider above the whole block.
+ * Detail footer whose leading group starts with domain action nodes the caller draws itself; the
+ * same bar as {@link DetailDefaultActions} otherwise.
  */
-function DetailActionFooter({ actions, ...rest }: CrudDetailActionFooterProps) {
-  const { leftButton, rightGroup, hasLeft } = useStandardDetailActions(rest);
+function DetailActionFooter({ actions, leadingActions, ...rest }: CrudDetailActionFooterProps) {
+  const bar = useStandardDetailBar({ ...rest, actions: leadingActions });
   return (
     <Stack gap="sm" className={rest.className} {...partAttributes(crudDetailActionFooterStyle, {})}>
-      <Flex gap="sm" align="center" className={ACTION_TIER_FILL}>
-        {actions}
-      </Flex>
-      {/* A divider separates the domain-action tier from the standard row. */}
-      <Flex gap="sm" align="center" className={cn("flex-wrap", hasLeft ? "justify-between" : "justify-end")} {...partAttributes(crudDetailActionFooterRowStyle, {})}>
-        {leftButton}
-        {rightGroup}
-      </Flex>
+      <ActionBar actions={bar.leadingActions} leading={actions} {...bar.standard} />
     </Stack>
   );
 }

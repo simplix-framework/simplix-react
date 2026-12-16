@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ActionBar } from "../../crud/shared/action-bar";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
@@ -289,7 +290,7 @@ function LocationPickerDialog({
   markerIcon,
   fallbackTileUrl,
 }: LocationPickerDialogProps) {
-  const { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } = useFlatUIComponents();
+  const { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const center = safeCenter(latitude, longitude);
 
@@ -452,22 +453,11 @@ function LocationPickerDialog({
         </div>
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            {t("field.cancelLocation")}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => onConfirm(tempLat, tempLng)}
-          >
-            {t("field.confirmLocation")}
-          </Button>
+          {/* The picked point is saved into the field: the standard group's commit, then the way out. */}
+          <ActionBar
+            confirm={{ label: t("field.confirmLocation"), onClick: () => onConfirm(tempLat, tempLng) }}
+            exit={{ label: t("field.cancelLocation"), onClick: () => onOpenChange(false) }}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { useScrollEdges } from "../form/use-scroll-edges";
 
-import { slotAttributes, slotClassNames } from "../../design/slot-style";
+import { partAttributes, slotAttributes, slotClassNames } from "../../design/slot-style";
+import { actionBarButtonStyle, actionBarGroupStyle, actionBarStyle } from "./action-bar.style";
 import { cn } from "../../utils/cn";
 import {
   alertPanelActionStyle,
@@ -191,3 +192,30 @@ export const ALERT_CANCEL_CLASS = cn(ALERT_BUTTON_STRUCTURE, slotClassNames(aler
  * to look like it. The panels themselves use `ALERT_BUTTON_STRUCTURE` with `alertActionAttributes`.
  */
 export const ALERT_ACTION_CLASS = cn(ALERT_BUTTON_STRUCTURE, slotClassNames(alertPanelActionStyle)());
+
+/**
+ * The structure of an alert panel's button drawn in the footer bar's look (see {@link ActionBar}):
+ * the shape `Button` would give it, the tone from {@link alertBarAttributes}.
+ */
+export const ALERT_BAR_BUTTON_STRUCTURE =
+  "inline-flex h-8 items-center justify-center gap-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed";
+
+/** Attributes that draw an alert panel's button as a button of the footer bar in `tone`. */
+export function alertBarAttributes(tone: "remove" | "confirm" | "emphasis" | "caution" | "plain") {
+  return partAttributes(actionBarButtonStyle, { tone });
+}
+
+/**
+ * An alert panel's footer laid out as the footer bar is: the panel's own action leading, the
+ * standard group (delete or discard, then cancel) at the end. The nodes are `AlertDialog.Action`
+ * and `AlertDialog.Cancel` elements drawn with {@link alertBarAttributes}, so Radix keeps its
+ * focus on Cancel when the panel opens.
+ */
+export function AlertBarActions({ leading, standard }: { readonly leading?: ReactNode; readonly standard?: ReactNode }) {
+  return (
+    <div {...slotAttributes(actionBarStyle, { stack: false, lone: !leading })}>
+      {leading ? <div {...slotAttributes(actionBarGroupStyle, { fill: false })}>{leading}</div> : null}
+      {standard ? <div {...slotAttributes(actionBarGroupStyle, { fill: false })}>{standard}</div> : null}
+    </div>
+  );
+}

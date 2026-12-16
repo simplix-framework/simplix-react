@@ -1,4 +1,5 @@
 import { useTranslation } from "@simplix-react/i18n/react";
+import { ActionBar } from "../shared/action-bar";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { Stack } from "../../primitives";
@@ -177,7 +178,7 @@ export function TreeMoveDialog<T>({
   description,
   rootLabel,
 }: TreeMoveDialogProps<T>) {
-  const { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } = useFlatUIComponents();
+  const { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const idField = config.idField ?? ("id" as keyof T & string);
 
@@ -309,10 +310,11 @@ export function TreeMoveDialog<T>({
           </div>
         </Stack>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button onClick={handleMove}>{t("tree.move")}</Button>
+          {/* Moving is the dialog's own action, not a CRUD verb: it leads, filled to be pressed first. */}
+          <ActionBar
+            actions={[{ key: "move", label: t("tree.move"), tone: "emphasis", onClick: handleMove }]}
+            exit={{ label: t("common.cancel"), onClick: () => onOpenChange(false) }}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

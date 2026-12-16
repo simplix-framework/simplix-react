@@ -1,7 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 
-import { ALERT_BUTTON_STRUCTURE, alertCancelAttributes, alertDangerActionAttributes, AlertPanel } from "../shared/alert-panel";
+import { ALERT_BAR_BUTTON_STRUCTURE, alertBarAttributes, AlertBarActions, AlertPanel } from "../shared/alert-panel";
 
 /** Props for the {@link CrudDelete} confirmation dialog. */
 export interface CrudDeleteProps {
@@ -70,21 +70,26 @@ export function CrudDelete({
       title={displayTitle}
       description={displayDescription}
       actions={
-        <>
-          <AlertDialog.Cancel className={ALERT_BUTTON_STRUCTURE} {...alertCancelAttributes} disabled={loading}>
-            {cancelLabel ?? t("common.cancel")}
-          </AlertDialog.Cancel>
-          <AlertDialog.Action
-            onClick={(e) => {
-              e.preventDefault();
-              onConfirm();
-            }}
-            className={ALERT_BUTTON_STRUCTURE} {...alertDangerActionAttributes}
-            disabled={loading}
-          >
-            {loading ? (deletingLabel ?? t("common.deleting")) : (deleteLabel ?? t("common.delete"))}
-          </AlertDialog.Action>
-        </>
+        <AlertBarActions
+          standard={
+            <>
+              <AlertDialog.Action
+                onClick={(e) => {
+                  e.preventDefault();
+                  onConfirm();
+                }}
+                className={ALERT_BAR_BUTTON_STRUCTURE}
+                {...alertBarAttributes("remove")}
+                disabled={loading}
+              >
+                {loading ? (deletingLabel ?? t("common.deleting")) : (deleteLabel ?? t("common.delete"))}
+              </AlertDialog.Action>
+              <AlertDialog.Cancel className={ALERT_BAR_BUTTON_STRUCTURE} {...alertBarAttributes("plain")} disabled={loading}>
+                {cancelLabel ?? t("common.cancel")}
+              </AlertDialog.Cancel>
+            </>
+          }
+        />
       }
     />
   );

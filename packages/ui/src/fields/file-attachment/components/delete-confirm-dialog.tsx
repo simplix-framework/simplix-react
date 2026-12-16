@@ -1,4 +1,5 @@
 import { useTranslation } from '@simplix-react/i18n/react'
+import { ActionBar } from "../../../crud/shared/action-bar";
 import { useFlatUIComponents } from '../../../provider/ui-provider'
 
 export interface DeleteConfirmDialogProps {
@@ -30,7 +31,6 @@ export function DeleteConfirmDialog({
     DialogTitle,
     DialogDescription,
     DialogFooter,
-    Button,
   } = useFlatUIComponents()
 
   return (
@@ -49,17 +49,10 @@ export function DeleteConfirmDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isDeleting}>
-            {t('file.remove.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={isDeleting}
-          >
-            {isDeleting ? t('file.remove.deleting') : t('file.remove.confirm')}
-          </Button>
+          <ActionBar
+            remove={{ label: isDeleting ? t('file.remove.deleting') : t('file.remove.confirm'), onClick: onConfirm, disabled: isDeleting }}
+            exit={{ label: t('file.remove.cancel'), onClick: onClose, disabled: isDeleting }}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
