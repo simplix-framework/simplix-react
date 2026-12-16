@@ -23,8 +23,11 @@ export const timeRangeSelectorStyle = defineSlotStyle({
 export const timeRangeControlsStyle = defineSlotStyle({
   slot: "time-range-controls",
   base: "gap-2 px-2 pt-2 pb-1",
-  variants: {},
-  defaultVariants: {},
+  variants: {
+    // stacked: a bar narrower than the preset row, whose range badge takes the first line.
+    layout: { row: "", stacked: "gap-y-1.5" },
+  },
+  defaultVariants: { layout: "row" },
 });
 
 /** The window and calendar button groups. */

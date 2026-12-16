@@ -86,32 +86,23 @@ interface PresetBarProps {
   onClear?: () => void;
   isCustom: boolean;
   onZoomOut: () => void;
-  /** Whether a span is selected — the two selection actions only mean something then. */
+  /** Whether the controls bar is narrower than {@link PRESET_ROW_MIN_PX}: the presets fold into a select. */
+  compact: boolean;
   t: TFunc;
 }
 
 /**
  * Below this controls-bar width the eleven presets no longer fit beside the range badge, and
- * the row folds into a select. Measured on the bar rather than on the preset group itself: the
- * group is what gets squeezed, so its own width never tells you it has run out of room.
+ * the row folds into a select while the badge takes a line of its own. Measured on the bar rather
+ * than on the preset group itself: the group is what gets squeezed, so its own width never tells
+ * you it has run out of room.
  */
-const PRESET_ROW_MIN_PX = 620;
+export const PRESET_ROW_MIN_PX = 620;
 
 /** Value of the compact select's entry that clears the selection; no preset key is written this way. */
 const CLEAR_OPTION = "__clear__";
 
-export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZoomOut, t }: PresetBarProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current?.parentElement;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < PRESET_ROW_MIN_PX));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZoomOut, compact, t }: PresetBarProps) {
   const customChip = isCustom && (
     <button
       type="button"
@@ -137,13 +128,12 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
   if (compact) {
     return (
       <div
-        ref={ref}
         className="flex items-center"
         {...slotAttributes(timeRangePresetsStyle, { layout: "compact" })}
       >
         {customChip}
         <select
-          className="h-6"
+          className="h-8"
           {...slotAttributes(timeRangePresetSelectStyle, {})}
           value={activeKey ?? ""}
           onChange={(e) => {
@@ -155,12 +145,12 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
             const picked = presets.find((p) => p.key === e.target.value);
             if (picked) onSelect(picked);
           }}
-          aria-label={t("timeRange.window", { defaultValue: "Window" })}
+          aria-label={t("timeRange.window", { defaultValue: "Range" })}
         >
           {/* Nothing selected: the select reads as a prompt, not as one of the windows. */}
           {activeKey === null && (
             <option value="" disabled hidden>
-              {t("timeRange.window", { defaultValue: "Window" })}
+              {t("timeRange.window", { defaultValue: "Range" })}
             </option>
           )}
           {presets.map((preset) => (
@@ -178,7 +168,6 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
 
   return (
     <div
-      ref={ref}
       className="flex items-center"
       {...slotAttributes(timeRangePresetsStyle, { layout: "row" })}
     >
@@ -337,6 +326,15 @@ export function TimeLabels({ labels }: { labels: { pct: number; text: string }[]
     ? Math.max(1, Math.ceil((labels.length * LABEL_MIN_PX) / width))
     : 1;
 
+  // The last label always survives: it names where the window ends. The kept label before it
+  // gives way when the two would touch, or the axis reads "00:0000:00".
+  const lastIdx = labels.length - 1;
+  const beforeLast = lastIdx > 0 ? (lastIdx - 1) - ((lastIdx - 1) % step) : -1;
+  const dropBeforeLast = beforeLast > 0 && width > 0
+    && (labels[lastIdx].pct - labels[beforeLast].pct) * width < LABEL_MIN_PX;
+  const shown = (i: number) =>
+    i === lastIdx || (i % step === 0 && !(dropBeforeLast && i === beforeLast));
+
   return (
     <div
       ref={ref}
@@ -344,8 +342,7 @@ export function TimeLabels({ labels }: { labels: { pct: number; text: string }[]
       {...slotAttributes(timeRangeLabelsStyle, {})}
     >
       {labels.map((l, i) => {
-        // The last label always survives: it names where the window ends.
-        if (i % step !== 0 && i !== labels.length - 1) return null;
+        if (!shown(i)) return null;
         const atStart = l.pct <= 0.001;
         const atEnd = l.pct >= 0.999;
         const translate = atStart ? "translate-x-0" : atEnd ? "-translate-x-full" : "-translate-x-1/2";

@@ -15,6 +15,7 @@ import {
   NavButton,
   NowIndicator,
   PresetBar,
+  PRESET_ROW_MIN_PX,
   SelectionBox,
   TimeLabels,
 } from "./components";
@@ -611,6 +612,18 @@ export function TimeRangeSelector({
 
   const isCustom = activePreset.key === CUSTOM_PRESET_KEY;
 
+  // A narrow bar folds the presets into a select and gives the range badge a line of its own, so
+  // the badge never runs under the calendar, "Now" and the select (they could not be pressed).
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = controlsRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < PRESET_ROW_MIN_PX));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // ── Render ──
   return (
     <div
@@ -624,11 +637,12 @@ export function TimeRangeSelector({
           axis as `auto` too, and the hover tooltip is positioned to hang below the heatmap, so a
           scrolling root turns it into a vertical scrollbar. */}
       <div
-        className="flex min-w-0 items-center justify-between overflow-x-auto"
-        {...slotAttributes(timeRangeControlsStyle, {})}
+        ref={controlsRef}
+        className={cn("flex min-w-0 items-center justify-between", compact ? "flex-wrap" : "overflow-x-auto")}
+        {...slotAttributes(timeRangeControlsStyle, { layout: compact ? "stacked" : "row" })}
       >
         <div
-          className="flex min-w-0 items-center"
+          className={cn("flex min-w-0 items-center", compact && "contents")}
           {...slotAttributes(timeRangeControlsStartStyle, {})}
         >
           {/* The selected span, and the two things that can be done to the selection inside it, as
@@ -636,7 +650,7 @@ export function TimeRangeSelector({
               no span to name: the window on screen is only the strip's default, and writing its
               range here would read as a selection the list under it does not carry. */}
           {value && (
-            <div className="flex items-center">
+            <div className={cn("flex items-center", compact && "basis-full")}>
               {/* The badge closes the group's right edge itself when nothing follows it, rather
                   than leaning on a filler element to round the corner. */}
               <span
@@ -720,6 +734,7 @@ export function TimeRangeSelector({
           onClear={onClear ? handleReset : undefined}
           isCustom={isCustom}
           onZoomOut={handleZoomOut}
+          compact={compact}
           t={t}
         />
       </div>

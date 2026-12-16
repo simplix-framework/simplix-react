@@ -33,6 +33,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
 }));
 
 import { TimeRangeSelector } from "../../base/inputs/time-range-selector";
+import { TimeLabels } from "../../base/inputs/time-range-selector/components";
 import type { TimeRange } from "../../base/inputs/time-range-selector/types";
 
 afterEach(cleanup);
@@ -221,5 +222,70 @@ describe("TimeRangeSelector assistive summary", () => {
     expect(liveRegions()).toHaveLength(1);
     fireEvent.click(preset("1d"));
     expect(liveRegions()).toHaveLength(0);
+  });
+});
+
+describe("TimeLabels", () => {
+  function renderAt(width: number, count: number) {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        cb: ResizeObserverCallback;
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb;
+        }
+        observe() {
+          this.cb([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const labels = Array.from({ length: count }, (_, i) => ({ pct: i / (count - 1), text: `L${i}` }));
+    const view = render(<TimeLabels labels={labels} />);
+    const texts = Array.from(view.container.querySelectorAll("span")).map((s) => s.textContent);
+    vi.unstubAllGlobals();
+    return texts;
+  }
+
+  it("drops the kept label before the last when the two would touch", () => {
+    // Eight labels over 250px keep every second one; L6 sits 35px from L7, closer than a label needs.
+    expect(renderAt(250, 8)).toEqual(["L0", "L2", "L4", "L7"]);
+  });
+
+  it("keeps the label before the last when there is room for both", () => {
+    // Eight labels over 600px keep every one; neighbours are 85px apart.
+    expect(renderAt(600, 8)).toEqual(["L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7"]);
+  });
+});
+
+describe("TimeRangeSelector narrow bar", () => {
+  it("gives the range badge a line of its own, above the calendar, Now and the select", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        cb: ResizeObserverCallback;
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb;
+        }
+        observe() {
+          this.cb([{ contentRect: { width: 343 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const view = render(<TimeRangeSelector value={POPULATED} onChange={vi.fn()} fetchCounts={fetchCounts} />);
+      const controls = view.container.querySelector('[data-slot="time-range-controls"]')!;
+      expect(controls.getAttribute("data-layout")).toBe("stacked");
+      const badgeGroup = controls.querySelector('[data-slot="time-range-badge"]')!.parentElement!;
+      expect(badgeGroup.className).toContain("basis-full");
+      // The start group gives up its box, so the calendar and Now sit on the select's line.
+      expect(controls.querySelector('[data-slot="time-range-controls-start"]')!.className).toContain("contents");
+      expect(screen.getByRole("combobox")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
