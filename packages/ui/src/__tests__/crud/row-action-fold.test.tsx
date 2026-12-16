@@ -135,3 +135,31 @@ describe("a card keeps 「보기」 and folds the rest", () => {
     expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["common.moreActions"]);
   });
 });
+
+describe("the row actions' column", () => {
+  it("is pinned to the table's end, and casts its shadow only while the table overflows", () => {
+    mockContainerWidth = 850;
+    const rect = measureTable();
+    try {
+      const view = render(list(actionsOf()));
+      const pinned = view.container.querySelectorAll('[data-part="crud-list-pinned-cell"]');
+      // The header and the one row's cell.
+      expect(pinned).toHaveLength(2);
+      // Folded, the table measures 840px in the 850px list: it no longer overflows.
+      expect(view.container.querySelector("[data-overflowing]")?.getAttribute("data-overflowing")).toBe("false");
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it("marks a table still wider than its list as overflowing", () => {
+    mockContainerWidth = 850;
+    const rect = vi.spyOn(HTMLTableElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1000 } as DOMRect);
+    try {
+      const view = render(list(actionsOf()));
+      expect(view.container.querySelector("[data-overflowing]")?.getAttribute("data-overflowing")).toBe("true");
+    } finally {
+      rect.mockRestore();
+    }
+  });
+});

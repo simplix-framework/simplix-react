@@ -390,3 +390,17 @@ export const crudListStyle = defineSlotStyle({
   variants: { placement: { page: "", detail: "" } },
   defaultVariants: { placement: "page" },
 });
+
+/**
+ * A cell of the column pinned to the table's end edge (the row's actions): it stays in view while
+ * the rest of a table wider than its list scrolls sideways. It is opaque, so the columns scroll
+ * under it, and it takes the row's tint through `--pin-tint`, which a row state sets. While the
+ * table overflows it casts a shadow over what scrolls under it.
+ */
+export const crudListPinnedCellStyle = defineSlotStyle({
+  slot: "crud-list-pinned-cell",
+  as: "part",
+  base: "sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [[data-overflowing=true]_&]:shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.18)]",
+  variants: {},
+  defaultVariants: {},
+});

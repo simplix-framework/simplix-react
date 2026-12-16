@@ -69,6 +69,7 @@ export const listSlots: Record<string, string> = {
     "crud-list-sort-single": "hidden",
     "crud-list-sort-pair": "inline",
     // The row marks: hovered, selected, the open record (an accent rule at its start), the keyboard's row.
+    "crud-list-pinned-cell": "[tr:hover>&]:[--pin-tint:var(--surface-2)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--primary-soft)] [tr[data-part-active=true]>&]:[--pin-tint:var(--primary-soft)] [thead_&]:bg-[var(--table-head)]",
     "crud-list-row selected=true": "bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)]",
     "crud-list-row active=true": "bg-[var(--primary-soft)] shadow-[var(--shadow-row-mark)] hover:bg-[var(--primary-soft)]",
     "crud-list-row focused=true": "shadow-[inset_0_0_0_1.5px_var(--ring)]",

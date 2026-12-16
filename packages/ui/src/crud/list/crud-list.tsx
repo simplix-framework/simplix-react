@@ -27,6 +27,7 @@ import {
   writeColumnWidths,
   type ColumnSizing,
   columnAlignClass,
+  columnPinProps,
   headerWidthStyle,
 } from "./column-widths";
 import {useFlatUIComponents} from "../../provider/ui-provider";
@@ -900,6 +901,7 @@ function ReorderableTable<T>({
               <TableHead
                 key={header.id}
                 className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
+                {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                 style={headerWidthStyle(
                   readerWidth,
                   header.column.getSize(),
@@ -1357,6 +1359,14 @@ function ListTable<T>({
   // on screen: the widest tier still drawn learns the measured width and drops on the next render.
   // With no tier left to drop, the card breakpoint learns it instead. Skipped while the reader has
   // resized a column, because a table they widened on purpose is meant to scroll.
+  // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
+  // casts its shadow over what scrolls under it only then.
+  const [overflowing, setOverflowing] = useState(false);
+  useLayoutEffect(() => {
+    const table = containerRef.current?.querySelector("table");
+    const next = !!table && containerWidth > 0 && Math.ceil(table.getBoundingClientRect().width) > containerWidth + 1;
+    if (next !== overflowing) setOverflowing(next);
+  });
   const hasReaderWidths = Object.keys(columnWidths).length > 0;
   const hasReaderColumns = (shownColumns?.size ?? 0) > 0;
   useLayoutEffect(() => {
@@ -1557,7 +1567,8 @@ function ListTable<T>({
             <RowActionCell row={row.original} actions={actions!} variant={actionVariant} fold={foldActions} />
           ),
         size: colWidth,
-        meta: { fixed: true } satisfies ColumnSizing,
+        // Pinned: a table wider than its list scrolls sideways and the row's actions stay in view.
+        meta: { fixed: true, pinned: "end" } satisfies ColumnSizing,
       });
     }
 
@@ -1687,6 +1698,7 @@ function ListTable<T>({
   return (
     <div
       ref={containerRef}
+      data-overflowing={overflowing}
       className={cn(
         "w-full",
         framed && frame?.fill && "flex min-h-0 flex-1 flex-col",
@@ -1874,6 +1886,7 @@ function ListTable<T>({
                         <TableHead
                           key={header.id}
                           className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
+                          {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                           style={headerWidthStyle(
                             readerWidth,
                             header.column.getSize(),
@@ -1935,6 +1948,7 @@ function ListTable<T>({
                               <TableCell
                                 key={cell.id}
                                 className={cn(cellFitClass(cell.column.columnDef.meta as ColumnSizing | undefined), columnAlignClass(cell.column.columnDef.meta as ColumnSizing | undefined))}
+                                {...columnPinProps(cell.column.columnDef.meta as ColumnSizing | undefined)}
                                 {...rowClickIgnoreForColumn(cell.column.id)}
                                 {...sizedCellProps(
                                   cell.column.id,

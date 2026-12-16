@@ -14,6 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - A list's row actions fold into one 「⋯」 button (`RowActionCell` `fold`, `ActionFold`) when its table is wider than the list: the list measures the drawn table and folds the actions before it drops a column, so the decision holds for any column count. A folded action keeps its glyph, its name and the reason it is disabled, and `getActionColumnWidth` takes the fold. A card keeps 「보기」 as a button beside the 「⋯」 that holds the rest, both 40px (`row-actions-strip-button large=true`); a single other action stays a button of its own. `common.moreActions` names the button in Korean, English and Japanese.
+- The row actions' column of a list table is pinned to its end edge (`ColumnSizing` `pinned: "end"`, `columnPinProps`): a table wider than its list scrolls sideways under it with its content uncut, and the column casts a shadow while the table overflows.
 
 ### Fixed
 

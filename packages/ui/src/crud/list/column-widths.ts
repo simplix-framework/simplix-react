@@ -1,3 +1,5 @@
+import { partAttributes } from "../../design/slot-style";
+import { crudListPinnedCellStyle } from "./crud-list.style";
 /**
  * Where a reader's column widths live between visits.
  *
@@ -161,6 +163,11 @@ export interface ColumnSizing {
    * fixed column; a flexible one already rests on its floor and keeps truncating its free text.
    */
   readonly fitContent?: boolean;
+  /**
+   * The column stays at the table's end edge while the rest scrolls sideways under it (the row's
+   * actions, which a reader needs on every row whatever column they have scrolled to).
+   */
+  readonly pinned?: "end";
 }
 
 /**
@@ -211,4 +218,12 @@ export function headerWidthStyle(
   if (meta?.fixed === true) return sizedHeaderStyle(size);
   if (meta?.flexible === true) return { width: size };
   return undefined;
+}
+
+/**
+ * The attributes a header or a cell takes for its column's pinning: the pinned cell's part, or
+ * nothing for a column that scrolls with the table.
+ */
+export function columnPinProps(meta: ColumnSizing | undefined): Record<string, string> {
+  return meta?.pinned === "end" ? partAttributes(crudListPinnedCellStyle, {}) : {};
 }
