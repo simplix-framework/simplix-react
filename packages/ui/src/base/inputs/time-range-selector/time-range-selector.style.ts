@@ -33,7 +33,8 @@ export const timeRangeControlsStyle = defineSlotStyle({
 /** The window and calendar button groups. */
 export const timeRangeControlsStartStyle = defineSlotStyle({
   slot: "time-range-controls-start",
-  base: "gap-1.5",
+  // The calendar and 「Now」 meet without a gap: they are one set, ruled apart by a border.
+  base: "",
   variants: {},
   defaultVariants: {},
 });
@@ -44,8 +45,7 @@ export const timeRangeActionStyle = defineSlotStyle({
   base: `border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
   variants: {
     kind: {
-      expand: "rounded-l-md border",
-      clear: "rounded-r-md border-y border-r",
+      expand: "rounded-md border",
       calendar: "rounded-l-md border",
       now: "rounded-r-md border-y border-r px-1.5 text-xs font-medium",
     },
@@ -103,18 +103,10 @@ export const timeRangeNavButtonStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The chip marking a custom window. */
-export const timeRangeCustomChipStyle = defineSlotStyle({
-  slot: "time-range-custom-chip",
-  base: `gap-1 pl-2 pr-1 py-0.5 rounded text-xs font-medium bg-primary text-primary-foreground ${RAISED_RING}`,
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The clear glyph holder inside the custom chip. */
-export const timeRangeCustomChipClearStyle = defineSlotStyle({
-  slot: "time-range-custom-chip-clear",
-  base: "rounded-sm hover:bg-primary-foreground/20",
+/** The small 「×」 after the presets that clears the selected window. */
+export const timeRangeClearStyle = defineSlotStyle({
+  slot: "time-range-clear",
+  base: `ml-0.5 rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${RAISED_RING}`,
   variants: {},
   defaultVariants: {},
 });

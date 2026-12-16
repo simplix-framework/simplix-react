@@ -19,7 +19,7 @@ import {
   SelectionBox,
   TimeLabels,
 } from "./components";
-import { AlertIcon, CalendarIcon, ClearIcon, ExpandIcon } from "./icons";
+import { AlertIcon, CalendarIcon, ExpandIcon } from "./icons";
 import {
   timeRangeActionStyle,
   timeRangeRangeGlyphStyle,
@@ -52,7 +52,6 @@ import {
 } from "./helpers";
 import { heatmapColors } from "./themes";
 import {
-  CUSTOM_PRESET_KEY,
   DEFAULT_PRESETS,
   DEFAULT_WINDOW_KEY,
   DRAG_CLICK_THRESHOLD,
@@ -238,14 +237,6 @@ export function TimeRangeSelector({
       }
     }
   }, [value]);
-
-  // ── Previous (non-custom) window, restored by the Custom chip's zoom-out ──
-  const prevWindowRef = useRef<{ preset: WindowPreset; viewFrom: Date }>({ preset: activePreset, viewFrom });
-  useEffect(() => {
-    if (activePreset.key !== CUSTOM_PRESET_KEY) {
-      prevWindowRef.current = { preset: activePreset, viewFrom };
-    }
-  }, [activePreset, viewFrom]);
 
   // ── Selection highlight ──
   const selectionOverlay = useMemo(() => {
@@ -444,14 +435,6 @@ export function TimeRangeSelector({
     onChange({ from: value.from, to: value.to, bucketMinutes: custom.bucketMinutes });
   }, [value, presets, onChange]);
 
-  const handleZoomOut = useCallback(() => {
-    const prev = prevWindowRef.current;
-    if (prev && prev.preset.key !== CUSTOM_PRESET_KEY) {
-      setActivePreset(prev.preset);
-      setViewFrom(prev.viewFrom);
-    }
-  }, []);
-
   // ── Pointer drag selection (unified mouse / touch / pen) ──
   const dragContainerRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
@@ -611,7 +594,6 @@ export function TimeRangeSelector({
     [activePreset, bucketCount, viewFrom, selectionOverlay, onChange, handleNavigate, handleReset],
   );
 
-  const isCustom = activePreset.key === CUSTOM_PRESET_KEY;
 
   // A bar narrower than the preset row folds the presets into a menu at its end.
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -642,6 +624,9 @@ export function TimeRangeSelector({
     </PopoverContent>
   );
   const calendarLabel = t("timeRange.calendar", { defaultValue: "Calendar" });
+  // The narrow bar writes the range without the current year, which leaves room for its 「×」; the
+  // accessible name keeps the whole range.
+  const writtenRange = compact ? formatRangeDisplay(shownRange.from, shownRange.to, locale, hour12, displayZone, true) : rangeText;
 
   // ── Render ──
   return (
@@ -679,7 +664,7 @@ export function TimeRangeSelector({
                 <span className="inline-flex shrink-0 items-center self-stretch" {...slotAttributes(timeRangeRangeGlyphStyle, { ruled: !!value })}>
                   <CalendarIcon className="relative top-px size-3.5" />
                 </span>
-                {value && <span className="truncate">{rangeText}</span>}
+                {value && <span className="truncate">{writtenRange}</span>}
               </button>
             </PopoverTrigger>
             {calendarPopover}
@@ -692,31 +677,19 @@ export function TimeRangeSelector({
           >
             {t("timeRange.now", { defaultValue: "Now" })}
           </button>
-          {/* The two things that can be done to a span selected inside the window. The narrow bar
-              keeps them in its preset menu. */}
+          {/* Widening the window to a span selected inside it. The narrow bar keeps it in its preset
+              menu; the selection is cleared by the 「×」 after the presets. */}
           {!compact && selectionOverlay && (
-            <div className="ml-1.5 flex items-center">
-              <button
-                type="button"
-                className="inline-flex h-7 w-7 items-center justify-center"
-                {...slotAttributes(timeRangeActionStyle, { kind: "expand" })}
-                onClick={handleExpandToSelection}
-                aria-label={t("timeRange.expand", { defaultValue: "Expand to selection" })}
-                title={t("timeRange.expand", { defaultValue: "Expand to selection" })}
-              >
-                <ExpandIcon size={9} />
-              </button>
-              <button
-                type="button"
-                className="inline-flex h-7 w-7 items-center justify-center"
-                {...slotAttributes(timeRangeActionStyle, { kind: "clear" })}
-                onClick={handleReset}
-                aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
-                title={t("timeRange.clear", { defaultValue: "Clear selection" })}
-              >
-                <ClearIcon size={9} />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="ml-1.5 inline-flex h-7 w-7 items-center justify-center"
+              {...slotAttributes(timeRangeActionStyle, { kind: "expand" })}
+              onClick={handleExpandToSelection}
+              aria-label={t("timeRange.expand", { defaultValue: "Expand to selection" })}
+              title={t("timeRange.expand", { defaultValue: "Expand to selection" })}
+            >
+              <ExpandIcon size={9} />
+            </button>
           )}
         </div>
         <PresetBar
@@ -725,8 +698,6 @@ export function TimeRangeSelector({
           activeKey={value ? activePreset.key : null}
           onSelect={handlePresetChange}
           onClear={onClear ? handleReset : undefined}
-          isCustom={isCustom}
-          onZoomOut={handleZoomOut}
           compact={compact}
           onExpand={compact && selectionOverlay ? handleExpandToSelection : undefined}
           t={t}

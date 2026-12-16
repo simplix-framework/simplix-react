@@ -126,6 +126,8 @@ export function formatRangeDisplay(
   locale?: string,
   hour12?: boolean,
   timeZone?: string,
+  /** Leaves the year out when the range lies in the current year (the narrow bar, short of room). */
+  omitCurrentYear = false,
 ): string {
   // Same-day is judged in the display zone (browser zone when omitted).
   const dayKey = (d: Date) => d.toLocaleDateString("en-CA", timeZone ? { timeZone } : undefined);
@@ -147,8 +149,10 @@ export function formatRangeDisplay(
   // has room for the range only once the repeat is gone.
   const yearOf = (d: Date) => d.toLocaleDateString("en-CA", { year: "numeric", ...(timeZone ? { timeZone } : {}) });
   const { year: _year, ...monthDayOpts } = dateOpts;
-  const endDateOpts = yearOf(from) === yearOf(to) ? monthDayOpts : dateOpts;
-  return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleDateString(loc, endDateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`;
+  const sameYear = yearOf(from) === yearOf(to);
+  const endDateOpts = sameYear ? monthDayOpts : dateOpts;
+  const startDateOpts = omitCurrentYear && sameYear && yearOf(from) === yearOf(new Date()) ? monthDayOpts : dateOpts;
+  return `${from.toLocaleDateString(loc, startDateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleDateString(loc, endDateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`;
 }
 
 /**

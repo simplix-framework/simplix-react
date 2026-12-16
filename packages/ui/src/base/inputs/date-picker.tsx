@@ -148,6 +148,11 @@ export interface DatePickerProps {
   displayZone?: string;
   /** Optional label shown under the calendar, e.g. "Site time · Asia/Seoul". Defaults to the IANA id. */
   displayZoneLabel?: React.ReactNode;
+  /**
+   * Opens the calendar under the field on a phone too, as on a wide window, where it otherwise opens
+   * as a dialog. For a field that stands inside a popover of its own (the time range's from and to).
+   */
+  popoverOnPhone?: boolean;
 }
 
 /**
@@ -186,6 +191,7 @@ export function DatePicker({
   minuteStep = 1,
   displayZone,
   displayZoneLabel,
+  popoverOnPhone = false,
 }: DatePickerProps) {
   const { t, locale: currentLocale } = useTranslation("simplix/ui");
   const locale = localeProp ?? currentLocale;
@@ -353,6 +359,7 @@ export function DatePicker({
       {...slotAttributes(datePickerStyle, { joined })}
     >
     <ResponsivePopover
+      popoverOnPhone={popoverOnPhone}
       open={open}
       onOpenChange={handleOpenChange}
       title={defaultPlaceholder}

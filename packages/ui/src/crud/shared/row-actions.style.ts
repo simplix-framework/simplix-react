@@ -20,7 +20,7 @@ export const rowActionsStripButtonStyle = defineSlotStyle({
   slot: "row-actions-strip-button",
   as: "part",
   base: "rounded-none transition-[background-color,color,scale] duration-[var(--dur-fast)] active:scale-[0.98]",
-  variants: { ruled: { true: "border-l", false: "" }, large: { true: "size-10", false: "" } },
+  variants: { ruled: { true: "border-l", false: "" }, large: { true: "size-10 border bg-background", false: "" } },
   defaultVariants: { ruled: false, large: false },
 });
 

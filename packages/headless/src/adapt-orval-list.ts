@@ -18,10 +18,16 @@ export type OrvalListHookLike = (params?: any, options?: any) => {
   failureCount?: number;
 };
 
-/** Default: no cache for CRUD pages — always fetch fresh data. */
+/**
+ * Default: no cache for CRUD pages — always fetch fresh data. While the request for a changed
+ * filter, sort or page is in flight the list keeps the page it has (React Query's
+ * `keepPreviousData`, written out so this package needs no React Query import): dropped, the list
+ * read as loading, its rows went blank and its total read 「-」 between two counts it knew.
+ */
 const DEFAULT_QUERY_OPTIONS: Record<string, unknown> = {
   staleTime: 0,
   gcTime: 0,
+  placeholderData: <D>(previous: D | undefined): D | undefined => previous,
 };
 
 /**
@@ -34,7 +40,8 @@ export const LIST_READ_META = { suppressErrorDialog: true } as const;
 
 export interface AdaptOrvalListOptions {
   /** Extra query options forwarded to Orval's second argument (`{ query: {...} }`).
-   *  Merged with defaults (`staleTime: 0, gcTime: 0`, `meta: LIST_READ_META`); a `meta` given here
+   *  Merged with defaults (`staleTime: 0, gcTime: 0`, the previous page kept as placeholder data,
+ *  `meta: LIST_READ_META`); a `meta` given here
    *  is merged over {@link LIST_READ_META}. */
   queryOptions?: Record<string, unknown>;
   /** Transform filter key-value pairs before sending to the API.

@@ -20,8 +20,7 @@ import {
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClearIcon } from "./icons";
 import { CHART_HEIGHT, CUSTOM_PRESET_KEY, type WindowPreset } from "./types";
 import {
-  timeRangeCustomChipClearStyle,
-  timeRangeCustomChipStyle,
+  timeRangeClearStyle,
   timeRangeFieldColonStyle,
   timeRangeFieldInputStyle,
   timeRangeFieldLabelStyle,
@@ -93,8 +92,6 @@ interface PresetBarProps {
    * chip does. Left out, a second press selects the same window again.
    */
   onClear?: () => void;
-  isCustom: boolean;
-  onZoomOut: () => void;
   /** Whether the controls bar is narrower than {@link PRESET_ROW_MIN_PX}: the presets fold into a menu. */
   compact: boolean;
   /** Called by the menu's 「Expand to selection」, offered only while a span inside the window is selected. */
@@ -110,24 +107,19 @@ interface PresetBarProps {
  */
 export const PRESET_ROW_MIN_PX = 620;
 
-export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZoomOut, compact, onExpand, t }: PresetBarProps) {
-  const customChip = isCustom && (
+export function PresetBar({ presets, activeKey, onSelect, onClear, compact, onExpand, t }: PresetBarProps) {
+  // A selected window is cleared by the small 「×」 after the presets. A window no preset names (one
+  // dragged out on the strip) lights none of them, which is how a custom window reads.
+  const clearButton = activeKey !== null && onClear && (
     <button
       type="button"
-      className="flex items-center"
-      {...slotAttributes(timeRangeCustomChipStyle, {})}
-      onClick={onZoomOut}
-      aria-label={t("timeRange.zoomOut", { defaultValue: "Zoom out to preset window" })}
-      title={t("timeRange.zoomOut", { defaultValue: "Zoom out to preset window" })}
+      className="inline-flex size-6 shrink-0 items-center justify-center"
+      {...slotAttributes(timeRangeClearStyle, {})}
+      onClick={onClear}
+      aria-label={t("timeRange.clear", { defaultValue: "Clear selection" })}
+      title={t("timeRange.clear", { defaultValue: "Clear selection" })}
     >
-      {t("timeRange.custom", { defaultValue: "Custom" })}
-      <span
-        className="inline-flex items-center justify-center size-3.5"
-        aria-hidden="true"
-        {...slotAttributes(timeRangeCustomChipClearStyle, {})}
-      >
-        <ClearIcon size={8} />
-      </span>
+      <ClearIcon size={9} />
     </button>
   );
 
@@ -142,7 +134,6 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
         className="ml-auto flex items-center"
         {...slotAttributes(timeRangePresetsStyle, { layout: "compact" })}
       >
-        {customChip}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -173,15 +164,13 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            {(onExpand || (activeKey !== null && onClear)) && <DropdownMenuSeparator />}
+            {onExpand && <DropdownMenuSeparator />}
             {onExpand && (
               <DropdownMenuItem onSelect={onExpand}>{t("timeRange.expand", { defaultValue: "Expand to selection" })}</DropdownMenuItem>
             )}
-            {activeKey !== null && onClear && (
-              <DropdownMenuItem onSelect={onClear}>{t("timeRange.clear", { defaultValue: "Clear selection" })}</DropdownMenuItem>
-            )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {clearButton}
       </div>
     );
   }
@@ -191,7 +180,6 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
       className="flex items-center"
       {...slotAttributes(timeRangePresetsStyle, { layout: "row" })}
     >
-      {customChip}
       {presets.map((preset) => (
         <button
           key={preset.key}
@@ -203,6 +191,7 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
           {formatPresetLabel(preset, t)}
         </button>
       ))}
+      {clearButton}
     </div>
   );
 }
@@ -400,6 +389,9 @@ export function DateTimeInput({ label, value, onChange }: { label: string; value
             onChange(next);
           }}
           clearable={false}
+          // It stands inside the bar's calendar popover, so it opens under the field as on a wide
+          // window rather than as a dialog over it.
+          popoverOnPhone
           className="h-8"
         />
         <div className="flex items-center" {...slotAttributes(timeRangeFieldTimeStyle, {})}>

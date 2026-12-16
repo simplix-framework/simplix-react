@@ -1088,10 +1088,7 @@
     @apply border-input bg-background text-muted-foreground transition-colors relative;
   }
   [data-slot="time-range-action"][data-kind="expand"][data-s-time-range-action] {
-    @apply rounded-l-md border;
-  }
-  [data-slot="time-range-action"][data-kind="clear"][data-s-time-range-action] {
-    @apply rounded-r-md border-y border-r;
+    @apply rounded-md border;
   }
   [data-slot="time-range-action"][data-kind="calendar"][data-s-time-range-action] {
     @apply rounded-l-md border;
@@ -1099,20 +1096,14 @@
   [data-slot="time-range-action"][data-kind="now"][data-s-time-range-action] {
     @apply rounded-r-md border-y border-r px-1.5 text-xs font-medium;
   }
-  [data-slot="time-range-controls-start"][data-slot][data-s-time-range-controls-start] {
-    @apply gap-1.5;
+  [data-slot="time-range-clear"][data-slot][data-s-time-range-clear] {
+    @apply ml-0.5 rounded-full text-muted-foreground transition-colors relative;
   }
   [data-slot="time-range-controls"][data-slot][data-s-time-range-controls] {
     @apply gap-2 px-2 pt-2 pb-1;
   }
   [data-slot="time-range-controls"][data-layout="compact"][data-s-time-range-controls] {
     @apply gap-1.5;
-  }
-  [data-slot="time-range-custom-chip-clear"][data-slot][data-s-time-range-custom-chip-clear] {
-    @apply rounded-sm;
-  }
-  [data-slot="time-range-custom-chip"][data-slot][data-s-time-range-custom-chip] {
-    @apply gap-1 pl-2 pr-1 py-0.5 rounded text-xs font-medium bg-primary text-primary-foreground relative;
   }
   [data-slot="time-range-error"][data-slot][data-s-time-range-error] {
     @apply gap-2 rounded-sm bg-card/85 text-xs text-muted-foreground;
@@ -3976,7 +3967,7 @@
     @apply border-l;
   }
   :where([data-part="row-actions-strip-button"][data-part-large="true"])[data-part][data-p-row-actions-strip-button] {
-    @apply size-10;
+    @apply size-10 border bg-background;
   }
   :where([data-part="crud-tree-empty"])[data-part][data-p-crud-tree-empty] {
     @apply py-12;
@@ -4458,11 +4449,8 @@
   :where([data-slot="time-range-action"])[data-s-time-range-action] {
     @apply hover:bg-accent hover:text-accent-foreground focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
-  :where([data-slot="time-range-custom-chip-clear"])[data-s-time-range-custom-chip-clear] {
-    @apply hover:bg-primary-foreground/20;
-  }
-  :where([data-slot="time-range-custom-chip"])[data-s-time-range-custom-chip] {
-    @apply focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
+  :where([data-slot="time-range-clear"])[data-s-time-range-clear] {
+    @apply hover:bg-accent hover:text-foreground focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
   :where([data-slot="time-range-error"])[data-s-time-range-error] {
     @apply [&>svg]:text-destructive;

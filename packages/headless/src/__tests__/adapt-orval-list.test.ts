@@ -131,7 +131,7 @@ describe("adaptOrvalList", () => {
 
     expect(useApiHook).toHaveBeenCalledWith(
       expect.anything(),
-      { query: { staleTime: 0, gcTime: 0, meta: { suppressErrorDialog: true } } },
+      { query: { staleTime: 0, gcTime: 0, placeholderData: expect.any(Function), meta: { suppressErrorDialog: true } } },
     );
   });
 
@@ -145,7 +145,7 @@ describe("adaptOrvalList", () => {
 
     expect(useApiHook).toHaveBeenCalledWith(
       expect.anything(),
-      { query: { staleTime: 5000, gcTime: 0, refetchOnWindowFocus: true, meta: { suppressErrorDialog: true } } },
+      { query: { staleTime: 5000, gcTime: 0, placeholderData: expect.any(Function), refetchOnWindowFocus: true, meta: { suppressErrorDialog: true } } },
     );
   });
 
@@ -221,5 +221,15 @@ describe("adaptOrvalList", () => {
 
     expect(result.current.isPaused).toBeUndefined();
     expect(result.current.failureCount).toBeUndefined();
+  });
+});
+
+describe("adaptOrvalList while a changed request is in flight", () => {
+  it("keeps the page it has as placeholder data, so the rows and the total do not go blank", () => {
+    const useApiHook = vi.fn().mockReturnValue({ data: undefined, isLoading: false, error: null });
+    adaptOrvalList(useApiHook)({});
+    const placeholder = (useApiHook.mock.calls[0]?.[1] as { query: { placeholderData: (previous: unknown) => unknown } }).query.placeholderData;
+    const page = { content: [{ id: 1 }], totalElements: 3 };
+    expect(placeholder(page)).toBe(page);
   });
 });

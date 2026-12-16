@@ -27,6 +27,11 @@ export interface ResponsivePopoverProps {
   align?: "start" | "center" | "end";
   /** Extra class name applied to the overlay content wrapper. */
   contentClassName?: string;
+  /**
+   * Opens as a popover under the trigger on a phone too, where it otherwise opens as a dialog. For
+   * a picker that already stands inside a popover of its own, which a dialog would cover.
+   */
+  popoverOnPhone?: boolean;
 }
 
 /**
@@ -44,10 +49,11 @@ export function ResponsivePopover({
   children,
   align = "start",
   contentClassName,
+  popoverOnPhone = false,
 }: ResponsivePopoverProps) {
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
 
-  if (isMobile) {
+  if (isMobile && !popoverOnPhone) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger asChild>{trigger}</DialogTrigger>

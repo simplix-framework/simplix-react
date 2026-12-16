@@ -171,16 +171,16 @@ describe("TimeRangeSelector clearing", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("offers the clear as an entry of the narrow bar's preset menu, only while a window is lit", () => {
-    const narrow = vi.fn();
+  it("clears the selection with the small 「×」 after the narrow bar's preset menu, drawn only while a window is lit", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
+        cb: ResizeObserverCallback;
         constructor(cb: ResizeObserverCallback) {
-          narrow.mockImplementation(() => cb([{ contentRect: { width: 100 } } as ResizeObserverEntry], this as unknown as ResizeObserver));
+          this.cb = cb;
         }
         observe() {
-          narrow();
+          this.cb([{ contentRect: { width: 100 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
         }
         unobserve() {}
         disconnect() {}
@@ -189,13 +189,9 @@ describe("TimeRangeSelector clearing", () => {
     try {
       const onClear = vi.fn();
       const view = render(<TimeRangeSelector value={null} onChange={vi.fn()} onClear={onClear} fetchCounts={fetchCounts} />);
-      const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: /^Range/ }), { key: "Enter" });
-      openMenu();
-      expect(screen.queryByRole("menuitem", { name: "Clear selection" })).toBeNull();
-      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      expect(view.container.querySelector('[data-slot="time-range-clear"]')).toBeNull();
       view.rerender(<TimeRangeSelector value={POPULATED} onChange={vi.fn()} onClear={onClear} fetchCounts={fetchCounts} />);
-      openMenu();
-      fireEvent.click(screen.getByRole("menuitem", { name: "Clear selection" }));
+      fireEvent.click(view.container.querySelector('[data-slot="time-range-clear"]')!);
       expect(onClear).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
@@ -313,5 +309,17 @@ describe("TimeRangeSelector narrow bar", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("TimeRangeSelector custom window", () => {
+  it("draws no custom chip: a window no preset names lights none, and the 「×」 clears it", () => {
+    const onClear = vi.fn();
+    // A one-hour window inside a day that no preset is: the selector reads it as custom.
+    const custom: TimeRange = { from: new Date(2026, 10, 8, 9), to: new Date(2026, 10, 8, 10, 30) };
+    const view = render(<TimeRangeSelector value={custom} onChange={vi.fn()} onClear={onClear} fetchCounts={fetchCounts} />);
+    expect(view.container.querySelector('[data-slot="time-range-custom-chip"]')).toBeNull();
+    fireEvent.click(view.container.querySelector('[data-slot="time-range-clear"]')!);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 });
