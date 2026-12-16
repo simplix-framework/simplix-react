@@ -3904,7 +3904,7 @@
     @apply rounded-md border-border bg-card font-medium text-secondary-foreground;
   }
   :where([data-part="crud-list-pinned-cell"])[data-part][data-p-crud-list-pinned-cell] {
-    @apply sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [[data-overflowing=true]_&]:before:pointer-events-none [[data-overflowing=true]_&]:before:absolute [[data-overflowing=true]_&]:before:inset-y-0 [[data-overflowing=true]_&]:before:right-full [[data-overflowing=true]_&]:before:w-4 [[data-overflowing=true]_&]:before:content-[''] [[data-overflowing=true]_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))];
+    @apply sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:pointer-events-none [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:absolute [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:inset-y-0 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:right-full [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:w-4 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:content-[''] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))];
   }
   :where([data-part="crud-list-row"][data-part-selected="true"])[data-part][data-p-crud-list-row] {
     @apply bg-muted;
@@ -4267,7 +4267,7 @@
     @apply [&:has([role=checkbox])]:pr-0;
   }
   :where([data-slot="table-container"])[data-s-table-container] {
-    @apply focus-visible:outline-2 focus-visible:outline-[var(--ring)] focus-visible:-outline-offset-2 data-[scroll-edge=end]:not-focus-visible:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] data-[scroll-edge=start]:not-focus-visible:[mask-image:linear-gradient(to_left,black_calc(100%-2rem),transparent)] data-[scroll-edge=both]:not-focus-visible:[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)];
+    @apply focus-visible:outline-2 focus-visible:outline-[var(--ring)] focus-visible:-outline-offset-2 data-[scroll-edge=end]:not-focus-visible:not-has-[[data-p-crud-list-pinned-cell]]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] data-[scroll-edge=start]:not-focus-visible:[mask-image:linear-gradient(to_left,black_calc(100%-2rem),transparent)] data-[scroll-edge=both]:not-focus-visible:not-has-[[data-p-crud-list-pinned-cell]]:[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)] data-[scroll-edge=both]:not-focus-visible:has-[[data-p-crud-list-pinned-cell]]:[mask-image:linear-gradient(to_right,transparent,black_2rem)];
   }
   :where([data-slot="table-footer"])[data-s-table-footer] {
     @apply [&>tr]:last:border-b-0;

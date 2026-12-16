@@ -14,7 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - A list's row actions fold into one 「⋯」 button (`RowActionCell` `fold`, `ActionFold`) when its table is wider than the list: the list measures the drawn table and folds the actions before it drops a column, so the decision holds for any column count. A folded action keeps its glyph, its name and the reason it is disabled, and `getActionColumnWidth` takes the fold. A card folds every action into one 40px 「⋯」 (`RowActionCell` `large`, `row-actions-strip-button large=true`); a single action stays a button of its own. A card draws its selection box before its title, where the table draws it at the row's start. `common.moreActions` names the button in Korean, English and Japanese.
-- The row actions' column of a list table is pinned to its end edge (`ColumnSizing` `pinned: "end"`, `columnPinProps`): a table wider than its list scrolls sideways under it with its content uncut, and while the table overflows the content fades out into the row's colour just before the column, which stays sharp.
+- The row actions' column of a list table is pinned to its end edge (`ColumnSizing` `pinned: "end"`, `columnPinProps`): a table wider than its list scrolls sideways under it with its content uncut, and while more of the table lies past it the content fades out into the row's colour just before the column. The scroll region draws no end-edge fade over a table with a pinned column, so its buttons stay sharp.
 
 ### Fixed
 

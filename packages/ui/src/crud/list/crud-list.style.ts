@@ -394,14 +394,15 @@ export const crudListStyle = defineSlotStyle({
 /**
  * A cell of the column pinned to the table's end edge (the row's actions): it stays in view while
  * the rest of a table wider than its list scrolls sideways. It is opaque, so the columns scroll
- * under it, and it takes the row's tint through `--pin-tint`, which a row state sets. While the
- * table overflows, the content scrolling under it fades out over the 16px before it (a gradient
- * into the row's own colour); the cell itself casts nothing, so its button stays sharp.
+ * under it, and it takes the row's tint through `--pin-tint`, which a row state sets. While more of
+ * the table lies past it (the scroll region's `data-scroll-edge` is `end` or `both`), the content
+ * scrolling under it fades out over the 16px before it, into the row's own colour; the cell itself
+ * casts nothing and the region draws no fade over it, so its button stays sharp.
  */
 export const crudListPinnedCellStyle = defineSlotStyle({
   slot: "crud-list-pinned-cell",
   as: "part",
-  base: "sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [[data-overflowing=true]_&]:before:pointer-events-none [[data-overflowing=true]_&]:before:absolute [[data-overflowing=true]_&]:before:inset-y-0 [[data-overflowing=true]_&]:before:right-full [[data-overflowing=true]_&]:before:w-4 [[data-overflowing=true]_&]:before:content-[''] [[data-overflowing=true]_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))]",
+  base: "sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:pointer-events-none [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:absolute [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:inset-y-0 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:right-full [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:w-4 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:content-[''] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))]",
   variants: {},
   defaultVariants: {},
 });
