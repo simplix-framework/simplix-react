@@ -3928,7 +3928,7 @@
     @apply rounded-[var(--radius-control)] text-secondary-foreground h-[26px] border-[var(--border-strong)] bg-card text-(length:--fs-control) leading-(--lh-control) font-normal tabular-nums;
   }
   :where([data-part="crud-list-pinned-cell"])[data-part][data-p-crud-list-pinned-cell] {
-    @apply sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [[data-overflowing=true]_&]:shadow-[-6px_0_6px_-6px_rgb(0_0_0/0.18)] [tr:hover>&]:[--pin-tint:var(--surface-2)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--primary-soft)] [tr[data-part-active=true]>&]:[--pin-tint:var(--primary-soft)] [thead_&]:bg-[var(--table-head)];
+    @apply sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [[data-overflowing=true]_&]:before:pointer-events-none [[data-overflowing=true]_&]:before:absolute [[data-overflowing=true]_&]:before:inset-y-0 [[data-overflowing=true]_&]:before:right-full [[data-overflowing=true]_&]:before:w-4 [[data-overflowing=true]_&]:before:content-[''] [[data-overflowing=true]_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))] [tr:hover>&]:[--pin-tint:var(--surface-2)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--primary-soft)] [tr[data-part-active=true]>&]:[--pin-tint:var(--primary-soft)] [thead_&]:bg-[var(--table-head)];
   }
   :where([data-part="crud-list-row"][data-part-selected="true"])[data-part][data-p-crud-list-row] {
     @apply bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)];
