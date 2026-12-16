@@ -1111,6 +1111,9 @@
   [data-slot="time-range-action"][data-kind="now"][data-s-time-range-action] {
     @apply rounded-r-md border-y border-r px-2 text-xs font-medium;
   }
+  [data-slot="time-range-action"][data-kind="nowAlone"][data-s-time-range-action] {
+    @apply rounded-[var(--radius-control)] border px-2 text-xs font-medium;
+  }
   [data-slot="time-range-badge"][data-slot][data-s-time-range-badge] {
     @apply rounded-l-md border border-[var(--border-strong)] bg-[var(--table-head)] px-2 text-xs font-semibold tabular-nums;
   }
@@ -1123,8 +1126,8 @@
   [data-slot="time-range-controls"][data-slot][data-s-time-range-controls] {
     @apply gap-2 px-2 pt-2 pb-1;
   }
-  [data-slot="time-range-controls"][data-layout="stacked"][data-s-time-range-controls] {
-    @apply gap-y-1.5;
+  [data-slot="time-range-controls"][data-layout="compact"][data-s-time-range-controls] {
+    @apply gap-1.5;
   }
   [data-slot="time-range-custom-chip-clear"][data-slot][data-s-time-range-custom-chip-clear] {
     @apply rounded-[calc(var(--radius-control)-2px)];
@@ -1177,9 +1180,6 @@
   [data-slot="time-range-popover-body"][data-slot][data-s-time-range-popover-body] {
     @apply gap-3;
   }
-  [data-slot="time-range-preset-select"][data-slot][data-s-time-range-preset-select] {
-    @apply rounded border border-[var(--border-strong)] bg-background px-1 text-xs font-medium text-muted-foreground relative;
-  }
   [data-slot="time-range-preset"][data-slot][data-s-time-range-preset] {
     @apply px-1.5 py-0.5 rounded text-xs font-medium transition-colors duration-[var(--dur-fast)] ease-[var(--ease)] relative;
   }
@@ -1189,11 +1189,23 @@
   [data-slot="time-range-preset"][data-active="false"][data-s-time-range-preset] {
     @apply text-muted-foreground bg-[var(--surface-2)];
   }
+  [data-slot="time-range-preset-trigger"][data-slot][data-s-time-range-preset-trigger] {
+    @apply gap-1 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-background px-2 text-xs font-medium text-muted-foreground relative;
+  }
   [data-slot="time-range-presets"][data-layout="row"][data-s-time-range-presets] {
     @apply gap-px;
   }
   [data-slot="time-range-presets"][data-layout="compact"][data-s-time-range-presets] {
     @apply gap-1;
+  }
+  [data-slot="time-range-range-button"][data-slot][data-s-time-range-range-button] {
+    @apply gap-1 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-background px-1.5 text-xs leading-none tabular-nums relative;
+  }
+  [data-slot="time-range-range-button"][data-filled="true"][data-s-time-range-range-button] {
+    @apply font-medium text-foreground;
+  }
+  [data-slot="time-range-range-button"][data-filled="false"][data-s-time-range-range-button] {
+    @apply justify-center text-muted-foreground;
   }
   [data-slot="time-range-retry"][data-slot][data-s-time-range-retry] {
     @apply rounded border border-[var(--border-strong)] px-1.5 py-0.5 transition-colors duration-[var(--dur-fast)] ease-[var(--ease)] bg-[var(--surface-2)] text-foreground;
@@ -4548,14 +4560,17 @@
   :where([data-slot="time-range-nav-button"])[data-s-time-range-nav-button] {
     @apply hover:text-foreground focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
-  :where([data-slot="time-range-preset-select"])[data-s-time-range-preset-select] {
-    @apply focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
-  }
   :where([data-slot="time-range-preset"])[data-s-time-range-preset] {
     @apply focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
   :where([data-slot="time-range-preset"][data-active="false"])[data-s-time-range-preset] {
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground;
+  }
+  :where([data-slot="time-range-preset-trigger"])[data-s-time-range-preset-trigger] {
+    @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
+  }
+  :where([data-slot="time-range-range-button"])[data-s-time-range-range-button] {
+    @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground focus-visible:z-40 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
   :where([data-slot="time-range-retry"])[data-s-time-range-retry] {
     @apply hover:text-accent-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)] hover:bg-[color-mix(in_oklch,var(--surface-2),var(--foreground)_7%)];

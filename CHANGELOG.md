@@ -18,9 +18,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
-- The narrow `TimeRangeSelector` names its preset select 「기간」, "Range" and 「期間」 (`timeRange.window`), where it showed the English default "Window" in every language, and the select is 32px high so the 16px text a phone forces on it fits.
+- The narrow `TimeRangeSelector` names its preset menu 「기간」, "Range" and 「期間」 (`timeRange.window`), where it showed the English default "Window" in every language.
 - The time axis of `TimeRangeSelector` drops the label before the last when the two would touch, where it drew 「00:0000:00」.
-- A `TimeRangeSelector` narrower than its preset row puts the selected range on a line of its own above the calendar, 「현재」 and the preset select, where the range ran under the select and covered the calendar and 「현재」.
+- A `TimeRangeSelector` narrower than its preset row is one line of three 28px controls: the calendar button naming the selected range, a preset menu and 「현재」. The presets were a native select, which a phone draws in 16px text and so taller than the calendar, and the range ran under it and covered the calendar and 「현재」. The menu also holds 「Expand to selection」 and 「Clear selection」.
+- `TimeRangeSelector` writes a range within one year without the end's year, joined by an en dash (「2026. 12. 10. 21:00 – 12. 17. 21:00」).
 - The country code of `PhoneField` and the detect button of `CountryField` and `TimezoneField` are as tall as the input beside them in a `size="sm"` field of the clarity design (36px), where they stayed 32px.
 
 ## [0.3.16] - 2026-12-15

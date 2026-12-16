@@ -24,8 +24,8 @@ export const timeRangeControlsStyle = defineSlotStyle({
   slot: "time-range-controls",
   base: "gap-2 px-2 pt-2 pb-1",
   variants: {
-    // stacked: a bar narrower than the preset row, whose range badge takes the first line.
-    layout: { row: "", stacked: "gap-y-1.5" },
+    // compact: a bar narrower than the preset row, drawn as one line of three controls.
+    layout: { row: "", compact: "gap-1.5" },
   },
   defaultVariants: { layout: "row" },
 });
@@ -58,6 +58,8 @@ export const timeRangeActionStyle = defineSlotStyle({
       clear: "rounded-r-md border-y border-r",
       calendar: "rounded-l-md border",
       now: "rounded-r-md border-y border-r px-2 text-xs font-medium",
+      // The narrow bar's 「Now」, a control of its own beside the preset menu.
+      nowAlone: "rounded-md border px-2 text-xs font-medium",
     },
   },
   defaultVariants: { kind: "expand" },
@@ -139,12 +141,25 @@ export const timeRangePresetsStyle = defineSlotStyle({
   defaultVariants: { layout: "row" },
 });
 
-/** The preset select shown when the bar is narrow. */
-export const timeRangePresetSelectStyle = defineSlotStyle({
-  slot: "time-range-preset-select",
-  base: `rounded border border-input bg-background px-1 text-xs font-medium text-muted-foreground ${RAISED_RING}`,
+/** The button that opens the preset menu when the bar is narrow: the lit window's name, or 「Range」. */
+export const timeRangePresetTriggerStyle = defineSlotStyle({
+  slot: "time-range-preset-trigger",
+  base: `gap-1 rounded-md border border-input bg-background px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
   variants: {},
   defaultVariants: {},
+});
+
+/**
+ * The narrow bar's calendar button, which names the selected range beside its glyph: the range is
+ * read where it is changed. With nothing selected it is the glyph alone.
+ */
+export const timeRangeRangeButtonStyle = defineSlotStyle({
+  slot: "time-range-range-button",
+  base: `gap-1 rounded-md border border-input bg-background px-1.5 text-xs leading-none tabular-nums hover:bg-accent hover:text-accent-foreground ${RAISED_RING}`,
+  variants: {
+    filled: { true: "font-medium text-foreground", false: "justify-center text-muted-foreground" },
+  },
+  defaultVariants: { filled: false },
 });
 
 /** One preset button. */

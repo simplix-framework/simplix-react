@@ -8,7 +8,16 @@ import { cn } from "../../../utils/cn";
 import { slotAttributes } from "../../../design/slot-style";
 import { DatePicker } from "../date-picker";
 import { formatBucketLabel } from "./helpers";
-import { ChevronLeftIcon, ChevronRightIcon, ClearIcon } from "./icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../navigation/dropdown-menu";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClearIcon } from "./icons";
 import { CHART_HEIGHT, CUSTOM_PRESET_KEY, type WindowPreset } from "./types";
 import {
   timeRangeCustomChipClearStyle,
@@ -23,7 +32,7 @@ import {
   timeRangeLabelsStyle,
   timeRangeNavButtonStyle,
   timeRangeNowLineStyle,
-  timeRangePresetSelectStyle,
+  timeRangePresetTriggerStyle,
   timeRangePresetStyle,
   timeRangePresetsStyle,
   timeRangeSelectionBoxStyle,
@@ -86,23 +95,22 @@ interface PresetBarProps {
   onClear?: () => void;
   isCustom: boolean;
   onZoomOut: () => void;
-  /** Whether the controls bar is narrower than {@link PRESET_ROW_MIN_PX}: the presets fold into a select. */
+  /** Whether the controls bar is narrower than {@link PRESET_ROW_MIN_PX}: the presets fold into a menu. */
   compact: boolean;
+  /** Called by the menu's 「Expand to selection」, offered only while a span inside the window is selected. */
+  onExpand?: () => void;
   t: TFunc;
 }
 
 /**
  * Below this controls-bar width the eleven presets no longer fit beside the range badge, and
- * the row folds into a select while the badge takes a line of its own. Measured on the bar rather
+ * the row folds into a menu beside the calendar and 「Now」. Measured on the bar rather
  * than on the preset group itself: the group is what gets squeezed, so its own width never tells
  * you it has run out of room.
  */
 export const PRESET_ROW_MIN_PX = 620;
 
-/** Value of the compact select's entry that clears the selection; no preset key is written this way. */
-const CLEAR_OPTION = "__clear__";
-
-export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZoomOut, compact, t }: PresetBarProps) {
+export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZoomOut, compact, onExpand, t }: PresetBarProps) {
   const customChip = isCustom && (
     <button
       type="button"
@@ -123,45 +131,57 @@ export function PresetBar({ presets, activeKey, onSelect, onClear, isCustom, onZ
     </button>
   );
 
-  // Narrow: one control instead of eleven. The presets are mutually exclusive, so a select says
-  // the same thing as the row and costs a line instead of a wrap.
+  // Narrow: one control instead of eleven. The presets are mutually exclusive, so a menu says the
+  // same thing as the row and costs one button. It is a button and a menu rather than a native
+  // select: a phone enlarges a form control's text to 16px, which made the select taller than the
+  // calendar and 「Now」 beside it.
   if (compact) {
+    const lit = presets.find((p) => p.key === activeKey);
     return (
       <div
-        className="flex items-center"
+        className="ml-auto flex items-center"
         {...slotAttributes(timeRangePresetsStyle, { layout: "compact" })}
       >
         {customChip}
-        <select
-          className="h-8"
-          {...slotAttributes(timeRangePresetSelectStyle, {})}
-          value={activeKey ?? ""}
-          onChange={(e) => {
-            // A select cannot report a second pick of the lit entry, so clearing is an entry of its own.
-            if (e.target.value === CLEAR_OPTION) {
-              onClear?.();
-              return;
-            }
-            const picked = presets.find((p) => p.key === e.target.value);
-            if (picked) onSelect(picked);
-          }}
-          aria-label={t("timeRange.window", { defaultValue: "Range" })}
-        >
-          {/* Nothing selected: the select reads as a prompt, not as one of the windows. */}
-          {activeKey === null && (
-            <option value="" disabled hidden>
-              {t("timeRange.window", { defaultValue: "Range" })}
-            </option>
-          )}
-          {presets.map((preset) => (
-            <option key={preset.key} value={preset.key}>
-              {formatPresetLabel(preset, t)}
-            </option>
-          ))}
-          {activeKey !== null && onClear && (
-            <option value={CLEAR_OPTION}>{t("timeRange.clear", { defaultValue: "Clear selection" })}</option>
-          )}
-        </select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex h-7 items-center whitespace-nowrap"
+              {...slotAttributes(timeRangePresetTriggerStyle, {})}
+              aria-label={
+                lit
+                  ? `${t("timeRange.window", { defaultValue: "Range" })}: ${formatPresetLabel(lit, t)}`
+                  : t("timeRange.window", { defaultValue: "Range" })
+              }
+            >
+              {lit ? formatPresetLabel(lit, t) : t("timeRange.window", { defaultValue: "Range" })}
+              <ChevronDownIcon className="relative top-px size-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuRadioGroup
+              value={activeKey ?? ""}
+              onValueChange={(key) => {
+                const picked = presets.find((p) => p.key === key);
+                if (picked) onSelect(picked);
+              }}
+            >
+              {presets.map((preset) => (
+                <DropdownMenuRadioItem key={preset.key} value={preset.key}>
+                  {formatPresetLabel(preset, t)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            {(onExpand || (activeKey !== null && onClear)) && <DropdownMenuSeparator />}
+            {onExpand && (
+              <DropdownMenuItem onSelect={onExpand}>{t("timeRange.expand", { defaultValue: "Expand to selection" })}</DropdownMenuItem>
+            )}
+            {activeKey !== null && onClear && (
+              <DropdownMenuItem onSelect={onClear}>{t("timeRange.clear", { defaultValue: "Clear selection" })}</DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     );
   }

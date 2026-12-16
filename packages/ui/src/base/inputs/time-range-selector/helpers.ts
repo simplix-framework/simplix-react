@@ -141,9 +141,14 @@ export function formatRangeDisplay(
   const timeOpts = hourOptions(hour12, timeZone);
 
   if (sameDay) {
-    return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} — ${to.toLocaleTimeString(loc, timeOpts)}`;
+    return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleTimeString(loc, timeOpts)}`;
   }
-  return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} — ${to.toLocaleDateString(loc, dateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`;
+  // Within one year the end leaves the year out: the start already says it, and the narrow bar
+  // has room for the range only once the repeat is gone.
+  const yearOf = (d: Date) => d.toLocaleDateString("en-CA", { year: "numeric", ...(timeZone ? { timeZone } : {}) });
+  const { year: _year, ...monthDayOpts } = dateOpts;
+  const endDateOpts = yearOf(from) === yearOf(to) ? monthDayOpts : dateOpts;
+  return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleDateString(loc, endDateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`;
 }
 
 /**

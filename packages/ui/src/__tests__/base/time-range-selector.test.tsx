@@ -170,7 +170,7 @@ describe("TimeRangeSelector clearing", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("offers the clear as an entry of the narrow bar's select, only while a window is lit", () => {
+  it("offers the clear as an entry of the narrow bar's preset menu, only while a window is lit", () => {
     const narrow = vi.fn();
     vi.stubGlobal(
       "ResizeObserver",
@@ -188,11 +188,13 @@ describe("TimeRangeSelector clearing", () => {
     try {
       const onClear = vi.fn();
       const view = render(<TimeRangeSelector value={null} onChange={vi.fn()} onClear={onClear} fetchCounts={fetchCounts} />);
-      const options = () => Array.from(screen.getByRole("combobox").querySelectorAll("option")).map((o) => o.textContent);
-      expect(options()).not.toContain("Clear selection");
+      const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: /^Range/ }), { key: "Enter" });
+      openMenu();
+      expect(screen.queryByRole("menuitem", { name: "Clear selection" })).toBeNull();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
       view.rerender(<TimeRangeSelector value={POPULATED} onChange={vi.fn()} onClear={onClear} fetchCounts={fetchCounts} />);
-      expect(options()).toContain("Clear selection");
-      fireEvent.change(screen.getByRole("combobox"), { target: { value: "__clear__" } });
+      openMenu();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Clear selection" }));
       expect(onClear).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
@@ -260,7 +262,7 @@ describe("TimeLabels", () => {
 });
 
 describe("TimeRangeSelector narrow bar", () => {
-  it("gives the range badge a line of its own, above the calendar, Now and the select", () => {
+  function renderNarrow(value: TimeRange | null) {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -275,15 +277,37 @@ describe("TimeRangeSelector narrow bar", () => {
         disconnect() {}
       },
     );
+    return render(<TimeRangeSelector value={value} onChange={vi.fn()} fetchCounts={fetchCounts} />);
+  }
+
+  it("names the selected range on the calendar button, beside the preset menu and Now, on one line", () => {
     try {
-      const view = render(<TimeRangeSelector value={POPULATED} onChange={vi.fn()} fetchCounts={fetchCounts} />);
+      const view = renderNarrow(POPULATED);
       const controls = view.container.querySelector('[data-slot="time-range-controls"]')!;
-      expect(controls.getAttribute("data-layout")).toBe("stacked");
-      const badgeGroup = controls.querySelector('[data-slot="time-range-badge"]')!.parentElement!;
-      expect(badgeGroup.className).toContain("basis-full");
-      // The start group gives up its box, so the calendar and Now sit on the select's line.
-      expect(controls.querySelector('[data-slot="time-range-controls-start"]')!.className).toContain("contents");
-      expect(screen.getByRole("combobox")).toBeTruthy();
+      expect(controls.getAttribute("data-layout")).toBe("compact");
+      const calendar = controls.querySelector('[data-slot="time-range-range-button"]')!;
+      expect(calendar.getAttribute("data-filled")).toBe("true");
+      expect(calendar.textContent).toMatch(/\d/);
+      // The badge and its separate actions are the wide bar's; the narrow one draws none.
+      expect(controls.querySelector('[data-slot="time-range-badge"]')).toBeNull();
+      expect(controls.querySelector("select")).toBeNull();
+      expect(Array.from(controls.querySelectorAll("button")).map((b) => b.getAttribute("data-slot"))).toEqual([
+        "time-range-range-button",
+        "time-range-preset-trigger",
+        "time-range-action",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("draws the calendar as its glyph alone while nothing is selected", () => {
+    try {
+      const view = renderNarrow(null);
+      const calendar = view.container.querySelector('[data-slot="time-range-range-button"]')!;
+      expect(calendar.getAttribute("data-filled")).toBe("false");
+      expect(calendar.textContent).toBe("");
+      expect(screen.getByRole("button", { name: "Range" })).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
     }

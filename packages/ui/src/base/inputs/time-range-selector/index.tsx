@@ -32,6 +32,7 @@ import {
   timeRangeRetryStyle,
   timeRangeSelectorStyle,
   timeRangePopoverStyle,
+  timeRangeRangeButtonStyle,
 } from "./time-range-selector.style";
 import {
   bucketToDate,
@@ -612,8 +613,8 @@ export function TimeRangeSelector({
 
   const isCustom = activePreset.key === CUSTOM_PRESET_KEY;
 
-  // A narrow bar folds the presets into a select and gives the range badge a line of its own, so
-  // the badge never runs under the calendar, "Now" and the select (they could not be pressed).
+  // A narrow bar is one line of three controls: the calendar naming the selected range, the preset
+  // menu and 「Now」. The range never runs under the others, which once covered them.
   const controlsRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -623,6 +624,25 @@ export function TimeRangeSelector({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // The from/to inputs the calendar button opens, in either layout.
+  const calendarPopover = (
+    <PopoverContent align="start" className="w-auto" {...partAttributes(timeRangePopoverStyle, {})}>
+      <div className="flex flex-col" {...slotAttributes(timeRangePopoverBodyStyle, {})}>
+        <DateTimeInput
+          label={t("timeRange.from", { defaultValue: "From" })}
+          value={shownRange.from}
+          onChange={(d) => handleDateRangeChange("from", d)}
+        />
+        <DateTimeInput
+          label={t("timeRange.to", { defaultValue: "To" })}
+          value={shownRange.to}
+          onChange={(d) => handleDateRangeChange("to", d)}
+        />
+      </div>
+    </PopoverContent>
+  );
+  const calendarLabel = t("timeRange.calendar", { defaultValue: "Calendar" });
 
   // ── Render ──
   return (
@@ -638,11 +658,52 @@ export function TimeRangeSelector({
           scrolling root turns it into a vertical scrollbar. */}
       <div
         ref={controlsRef}
-        className={cn("flex min-w-0 items-center justify-between", compact ? "flex-wrap" : "overflow-x-auto")}
-        {...slotAttributes(timeRangeControlsStyle, { layout: compact ? "stacked" : "row" })}
+        className={cn("flex min-w-0 items-center", compact ? "" : "justify-between overflow-x-auto")}
+        {...slotAttributes(timeRangeControlsStyle, { layout: compact ? "compact" : "row" })}
       >
+        {compact ? (
+          <>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn("inline-flex h-7 min-w-0 items-center", value ? "flex-1" : "w-7 shrink-0")}
+                  {...slotAttributes(timeRangeRangeButtonStyle, { filled: !!value })}
+                  aria-label={value ? `${calendarLabel}: ${rangeText}` : calendarLabel}
+                  title={calendarLabel}
+                >
+                  {/* The digits' ink sits 1.5px under the centre of their line box, so the glyph comes down a
+                      pixel to stand level with them. */}
+                  <CalendarIcon className="relative top-px size-3.5 shrink-0" />
+                  {value && <span className="truncate">{rangeText}</span>}
+                </button>
+              </PopoverTrigger>
+              {calendarPopover}
+            </Popover>
+            <PresetBar
+              presets={presets}
+              activeKey={value ? activePreset.key : null}
+              onSelect={handlePresetChange}
+              onClear={onClear ? handleReset : undefined}
+              isCustom={isCustom}
+              onZoomOut={handleZoomOut}
+              compact
+              onExpand={selectionOverlay ? handleExpandToSelection : undefined}
+              t={t}
+            />
+            <button
+              type="button"
+              className="inline-flex h-7 shrink-0 items-center"
+              {...slotAttributes(timeRangeActionStyle, { kind: "nowAlone" })}
+              onClick={handleNow}
+            >
+              {t("timeRange.now", { defaultValue: "Now" })}
+            </button>
+          </>
+        ) : (
+        <>
         <div
-          className={cn("flex min-w-0 items-center", compact && "contents")}
+          className="flex min-w-0 items-center"
           {...slotAttributes(timeRangeControlsStartStyle, {})}
         >
           {/* The selected span, and the two things that can be done to the selection inside it, as
@@ -650,7 +711,7 @@ export function TimeRangeSelector({
               no span to name: the window on screen is only the strip's default, and writing its
               range here would read as a selection the list under it does not carry. */}
           {value && (
-            <div className={cn("flex items-center", compact && "basis-full")}>
+            <div className="flex items-center">
               {/* The badge closes the group's right edge itself when nothing follows it, rather
                   than leaning on a filler element to round the corner. */}
               <span
@@ -700,20 +761,7 @@ export function TimeRangeSelector({
                   <CalendarIcon className="size-3" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto" {...partAttributes(timeRangePopoverStyle, {})}>
-                <div className="flex flex-col" {...slotAttributes(timeRangePopoverBodyStyle, {})}>
-                  <DateTimeInput
-                    label={t("timeRange.from", { defaultValue: "From" })}
-                    value={shownRange.from}
-                    onChange={(d) => handleDateRangeChange("from", d)}
-                  />
-                  <DateTimeInput
-                    label={t("timeRange.to", { defaultValue: "To" })}
-                    value={shownRange.to}
-                    onChange={(d) => handleDateRangeChange("to", d)}
-                  />
-                </div>
-              </PopoverContent>
+              {calendarPopover}
             </Popover>
             <button
               type="button"
@@ -734,9 +782,11 @@ export function TimeRangeSelector({
           onClear={onClear ? handleReset : undefined}
           isCustom={isCustom}
           onZoomOut={handleZoomOut}
-          compact={compact}
+          compact={false}
           t={t}
         />
+        </>
+        )}
       </div>
 
       {/* Heatmap with nav buttons */}
