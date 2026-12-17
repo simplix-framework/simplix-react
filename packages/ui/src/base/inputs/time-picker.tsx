@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { CaretDownIcon } from "../../crud/shared/icons";
@@ -100,7 +108,7 @@ function TimeSpinnerInput({
   );
 
   return (
-    <div className="flex flex-1 items-stretch">
+    <div className="flex min-w-0 flex-1 items-stretch">
       <input
         type="text"
         inputMode="numeric"
@@ -245,6 +253,30 @@ function TimeScrollColumn({
     centerOnMount.current = false;
   }, [selected]);
 
+  // One option is the list's Tab stop: the selected one, or the first enabled one while nothing is
+  // selected. Tab from the time input therefore lands on the current value, and the arrow keys
+  // move between the options from there.
+  const tabStop =
+    items.find((item) => item.value === selected && !item.disabled)?.value
+    ?? items.find((item) => !item.disabled)?.value;
+
+  const handleListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(e.key)) return;
+    const options = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [],
+    );
+    if (options.length === 0) return;
+    e.preventDefault();
+    const current = options.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "Home" ? 0
+      : e.key === "End" ? options.length - 1
+      : e.key === "ArrowDown" ? Math.min(current + 1, options.length - 1)
+      : Math.max(current - 1, 0);
+    options[next]?.focus();
+  };
+
   return (
     <div
       className={cn("relative", width == null && "w-14", className)}
@@ -255,6 +287,7 @@ function TimeScrollColumn({
       <div
         ref={listRef}
         className="absolute inset-0 flex flex-col overflow-y-auto"
+        onKeyDown={handleListKeyDown}
         {...slotAttributes(timeScrollListStyle, {})}
       >
         {items.map((item) => (
@@ -262,6 +295,7 @@ function TimeScrollColumn({
             key={item.value}
             type="button"
             disabled={item.disabled}
+            tabIndex={item.value === tabStop ? 0 : -1}
             // Keep focus on the time input: a blur here would close the list before the click lands.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onSelect(item.value)}
@@ -514,7 +548,7 @@ export function TimeSelectControl({
       >
         {/* grow (flex-basis auto), not flex-1: preserving each part's intrinsic
             width and splitting only the leftover keeps the two inputs equal. */}
-        <div ref={setHourInputEl} className="flex grow items-stretch">
+        <div ref={setHourInputEl} className="flex min-w-0 grow items-stretch">
           {hour12 && (
             <MeridiemToggle
               pm={hours == null ? null : meridiem.pm}
@@ -535,7 +569,7 @@ export function TimeSelectControl({
             onActivate={() => activateField("hour")}
           />
         </div>
-        <div ref={setMinuteInputEl} className="flex grow items-stretch">
+        <div ref={setMinuteInputEl} className="flex min-w-0 grow items-stretch">
           <span
             className="flex shrink-0 items-center"
             {...slotAttributes(timeSelectColonStyle, {})}
@@ -659,11 +693,9 @@ export function TimePicker({
       isMinuteDisabled={minuteDisabled}
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
-      // A time of day is a short value: the control is as wide as what it holds instead of
-      // stretching across a full form column, which reads as a text input. A fixed width cuts
-      // the minute box where the AM/PM words are long; the floor keeps a 24-hour control from
-      // collapsing. The caller's class comes last, so a screen with a reason sets the width.
-      className={cn("w-max min-w-48 shrink-0", className)}
+      // The control fills its column as every other form control does, and shrinks with a
+      // narrow column: the hour and minute boxes give up width before the column overflows.
+      className={className}
       // Match the height of Input and the other form controls
       rowClassName="h-9"
     />

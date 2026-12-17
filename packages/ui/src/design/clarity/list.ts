@@ -96,7 +96,8 @@ export const listSlots: Record<string, string> = {
     "crud-list-select-all": "text-(length:--fs-control) leading-(--lh-control)",
     // The toolbar inside the list card: the count as words, round chips, the search, the filter button.
     "crud-filter-bar": "gap-2 border-b border-[var(--border)] px-3 py-2.5",
-    "crud-filter-bar-leading": "gap-2",
+    // Every button of the toolbar stands as tall as the bordered filter and view groups (32px).
+    "crud-filter-bar-leading": "gap-2 [&>[data-slot=button]]:h-8",
     "crud-filter-bar-trailing": "gap-2",
     // The total of the rows shown, read as a figure and not as a control: the number large over a
     // muted 「전체」 and unit on one baseline, the whole centred on the line of the chips and the sort

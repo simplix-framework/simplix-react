@@ -8,6 +8,31 @@ export const iconPickerTriggerStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
+/** The box around the search input and its magnifier, above the category list and the grid. */
+export const iconPickerSearchStyle = defineSlotStyle({
+  slot: "icon-picker-search",
+  base: "mb-2",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The magnifier inside the search box. */
+export const iconPickerSearchIconStyle = defineSlotStyle({
+  slot: "icon-picker-search-icon",
+  base: "text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The search input, padded on the left for the magnifier: a part on the input, which carries its own slot. */
+export const iconPickerSearchInputStyle = defineSlotStyle({
+  slot: "icon-picker-search-input",
+  as: "part",
+  base: "pl-8",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The category list and icon grid side by side. */
 export const iconPickerBodyStyle = defineSlotStyle({
   slot: "icon-picker-body",

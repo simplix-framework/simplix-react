@@ -3,7 +3,9 @@ import { defineSlotStyle } from "../../design/slot-style";
 /** The form field wrapper's classic look. Drawn by `theme/designs/classic.css`; see {@link defineSlotStyle}. */
 export const fieldWrapperStyle = defineSlotStyle({
   slot: "field-wrapper",
-  base: "py-1",
+  // min-w-0: a field is as wide as its column, never as wide as its widest content (a long
+  // select value, an editor toolbar), which would push it over the next column.
+  base: "min-w-0 py-1",
   variants: {
     layout: {
       top: "flex flex-col gap-1",

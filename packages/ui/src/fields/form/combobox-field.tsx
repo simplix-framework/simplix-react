@@ -252,11 +252,12 @@ export function ComboboxField<T extends string = string>({
             }
           >
             <span
-              className="flex flex-1 items-center truncate"
+              className="flex min-w-0 flex-1 items-center"
               {...slotAttributes(comboboxLabelStyle, { empty: !value })}
             >
               {selectedOption?.icon}
-              {value ? selectedOption?.label ?? "" : selectPlaceholder}
+              {/* The text in its own box: a bare text node of a flex row cannot draw an ellipsis. */}
+              <span className="truncate">{value ? selectedOption?.label ?? "" : selectPlaceholder}</span>
             </span>
           </SelectFieldTrigger>
           <PopoverContent

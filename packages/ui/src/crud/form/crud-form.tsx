@@ -127,9 +127,11 @@ function FormRoot({
       )}
       {/* Panel variant: horizontal padding keeps a visible gap between fields
           and the body scrollbar; header/body/footer share it so their edges
-          stay aligned. Page variant: the document owns the scroll, so the body
-          neither scrolls nor insets. */}
-      <div ref={bodyRef} data-crud-slot="body" className={cn(!isPage && "flex-1 min-h-0 overflow-auto [scrollbar-gutter:stable]")} {...slotAttributes(crudFormBodyStyle, { page: isPage })}>
+          stay aligned. The scrollbar takes its room only while the body
+          scrolls, so a body that fits keeps equal left and right margins.
+          Page variant: the document owns the scroll, so the body neither
+          scrolls nor insets. */}
+      <div ref={bodyRef} data-crud-slot="body" className={cn(!isPage && "flex-1 min-h-0 overflow-auto")} {...slotAttributes(crudFormBodyStyle, { page: isPage })}>
         <Stack gap="sm" className="relative" {...partAttributes(crudFormContentStyle, {})}>
           {children}
         </Stack>

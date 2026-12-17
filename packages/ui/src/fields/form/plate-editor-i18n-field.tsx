@@ -95,20 +95,23 @@ export function PlateEditorI18nField({
       className={className}
       {...variantProps}
     >
-      <Suspense fallback={null}>
-        <PresetComponent
-          key={currentLang}
-          value={currentPlateValue}
-          onChange={handleChange}
-          placeholder={placeholder}
-          readOnly={disabled}
-          disabled={disabled}
-          defaultHeight={defaultHeight}
-          minHeight={minHeight}
-          maxHeight={maxHeight}
-          resizable={resizable}
-        />
-      </Suspense>
+      {({ labelId }) => (
+        <Suspense fallback={null}>
+          <PresetComponent
+            key={currentLang}
+            aria-labelledby={labelId}
+            value={currentPlateValue}
+            onChange={handleChange}
+            placeholder={placeholder}
+            readOnly={disabled}
+            disabled={disabled}
+            defaultHeight={defaultHeight}
+            minHeight={minHeight}
+            maxHeight={maxHeight}
+            resizable={resizable}
+          />
+        </Suspense>
+      )}
     </FieldWrapper>
   );
 }

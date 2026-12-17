@@ -149,3 +149,15 @@ describe("CountryField handleDetect", () => {
     expect(screen.queryByLabelText("field.detectCountry")).toBeNull();
   });
 });
+
+describe("CountryField locatable", () => {
+  it("draws no button for the reader's own country when it is not locatable", () => {
+    render(<CountryField label="Country" value="" onChange={vi.fn()} locatable={false} />);
+    expect(screen.queryByLabelText("field.detectCountry")).toBeNull();
+  });
+
+  it("keeps the button by default", () => {
+    render(<CountryField label="Country" value="" onChange={vi.fn()} />);
+    expect(screen.getByLabelText("field.detectCountry")).toBeTruthy();
+  });
+});

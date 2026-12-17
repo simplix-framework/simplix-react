@@ -297,6 +297,19 @@ describe("CrudList.Table", () => {
     expect(onSortChange).toHaveBeenCalledWith({ field: "name", direction: "asc" });
   });
 
+  it("puts the sort button's label at the end of an end-aligned column, over its values", () => {
+    render(
+      <CrudList>
+        <CrudList.Table data={testData} sort={null} onSortChange={vi.fn()}>
+          <CrudList.Column<TestItem> field="name" header="Name" sortable />
+          <CrudList.Column<TestItem> field="id" header="Number" sortable align="end" />
+        </CrudList.Table>
+      </CrudList>,
+    );
+    expect(drawnClasses(screen.getByText("Number").closest("button"))).toContain("justify-end");
+    expect(drawnClasses(screen.getByText("Name").closest("button"))).not.toContain("justify-end");
+  });
+
   it("toggles sort direction when clicking same column", () => {
     const onSortChange = vi.fn();
     render(
@@ -638,9 +651,12 @@ describe("CrudList.Pagination", () => {
     expect(screen.getByLabelText("list.nextPage")).toHaveProperty("disabled", true);
   });
 
-  it("draws a known total of zero as the empty range", () => {
+  it("counts the rows of a list that fits on one page instead of drawing a range, and keeps the page buttons", () => {
     render(<CrudList.Pagination page={1} pageSize={20} total={0} totalPages={1} onPageChange={vi.fn()} />);
-    expect(screen.getByText("0-0 / 0").getAttribute("aria-busy")).toBeNull();
+    expect(screen.queryByText("0-0 / 0")).toBeNull();
+    expect(screen.getByText("0 selected").getAttribute("aria-busy")).toBeNull();
+    expect(screen.getByLabelText("list.previousPage")).toBeDefined();
+    expect(screen.getByLabelText("list.nextPage")).toBeDefined();
   });
 
   it("renders page numbers", () => {

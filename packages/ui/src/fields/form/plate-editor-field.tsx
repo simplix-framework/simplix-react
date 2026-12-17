@@ -60,19 +60,22 @@ export function PlateEditorField({
       className={className}
       {...variantProps}
     >
-      <Suspense fallback={null}>
-        <PresetComponent
-          value={plateValue}
-          onChange={handleChange}
-          placeholder={placeholder}
-          readOnly={disabled}
-          disabled={disabled}
-          defaultHeight={defaultHeight}
-          minHeight={minHeight}
-          maxHeight={maxHeight}
-          resizable={resizable}
-        />
-      </Suspense>
+      {({ labelId }) => (
+        <Suspense fallback={null}>
+          <PresetComponent
+            aria-labelledby={labelId}
+            value={plateValue}
+            onChange={handleChange}
+            placeholder={placeholder}
+            readOnly={disabled}
+            disabled={disabled}
+            defaultHeight={defaultHeight}
+            minHeight={minHeight}
+            maxHeight={maxHeight}
+            resizable={resizable}
+          />
+        </Suspense>
+      )}
     </FieldWrapper>
   );
 }

@@ -928,6 +928,12 @@
   [data-slot="icon-picker-icon"][data-selected="true"][data-s-icon-picker-icon] {
     @apply border-primary bg-primary/10;
   }
+  [data-slot="icon-picker-search-icon"][data-slot][data-s-icon-picker-search-icon] {
+    @apply text-muted-foreground;
+  }
+  [data-slot="icon-picker-search"][data-slot][data-s-icon-picker-search] {
+    @apply mb-2;
+  }
   [data-slot="icon-picker-skeleton-grid"][data-slot][data-s-icon-picker-skeleton-grid] {
     @apply gap-2;
   }
@@ -1849,6 +1855,9 @@
   [data-slot="crud-list-sort-button"][data-sorted="true"][data-s-crud-list-sort-button] {
     @apply text-foreground;
   }
+  [data-slot="crud-list-sort-button"][data-align="end"][data-s-crud-list-sort-button] {
+    @apply justify-end;
+  }
   [data-slot="crud-list-sort-icon"][data-slot][data-s-crud-list-sort-icon] {
     @apply ml-0 size-3 transition-opacity duration-[var(--dur-fast)];
   }
@@ -2026,14 +2035,23 @@
   [data-slot="empty-state-icon"][data-size="default"][data-s-empty-state-icon] {
     @apply mb-3;
   }
+  [data-slot="empty-state-spacer"][data-slot][data-s-empty-state-spacer] {
+    @apply grow-0 shrink;
+  }
+  [data-slot="empty-state-spacer"][data-size="sm"][data-s-empty-state-spacer] {
+    @apply basis-2;
+  }
+  [data-slot="empty-state-spacer"][data-size="default"][data-s-empty-state-spacer] {
+    @apply basis-12;
+  }
   [data-slot="empty-state"][data-slot][data-s-empty-state] {
     @apply px-6 text-center;
   }
   [data-slot="empty-state"][data-size="sm"][data-s-empty-state] {
-    @apply py-5;
+    @apply py-3;
   }
   [data-slot="empty-state"][data-size="default"][data-s-empty-state] {
-    @apply py-16;
+    @apply py-4;
   }
   [data-slot="empty-state"][data-bordered="true"][data-s-empty-state] {
     @apply rounded-lg border;
@@ -3383,7 +3401,7 @@
     @apply gap-3;
   }
   [data-slot="field-wrapper"][data-slot][data-s-field-wrapper] {
-    @apply py-1;
+    @apply min-w-0 py-1;
   }
   [data-slot="field-wrapper"][data-layout="top"][data-s-field-wrapper] {
     @apply flex flex-col gap-1;
@@ -3821,6 +3839,9 @@
   }
   :where([data-part="icon-picker-popover"])[data-part][data-p-icon-picker-popover] {
     @apply p-3;
+  }
+  :where([data-part="icon-picker-search-input"])[data-part][data-p-icon-picker-search-input] {
+    @apply pl-8;
   }
   :where([data-part="time-range-popover"])[data-part][data-p-time-range-popover] {
     @apply p-3;
@@ -4450,7 +4471,7 @@
     @apply focus:bg-accent focus:text-accent-foreground data-[disabled]:opacity-50;
   }
   :where([data-slot="select-trigger"])[data-s-select-trigger] {
-    @apply placeholder:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none;
+    @apply data-[placeholder]:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none;
   }
   :where([data-slot="signature-pad-clear"])[data-s-signature-pad-clear] {
     @apply hover:bg-muted hover:text-foreground;
@@ -4621,7 +4642,7 @@
     @apply hover:text-foreground;
   }
   :where([data-slot="crud-assignment-panel-empty"])[data-s-crud-assignment-panel-empty] {
-    @apply [&>div]:border-0 [&>div]:py-10;
+    @apply [&>div]:border-0 [&>div]:py-4 [&>div>[data-slot=empty-state-spacer]]:basis-6;
   }
   :where([data-slot="crud-assignment-panel-header"])[data-s-crud-assignment-panel-header] {
     @apply [&_[data-slot=text]]:font-semibold;
@@ -4711,7 +4732,7 @@
     @apply [&>label]:text-sm [&>label]:font-medium [&>label]:text-secondary-foreground;
   }
   :where([data-slot="crud-filter-bar-trailing"])[data-s-crud-filter-bar-trailing] {
-    @apply [&>[data-filter-chip]]:gap-1 [&>[data-filter-chip]]:rounded-md [&>[data-filter-chip]]:border-input [&>[data-filter-chip]]:pl-2 [&>[data-filter-chip]]:pr-1 [&>[data-filter-chip]]:text-xs [&>[data-filter-chip]]:font-normal [&>[data-filter-chip]>svg]:text-muted-foreground [&>[data-filter-chip]>span:first-child]:text-muted-foreground [&>[data-filter-more]]:rounded-md [&>[data-filter-more]]:border-input [&>[data-filter-more]]:px-2 [&>[data-filter-more]]:text-xs [&>[data-filter-more]]:font-normal;
+    @apply [&>[data-filter-chip]]:gap-1 [&>[data-filter-chip]]:rounded-md [&>[data-filter-chip]]:border-input [&>[data-filter-chip]]:pl-2 [&>[data-filter-chip]]:pr-1 [&>[data-filter-chip][data-filter-required]]:pr-2 [&>[data-filter-chip]]:text-xs [&>[data-filter-chip]]:font-normal [&>[data-filter-chip]>svg]:text-muted-foreground [&>[data-filter-chip]>span:first-child]:text-muted-foreground [&>[data-filter-more]]:rounded-md [&>[data-filter-more]]:border-input [&>[data-filter-more]]:px-2 [&>[data-filter-more]]:text-xs [&>[data-filter-more]]:font-normal;
   }
   :where([data-slot="crud-filter-bar-trigger"])[data-s-crud-filter-bar-trigger] {
     @apply focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)] hover:bg-muted [&>[data-slot=badge]]:rounded-full [&>[data-slot=badge]]:bg-primary [&>[data-slot=badge]]:px-1 [&>[data-slot=badge]]:text-(length:--fs-2xs) [&>[data-slot=badge]]:font-bold [&>[data-slot=badge]]:leading-none [&>[data-slot=badge]]:text-primary-foreground;

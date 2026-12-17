@@ -36,6 +36,14 @@ describe("ComboboxField (extended coverage)", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("holds the chosen text in its own truncating box, so a long value ends in an ellipsis", () => {
+    render(<ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />);
+    const label = screen.getByTestId("form-field-fruit").querySelector("[data-slot=field-combobox-label]")!;
+    const text = Array.from(label.children).find((child) => child.textContent === "Apple") as HTMLElement;
+    expect(text.className.split(/\s+/)).toContain("truncate");
+    expect(drawnClasses(label as HTMLElement)).toContain("min-w-0");
+  });
+
   it("shows checkmark on selected option in listbox", () => {
     render(
       <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />,

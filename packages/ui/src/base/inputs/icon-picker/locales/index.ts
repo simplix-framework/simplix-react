@@ -5,6 +5,7 @@ import ja from './ja.json'
 // Base locale type for icon picker
 export interface IconPickerLocale {
   triggerPlaceholder: string
+  searchPlaceholder: string
   noIconsFound: string
   randomIcons: string
   iconsCount: string

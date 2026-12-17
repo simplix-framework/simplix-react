@@ -82,6 +82,8 @@ export function ResponsivePopover({
         flush
         className={cn("w-auto", contentClassName)}
         align={align}
+        // A panel pushed against the viewport keeps a gap from its edge instead of touching it.
+        collisionPadding={8}
         style={{ maxHeight: "var(--radix-popover-content-available-height)", overflowY: "auto" }}
       >
         {children}

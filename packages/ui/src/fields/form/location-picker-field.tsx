@@ -443,9 +443,9 @@ function LocationPickerDialog({
             </button>
           </span>
 
-          {/* Coordinates — bottom right */}
+          {/* Coordinates — bottom right, clear of the map's attribution button in the corner */}
           <span
-            className="absolute bottom-2 right-2 z-10"
+            className="absolute bottom-2 right-10 z-10"
             {...slotAttributes(locationReadoutStyle, {})}
           >
             {tempLat.toFixed(6)}, {tempLng.toFixed(6)}
@@ -507,7 +507,9 @@ function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void 
     >
       <span className="relative flex items-center">
         <MagnifyingGlassIcon
-          className="pointer-events-none absolute left-2 h-4 w-4"
+          // Above the input: a focused control is lifted to z-index 1 (theme/base.css) so its halo
+          // clears its neighbours, and as a flex item it would then cover the magnifier.
+          className="pointer-events-none absolute left-2 z-[2] h-4 w-4"
           {...slotAttributes(locationSearchIconStyle, {})}
         />
         <Input
@@ -531,7 +533,8 @@ function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void 
           type="button"
           variant="outline"
           size="sm"
-          className="ml-2 shrink-0"
+          // As tall as the search input and the locate button on the same row.
+          className="ml-2 h-8 shrink-0"
           disabled={searching || !query.trim()}
           onClick={() => void search()}
         >

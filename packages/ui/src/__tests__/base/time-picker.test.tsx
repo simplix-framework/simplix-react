@@ -88,11 +88,12 @@ describe("TimePicker", () => {
     expect(half).toHaveBeenLastCalledWith({ hours: 12, minutes: 0 });
   });
 
-  it("is as wide as what it holds, and takes the caller's width", () => {
+  it("fills its column with no width of its own, and takes the caller's width", () => {
     const { container } = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} />);
     const own = (container.firstElementChild as HTMLElement).className.split(/\s+/);
-    expect(own).toContain("w-max");
-    expect(own).not.toContain("w-48");
+    expect(own).not.toContain("w-max");
+    expect(own).not.toContain("min-w-48");
+    expect(own).not.toContain("shrink-0");
     cleanup();
     const given = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} className="w-full" />);
     const set = (given.container.firstElementChild as HTMLElement).className.split(/\s+/);
@@ -119,6 +120,26 @@ describe("TimePicker", () => {
 
     fireEvent.click(within(openColumn("date.minute")).getByText("45"));
     expect(onChange).toHaveBeenCalledWith({ hours: 10, minutes: 45 });
+  });
+
+  it("makes the selected option the list's Tab stop and moves between options with the arrow keys", () => {
+    render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} hour12={false} />);
+    const column = openColumn("date.minute");
+    const selected = within(column).getByText("30");
+    expect(selected.tabIndex).toBe(0);
+    expect(within(column).getByText("00").tabIndex).toBe(-1);
+
+    selected.focus();
+    fireEvent.keyDown(selected, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(within(column).getByText("31"));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+    expect(document.activeElement).toBe(within(column).getByText("00"));
+  });
+
+  it("makes the first enabled option the Tab stop while nothing is selected", () => {
+    render(<TimePicker value={null} onChange={vi.fn()} hour12={false} />);
+    const column = openColumn("date.minute");
+    expect(within(column).getByText("00").tabIndex).toBe(0);
   });
 
   it("switches meridiem with the toggle", () => {

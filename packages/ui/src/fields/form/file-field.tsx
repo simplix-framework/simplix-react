@@ -24,6 +24,17 @@ import type { FileFieldProps } from '../file-attachment/types'
 export type { FileFieldProps }
 
 /**
+ * The chooser's filter for a field limited to some kinds of file: each allowed MIME type and each
+ * allowed extension (`.pdf`), so the system's file dialog offers those files first. The upload
+ * still checks every file against both lists, as a reader can switch the dialog to all files or
+ * drop one onto the field. `undefined` where the field takes any file.
+ */
+function acceptOf(extensions: readonly string[] | undefined, mimeTypes: readonly string[] | undefined): string | undefined {
+  const tokens = [...(mimeTypes ?? []), ...(extensions ?? []).map((ext) => `.${ext.replace(/^\./, '')}`)]
+  return tokens.length > 0 ? tokens.join(',') : undefined
+}
+
+/**
  * FileField — general-purpose file attachment form field.
  *
  * Wraps FieldWrapper (layout default top, DEC-4 inline body div).
@@ -192,6 +203,7 @@ export function FileField({
             currentCount={currentCount}
             maxFiles={maxFiles}
             allowedExtensions={config?.allowedExtensions}
+            accept={acceptOf(config?.allowedExtensions, config?.allowedMimeTypes)}
             maxSizeLabel={maxSizeLabel}
           />
         )}

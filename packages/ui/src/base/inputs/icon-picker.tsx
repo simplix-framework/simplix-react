@@ -9,7 +9,8 @@ import {
   useState,
 } from "react";
 import { useLocale } from "@simplix-react/i18n/react";
-import { XIcon } from "../../crud/shared/icons";
+import { MagnifyingGlassIcon, XIcon } from "../../crud/shared/icons";
+import { Input } from "./input";
 import {
   Popover,
   PopoverContent,
@@ -40,6 +41,9 @@ import {
   iconPickerTooltipNameStyle,
   iconPickerTriggerStyle,
   iconPickerPopoverStyle,
+  iconPickerSearchStyle,
+  iconPickerSearchIconStyle,
+  iconPickerSearchInputStyle,
 } from "./icon-picker.style";
 import type { LucideProps, LucideIcon } from "lucide-react";
 // Type-only imports on purpose: the dynamic icon registry and the icon catalog
@@ -233,14 +237,23 @@ const IconPicker = forwardRef<
       return shuffled.slice(0, 100);
     }, [iconsToUse]);
 
+    const [search, setSearch] = useState("");
+    const searchTerm = search.trim().toLowerCase();
+
+    // A search looks through every icon, or through the selected category, by name and tags.
     const filteredIcons = useMemo(() => {
-      if (selectedCategory) {
-        return iconsToUse.filter((icon) =>
-          icon.categories.includes(selectedCategory)
+      const inCategory = selectedCategory
+        ? iconsToUse.filter((icon) => icon.categories.includes(selectedCategory))
+        : null;
+      if (searchTerm) {
+        return (inCategory ?? iconsToUse).filter(
+          (icon) =>
+            icon.name.includes(searchTerm) ||
+            icon.tags.some((tag) => tag.toLowerCase().includes(searchTerm))
         );
       }
-      return randomIcons;
-    }, [selectedCategory, iconsToUse, randomIcons]);
+      return inCategory ?? randomIcons;
+    }, [selectedCategory, searchTerm, iconsToUse, randomIcons]);
 
     const handleValueChange = useCallback(
       (icon: IconName) => {
@@ -255,6 +268,7 @@ const IconPicker = forwardRef<
     const handleOpenChange = useCallback(
       (newOpen: boolean) => {
         setSelectedCategory(null);
+        setSearch("");
         if (open === undefined) {
           setIsOpen(newOpen);
         }
@@ -268,6 +282,7 @@ const IconPicker = forwardRef<
         handleValueChange(iconName);
         setIsOpen(false);
         setSelectedCategory(null);
+        setSearch("");
       },
       [handleValueChange]
     );
@@ -327,6 +342,21 @@ const IconPicker = forwardRef<
           className="w-140 max-w-[calc(100vw-32px)]"
           {...partAttributes(iconPickerPopoverStyle, {})}
         >
+          <div className="relative" {...slotAttributes(iconPickerSearchStyle, {})}>
+            <MagnifyingGlassIcon
+              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2"
+              {...slotAttributes(iconPickerSearchIconStyle, {})}
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={locale.searchPlaceholder}
+              // A placeholder disappears as the reader types; the label names the box throughout.
+              aria-label={locale.searchPlaceholder}
+              {...partAttributes(iconPickerSearchInputStyle, {})}
+            />
+          </div>
           <div className="flex" {...slotAttributes(iconPickerBodyStyle, {})}>
             {/* Category List - Left Side */}
             {categorized && (
@@ -339,7 +369,8 @@ const IconPicker = forwardRef<
                   <button
                     type="button"
                     className="flex w-full items-center justify-between"
-                    {...slotAttributes(iconPickerCategoryStyle, { selected: !selectedCategory })}
+                    // A search looks through every icon, so the random set is not what the grid shows then.
+                    {...slotAttributes(iconPickerCategoryStyle, { selected: !selectedCategory && !searchTerm })}
                     onClick={() => setSelectedCategory(null)}
                   >
                     <span>{locale.randomIcons}</span>
@@ -426,7 +457,7 @@ const IconPicker = forwardRef<
           {...slotAttributes(iconPickerFooterStyle, {})}
         >
           <span {...slotAttributes(iconPickerStatusStyle, {})}>
-              {!selectedCategory ? locale.selectCategory : statusText}
+              {selectedCategory || searchTerm ? statusText : locale.selectCategory}
             </span>
             {(value || selectedIcon) && (
               <button

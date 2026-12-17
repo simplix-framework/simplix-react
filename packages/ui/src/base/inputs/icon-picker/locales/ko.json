@@ -1,5 +1,6 @@
 {
   "triggerPlaceholder": "아이콘 선택",
+  "searchPlaceholder": "이름 또는 태그로 검색",
   "noIconsFound": "아이콘을 찾을 수 없습니다",
   "randomIcons": "무작위",
   "iconsCount": "{{count}}개 아이콘",

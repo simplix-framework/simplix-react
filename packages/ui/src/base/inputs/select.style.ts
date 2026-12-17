@@ -3,7 +3,7 @@ import { defineSlotStyle } from "../../design/slot-style";
 /** The select trigger's classic look. Drawn by `theme/designs/classic.css`; see {@link defineSlotStyle}. */
 export const selectTriggerStyle = defineSlotStyle({
   slot: "select-trigger",
-  base: "rounded-md border border-input bg-background placeholder:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none",
+  base: "rounded-md border border-input bg-background data-[placeholder]:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none",
   variants: {
     size: {
       default: "h-8 px-3 py-1.5 text-sm",

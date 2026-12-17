@@ -84,6 +84,24 @@ describe("CommandList", () => {
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
     expect(screen.getByText("Item")).toBeDefined();
   });
+
+  it("names its listbox from the catalog rather than cmdk's English default, and takes the caller's name", () => {
+    render(
+      <Command>
+        <CommandList />
+      </Command>,
+    );
+    const list = screen.getByRole("listbox");
+    expect(list.getAttribute("aria-label")).not.toBe("Suggestions");
+    expect(list.getAttribute("aria-label")).toBe("field.optionList");
+    cleanup();
+    render(
+      <Command>
+        <CommandList label="Recipients" />
+      </Command>,
+    );
+    expect(screen.getByRole("listbox").getAttribute("aria-label")).toBe("Recipients");
+  });
 });
 
 describe("CommandEmpty", () => {

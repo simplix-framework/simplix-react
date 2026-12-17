@@ -110,6 +110,19 @@ describe("the figures a list draws are grouped by the reader's locale", () => {
     expect(range(container)).toBe("– / –");
   });
 
+  it("counts the rows of a one-page list in the reader's language", async () => {
+    adapter = await adapterFor("en");
+    const draw = (total: number) =>
+      withAdapter(<CrudList.Pagination page={1} pageSize={20} total={total} totalPages={1} onPageChange={vi.fn()} />);
+    const { container, rerender } = render(draw(0));
+    expect(range(container)).toBe("0 items");
+    rerender(draw(1));
+    expect(range(container)).toBe("1 item");
+    adapter = await adapterFor("ko");
+    rerender(draw(1));
+    expect(range(container)).toBe("1건");
+  });
+
   it("agrees with the total badge above the list", async () => {
     adapter = await adapterFor("en");
     const { container } = render(withAdapter(<ListTotalBadge count={3820} />));

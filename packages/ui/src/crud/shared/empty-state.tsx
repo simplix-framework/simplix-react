@@ -7,6 +7,7 @@ import {
   emptyStateDescriptionStyle,
   emptyStateFooterStyle,
   emptyStateIconStyle,
+  emptyStateSpacerStyle,
   emptyStateStyle,
   emptyStateTitleStyle,
 } from "./empty-state.style";
@@ -59,17 +60,26 @@ export function EmptyState({
   // The table card owns its frame, including when a custom list empty slot draws this state.
   const bordered = !useTableCardFrame()?.framed;
   return (
+    // The state takes what its container leaves (`flex-1`, `self-stretch`) and stands in the middle
+    // of it both ways. `min-h-0` lets a short container size it below its full weight: the spacers
+    // give up their room first, and where even the statement does not fit, `justify-center-safe`
+    // keeps its top in view and the rest runs downward into the container's scroll, never above it.
+    // A container that is not a flex box sizes it by what it holds, spacers included. What it says
+    // never shrinks (`shrink-0` on each part): squeezed, the badge would draw an oval.
     <div
-      className={cn("flex flex-col items-center justify-center", className)}
+      className={cn("flex min-h-0 flex-1 flex-col items-center justify-center-safe self-stretch", className)}
       {...slotAttributes(emptyStateStyle, { size, bordered })}
     >
+      {/* `order-first` / `order-last`: whatever a design draws inside the state as generated content
+          (a badge for a state with no icon) stays between the two. */}
+      <div aria-hidden className="order-first" {...slotAttributes(emptyStateSpacerStyle, { size })} />
       {icon && (
         <div
           className={cn(
             // `inline-flex` with the glyph centred, so the badge is a circle whatever is put in
             // it. As a plain block with padding it took the icon's own line box, and an icon of a
             // different aspect drew an oval.
-            "inline-flex items-center justify-center",
+            "inline-flex shrink-0 items-center justify-center",
             compact ? "size-9 [&_svg]:size-5" : "size-16 [&_svg]:size-8",
             iconClassName,
           )}
@@ -81,16 +91,17 @@ export function EmptyState({
       )}
       {/* `break-keep`: a centred sentence that wraps inside a Korean word reads as two words, and
           the narrow widths where it wraps at all are where it happens. Latin text is unaffected. */}
-      <p className="break-keep" {...slotAttributes(emptyStateTitleStyle, { size })}>{title}</p>
+      <p className="shrink-0 break-keep" {...slotAttributes(emptyStateTitleStyle, { size })}>{title}</p>
       {description && (
-        <p className="w-full break-keep" {...slotAttributes(emptyStateDescriptionStyle, { size })}>{description}</p>
+        <p className="w-full shrink-0 break-keep" {...slotAttributes(emptyStateDescriptionStyle, { size })}>{description}</p>
       )}
-      {action && <div {...slotAttributes(emptyStateActionStyle, { size })}>{action}</div>}
+      {action && <div className="shrink-0" {...slotAttributes(emptyStateActionStyle, { size })}>{action}</div>}
       {footer && (
-        <p {...slotAttributes(emptyStateFooterStyle, { size })}>
+        <p className="shrink-0" {...slotAttributes(emptyStateFooterStyle, { size })}>
           {footer}
         </p>
       )}
+      <div aria-hidden className="order-last" {...slotAttributes(emptyStateSpacerStyle, { size })} />
     </div>
   );
 }
