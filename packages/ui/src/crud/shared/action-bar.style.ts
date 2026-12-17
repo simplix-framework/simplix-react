@@ -41,6 +41,9 @@ export const actionBarRuleStyle = defineSlotStyle({
  * A button inside a group. Joined to its neighbours: square inner corners, the line it shares with
  * the one before drawn once (`-ml-px`, with a coloured line raised over a neutral one).
  *
+ * <p>A held button keeps its line (`!border-input`, over a design that clears a disabled button's
+ * border), so it stays as large as its neighbours in the group.
+ *
  * <p>`remove` (delete) and `confirm` (edit, save, register) are soft fills of the action hues so
  * the two read as one pattern; `emphasis` is a leading action to press first, filled with the
  * commit hue; `caution` is a leading action that is hard to take back, its label in the delete
@@ -49,7 +52,7 @@ export const actionBarRuleStyle = defineSlotStyle({
 export const actionBarButtonStyle = defineSlotStyle({
   slot: "action-bar-button",
   as: "part",
-  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:opacity-100 disabled:border-input disabled:bg-muted disabled:text-muted-foreground",
+  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground",
   variants: {
     tone: {
       remove:

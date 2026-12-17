@@ -27,6 +27,14 @@ describe("layoutActionBar", () => {
     expect(layoutActionBar({ room: 190, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: true, folded: ["retire", "suspend"] });
   });
 
+  it("takes two lines on a phone whenever something leads, however wide the room", () => {
+    expect(layoutActionBar({ stacked: true, room: 1200, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: true, folded: [] });
+  });
+
+  it("keeps one line on a phone with nothing leading", () => {
+    expect(layoutActionBar({ stacked: true, room: 1200, actions: [], widths: [], leading: 0, standard: 200, more: 40 })).toEqual({ stack: false, folded: [] });
+  });
+
   it("draws one line with nothing leading, whatever the room", () => {
     expect(layoutActionBar({ room: 100, actions: [], widths: [], leading: 0, standard: 300, more: 40 })).toEqual({ stack: false, folded: [] });
   });

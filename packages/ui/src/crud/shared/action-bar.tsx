@@ -1,5 +1,5 @@
 import { useTranslation } from "@simplix-react/i18n/react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
@@ -85,6 +85,17 @@ const MORE_WIDTH = 40;
 
 const OPEN_LAYOUT: Layout = { stack: false, folded: [] };
 
+/**
+ * Whether every bar under it takes two lines whenever it has a leading group, whatever the room: a
+ * phone's screen, where a footer reads the same on every record (user decision of 2026-12-17).
+ */
+const ActionBarStackContext = createContext(false);
+
+/** Makes every {@link ActionBar} under it take two lines when it has a leading group. */
+export function ActionBarStackProvider({ stack, children }: { readonly stack: boolean; readonly children: ReactNode }) {
+  return <ActionBarStackContext.Provider value={stack}>{children}</ActionBarStackContext.Provider>;
+}
+
 interface Layout {
   readonly stack: boolean;
   /** Keys of the actions in the 「⋯」 menu. */
@@ -122,6 +133,8 @@ export function foldToFit(
  * of its own cannot hold them.
  */
 export function layoutActionBar(input: {
+  /** Two lines whenever something leads, whatever the room (a phone). */
+  readonly stacked?: boolean;
   readonly room: number;
   readonly actions: readonly Pick<ActionBarAction, "key" | "low">[];
   readonly widths: readonly number[];
@@ -129,10 +142,12 @@ export function layoutActionBar(input: {
   readonly standard: number;
   readonly more: number;
 }): Layout {
-  const { room, actions, widths, leading, standard, more } = input;
+  const { stacked = false, room, actions, widths, leading, standard, more } = input;
   const all = leading + widths.reduce((sum, w) => sum + w, 0);
   const hasLeading = leading > 0 || actions.length > 0;
-  if (room <= 0 || !hasLeading || all + GAP + standard <= room) return { stack: false, folded: [] };
+  if (!hasLeading || standard === 0) return { stack: false, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
+  if (stacked) return { stack: true, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
+  if (room <= 0 || all + GAP + standard <= room) return { stack: false, folded: [] };
   return { stack: true, folded: foldToFit(actions, widths, leading, more, room) };
 }
 
@@ -157,6 +172,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     standard: 0,
     more: MORE_WIDTH,
   });
+  const stacked = useContext(ActionBarStackContext);
   const [layout, setLayout] = useState<Layout>(OPEN_LAYOUT);
   // What the layout depends on besides the room: the actions, the standard buttons' labels and
   // whether caller nodes lead. A new array of the same actions does not lay out again.
@@ -164,6 +180,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     actions.map((a) => `${a.key}:${a.label}:${a.low ? 1 : 0}`).join("|"),
     [remove?.label, confirm?.label, exit?.label].join("|"),
     leading ? "leading" : "",
+    stacked ? "stacked" : "",
   ].join("#");
   const measuredSignature = useRef<string | null>(null);
 
@@ -189,6 +206,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       const foldable = actions.filter((a) => a.type !== "submit");
       const fixed = actions.filter((a) => a.type === "submit").reduce((sum, a) => sum + (n.actions.get(a.key) ?? 0), 0);
       const next = layoutActionBar({
+        stacked,
         room: bar.clientWidth,
         actions: foldable,
         widths: foldable.map((a) => n.actions.get(a.key) ?? 0),

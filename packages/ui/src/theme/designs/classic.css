@@ -3961,7 +3961,7 @@
     @apply opacity-50;
   }
   :where([data-part="action-bar-button"])[data-part][data-p-action-bar-button] {
-    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:opacity-100 disabled:border-input disabled:bg-muted disabled:text-muted-foreground;
+    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground;
   }
   :where([data-part="action-bar-button"][data-part-tone="remove"])[data-part][data-p-action-bar-button] {
     @apply z-[1] border-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-line),var(--background))] bg-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-fill),var(--background))] text-[var(--action-remove-ink)] hover:bg-[color-mix(in_oklab,var(--action-remove)_calc(var(--action-soft-fill)_+_6%),var(--background))] hover:text-[var(--action-remove-ink)];
