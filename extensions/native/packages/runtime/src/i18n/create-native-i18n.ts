@@ -31,6 +31,8 @@ export interface CreateNativeI18nOptions
  * Returns synchronously (module-scope friendly for expo-router layouts);
  * await `i18nReady` through the provider's `ready` gate. The active locale
  * is wired into API requests (`Accept-Language`) exactly like the web boot.
+ * It carries no `detectedLocale`: the native detection runs inside
+ * `i18nReady`, after this returns, so nothing is known to report.
  *
  * @example
  * ```ts
@@ -42,7 +44,7 @@ export interface CreateNativeI18nOptions
  */
 export function createNativeI18n(
   options: CreateNativeI18nOptions,
-): I18nConfigResult {
+): Omit<I18nConfigResult, "detectedLocale"> {
   const {
     persistLocale = true,
     storageKey = LOCALE_STORAGE_KEY,
