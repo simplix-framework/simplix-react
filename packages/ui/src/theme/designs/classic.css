@@ -1906,6 +1906,9 @@
   [data-slot="action-bar-group"][data-fill="true"][data-s-action-bar-group] {
     @apply w-full;
   }
+  [data-slot="action-bar-group"][data-fill="false"][data-s-action-bar-group] {
+    @apply shrink-0;
+  }
   [data-slot="action-bar-menu-item-reason"][data-slot][data-s-action-bar-menu-item-reason] {
     @apply text-xs text-muted-foreground;
   }

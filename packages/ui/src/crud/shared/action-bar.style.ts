@@ -18,13 +18,15 @@ export const actionBarStyle = defineSlotStyle({
 
 /**
  * One group of joined buttons. In a stacked bar every group fills its line and its buttons share
- * the line evenly; `min-w-fit` keeps a share from cutting a label.
+ * the line evenly; `min-w-fit` keeps a share from cutting a label. On one line a group keeps its
+ * natural width (`shrink-0`): the bar reads its buttons' widths there to decide what to fold, and a
+ * group squeezed by a narrow bar (a window widening from a phone's width) would be read too small.
  */
 export const actionBarGroupStyle = defineSlotStyle({
   slot: "action-bar-group",
   base: "flex min-w-0",
   variants: {
-    fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "" },
+    fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "shrink-0" },
   },
   defaultVariants: { fill: false },
 });

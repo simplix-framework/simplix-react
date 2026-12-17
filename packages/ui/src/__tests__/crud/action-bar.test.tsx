@@ -17,14 +17,20 @@ describe("layoutActionBar", () => {
     expect(layoutActionBar({ room: 600, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: false, folded: [] });
   });
 
-  it("takes two lines before it folds anything", () => {
-    // 240 + 8 + 200 > 400, but the leading group alone fits its own line.
-    expect(layoutActionBar({ room: 400, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: true, folded: [] });
+  it("folds from the end and keeps one line when the groups would meet", () => {
+    // 240 + 8 + 200 > 400; beside the standard group 192 is left: retire goes (160 + 40 = 200 > 192),
+    // then suspend (80 + 40 = 120).
+    expect(layoutActionBar({ room: 400, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: false, folded: ["retire", "suspend"] });
   });
 
-  it("folds only when the leading group cannot hold its own line", () => {
-    // 240 > 190: retire goes (160 + 40 = 200 > 190), then suspend (80 + 40 = 120).
-    expect(layoutActionBar({ room: 190, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: true, folded: ["retire", "suspend"] });
+  it("folds only what the line needs", () => {
+    // 240 + 8 + 200 > 420; 212 left beside the standard group: retire goes (160 + 40 = 200 ≤ 212).
+    expect(layoutActionBar({ room: 420, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: false, folded: ["retire"] });
+  });
+
+  it("takes two lines only when even the menu alone cannot stand beside the standard group", () => {
+    // 40 + 8 + 200 > 230: two lines, and the leading line of 230 holds every action but retire.
+    expect(layoutActionBar({ room: 230, actions, widths, leading: 0, standard: 200, more: 40 })).toEqual({ stack: true, folded: ["retire"] });
   });
 
   it("takes two lines on a phone whenever something leads, however wide the room", () => {

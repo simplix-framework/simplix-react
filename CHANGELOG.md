@@ -11,6 +11,14 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.18] - Unreleased
 
+### Changed
+
+- Under an `ActionBarStackProvider stack` (a phone's screen) a bar with only the standard group (delete, commit, close) fills its line and shares it evenly, as a stacked bar does, instead of keeping its natural width at the end of the row.
+- `ActionBar` keeps one line off a phone: when its two groups would meet it folds leading actions into the 「⋯」 menu from the end (the `low` ones first), and takes two lines only when even the menu alone cannot stand beside the standard group. It took two lines first and folded only when the leading group could not hold a line of its own. A phone (`ActionBarStackProvider stack`) still takes two lines whenever something leads.
+- A one-line `ActionBar` group keeps its natural width (`shrink-0`), so a window widening from a phone's width no longer reads the buttons' widths squeezed and leaves the two groups touching.
+- The location dialogs of `DetailLocationField` and `LocationPickerField` stay centred and as tall as their content on a phone-width window (`fillPhone={false}`), instead of an inset frame that left a band of nothing under the map.
+- A `CrudTree.Table` too narrow for its table draws the way a narrow list draws its rows: it keeps its first two columns, folds every row action into the one 「⋯」 button and menu a list card uses (`RowActionCell` `fold="all"` `large`), and lays the table out fixed at the container's width, so a deep name ends in an ellipsis rather than pushing the actions past the edge. The tree measures the drawn table as a list does and draws in full again once the container holds it; a tree whose table fits is drawn as before. `getActionColumnWidth` takes `large`, the width of a card's 40px 「⋯」 with the strip's border and the cell's padding.
+
 ## [0.3.17] - 2026-12-17
 
 ### Added

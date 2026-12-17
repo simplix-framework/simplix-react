@@ -150,7 +150,8 @@ export function DetailLocationField({
           </div>
 
           <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="sm:max-w-2xl">
+            {/* Centred and as tall as the map on a phone: a frame stretched to the screen left a band of nothing under it. */}
+            <DialogContent className="sm:max-w-2xl" fillPhone={false}>
               <DialogHeader>
                 <DialogTitle>{t("field.locationTitle")}</DialogTitle>
                 <DialogDescription className="sr-only">

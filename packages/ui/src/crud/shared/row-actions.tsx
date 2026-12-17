@@ -150,16 +150,21 @@ const ACTION_ICONS: Record<ActionType, ReactNode> = {
  *
  * @param actions every action declared for the row, including the ones a given row hides
  * @param variant how the cluster renders — bare glyphs, or buttons carrying their labels
+ * <p><b>A `large` folded cluster is a card's 「⋯」</b>, a `size-10` button: 40px, the strip's own
+ * border and the cell's padding.
+ *
  * @param fold how many of the actions stand as buttons; `all` is one 「⋯」 button
+ * @param large whether the buttons are a card's 40px touch targets (see {@link RowActionCell})
  * @returns the column width in px
  */
 export function getActionColumnWidth(
   actions: RowActionDef<unknown>[],
   variant: ActionVariant,
   fold: ActionFold = "none",
+  large = false,
 ): number {
   // A folded cluster is one 「⋯」 button whatever the count, as wide as a one-glyph strip.
-  if (fold === "all" && actions.length > 1) return 29 + 25;
+  if (fold === "all" && actions.length > 1) return large ? 40 + 2 + 24 : 29 + 25;
   // 28 per `size-7` button, 1 for each divider between two of them, 2 for the strip's own border.
   if (variant === "icon") return actions.length * 29 + 25;
   return Math.max(120, actions.length * 78 + (actions.length - 1) * 8 + 24);
