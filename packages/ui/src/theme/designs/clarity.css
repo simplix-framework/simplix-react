@@ -4654,7 +4654,7 @@
     @apply data-[state=closed]:duration-[var(--dur-base)];
   }
   :where([data-slot="popover-content"])[data-s-popover-content] {
-    @apply data-[state=closed]:ease-[var(--ease)];
+    @apply data-[state=closed]:ease-[var(--ease)] [&_[data-slot=command-input-wrapper]]:mx-2 [&_[data-slot=command-input-wrapper]]:mt-2 [&_[data-slot=command-input-wrapper]]:mb-1 [&_[data-slot=command-input-wrapper]]:h-10 [&_[data-slot=command-input-wrapper]]:rounded-[var(--radius-control)] [&_[data-slot=command-input-wrapper]]:border [&_[data-slot=command-input-wrapper]]:border-[var(--border)] [&_[data-slot=command-input-wrapper]]:px-3 [&_[data-slot=command-input-wrapper]]:focus-within:border-[var(--ring)] [&_[data-slot=command-input-wrapper]]:focus-within:shadow-[var(--focus-halo)] [&_[data-slot=command-input]]:h-full;
   }
   :where([data-slot="sheet-close"])[data-s-sheet-close] {
     @apply hover:opacity-100 active:scale-[0.98] focus:outline-hidden hover:bg-[color-mix(in_oklch,var(--surface-2),var(--foreground)_7%)] hover:text-foreground focus-visible:ring-0 focus-visible:shadow-[var(--focus-halo)] data-[state=open]:bg-transparent;

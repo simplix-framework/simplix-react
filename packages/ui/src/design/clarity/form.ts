@@ -15,6 +15,17 @@ const controlLocked =
 
 // The overlay surface shared by popovers, menus and the select panel.
 const overlay = "rounded-[var(--radius-overlay)] border-[var(--border)] bg-popover shadow-[var(--shadow-3)]";
+// The search row of a command list inside a popover, as an input box: 8px from the popover's edges and 4px above the
+// list, 40px tall, the hairline and the control radius of every field, and the field's outward halo on focus.
+const popoverSearch = [
+  "mx-2 mt-2 mb-1 h-10 rounded-[var(--radius-control)] border border-[var(--border)] px-3",
+  "focus-within:border-[var(--ring)] focus-within:shadow-[var(--focus-halo)]",
+]
+  .flatMap((group) => group.split(" "))
+  .map((utility) => `[&_[data-slot=command-input-wrapper]]:${utility}`)
+  .concat("[&_[data-slot=command-input]]:h-full")
+  .join(" ");
+
 // One row of a menu or a select panel: 32px, control radius, a grey ground under the pointer.
 const menuRow =
   "min-h-8 rounded-[var(--radius-control)] transition-colors duration-[var(--dur-fast)] focus:bg-[var(--surface-2)] focus:text-foreground";
@@ -72,7 +83,10 @@ export const formSlots: Record<string, string> = {
   "select-item": `${menuRow} text-(length:--fs-cell) leading-(--lh-cell) data-[state=checked]:font-(--fw-strong) data-[state=checked]:text-[var(--primary-text)]`,
   "select-label": "text-(length:--fs-badge) leading-(--lh-badge) font-semibold text-muted-foreground",
   "select-separator": "bg-[var(--border)]",
-  "popover-content": overlay,
+  // A search row inside a popover (a country, currency or time zone list, a filter's options) is drawn as the
+  // input box the other fields are, set in from the popover's edge, so the outward halo of a focused field
+  // fits inside the rounded popover rather than a square inset ring running into its corners.
+  "popover-content": `${overlay} ${popoverSearch}`,
   "dropdown-menu-content": `${overlay} p-[5px]`,
   "dropdown-menu-sub-content": `${overlay} p-[5px]`,
   "dropdown-menu-item": `${menuRow} text-(length:--fs-cell) leading-(--lh-cell)`,

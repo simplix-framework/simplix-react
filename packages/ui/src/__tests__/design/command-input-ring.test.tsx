@@ -40,6 +40,23 @@ describe("the search row of a command list", () => {
   });
 });
 
+describe("the search row of a command list inside a popover", () => {
+  const inPopover = '[data-s-popover-content] [data-slot="command-input-wrapper"]';
+  const declarations = (suffix: string) => declarationsOf(clarityCss, `${inPopover}${suffix}`);
+
+  it("is an input box set in from the popover's edge, rounded as every field is", () => {
+    const box = declarations(" {");
+    const has = (property: string, value: string) => box.some((rule) => rule.get(property) === value);
+    expect(has("border-radius", "var(--radius-control)")).toBe(true);
+    expect(has("border-color", "var(--border)")).toBe(true);
+    expect(box.some((rule) => rule.has("margin-inline"))).toBe(true);
+  });
+
+  it("draws the outward halo of a field on focus, which the inset box keeps inside the popover", () => {
+    expect(declarations(":focus-within").some((rule) => rule.get("--tw-shadow") === "var(--focus-halo)")).toBe(true);
+  });
+});
+
 describe("the ring reader", () => {
   const rule = [
     '  :where([data-slot="a"])[data-s-a]:focus-within {',
