@@ -29,7 +29,7 @@ export const formSlots: Record<string, string> = {
   "field-wrapper layout=top": "gap-1.5",
   "field-wrapper layout=trailing": "gap-1.5",
   "field-wrapper size=sm":
-    "[&_label]:text-(length:--fs-control) leading-(--lh-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) leading-(--lh-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-select-trigger]]:h-9 [&_[data-slot=field-phone-trigger]]:h-9 [&_[data-slot=number-input]]:h-9 [&_[data-slot=field-multiselect-box]]:min-h-9 [&_[data-slot=field-tree-box]]:min-h-9",
+    "[&_label]:text-(length:--fs-control) leading-(--lh-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) leading-(--lh-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-select-trigger]]:h-9 [&_[data-slot=number-input]]:h-9 [&_[data-slot=field-multiselect-box]]:min-h-9 [&_[data-slot=field-tree-box]]:min-h-9",
   "field-required": "ml-0.5 font-normal text-[var(--destructive-text)]",
   "field-message": "text-(length:--fs-badge) leading-4",
   "field-message variant=error": "text-[var(--destructive-text)]",

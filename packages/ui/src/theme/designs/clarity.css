@@ -5125,7 +5125,7 @@
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-foreground;
   }
   :where([data-slot="field-wrapper"][data-size="sm"])[data-s-field-wrapper] {
-    @apply [&_label]:text-(length:--fs-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-select-trigger]]:h-9 [&_[data-slot=field-phone-trigger]]:h-9 [&_[data-slot=number-input]]:h-9 [&_[data-slot=field-multiselect-box]]:min-h-9 [&_[data-slot=field-tree-box]]:min-h-9;
+    @apply [&_label]:text-(length:--fs-control) [&_input]:h-9 [&_input]:text-(length:--fs-cell) [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=date-picker-trigger]]:h-9 [&_[data-slot=field-select-trigger]]:h-9 [&_[data-slot=number-input]]:h-9 [&_[data-slot=field-multiselect-box]]:min-h-9 [&_[data-slot=field-tree-box]]:min-h-9;
   }
   :where([data-slot="field-wrapper"][data-size="md"])[data-s-field-wrapper] {
     @apply [&_label]:text-sm [&_input]:h-10 [&_input]:text-base;
