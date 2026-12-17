@@ -940,6 +940,12 @@
   [data-slot="icon-picker-icon"][data-selected="true"][data-s-icon-picker-icon] {
     @apply border-primary bg-primary/10;
   }
+  [data-slot="icon-picker-search-icon"][data-slot][data-s-icon-picker-search-icon] {
+    @apply text-muted-foreground;
+  }
+  [data-slot="icon-picker-search"][data-slot][data-s-icon-picker-search] {
+    @apply mb-2;
+  }
   [data-slot="icon-picker-skeleton-grid"][data-slot][data-s-icon-picker-skeleton-grid] {
     @apply gap-2;
   }
@@ -3830,6 +3836,9 @@
   }
   :where([data-part="icon-picker-popover"])[data-part][data-p-icon-picker-popover] {
     @apply p-3;
+  }
+  :where([data-part="icon-picker-search-input"])[data-part][data-p-icon-picker-search-input] {
+    @apply pl-8;
   }
   :where([data-part="time-range-popover"])[data-part][data-p-time-range-popover] {
     @apply p-3;

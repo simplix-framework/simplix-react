@@ -165,6 +165,29 @@ describe("IconPicker", () => {
 });
 
 describe("locales helpers", () => {
+  it("TC-IP-12: the search box filters the icons by name and by tag", async () => {
+    const taggedList: IconData[] = [
+      { name: "circle", categories: ["shapes"], tags: ["round", "dot"] },
+      { name: "square", categories: ["shapes"], tags: ["box"] },
+      { name: "triangle", categories: ["shapes"], tags: ["warning"] },
+    ];
+    render(<IconPicker onChange={vi.fn()} iconsList={taggedList} lang="en" />);
+    fireEvent.click(screen.getByRole("button"));
+    await screen.findAllByTestId("dyn-icon");
+    const search = screen.getByRole("searchbox", { name: "Search by name or tag" });
+
+    fireEvent.change(search, { target: { value: "squ" } });
+    expect(screen.getAllByTestId("dyn-icon").map((el) => el.getAttribute("data-name"))).toEqual(["square"]);
+
+    fireEvent.change(search, { target: { value: "Warn" } });
+    expect(screen.getAllByTestId("dyn-icon").map((el) => el.getAttribute("data-name"))).toEqual(["triangle"]);
+    expect(screen.getByText("1 icons")).toBeDefined();
+
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.queryAllByTestId("dyn-icon")).toHaveLength(0);
+    expect(screen.getByText("No icons found")).toBeDefined();
+  });
+
   it("TC-IP-9: getCategoryName returns English category name", () => {
     const locale = getIconPickerLocale("en");
     const name = getCategoryName(locale, "animals");

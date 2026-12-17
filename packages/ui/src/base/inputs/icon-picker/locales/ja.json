@@ -1,5 +1,6 @@
 {
   "triggerPlaceholder": "アイコンを選択",
+  "searchPlaceholder": "名前またはタグで検索",
   "noIconsFound": "アイコンが見つかりません",
   "randomIcons": "ランダム",
   "iconsCount": "{{count}}個のアイコン",
