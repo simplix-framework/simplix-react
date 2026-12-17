@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { CaretDownIcon } from "../../crud/shared/icons";
@@ -245,6 +253,30 @@ function TimeScrollColumn({
     centerOnMount.current = false;
   }, [selected]);
 
+  // One option is the list's Tab stop: the selected one, or the first enabled one while nothing is
+  // selected. Tab from the time input therefore lands on the current value, and the arrow keys
+  // move between the options from there.
+  const tabStop =
+    items.find((item) => item.value === selected && !item.disabled)?.value
+    ?? items.find((item) => !item.disabled)?.value;
+
+  const handleListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(e.key)) return;
+    const options = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [],
+    );
+    if (options.length === 0) return;
+    e.preventDefault();
+    const current = options.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === "Home" ? 0
+      : e.key === "End" ? options.length - 1
+      : e.key === "ArrowDown" ? Math.min(current + 1, options.length - 1)
+      : Math.max(current - 1, 0);
+    options[next]?.focus();
+  };
+
   return (
     <div
       className={cn("relative", width == null && "w-14", className)}
@@ -255,6 +287,7 @@ function TimeScrollColumn({
       <div
         ref={listRef}
         className="absolute inset-0 flex flex-col overflow-y-auto"
+        onKeyDown={handleListKeyDown}
         {...slotAttributes(timeScrollListStyle, {})}
       >
         {items.map((item) => (
@@ -262,6 +295,7 @@ function TimeScrollColumn({
             key={item.value}
             type="button"
             disabled={item.disabled}
+            tabIndex={item.value === tabStop ? 0 : -1}
             // Keep focus on the time input: a blur here would close the list before the click lands.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onSelect(item.value)}

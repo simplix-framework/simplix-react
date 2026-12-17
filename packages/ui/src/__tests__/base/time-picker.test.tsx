@@ -122,6 +122,26 @@ describe("TimePicker", () => {
     expect(onChange).toHaveBeenCalledWith({ hours: 10, minutes: 45 });
   });
 
+  it("makes the selected option the list's Tab stop and moves between options with the arrow keys", () => {
+    render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} hour12={false} />);
+    const column = openColumn("date.minute");
+    const selected = within(column).getByText("30");
+    expect(selected.tabIndex).toBe(0);
+    expect(within(column).getByText("00").tabIndex).toBe(-1);
+
+    selected.focus();
+    fireEvent.keyDown(selected, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(within(column).getByText("31"));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+    expect(document.activeElement).toBe(within(column).getByText("00"));
+  });
+
+  it("makes the first enabled option the Tab stop while nothing is selected", () => {
+    render(<TimePicker value={null} onChange={vi.fn()} hour12={false} />);
+    const column = openColumn("date.minute");
+    expect(within(column).getByText("00").tabIndex).toBe(0);
+  });
+
   it("switches meridiem with the toggle", () => {
     const onChange = vi.fn();
     render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={onChange} />);
