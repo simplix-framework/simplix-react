@@ -4399,7 +4399,7 @@
     @apply focus:bg-accent focus:text-accent-foreground data-[disabled]:opacity-50;
   }
   :where([data-slot="select-trigger"])[data-s-select-trigger] {
-    @apply placeholder:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none;
+    @apply data-[placeholder]:text-muted-foreground focus:border-foreground focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 focus-visible:outline-none;
   }
   :where([data-slot="signature-pad-clear"])[data-s-signature-pad-clear] {
     @apply hover:bg-muted hover:text-foreground;

@@ -4477,7 +4477,7 @@
     @apply data-[disabled]:opacity-50 focus:bg-[var(--surface-2)] focus:text-foreground data-[state=checked]:font-(--fw-strong) data-[state=checked]:text-[var(--primary-text)];
   }
   :where([data-slot="select-trigger"])[data-s-select-trigger] {
-    @apply placeholder:text-muted-foreground focus:border-primary focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed [&>span]:line-clamp-1 focus-visible:outline-none enabled:hover:border-[var(--muted-2)] focus:border-[var(--ring)]! focus:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)] data-[state=open]:shadow-[var(--focus-halo)] aria-[invalid=true]:border-[var(--destructive)] disabled:opacity-100 disabled:bg-[var(--surface-2)] disabled:text-muted-foreground [&[data-state=open]_[data-slot=field-chevron]]:rotate-180;
+    @apply data-[placeholder]:text-muted-foreground focus:border-primary focus-visible:shadow-[var(--focus-halo)] disabled:cursor-not-allowed [&>span]:line-clamp-1 focus-visible:outline-none enabled:hover:border-[var(--muted-2)] focus:border-[var(--ring)]! focus:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)] data-[state=open]:shadow-[var(--focus-halo)] aria-[invalid=true]:border-[var(--destructive)] disabled:opacity-100 disabled:bg-[var(--surface-2)] disabled:text-muted-foreground [&[data-state=open]_[data-slot=field-chevron]]:rotate-180;
   }
   :where([data-slot="signature-pad-clear"])[data-s-signature-pad-clear] {
     @apply hover:bg-muted hover:text-foreground;
