@@ -169,3 +169,15 @@ describe("CountryField searchable", () => {
     expect(screen.getAllByRole("combobox").filter((e) => e.tagName === "INPUT")).toHaveLength(1);
   });
 });
+
+describe("CountryField locatable", () => {
+  it("draws no button for the reader's own country when it is not locatable", () => {
+    render(<CountryField label="Country" value="" onChange={vi.fn()} locatable={false} />);
+    expect(screen.queryByLabelText("field.detectCountry")).toBeNull();
+  });
+
+  it("keeps the button by default", () => {
+    render(<CountryField label="Country" value="" onChange={vi.fn()} />);
+    expect(screen.getByLabelText("field.detectCountry")).toBeTruthy();
+  });
+});

@@ -31,6 +31,12 @@ export interface CountryFieldProps extends CommonFieldProps {
    * takes the focus as it opens, so the arrow keys and Enter still move through it and pick.
    */
   searchable?: boolean;
+  /**
+   * Whether a button beside the field picks the country of the reader's time zone. Defaults to
+   * `true`. Set `false` where the reader's own location says nothing of the value (a visitor's
+   * nationality, entered by a staff member).
+   */
+  locatable?: boolean;
 }
 
 /**
@@ -42,6 +48,7 @@ export function CountryField({
   onChange,
   placeholder,
   searchable = true,
+  locatable = true,
   label,
   labelKey,
   error,
@@ -189,7 +196,7 @@ export function CountryField({
               </Command>
             </PopoverContent>
           </Popover>
-          {!disabled && (
+          {!disabled && locatable && (
             <button
               type="button"
               onClick={handleDetect}
