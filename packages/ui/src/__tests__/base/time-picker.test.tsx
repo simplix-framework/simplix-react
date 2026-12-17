@@ -88,11 +88,12 @@ describe("TimePicker", () => {
     expect(half).toHaveBeenLastCalledWith({ hours: 12, minutes: 0 });
   });
 
-  it("is as wide as what it holds, and takes the caller's width", () => {
+  it("fills its column with no width of its own, and takes the caller's width", () => {
     const { container } = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} />);
     const own = (container.firstElementChild as HTMLElement).className.split(/\s+/);
-    expect(own).toContain("w-max");
-    expect(own).not.toContain("w-48");
+    expect(own).not.toContain("w-max");
+    expect(own).not.toContain("min-w-48");
+    expect(own).not.toContain("shrink-0");
     cleanup();
     const given = render(<TimePicker value={{ hours: 9, minutes: 0 }} onChange={vi.fn()} className="w-full" />);
     const set = (given.container.firstElementChild as HTMLElement).className.split(/\s+/);

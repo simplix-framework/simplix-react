@@ -71,7 +71,9 @@ export const FixedToolbar = forwardRef<HTMLDivElement, ToolbarProps>(
           ref={ref}
           className={cn(
             'sticky z-50 flex items-center',
-            orientation === 'vertical' && 'flex-col',
+            // A toolbar wider than its field wraps its groups onto a second row instead of
+            // running past the field's edge, where the last buttons would be cut off.
+            orientation === 'vertical' ? 'flex-col' : 'flex-wrap',
             // Normal state: no top offset
             !isSticky && 'top-0',
             // Floating state: minimal top offset

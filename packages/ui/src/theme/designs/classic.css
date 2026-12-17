@@ -3356,7 +3356,7 @@
     @apply gap-3;
   }
   [data-slot="field-wrapper"][data-slot][data-s-field-wrapper] {
-    @apply py-1;
+    @apply min-w-0 py-1;
   }
   [data-slot="field-wrapper"][data-layout="top"][data-s-field-wrapper] {
     @apply flex flex-col gap-1;

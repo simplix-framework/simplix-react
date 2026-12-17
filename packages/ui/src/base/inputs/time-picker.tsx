@@ -100,7 +100,7 @@ function TimeSpinnerInput({
   );
 
   return (
-    <div className="flex flex-1 items-stretch">
+    <div className="flex min-w-0 flex-1 items-stretch">
       <input
         type="text"
         inputMode="numeric"
@@ -514,7 +514,7 @@ export function TimeSelectControl({
       >
         {/* grow (flex-basis auto), not flex-1: preserving each part's intrinsic
             width and splitting only the leftover keeps the two inputs equal. */}
-        <div ref={setHourInputEl} className="flex grow items-stretch">
+        <div ref={setHourInputEl} className="flex min-w-0 grow items-stretch">
           {hour12 && (
             <MeridiemToggle
               pm={hours == null ? null : meridiem.pm}
@@ -535,7 +535,7 @@ export function TimeSelectControl({
             onActivate={() => activateField("hour")}
           />
         </div>
-        <div ref={setMinuteInputEl} className="flex grow items-stretch">
+        <div ref={setMinuteInputEl} className="flex min-w-0 grow items-stretch">
           <span
             className="flex shrink-0 items-center"
             {...slotAttributes(timeSelectColonStyle, {})}
@@ -659,11 +659,9 @@ export function TimePicker({
       isMinuteDisabled={minuteDisabled}
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
-      // A time of day is a short value: the control is as wide as what it holds instead of
-      // stretching across a full form column, which reads as a text input. A fixed width cuts
-      // the minute box where the AM/PM words are long; the floor keeps a 24-hour control from
-      // collapsing. The caller's class comes last, so a screen with a reason sets the width.
-      className={cn("w-max min-w-48 shrink-0", className)}
+      // The control fills its column as every other form control does, and shrinks with a
+      // narrow column: the hour and minute boxes give up width before the column overflows.
+      className={className}
       // Match the height of Input and the other form controls
       rowClassName="h-9"
     />

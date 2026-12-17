@@ -22,6 +22,11 @@ describe("FieldWrapper", () => {
     expect(drawnClasses(fieldset)).toContain("flex-col");
   });
 
+  it("is no wider than its column, whatever the width of what it holds", () => {
+    render(<FieldWrapper label="Name">input</FieldWrapper>);
+    expect(drawnClasses(screen.getByRole("group"))).toContain("min-w-0");
+  });
+
   // ── Label position: left ──
 
   it("applies left layout classes", () => {
