@@ -4,7 +4,9 @@ import { defineSlotStyle } from "../../design/slot-style";
 export const crudFilterBarStyle = defineSlotStyle({
   slot: "crud-filter-bar",
   as: "part",
-  base: "gap-2 border-b px-3 py-2.5",
+  // `data-measure` is set for one synchronous read: every group on one line at its natural width,
+  // so the bar can tell whether the badges still fit beside the count and the tools.
+  base: "gap-2 border-b px-3 py-2.5 data-[measure]:flex-nowrap data-[measure]:[&>*]:shrink-0 data-[measure]:[&>*]:grow-0 data-[measure]:[&>*]:basis-auto data-[measure]:[&>[data-slot=crud-filter-bar-badges]]:order-none data-[measure]:[&_[data-slot=crud-filter-bar-badges]_*]:flex-nowrap data-[measure]:[&_[data-slot=crud-filter-bar-badges]_*]:shrink-0",
   variants: {},
   defaultVariants: {},
 });
@@ -35,7 +37,43 @@ export const crudFilterBarLeadingStyle = defineSlotStyle({
  */
 export const crudFilterBarTrailingStyle = defineSlotStyle({
   slot: "crud-filter-bar-trailing",
-  base: "ml-auto gap-2 [&>[data-filter-chip]]:gap-1 [&>[data-filter-chip]]:rounded-md [&>[data-filter-chip]]:border-input [&>[data-filter-chip]]:pl-2 [&>[data-filter-chip]]:pr-1 [&>[data-filter-chip][data-filter-required]]:pr-2 [&>[data-filter-chip]]:text-xs [&>[data-filter-chip]]:font-normal [&>[data-filter-chip]>svg]:text-muted-foreground [&>[data-filter-chip]>span:first-child]:text-muted-foreground [&>[data-filter-more]]:rounded-md [&>[data-filter-more]]:border-input [&>[data-filter-more]]:px-2 [&>[data-filter-more]]:text-xs [&>[data-filter-more]]:font-normal",
+  base: "ml-auto gap-2",
+  variants: {},
+  defaultVariants: {},
+});
+
+/**
+ * The badges of the toolbar: the caller's quick filters (`chips`), a rule, then the chips of the
+ * filters applied. They stand between the count and the tools while the row holds them, and take a
+ * line of their own under it (`split`) once it does not, so the count and the tools never move.
+ *
+ * <p>The applied chips are the shared `Badge`, whose own slot is fixed, so what the bar changes
+ * about them is written as rules here against the badges marked `data-filter-chip` and `data-filter-more`.
+ */
+export const crudFilterBarBadgesStyle = defineSlotStyle({
+  slot: "crud-filter-bar-badges",
+  base: "min-w-0 gap-2 [&>[data-filter-chip]]:gap-1 [&>[data-filter-chip]]:rounded-md [&>[data-filter-chip]]:border-input [&>[data-filter-chip]]:pl-2 [&>[data-filter-chip]]:pr-1 [&>[data-filter-chip][data-filter-required]]:pr-2 [&>[data-filter-chip]]:text-xs [&>[data-filter-chip]]:font-normal [&>[data-filter-chip]>svg]:text-muted-foreground [&>[data-filter-chip]>span:first-child]:text-muted-foreground [&>[data-filter-more]]:rounded-md [&>[data-filter-more]]:border-input [&>[data-filter-more]]:px-2 [&>[data-filter-more]]:text-xs [&>[data-filter-more]]:font-normal",
+  variants: {
+    split: { true: "order-last basis-full", false: "" },
+  },
+  defaultVariants: { split: false },
+});
+
+/** The rule between the quick filters and the applied filters among the badges. */
+export const crudFilterBarBadgesDividerStyle = defineSlotStyle({
+  slot: "crud-filter-bar-badges-divider",
+  base: "h-5 w-px shrink-0 bg-border",
+  variants: {},
+  defaultVariants: {},
+});
+
+/**
+ * A line break before the applied filters, drawn by none of the framework's own layouts: a narrow
+ * frame that sets the two kinds on lines of their own shows it (and hides the rule).
+ */
+export const crudFilterBarBadgesBreakStyle = defineSlotStyle({
+  slot: "crud-filter-bar-badges-break",
+  base: "hidden h-0 basis-full",
   variants: {},
   defaultVariants: {},
 });

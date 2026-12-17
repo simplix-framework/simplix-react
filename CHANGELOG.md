@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `FilterBar` takes `chips`, the caller's quick filters. They stand with the chips of the applied filters in one group (slot `crud-filter-bar-badges`), set apart by a rule (`crud-filter-bar-badges-divider`), between the count and the tools while the row holds every group at its natural width, and on a line of their own under the row once it does not, so the count and the tools never move. A narrow frame can set the two kinds on lines of their own through `crud-filter-bar-badges-break`. The applied filter chips moved from the trailing group into this one.
 - `createI18nConfig` returns `detectedLocale`, the locale its `detection` found or `undefined` when it found none, so an app that learns a better default later (a server's default language) moves to it only when the reader named none.
 
 ### Changed

@@ -197,3 +197,37 @@ describe("FilterBar (extended)", () => {
     expect(badges.length).toBeGreaterThan(0);
   });
 });
+
+describe("FilterBar badges", () => {
+  const status: FilterDef = {
+    type: "faceted",
+    field: "status",
+    label: "Status",
+    options: [{ value: "active", label: "Active" }],
+  };
+
+  it("sets the quick filters and the applied filters apart by a rule, in one group between the count and the tools", () => {
+    const vals = { "status.in": ["active"] };
+    const { container } = render(
+      <FilterBar filters={[status]} state={createMockState(vals, vals)} leading={<span>Lead</span>} chips={<button type="button">Quick</button>} trailing={<input aria-label="search" />} />,
+    );
+    const bar = container.querySelector('[data-part="crud-filter-bar"]');
+    const groups = [...(bar?.children ?? [])].map((child) => child.getAttribute("data-slot"));
+    expect(groups).toEqual(["crud-filter-bar-leading", "crud-filter-bar-badges", "crud-filter-bar-trailing"]);
+    const badges = bar?.querySelector('[data-slot="crud-filter-bar-badges"]');
+    const order = [...(badges?.children ?? [])].map((child) => child.hasAttribute("data-filter-chip") ? "applied" : child.getAttribute("data-slot") ?? child.textContent);
+    expect(order).toEqual(["Quick", "crud-filter-bar-badges-divider", "crud-filter-bar-badges-break", "applied"]);
+    expect(bar?.querySelector('[data-slot="crud-filter-bar-trailing"] [data-filter-chip]')).toBeNull();
+  });
+
+  it("draws no rule when only one kind of badge stands", () => {
+    const { container } = render(<FilterBar filters={[status]} state={createMockState()} chips={<button type="button">Quick</button>} />);
+    expect(container.querySelector('[data-slot="crud-filter-bar-badges-divider"]')).toBeNull();
+    expect(container.querySelector('[data-slot="crud-filter-bar-badges"]')).not.toBeNull();
+  });
+
+  it("draws no badge group when there is no badge", () => {
+    const { container } = render(<FilterBar filters={[status]} state={createMockState()} />);
+    expect(container.querySelector('[data-slot="crud-filter-bar-badges"]')).toBeNull();
+  });
+});
