@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/storybook",
-  "version": "0.3.17",
+  "version": "0.3.18-SNAPSHOT",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react-ext/simplix-boot-auth",
-  "version": "0.3.17",
+  "version": "0.3.18-SNAPSHOT",
   "description": "Spring Security authentication for simplix-boot",
   "type": "module",
   "exports": {

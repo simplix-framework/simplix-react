@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/ui",
-  "version": "0.3.17",
+  "version": "0.3.18-SNAPSHOT",
   "description": "CRUD scaffolding UI components with explicit field components and compound patterns",
   "type": "module",
   "sideEffects": [
