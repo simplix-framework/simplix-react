@@ -13,7 +13,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -50,6 +52,7 @@ import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import type { ListColumnProps } from "../list/crud-list";
+import { useContainerWidth } from "../list/use-container-width";
 import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
@@ -336,6 +339,9 @@ function extractColumnDefs<T>(children: ReactNode): ListColumnProps<T>[] {
 
 // ── TreeTable ──
 
+/** How many of the declared columns a tree too narrow for its table keeps, the name column first. */
+const NARROW_COLUMNS = 2;
+
 export interface TreeTableProps<T> {
   data: T[];
   isLoading?: boolean;
@@ -463,15 +469,38 @@ function TreeTable<T>({
 
   const idField = config.idField ?? ("id" as keyof T & string);
 
-  const columnDefs = useMemo(() => extractColumnDefs<T>(children), [children]);
+  const declaredColumnDefs = useMemo(() => extractColumnDefs<T>(children), [children]);
 
-  // Register columns to context
+  // A tree too narrow for its table is drawn the way a narrow list draws its rows: the first two
+  // columns, every row action folded into one 「⋯」 button the size of a card's, and the table laid
+  // out at the container's width, so a deep name ends in an ellipsis instead of pushing the actions
+  // off the side. Learned from the drawn table as `CrudList` learns its fold: the width the full
+  // table was measured at is kept, and the tree draws in full again once the container holds it.
+  const containerRef = useRef<HTMLDivElement>(null);
+  const containerWidth = useContainerWidth(containerRef);
+  const [fullWidth, setFullWidth] = useState<number | null>(null);
+  const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
+  useLayoutEffect(() => {
+    if (narrow || containerWidth === 0) return;
+    const drawn = containerRef.current?.querySelector("table");
+    if (!drawn) return;
+    const need = Math.ceil(drawn.getBoundingClientRect().width);
+    if (need <= containerWidth + 1 || (fullWidth ?? 0) >= need) return;
+    setFullWidth(need);
+  });
+
+  const columnDefs = useMemo(
+    () => (narrow ? declaredColumnDefs.slice(0, NARROW_COLUMNS) : declaredColumnDefs),
+    [declaredColumnDefs, narrow],
+  );
+
+  // Register every declared column to context, the ones a narrow tree leaves out included.
   const derivedColumns = useMemo(
     () =>
-      columnDefs
+      declaredColumnDefs
         .filter((d): d is ListColumnProps<T> & { field: string } => !!d.field)
         .map((d) => ({ field: d.field, label: d.header ?? d.field })),
-    [columnDefs],
+    [declaredColumnDefs],
   );
 
   const setColumnsCtx = treeCtx?.setColumns;
@@ -580,12 +609,20 @@ function TreeTable<T>({
     }
 
     if (actions && actions.length > 0) {
-      const colWidth = getActionColumnWidth(actions as RowActionDef<unknown>[], actionVariant);
+      const fold = narrow ? "all" : "none";
+      const colWidth = getActionColumnWidth(actions as RowActionDef<unknown>[], actionVariant, fold, narrow);
       cols.push({
         id: "_actions",
         header: () => headerActions ?? "",
         cell: ({ row }) => (
-          <RowActionCell row={row.original} actions={actions as RowActionDef<T & TreeNodeMetadata>[]} variant={actionVariant} size="sm" />
+          <RowActionCell
+            row={row.original}
+            actions={actions as RowActionDef<T & TreeNodeMetadata>[]}
+            variant={actionVariant}
+            size="sm"
+            fold={fold}
+            large={narrow}
+          />
         ),
         size: colWidth,
       });
@@ -599,7 +636,7 @@ function TreeTable<T>({
     }
 
     return stabilizeColumnRenderers(cols);
-  }, [columnDefs, sort, handleSortChange, actions, actionVariant, headerActions, idField, toggleExpand]);
+  }, [columnDefs, sort, handleSortChange, actions, actionVariant, headerActions, idField, toggleExpand, narrow]);
 
   const table = useReactTable({
     data: flatRows,
@@ -611,10 +648,12 @@ function TreeTable<T>({
 
   return (
     <div
+      ref={containerRef}
       className={cn(
         "w-full",
         framed && frame?.fill && "flex min-h-0 flex-1 flex-col",
       )}
+      data-narrow={narrow || undefined}
     >
       <Table
         variant={variant}
@@ -624,7 +663,8 @@ function TreeTable<T>({
         maxHeight={framed ? frame?.maxHeight : undefined}
         fill={framed ? frame?.fill : undefined}
         stickyHeader={framed || stickyHeader}
-        className={cn("table-auto", className)}
+        layout={narrow ? "fixed" : undefined}
+        className={cn(!narrow && "table-auto", className)}
       >
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
