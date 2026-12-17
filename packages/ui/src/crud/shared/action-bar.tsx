@@ -26,6 +26,8 @@ export interface ActionBarAction {
   readonly key: string;
   readonly label: string;
   readonly icon?: ReactNode;
+  /** Draws the icon alone, the label as its accessible name and title. Ignored without an icon. */
+  readonly iconOnly?: boolean;
   readonly onClick?: () => void;
   readonly tone?: ActionBarTone;
   readonly disabled?: boolean;
@@ -33,6 +35,8 @@ export interface ActionBarAction {
   readonly disabledReason?: string;
   readonly loading?: boolean;
   readonly loadingText?: ReactNode;
+  /** `submit` for a form's step forward; a submit action is never folded, since the menu sits outside the form. */
+  readonly type?: "button" | "submit";
   /**
    * The first to go into the 「⋯」 menu when the bar is short of room. Actions not marked go in
    * after the marked ones, from the end of the group.
@@ -182,13 +186,15 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     }
     const decide = () => {
       const n = natural.current;
+      const foldable = actions.filter((a) => a.type !== "submit");
+      const fixed = actions.filter((a) => a.type === "submit").reduce((sum, a) => sum + (n.actions.get(a.key) ?? 0), 0);
       const next = layoutActionBar({
         room: bar.clientWidth,
-        actions,
-        widths: actions.map((a) => n.actions.get(a.key) ?? 0),
+        actions: foldable,
+        widths: foldable.map((a) => n.actions.get(a.key) ?? 0),
         // The caller's nodes keep their own width on either layout, so they are read as they stand:
         // they can grow after the bar is laid out (a record's verbs arrive with the record).
-        leading: leadingRef.current?.offsetWidth ?? 0,
+        leading: (leadingRef.current?.offsetWidth ?? 0) + fixed,
         standard: n.standard,
         more: n.more,
       });
@@ -212,24 +218,28 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     exit ? { key: "exit", tone: "plain" as const, action: exit } : null,
   ].filter((one) => one !== null);
 
-  const actionButton = (action: ActionBarAction) => (
-    <Button
-      key={action.key}
-      type="button"
-      size="sm"
-      variant="outline"
-      onClick={action.onClick}
-      disabled={action.disabled}
-      loading={action.loading}
-      loadingText={action.loadingText}
-      title={action.disabled ? action.disabledReason : undefined}
-      data-action-bar-key={action.key}
-      {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
-    >
-      {action.icon}
-      {action.label}
-    </Button>
-  );
+  const actionButton = (action: ActionBarAction) => {
+    const iconOnly = Boolean(action.iconOnly && action.icon);
+    return (
+      <Button
+        key={action.key}
+        type={action.type ?? "button"}
+        size={iconOnly ? "icon-sm" : "sm"}
+        variant="outline"
+        onClick={action.onClick}
+        disabled={action.disabled}
+        loading={action.loading}
+        loadingText={action.loadingText}
+        aria-label={iconOnly ? action.label : undefined}
+        title={action.disabled ? action.disabledReason : iconOnly ? action.label : undefined}
+        data-action-bar-key={action.key}
+        {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
+      >
+        {action.icon}
+        {iconOnly ? null : action.label}
+      </Button>
+    );
+  };
 
   const standardButton = (one: (typeof standards)[number]) => (
     <Button
