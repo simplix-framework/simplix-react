@@ -7,6 +7,9 @@ export type { MapProviderContextValue, MapProviderProps } from "./map-provider";
 export { MapAutoFit } from "./map-auto-fit";
 export type { MapAutoFitProps } from "./map-auto-fit";
 
+export { MapMarkerLabel } from "./map-marker-label";
+export type { MapMarkerLabelProps } from "./map-marker-label";
+
 export { MapBoundsOverlay } from "./map-bounds-overlay";
 export type { MapBoundsOverlayProps } from "./map-bounds-overlay";
 

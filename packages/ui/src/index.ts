@@ -183,6 +183,7 @@ export {
   MapBoundsOverlay,
   MapControls,
   MapMarker,
+  MapMarkerLabel,
   MapNavigator,
   MapPinContainer,
   MapProvider,
@@ -207,6 +208,7 @@ export type {
   MapProps,
   MapControlsProps,
   MapMarkerProps,
+  MapMarkerLabelProps,
   MapNavigatorProps,
   MapPinContainerProps,
   MapProviderContextValue,
@@ -694,7 +696,7 @@ export type { UseMapPageDataOptions, UseMapPageDataReturn } from "./map/use-map-
 
 // Geo utilities
 export { isValidCoord, computeBounds, fitMapToBounds, DEFAULT_MAP_FIT_OPTIONS, toRad, haversineDistance, destinationPoint, geoCircle, computeBoundingCircle } from "./utils/geo";
-export type { Bounds, GeoPoint, HasCoords, MapFitOptions, WithValidCoords } from "./utils/geo";
+export type { Bounds, GeoPoint, HasCoords, MapFitOptions, MapFitPadding, WithValidCoords } from "./utils/geo";
 
 // Hooks
 export { usePulseOnUpdate } from "./hooks/use-pulse-on-update";

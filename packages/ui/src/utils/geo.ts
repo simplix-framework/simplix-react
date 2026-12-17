@@ -41,17 +41,33 @@ function computeBounds(points: GeoPoint[]): Bounds | null {
   return { west, south, east, north };
 }
 
-interface MapFitOptions {
-  padding?: number;
-  maxZoom?: number;
-  zoom?: number;
+/** Space kept clear on each side of the map, in pixels: room for the controls laid over it. */
+interface MapFitPadding {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
 }
 
-const DEFAULT_MAP_FIT_OPTIONS: Required<MapFitOptions> = { padding: 50, maxZoom: 15, zoom: 15 };
+interface MapFitOptions {
+  /** Pixels kept clear around what is fitted: one number for every side, or one per side. */
+  padding?: number | MapFitPadding;
+  maxZoom?: number;
+  zoom?: number;
+  /**
+   * Fit the circle {@link computeBoundingCircle} draws around the points, this many metres beyond the
+   * farthest point (the circle `MapBoundsOverlay` draws with the same margin), instead of the points
+   * themselves. A single point is then fitted as a circle too, rather than flown to at `zoom`.
+   */
+  boundingCircleM?: number;
+}
+
+const DEFAULT_MAP_FIT_OPTIONS: Required<Omit<MapFitOptions, "boundingCircleM">> = { padding: 50, maxZoom: 15, zoom: 15 };
 
 /**
  * Fit a MapLibre map instance to the given points.
- * Single-point case uses flyTo; multi-point uses fitBounds.
+ * Single-point case uses flyTo; multi-point uses fitBounds. With `boundingCircleM` the circle around
+ * the points is fitted, whatever their number.
  */
 function fitMapToBounds(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MapLibre map duck-type with library-specific signatures
@@ -61,7 +77,17 @@ function fitMapToBounds(
 ): void {
   if (points.length === 0) return;
 
-  const { padding, maxZoom, zoom } = { ...DEFAULT_MAP_FIT_OPTIONS, ...options };
+  const { padding, maxZoom, zoom, boundingCircleM } = { ...DEFAULT_MAP_FIT_OPTIONS, ...options };
+
+  if (boundingCircleM != null) {
+    const { centerLat, centerLng, radiusM } = computeBoundingCircle(points, boundingCircleM);
+    const circle = computeBounds(
+      geoCircle(centerLat, centerLng, radiusM).map(([longitude, latitude]) => ({ latitude, longitude })),
+    );
+    if (!circle) return;
+    map.fitBounds([[circle.west, circle.south], [circle.east, circle.north]], { padding, maxZoom });
+    return;
+  }
 
   if (points.length === 1) {
     map.flyTo({ center: [points[0].longitude, points[0].latitude], zoom });
@@ -128,4 +154,4 @@ export {
   geoCircle,
   computeBoundingCircle,
 };
-export type { Bounds, GeoPoint, HasCoords, MapFitOptions, WithValidCoords };
+export type { Bounds, GeoPoint, HasCoords, MapFitOptions, MapFitPadding, WithValidCoords };

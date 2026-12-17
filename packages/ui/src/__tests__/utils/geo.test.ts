@@ -114,6 +114,34 @@ describe("fitMapToBounds", () => {
   });
 });
 
+describe("fitMapToBounds with boundingCircleM", () => {
+  it("fits the circle around the points with the padding of each side", () => {
+    const map = { flyTo: vi.fn(), fitBounds: vi.fn() };
+    const padding = { top: 40, bottom: 56, left: 64, right: 40 };
+    const points = [
+      { latitude: 37.5, longitude: 127.0 },
+      { latitude: 37.501, longitude: 127.001 },
+    ];
+    fitMapToBounds(map, points, { boundingCircleM: 50, padding });
+
+    const { centerLat, centerLng, radiusM } = computeBoundingCircle(points, 50);
+    const [[west, south], [east, north]] = map.fitBounds.mock.calls[0]![0] as [[number, number], [number, number]];
+    // The box reaches the circle on every side: radius metres from the centre north, south, east and west.
+    expect(haversineDistance(centerLat, centerLng, north, centerLng)).toBeCloseTo(radiusM, 0);
+    expect(haversineDistance(centerLat, centerLng, south, centerLng)).toBeCloseTo(radiusM, 0);
+    expect(haversineDistance(centerLat, centerLng, centerLat, east)).toBeCloseTo(radiusM, 0);
+    expect(haversineDistance(centerLat, centerLng, centerLat, west)).toBeCloseTo(radiusM, 0);
+    expect(map.fitBounds.mock.calls[0]![1]).toEqual({ padding, maxZoom: 15 });
+  });
+
+  it("fits a single point as a circle instead of flying to it", () => {
+    const map = { flyTo: vi.fn(), fitBounds: vi.fn() };
+    fitMapToBounds(map, [{ latitude: 37.5, longitude: 127.0 }], { boundingCircleM: 100 });
+    expect(map.flyTo).not.toHaveBeenCalled();
+    expect(map.fitBounds).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("toRad", () => {
   it("converts degrees to radians", () => {
     expect(toRad(180)).toBeCloseTo(Math.PI);

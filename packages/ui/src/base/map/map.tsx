@@ -18,7 +18,7 @@ import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
-import type { GeoPoint } from "../../utils/geo";
+import type { GeoPoint, MapFitOptions } from "../../utils/geo";
 import { fitMapToBounds } from "../../utils/geo";
 import {
   mapControlButtonStyle,
@@ -412,6 +412,8 @@ type MapControlsProps = {
   onCompass?: () => void;
   /** Points to fit when compass is clicked. When provided but empty, falls back to geolocation. */
   compassPoints?: GeoPoint[];
+  /** How the compass fits `compassPoints`: pass the options the map was first fitted with to return to that view. */
+  compassFitOptions?: MapFitOptions;
 };
 
 const POSITION_CLASSES: Record<MapControlsPosition, string> = {
@@ -449,6 +451,7 @@ function MapControls({
   onLocate,
   onCompass,
   compassPoints,
+  compassFitOptions,
 }: MapControlsProps) {
   const { map } = useMap();
   const { t } = useTranslation("simplix/ui");
@@ -503,7 +506,7 @@ function MapControls({
           onCompass();
         } else if (compassPoints) {
           if (compassPoints.length > 0) {
-            if (map) fitMapToBounds(map, compassPoints);
+            if (map) fitMapToBounds(map, compassPoints, compassFitOptions);
           } else if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition((pos) => {
               map?.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 15 });
@@ -659,6 +662,8 @@ type MapPinContainerProps = {
 function MapPinContainer({ children, className }: MapPinContainerProps) {
   return (
     <div
+      // Marks the pin for the label layout of MapMarkerLabel, which keeps labels off every pin.
+      data-map-pin=""
       className={cn("relative", className)}
       style={{ width: 36, height: 45, transform: "translateY(-50%)" }}
     >
