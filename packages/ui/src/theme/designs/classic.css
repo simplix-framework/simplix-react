@@ -2005,14 +2005,23 @@
   [data-slot="empty-state-icon"][data-size="default"][data-s-empty-state-icon] {
     @apply mb-3;
   }
+  [data-slot="empty-state-spacer"][data-slot][data-s-empty-state-spacer] {
+    @apply grow-0 shrink;
+  }
+  [data-slot="empty-state-spacer"][data-size="sm"][data-s-empty-state-spacer] {
+    @apply basis-2;
+  }
+  [data-slot="empty-state-spacer"][data-size="default"][data-s-empty-state-spacer] {
+    @apply basis-12;
+  }
   [data-slot="empty-state"][data-slot][data-s-empty-state] {
     @apply px-6 text-center;
   }
   [data-slot="empty-state"][data-size="sm"][data-s-empty-state] {
-    @apply py-5;
+    @apply py-3;
   }
   [data-slot="empty-state"][data-size="default"][data-s-empty-state] {
-    @apply py-16;
+    @apply py-4;
   }
   [data-slot="empty-state"][data-bordered="true"][data-s-empty-state] {
     @apply rounded-lg border;
@@ -4573,7 +4582,7 @@
     @apply hover:text-foreground;
   }
   :where([data-slot="crud-assignment-panel-empty"])[data-s-crud-assignment-panel-empty] {
-    @apply [&>div]:border-0 [&>div]:py-10;
+    @apply [&>div]:border-0 [&>div]:py-4 [&>div>[data-slot=empty-state-spacer]]:basis-6;
   }
   :where([data-slot="crud-assignment-panel-header"])[data-s-crud-assignment-panel-header] {
     @apply [&_[data-slot=text]]:font-semibold;

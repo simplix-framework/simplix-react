@@ -39,11 +39,11 @@ export const crudAssignmentPanelRequiredStyle = defineSlotStyle({
  * Wraps the empty-state notice of a panel.
  *
  * <p>The notice is the shared `EmptyState`, whose own slot is fixed, so its frame is dropped by a
- * rule against its root.
+ * rule against its root, and its weight (40px above and below) is its padding and its spacers'.
  */
 export const crudAssignmentPanelEmptyStyle = defineSlotStyle({
   slot: "crud-assignment-panel-empty",
-  base: "[&>div]:border-0 [&>div]:py-10",
+  base: "[&>div]:border-0 [&>div]:py-4 [&>div>[data-slot=empty-state-spacer]]:basis-6",
   variants: {},
   defaultVariants: {},
 });

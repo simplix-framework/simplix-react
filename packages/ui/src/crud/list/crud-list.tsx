@@ -152,7 +152,7 @@ function EmptyReasonCard({ reason, bordered = true }: { reason: Exclude<EmptyRea
   const frame = useTableCardFrame();
   const config = emptyReasonConfig[reason];
   return (
-    <div className="flex min-h-70 flex-col items-center justify-center" {...slotAttributes(crudListReasonStyle, { bordered: bordered && !frame?.framed })}>
+    <div className="flex min-h-70 flex-1 flex-col items-center justify-center" {...slotAttributes(crudListReasonStyle, { bordered: bordered && !frame?.framed })}>
       <div className="[&_svg]:size-8" {...slotAttributes(crudListReasonIconStyle, { tone: config.tone })}>
         {config.icon}
       </div>
@@ -1648,11 +1648,13 @@ function ListTable<T>({
     containerRef.current?.querySelector("[data-focused=true]")?.scrollIntoView({ block: "nearest" });
   }, [focusedRowId]);
 
-  // Empty states — replace the entire table/card area
+  // Empty states — replace the entire table/card area. The box is a flex column that grows, so the
+  // state inside it fills whatever height the list is given and stands in the middle of it.
   if (emptyReason && data.length === 0 && !isLoading) {
+    const emptyBox = "flex w-full flex-1 flex-col";
     if (slots?.empty) {
       return (
-        <div ref={containerRef} className="w-full">
+        <div ref={containerRef} className={emptyBox}>
           {slots.empty({ reason: emptyReason })}
         </div>
       );
@@ -1660,14 +1662,14 @@ function ListTable<T>({
     const declared = declaredEmptyState(emptyReason, emptyState, filteredEmptyState);
     if (declared) {
       return (
-        <div ref={containerRef} className="w-full">
+        <div ref={containerRef} className={emptyBox}>
           <EmptyState className="min-h-70" {...declared} />
         </div>
       );
     }
     if (emptyReason !== "no-data") {
       return (
-        <div ref={containerRef} className="w-full">
+        <div ref={containerRef} className={emptyBox}>
           <EmptyReasonCard reason={emptyReason} bordered={!framed} />
         </div>
       );
@@ -2258,7 +2260,7 @@ function ListEmpty({ reason = "no-data", messages, action, className, children }
 
   return (
     // The shared empty pattern: a glyph, one sentence and the action that fills the list, centred.
-    <Stack align="center" justify="center" className={className} {...partAttributes(crudListEmptyStyle, {})}>
+    <Stack align="center" justify="center" className={cn("flex-1", className)} {...partAttributes(crudListEmptyStyle, {})}>
       <Icon aria-hidden="true" {...slotAttributes(crudListEmptyIconStyle, {})} />
       <p {...slotAttributes(crudListEmptyTextStyle, {})}>{content}</p>
       {action ? <div {...slotAttributes(crudListEmptyActionStyle, {})}>{action}</div> : null}

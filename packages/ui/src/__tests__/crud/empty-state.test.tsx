@@ -67,4 +67,19 @@ describe("EmptyState", () => {
     );
     expect(container.firstElementChild?.className).toContain("my-custom-class");
   });
+
+  it("fills its container and keeps its room in spacers that give way first", () => {
+    const { container } = render(<EmptyState title="Empty" description="Nothing here yet." icon={<svg />} />);
+    const root = container.querySelector('[data-slot="empty-state"]') as HTMLElement;
+    expect(root.className).toContain("flex-1");
+    expect(root.className).toContain("min-h-0");
+    expect(root.className).toContain("justify-center-safe");
+    const spacers = root.querySelectorAll(':scope > [data-slot="empty-state-spacer"]');
+    expect(spacers).toHaveLength(2);
+    expect(spacers[0].className).toContain("order-first");
+    expect(spacers[1].className).toContain("order-last");
+    for (const part of root.querySelectorAll(':scope > :not([data-slot="empty-state-spacer"])')) {
+      expect(part.className).toContain("shrink-0");
+    }
+  });
 });
