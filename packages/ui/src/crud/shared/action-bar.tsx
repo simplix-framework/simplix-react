@@ -128,9 +128,11 @@ export function foldToFit(
 }
 
 /**
- * Decides the bar's layout from measured widths: one line while both groups fit side by side,
- * otherwise two lines (leading first), folding leading actions into the menu only when even a line
- * of its own cannot hold them.
+ * Decides the bar's layout from measured widths. Off a phone the bar keeps one line: when the two
+ * groups would meet, leading actions fold into the menu from the end (the `low` ones first), and it
+ * takes two lines (leading first) only when even the menu alone cannot stand beside the standard
+ * group. On a phone (`stacked`) it takes two lines whenever something leads (user decision of
+ * 2026-12-18).
  */
 export function layoutActionBar(input: {
   /** Two lines whenever something leads, whatever the room (a phone). */
@@ -148,6 +150,10 @@ export function layoutActionBar(input: {
   if (!hasLeading || standard === 0) return { stack: false, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
   if (stacked) return { stack: true, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
   if (room <= 0 || all + GAP + standard <= room) return { stack: false, folded: [] };
+  const beside = foldToFit(actions, widths, leading, more, room - GAP - standard);
+  const besideWidth =
+    leading + actions.reduce((sum, a, i) => (beside.includes(a.key) ? sum : sum + (widths[i] ?? 0)), 0) + (beside.length > 0 ? more : 0);
+  if (besideWidth + GAP + standard <= room) return { stack: false, folded: beside };
   return { stack: true, folded: foldToFit(actions, widths, leading, more, room) };
 }
 
@@ -155,9 +161,11 @@ export function layoutActionBar(input: {
  * The footer row of a record, a form or a window: the record's own actions in a leading group,
  * the standard group of delete, commit and close at the end, every group a row of joined buttons.
  *
- * <p>Too narrow for one line, it takes two: the leading group on the first, the standard group on
- * the second, each sharing its line evenly. A leading group too wide even for a line of its own
- * folds its actions into a 「⋯」 menu, the `low` ones first. The standard group never folds.
+ * <p>Short of room, the leading group folds its actions into a 「⋯」 menu from the end, the `low`
+ * ones first, and the bar keeps one line. Only when the menu alone cannot stand beside the standard
+ * group does it take two lines: the leading group on the first, the standard group on the second,
+ * each sharing its line evenly. On a phone it takes two lines whenever something leads. The
+ * standard group never folds.
  */
 export function ActionBar({ actions = [], leading, remove, confirm, exit, className }: ActionBarProps) {
   const { t } = useTranslation("simplix/ui");
