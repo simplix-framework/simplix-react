@@ -63,6 +63,12 @@ interface FilterDefBase {
    * the fields are split evenly (column-major). Ignored in single-column layout.
    */
   columnBreak?: boolean;
+  /**
+   * The list always holds a value for this filter, as for a scope the endpoint reads one of and has
+   * no 「all」 for: its chip draws no remove button, its field in the popover no clear button, and
+   * clearing the filters keeps its value. The reader changes it by picking another.
+   */
+  required?: boolean;
 }
 
 /** One selectable value of a text filter whose values come from a closed catalogue. */
@@ -457,10 +463,19 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
 
   // The one clear function: the popover's Clear and the trigger's clear button both run it. The
   // keyword search is not a filter of the popover, so its text survives the clear.
+  // A required filter keeps its committed value through the clear.
   const clearAll = useCallback(() => {
     const keyword = state.search;
+    const kept: Record<string, unknown> = {};
+    for (const def of filters) {
+      if (!def.required) continue;
+      for (const [key, value] of Object.entries(state.committedValues)) {
+        if (key.startsWith(`${def.field}.`)) kept[key] = value;
+      }
+    }
     state.clear();
     if (keyword !== "") state.setSearch(keyword);
+    if (Object.keys(kept).length > 0) state.commitValues(kept);
     // Reset operators to defaults
     const init: Record<string, SearchOperator> = {};
     for (const def of filters) {
@@ -477,6 +492,8 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
   );
 
   const hasActiveFilters = activeDefs.length > 0;
+  // What a clear would remove: a required filter stays.
+  const hasClearableFilters = activeDefs.some((def) => !def.required);
   const visibleDefs = maxBadges != null ? activeDefs.slice(0, maxBadges) : activeDefs;
   const hiddenCount = activeDefs.length - visibleDefs.length;
 
@@ -527,6 +544,7 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
             variant="secondary"
             className="h-8 max-w-[12rem]"
             data-filter-chip
+            data-filter-required={def.required ? "" : undefined}
           >
             <span className="shrink-0">{def.label}:</span>
             {BadgeIcon && <BadgeIcon className="h-3 w-3 shrink-0" />}
@@ -536,15 +554,17 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
             <span className="truncate" title={badgeText}>
               {badgeText}
             </span>
-            <button
-              type="button"
-              onClick={() => removeFilter(def)}
-              className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-              aria-label={t("filter.removeFilter", { label: def.label })}
-              {...slotAttributes(crudFilterBarChipRemoveStyle, {})}
-            >
-              <XIcon className="h-2.5 w-2.5" />
-            </button>
+            {def.required ? null : (
+              <button
+                type="button"
+                onClick={() => removeFilter(def)}
+                className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                aria-label={t("filter.removeFilter", { label: def.label })}
+                {...slotAttributes(crudFilterBarChipRemoveStyle, {})}
+              >
+                <XIcon className="h-2.5 w-2.5" />
+              </button>
+            )}
           </Badge>
         );
       })}
@@ -592,7 +612,7 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
             >
               <span>{t("filter.label")}</span>
               <Flex gap="xs" align="center">
-                <Button variant="ghost" size="sm" className="h-7" onClick={clearAll} disabled={!hasActiveFilters && !state.isPending}>
+                <Button variant="ghost" size="sm" className="h-7" onClick={clearAll} disabled={!hasClearableFilters && !state.isPending}>
                   {t("common.clear")}
                 </Button>
                 <Button size="sm" className="h-7" disabled={!state.isPending} onClick={() => { state.apply(); setOpen(false); }}>
@@ -644,7 +664,7 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
             </div>
           </PopoverContent>
         </Popover>
-        {hasActiveFilters && (
+        {hasClearableFilters && (
           <button
             type="button"
             onClick={clearAll}
@@ -796,7 +816,7 @@ function TextFormField({
     <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
         <Label>{def.label}</Label>
-        {value && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+        {!def.required && value && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
       </Flex>
       <div
         className="flex flex-row items-center"
@@ -885,7 +905,7 @@ function NumberFormField({
     <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
         <Label>{def.label}</Label>
-        {rawValue != null && <FieldClearButton onClick={handleClear} label={def.label} />}
+        {!def.required && rawValue != null && <FieldClearButton onClick={handleClear} label={def.label} />}
       </Flex>
       <div
         className="flex flex-row items-center"
@@ -1043,7 +1063,7 @@ function FacetedFormField({
       <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
         <Flex align="center" justify="between">
           <Label>{def.label}</Label>
-          {selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+          {!def.required && selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
         </Flex>
         <Popover
           open={open}
@@ -1087,7 +1107,7 @@ function FacetedFormField({
     <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
         <Label>{def.label}</Label>
-        {selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+        {!def.required && selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
       </Flex>
       {/* A server-searched facet starts empty on purpose — the input is what fills
           it, so the "nothing to pick" notice applies to eager option sets only. */}
@@ -1129,7 +1149,7 @@ function ToggleFormField({
         {...slotAttributes(crudFilterBarToggleLeaderStyle, {})}
       />
       <Flex align="center" gap="xs">
-        {isActive && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+        {!def.required && isActive && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
         <Switch
           size="sm"
           checked={checked}
@@ -1218,7 +1238,7 @@ function DateRangeFormField({
         {hasValue && (
           <Flex gap="xs" align="center">
             <span {...slotAttributes(crudFilterBarRangeTextStyle, {})}>{rangeText}</span>
-            <FieldClearButton onClick={handleClear} label={def.label} />
+            {def.required ? null : <FieldClearButton onClick={handleClear} label={def.label} />}
           </Flex>
         )}
       </Flex>

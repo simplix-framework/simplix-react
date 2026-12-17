@@ -19,19 +19,25 @@ vi.mock("../../crud/shared/column-context", () => ({
 
 import { FilterBar, type FilterDef } from "../../crud/filters/filter-bar";
 import { useFilterBarState } from "../../crud/filters/use-filter-bar-state";
+import { SearchOperator } from "../../crud/filters/filter-types";
 
 const filters: FilterDef[] = [
   { type: "toggle", field: "active", label: "Active" },
   { type: "toggle", field: "locked", label: "Locked" },
 ];
 
-function Harness({ defaults }: { defaults?: Record<string, unknown> }) {
+const scoped: FilterDef[] = [
+  { type: "text", field: "scope", label: "Scope", operators: [SearchOperator.EQUALS], defaultOperator: SearchOperator.EQUALS, options: [{ value: "pending", label: "Pending" }, { value: "done", label: "Done" }], required: true },
+  ...filters,
+];
+
+function Harness({ defaults, defs = filters }: { defaults?: Record<string, unknown>; defs?: FilterDef[] }) {
   const state = useFilterBarState({ defaultFilters: defaults });
   return (
     <div>
       <input aria-label="keyword" value={state.search} onChange={(e) => state.setSearch(e.target.value)} />
       <output data-testid="committed">{JSON.stringify(state.committedValues)}</output>
-      <FilterBar filters={filters} state={state} />
+      <FilterBar filters={defs} state={state} />
     </div>
   );
 }
@@ -74,5 +80,18 @@ describe("FilterBar clear-all button", () => {
     act(() => button.focus());
     expect(document.activeElement).toBe(button);
     expect(button.tabIndex).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps a required filter: its chip has no remove button and clearing removes the others only", () => {
+    render(<Harness defs={scoped} defaults={{ "scope.equals": "done", "active.equals": true }} />);
+    expect(screen.queryByLabelText("filter.removeFilter")).not.toBeNull();
+    expect(screen.getAllByLabelText("filter.removeFilter")).toHaveLength(1);
+
+    fireEvent.click(screen.getByLabelText("filter.clearAll"));
+
+    expect(committed()).toEqual({ "scope.equals": "done" });
+    // The required filter alone leaves nothing to clear.
+    expect(screen.queryByLabelText("filter.clearAll")).toBeNull();
+    expect(screen.queryByLabelText("filter.removeFilter")).toBeNull();
   });
 });
