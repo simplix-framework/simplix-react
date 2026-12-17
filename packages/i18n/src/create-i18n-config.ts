@@ -73,6 +73,12 @@ export interface I18nConfigResult {
   adapter: I18nextAdapter;
   /** A promise that resolves when all translations (including module translations) are loaded. */
   i18nReady: Promise<void>;
+  /**
+   * The locale `detection` found (a stored choice or a browser language among the supported ones), or
+   * `undefined` when it found none and the adapter started on `defaultLocale`. An app that learns a
+   * better default later (a server's default language) moves to it only while this is `undefined`.
+   */
+  detectedLocale: LocaleCode | undefined;
 }
 
 /**
@@ -251,7 +257,7 @@ export function createI18nConfig(
     await Promise.all(pending);
   })();
 
-  return { adapter, i18nReady };
+  return { adapter, i18nReady, detectedLocale };
 }
 
 const DEFAULT_LOCALE_MAP = new Map(

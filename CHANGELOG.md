@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.18] - Unreleased
 
+### Added
+
+- `createI18nConfig` returns `detectedLocale`, the locale its `detection` found or `undefined` when it found none, so an app that learns a better default later (a server's default language) moves to it only when the reader named none.
+
 ### Changed
 
 - Under an `ActionBarStackProvider stack` (a phone's screen) a bar with only the standard group (delete, commit, close) fills its line and shares it evenly, as a stacked bar does, instead of keeping its natural width at the end of the row.

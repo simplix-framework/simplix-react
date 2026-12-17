@@ -516,6 +516,32 @@ describe("detection", () => {
     expect(adapter.locale).toBe("ko");
   });
 
+  it("returns the locale it detected", () => {
+    vi.stubGlobal("navigator", { languages: ["ja", "en"] });
+
+    const { detectedLocale } = createI18nConfig({
+      defaultLocale: "en",
+      detection: { order: ["navigator"] },
+    });
+
+    expect(detectedLocale).toBe("ja");
+  });
+
+  it("returns no detected locale when neither the store nor the browser names a supported one", async () => {
+    storageMap.set("i18n:locale", "xx-FAKE");
+    vi.stubGlobal("navigator", { languages: ["fr-FR", "fr"] });
+
+    const { adapter, i18nReady, detectedLocale } = createI18nConfig({
+      defaultLocale: "en",
+      supportedLocales: ["en", "ko", "ja"],
+      detection: { order: ["localStorage", "navigator"] },
+    });
+
+    await i18nReady;
+    expect(detectedLocale).toBeUndefined();
+    expect(adapter.locale).toBe("en");
+  });
+
   it("uses custom storageKey", async () => {
     storageMap.set("app:lang", "ja");
 
