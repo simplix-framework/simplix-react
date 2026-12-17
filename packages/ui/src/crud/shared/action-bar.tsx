@@ -232,6 +232,8 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
         loadingText={action.loadingText}
         aria-label={iconOnly ? action.label : undefined}
         title={action.disabled ? action.disabledReason : iconOnly ? action.label : undefined}
+        // A held button still says why, to a screen reader as to a pointer.
+        aria-description={action.disabled ? action.disabledReason : undefined}
         data-action-bar-key={action.key}
         {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
       >
@@ -253,6 +255,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       loading={one.action.loading}
       loadingText={one.action.loadingText}
       title={one.action.disabled ? one.action.disabledReason : undefined}
+      aria-description={one.action.disabled ? one.action.disabledReason : undefined}
       {...(one.action.attributes ?? {})}
       {...partAttributes(actionBarButtonStyle, { tone: one.tone })}
     >
