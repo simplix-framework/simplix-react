@@ -1487,7 +1487,7 @@ function ListTable<T>({
                 type="button"
                 onClick={() => handleSortChange(colDef.field!)}
                 className="inline-flex max-w-full items-center"
-                {...slotAttributes(crudListSortButtonStyle, { sorted: isSorted })}
+                {...slotAttributes(crudListSortButtonStyle, { sorted: isSorted, align: colDef.align ?? "start" })}
                 style={headerStyle}
               >
                 <span className="truncate">{labelNode}</span>
@@ -2099,13 +2099,20 @@ function ListPagination({
   const pageNumbers = isCompact ? null : getPageNumbers(page, totalPages);
   const first = known && _total > 0 ? (page - 1) * pageSize + 1 : 0;
   const last = known ? Math.min(_total, page * pageSize) : 0;
+  // A list that fits on one page has no range to tell: "0-0 / 0" and "1-1 / 1" read as a puzzle,
+  // so the pager counts the rows instead. The page buttons stay, so the bar keeps its shape.
+  const rangeText = !known
+    ? t("list.rangeUnknown")
+    : _total <= pageSize
+      ? t("list.rangeCount", { count: _total })
+      : `${figure(first)}-${figure(last)} / ${figure(_total)}`;
 
   return (
     <div ref={containerRef} className={cn("flex w-full items-center justify-end", className)} {...slotAttributes(crudListPaginationStyle, { framed, single: totalPages <= 1 })}>
       <div className="flex items-center" {...slotAttributes(crudListPaginationLeadStyle, {})}>
         {pageSizeSelector}
         <span aria-busy={known ? undefined : true} {...slotAttributes(crudListPaginationRangeStyle, {})}>
-          {known ? `${figure(first)}-${figure(last)} / ${figure(_total)}` : t("list.rangeUnknown")}
+          {rangeText}
         </span>
       </div>
       <Flex gap="sm" align="center">

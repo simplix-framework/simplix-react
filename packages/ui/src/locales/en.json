@@ -56,6 +56,8 @@
     "totalCount": "Total {{count, number}}",
     "totalCountUnknown": "Total -",
     "rangeUnknown": "– / –",
+    "rangeCount_one": "{{count, number}} item",
+    "rangeCount_other": "{{count, number}} items",
     "rows": "Rows:",
     "viewMode": "View mode",
     "viewList": "List",

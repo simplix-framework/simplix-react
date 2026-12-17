@@ -68,8 +68,12 @@ export const crudListSortButtonStyle = defineSlotStyle({
   slot: "crud-list-sort-button",
   // A header that sorts is a small button: a hover ground and the shared press.
   base: "-ml-1.5 h-6 gap-1 rounded-md px-1.5 font-semibold transition-colors duration-[var(--dur-fast)] hover:bg-[var(--hover-bg-strong)] hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]",
-  variants: { sorted: { true: "text-foreground", false: "" } },
-  defaultVariants: { sorted: false },
+  variants: {
+    sorted: { true: "text-foreground", false: "" },
+    // An end-aligned column's label sits at the end of the button, over the values below it.
+    align: { start: "", end: "justify-end" },
+  },
+  defaultVariants: { sorted: false, align: "start" },
 });
 
 /** The asterisk that marks a required column. Same glyph and colour as a required field's. */

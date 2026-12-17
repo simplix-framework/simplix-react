@@ -91,7 +91,8 @@ export const listSlots: Record<string, string> = {
     "crud-list-select-all": "text-(length:--fs-control) leading-(--lh-control)",
     // The toolbar inside the list card: the count as words, round chips, the search, the filter button.
     "crud-filter-bar": "gap-2 border-b border-[var(--border)] px-3 py-2.5",
-    "crud-filter-bar-leading": "gap-2",
+    // Every button of the toolbar stands as tall as the bordered filter and view groups (32px).
+    "crud-filter-bar-leading": "gap-2 [&>[data-slot=button]]:h-8",
     "crud-filter-bar-trailing": "gap-2",
     "list-total-badge": "h-auto gap-0 border-0 bg-transparent px-0 py-0 text-(length:--fs-control) leading-(--lh-control) font-normal text-muted-foreground",
     "list-total-badge-icon": "hidden",

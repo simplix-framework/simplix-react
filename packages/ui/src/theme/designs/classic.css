@@ -1849,6 +1849,9 @@
   [data-slot="crud-list-sort-button"][data-sorted="true"][data-s-crud-list-sort-button] {
     @apply text-foreground;
   }
+  [data-slot="crud-list-sort-button"][data-align="end"][data-s-crud-list-sort-button] {
+    @apply justify-end;
+  }
   [data-slot="crud-list-sort-icon"][data-slot][data-s-crud-list-sort-icon] {
     @apply ml-0 size-3 transition-opacity duration-[var(--dur-fast)];
   }
