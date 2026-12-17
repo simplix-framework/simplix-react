@@ -149,3 +149,23 @@ describe("CountryField handleDetect", () => {
     expect(screen.queryByLabelText("field.detectCountry")).toBeNull();
   });
 });
+
+describe("CountryField searchable", () => {
+  it("opens a list with no search input that lists every country and picks one", () => {
+    const onChange = vi.fn();
+    render(<CountryField label="Country" value="" onChange={onChange} searchable={false} />);
+    const fieldset = screen.getByTestId("form-field-country");
+    fireEvent.click(fieldset.querySelector("[role='combobox']")!);
+    expect(screen.getAllByRole("combobox").filter((e) => e.tagName === "INPUT")).toHaveLength(0);
+    expect(screen.getByText("United States")).toBeTruthy();
+    fireEvent.click(screen.getByText("South Korea"));
+    expect(onChange).toHaveBeenCalledWith("KR");
+  });
+
+  it("keeps the search input by default", () => {
+    render(<CountryField label="Country" value="" onChange={vi.fn()} />);
+    const fieldset = screen.getByTestId("form-field-country");
+    fireEvent.click(fieldset.querySelector("[role='combobox']")!);
+    expect(screen.getAllByRole("combobox").filter((e) => e.tagName === "INPUT")).toHaveLength(1);
+  });
+});
