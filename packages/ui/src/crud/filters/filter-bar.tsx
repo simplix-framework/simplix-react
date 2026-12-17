@@ -18,6 +18,9 @@ import { CountryFormField } from "./country-form-field";
 import { FieldClearButton } from "./field-clear-button";
 import { operatorConfig } from "./filter-icons";
 import {
+  crudFilterBarBadgesBreakStyle,
+  crudFilterBarBadgesDividerStyle,
+  crudFilterBarBadgesStyle,
   crudFilterBarCalendarStyle,
   crudFilterBarChipRemoveStyle,
   crudFilterBarClearButtonStyle,
@@ -203,6 +206,12 @@ export interface FilterBarProps {
   leading?: ReactNode;
   /** Content rendered on the right side of the filter bar, before the filter/columns group. */
   trailing?: ReactNode;
+  /**
+   * The caller's quick filters (chips that narrow the list in one press). They stand with the
+   * chips of the applied filters, set apart from them by a rule, between the count and the tools
+   * while the row holds them, and on a line of their own under the row once it does not.
+   */
+  chips?: ReactNode;
   /** Max number of visible filter badges before collapsing into "+N". */
   maxBadges?: number;
   /**
@@ -261,7 +270,7 @@ export function splitFilterColumns(filters: FilterDef[], count = 2): FilterDef[]
 
 // ── FilterBar Component ──
 
-export function FilterBar({ filters, state, leading, trailing, maxBadges, onPreview, previewLabel, count, countLoading, popoverColumns = "auto", className }: FilterBarProps) {
+export function FilterBar({ filters, state, leading, trailing, chips, maxBadges, onPreview, previewLabel, count, countLoading, popoverColumns = "auto", className }: FilterBarProps) {
   const { Badge, Button, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const locale = useLocale();
@@ -505,9 +514,44 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
   const showViewToggle = !!columnCtx?.canGridView && !columnCtx?.responsiveCardMode;
   const showColumnsToggle = !!columnCtx && columnCtx.columns.length > 0 && !columnCtx.isCardMode;
   const hasLeadingGroup = showCount || !!leading || showViewToggle || !!onPreview;
+  const hasApplied = visibleDefs.length > 0 || hiddenCount > 0;
+  const hasBadges = !!chips || hasApplied;
+
+  // ── Badges on the row or under it ──
+  // The count and the tools hold the first line; the badges stand between them while the line
+  // holds every group at its natural width, and take a line of their own once it does not. The
+  // natural width is read by laying the bar out on one line for a synchronous moment
+  // (`data-measure`), so whatever the badges hold, nothing is kept or summed between reads.
+  const barRef = useRef<HTMLDivElement>(null);
+  const badgesRef = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useState(false);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || !hasBadges || typeof ResizeObserver === "undefined") {
+      setSplit(false);
+      return;
+    }
+    const decide = () => {
+      bar.setAttribute("data-measure", "");
+      const overflows = bar.scrollWidth > bar.clientWidth + 1;
+      bar.removeAttribute("data-measure");
+      setSplit(overflows);
+    };
+    decide();
+    const resized = new ResizeObserver(decide);
+    resized.observe(bar);
+    // A badge's count or a chip arriving changes what the badges need without resizing the bar.
+    const changed = typeof MutationObserver === "undefined" ? null : new MutationObserver(decide);
+    if (badgesRef.current) changed?.observe(badgesRef.current, { childList: true, subtree: true, characterData: true });
+    return () => {
+      resized.disconnect();
+      changed?.disconnect();
+    };
+  }, [hasBadges]);
 
   return (
     <Flex
+      ref={barRef}
       gap="xs"
       align="center"
       wrap
@@ -531,10 +575,15 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
           )}
         </div>
       )}
-      <div
-        className="flex flex-row flex-wrap items-center"
-        {...slotAttributes(crudFilterBarTrailingStyle, {})}
-      >
+      {hasBadges && (
+        <div
+          ref={badgesRef}
+          className="flex flex-row flex-wrap items-center"
+          {...slotAttributes(crudFilterBarBadgesStyle, { split })}
+        >
+          {chips}
+          {chips && hasApplied ? <span aria-hidden {...slotAttributes(crudFilterBarBadgesDividerStyle, {})} /> : null}
+          {chips && hasApplied ? <span aria-hidden {...slotAttributes(crudFilterBarBadgesBreakStyle, {})} /> : null}
       {visibleDefs.map((def) => {
         const BadgeIcon = getBadgeIcon(def);
         const badgeText = getBadgeText(def);
@@ -573,6 +622,12 @@ export function FilterBar({ filters, state, leading, trailing, maxBadges, onPrev
           +{hiddenCount}
         </Badge>
       )}
+        </div>
+      )}
+      <div
+        className="flex flex-row flex-wrap items-center"
+        {...slotAttributes(crudFilterBarTrailingStyle, {})}
+      >
       {trailing}
       {/* Segmented group: filter trigger + columns toggle, styled like the view toggle. */}
       <div
