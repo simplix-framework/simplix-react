@@ -335,7 +335,10 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       ) : null}
       {hasLeading && standards.length > 0 && layout.stack ? <div aria-hidden {...slotAttributes(actionBarRuleStyle, {})} /> : null}
       {standards.length > 0 ? (
-        <div ref={standardRef} {...slotAttributes(actionBarGroupStyle, { fill: layout.stack })}>
+        // On a phone a lone standard group fills its line as a stacked one does, so a footer reads the
+        // same on every record. Its width decides no layout (nothing leads), so filling it while it
+        // is measured costs nothing.
+        <div ref={standardRef} {...slotAttributes(actionBarGroupStyle, { fill: layout.stack || (stacked && !hasLeading) })}>
           {standards.map((one) => standardButton(one))}
         </div>
       ) : null}

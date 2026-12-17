@@ -358,7 +358,8 @@ function LocationPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      {/* Centred and as tall as its content on a phone, as the read-only map is. */}
+      <DialogContent className="sm:max-w-2xl" fillPhone={false}>
         <DialogHeader>
           <DialogTitle>{t("field.selectLocation")}</DialogTitle>
           <DialogDescription className="sr-only">
