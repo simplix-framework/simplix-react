@@ -16,6 +16,10 @@ workflow stamps it with the released version and date, then opens a fresh
 - `EmptyState` fills what its container leaves and stands in the middle of it both ways: in a flex column it grows into the free height (`flex-1`, `self-stretch`), and its badge, title and description stay centred. Its room above and below is a padding of 16px (12px at `sm`) and two spacers of 48px (8px at `sm`) that give way first when the container is short, so a short card no longer pushes the statement out over what follows it; the padding is kept and the statement never shrinks. A container that is not a flex box sizes it as before, 64px (20px) above and below.
 - The empty and failed states of a list table (`CrudList.Table`, `CrudList.Empty`, the reason card) grow with the list, so a list given a height draws its empty state in the middle of that height.
 
+### Fixed
+
+- `FileField` hands its allowed MIME types and extensions to the file chooser (`accept`), so a field limited to PDF offers PDF files first. The upload still checks each file against both lists.
+
 ## [0.3.16] - 2026-12-15
 
 ### Added
