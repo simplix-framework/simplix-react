@@ -136,6 +136,7 @@
     "clickOrDragToSelect": "Click the map or drag the marker to select a location",
     "selectOption": "Select...",
     "searchOption": "Search...",
+    "optionList": "Options",
     "noResults": "No results found.",
     "noValue": "No value",
     "expandSearch": "Full search",

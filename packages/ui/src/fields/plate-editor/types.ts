@@ -46,6 +46,8 @@ export interface PlateEditorBaseProps {
   showToolbar?: boolean
   /** Auto-focus on mount */
   autoFocus?: boolean
+  /** Id of the element naming the editable area, such as the field's label */
+  'aria-labelledby'?: string
 }
 
 /**

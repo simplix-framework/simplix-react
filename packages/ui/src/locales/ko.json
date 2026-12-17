@@ -135,6 +135,7 @@
     "clickOrDragToSelect": "지도를 클릭하거나 마커를 드래그하여 위치를 선택하세요",
     "selectOption": "선택...",
     "searchOption": "검색...",
+    "optionList": "선택 목록",
     "noResults": "결과를 찾을 수 없습니다.",
     "noValue": "값 없음",
     "expandSearch": "전체 검색",

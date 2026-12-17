@@ -49,6 +49,7 @@ export function PlateEditorBasic({
   resizable = true,
   showToolbar = true,
   autoFocus = false,
+  'aria-labelledby': ariaLabelledBy,
 }: PlateEditorBasicProps) {
   const { t } = useTranslation("simplix/ui")
 
@@ -151,6 +152,7 @@ export function PlateEditorBasic({
           <Editor
             readOnly={readOnly}
             disabled={disabled}
+            aria-labelledby={ariaLabelledBy}
             placeholder={placeholder || t('plateEditor.placeholder.default')}
           />
         </EditorContainer>

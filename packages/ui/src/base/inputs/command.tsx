@@ -1,5 +1,6 @@
 import { type ComponentPropsWithRef, forwardRef } from "react";
 import { Command as CommandPrimitive } from "cmdk";
+import { useTranslation } from "@simplix-react/i18n/react";
 
 import { cn } from "../../utils/cn";
 import { slotAttributes } from "../../design/slot-style";
@@ -50,13 +51,19 @@ const CommandInput = forwardRef<HTMLInputElement, ComponentPropsWithRef<typeof C
 CommandInput.displayName = "CommandInput";
 
 const CommandList = forwardRef<HTMLDivElement, ComponentPropsWithRef<typeof CommandPrimitive.List>>(
-  ({ className, ...props }, ref) => (
-    <CommandPrimitive.List
-      ref={ref}
-      className={cn("max-h-75 overflow-y-auto overflow-x-hidden", className)}
-      {...props}
-    />
-  ),
+  ({ className, label, ...props }, ref) => {
+    const { t } = useTranslation("simplix/ui");
+    return (
+      <CommandPrimitive.List
+        ref={ref}
+        className={cn("max-h-75 overflow-y-auto overflow-x-hidden", className)}
+        // cmdk names the listbox "Suggestions" in English when no label is given; a screen with a
+        // more specific name passes its own.
+        label={label ?? t("field.optionList")}
+        {...props}
+      />
+    );
+  },
 );
 CommandList.displayName = "CommandList";
 
