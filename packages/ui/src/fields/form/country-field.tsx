@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
@@ -26,12 +26,6 @@ export interface CountryFieldProps extends CommonFieldProps {
   onChange: (value: string) => void;
   placeholder?: string;
   /**
-   * Whether the list opens with a search input over it. Defaults to `true`. Set `false` where the
-   * reader picks by scrolling a list they know: the list then has no input, filters nothing, and
-   * takes the focus as it opens, so the arrow keys and Enter still move through it and pick.
-   */
-  searchable?: boolean;
-  /**
    * Whether a button beside the field picks the country of the reader's time zone. Defaults to
    * `true`. Set `false` where the reader's own location says nothing of the value (a visitor's
    * nationality, entered by a staff member).
@@ -47,7 +41,6 @@ export function CountryField({
   value,
   onChange,
   placeholder,
-  searchable = true,
   locatable = true,
   label,
   labelKey,
@@ -62,7 +55,6 @@ export function CountryField({
   const { t } = useTranslation("simplix/ui");
   const options = useCountryOptions();
   const [open, setOpen] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
 
   const selectedOption = useMemo(
     () => options.find((o) => o.code === value),
@@ -158,15 +150,9 @@ export function CountryField({
               flush
             className="w-[var(--radix-popover-trigger-width)]"
               align="start"
-              // With no search input nothing in the list takes the focus by itself, and the keys
-              // that move through it are read by the list.
-              onOpenAutoFocus={searchable ? undefined : (event: Event) => {
-                event.preventDefault();
-                list.current?.focus();
-              }}
             >
-              <Command ref={list} filter={searchable ? filterFn : undefined} shouldFilter={searchable}>
-                {searchable ? <CommandInput placeholder={placeholder ?? t("field.searchCountry")} className="h-8" /> : null}
+              <Command filter={filterFn}>
+                <CommandInput placeholder={placeholder ?? t("field.searchCountry")} className="h-8" />
                 <CommandList className="max-h-50">
                   <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                   <CommandGroup>

@@ -14,7 +14,6 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - A filter of `FilterBar` takes `required`: the list always holds a value for it, as for a scope the endpoint reads one of and has no "all" for. Its chip draws no remove button, its field in the popover no clear button, and clearing the filters removes the other filters and keeps its value. The clear controls show only while a filter that can be cleared is active.
-- `CountryField` takes `searchable`, `true` by default. Set `false`, its list opens with no search input and filters nothing, and the list takes the focus as it opens, so the arrow keys and Enter still move through it and pick.
 - `CountryField` takes `locatable`, `true` by default. Set `false`, it draws no button beside it that picks the country of the reader's time zone, for a value the reader's own location says nothing of (a visitor's nationality).
 
 ### Changed
