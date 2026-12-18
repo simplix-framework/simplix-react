@@ -11,6 +11,14 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.19] - Unreleased
 
+### Added
+
+- `FileFieldConfig` takes `deleteOnSave` (default `false`). When `true`, removing a stored file from a file field only drops it from the field value and calls no delete request, and the delete confirmation is not shown; the server removes the file when the record is saved. A file uploaded in the same form session is still deleted at once, and removing one that is still uploading aborts the upload.
+
+### Changed
+
+- The unsaved-changes dialog reads `common.unsavedDescription` without a question, and its `common.discard` button reads 「저장하지 않고 나가기」 (ko), "Leave without saving" (en) and 「保存せずに移動」 (ja). Its stay button uses the new key `common.keepEditing` (「계속 편집」, "Keep editing", 「編集を続ける」) in place of `common.cancel`.
+
 ## [0.3.18] - 2026-12-17
 
 ### Added
