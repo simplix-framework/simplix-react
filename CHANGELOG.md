@@ -11,6 +11,18 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.19] - Unreleased
 
+### Added
+
+- `TreeSelectField` and `TreeMultiSelectField` take per-node rules, so one tree can hold several kinds of node (organizations as folders, the staff under them as the picks): `getIcon` draws an icon before a node's name, in its row and its chip (slot `field-tree-icon`), in place of the built-in folder; `isBranch` names a folder even with nothing under it; `isSelectable` makes a node one that only opens on its name, with no checkbox, and one with nothing under it reads as shut (no hover, `aria-disabled`, the `tree.nothingToPick` tooltip when `isBranch` names it a folder); `getDisabledReason` shuts a node with its reason as the row's tooltip, never row text (an empty string shuts it with no tooltip). A field given none draws and picks as before.
+- `TreeMultiSelectField` with `maxCount` draws the count of picks against the cap, `3 / 5`, in a pill under the tree (slots `field-tree-limit`, `field-tree-limit-count`), named `tree.pickedOfMax` for assistive technology.
+- `TreeMultiSelectField` `getChipLabel` takes the count of items a fully picked branch's one chip stands for, so a caller can read it as 「영업1팀 3명」; the unit is the caller's.
+- `mergeTree` builds one tree from a tree of groups and a flat list of items hung under the group each names, child groups first, then items. `filterTreeWithAncestors` takes `withDescendants`, keeping the whole subtree of a match.
+
+### Changed
+
+- A search in `TreeSelectField` and `TreeMultiSelectField` keeps everything under a matching node, so a search that names an organization shows its people; it kept only the matches and their ancestors.
+- `TreeMultiSelectField` `leaf-cascade` counts as a branch's leaves only the items that can be picked. A branch whose pick would pass `maxCount`, or that holds nothing to pick, is shut, and so is an unpicked node once the cap is reached; the reason is the row's tooltip (`tree.overLimit`, `tree.nothingToPick`, `tree.limitReached`), never row text, and a shut row takes no hover highlight. A stored id the tree no longer offers as an item keeps a removable chip.
+
 ## [0.3.18] - 2026-12-17
 
 ### Added

@@ -2758,6 +2758,15 @@
   [data-slot="field-tree-choose"][data-slot][data-s-field-tree-choose] {
     @apply gap-1 rounded-sm text-start;
   }
+  [data-slot="field-tree-icon"][data-slot][data-s-field-tree-icon] {
+    @apply inline-flex shrink-0 items-center;
+  }
+  [data-slot="field-tree-limit-count"][data-slot][data-s-field-tree-limit-count] {
+    @apply inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-foreground;
+  }
+  [data-slot="field-tree-limit"][data-slot][data-s-field-tree-limit] {
+    @apply justify-end border-t border-border px-2 pt-2 pb-1;
+  }
   [data-slot="field-tree-name"][data-slot][data-s-field-tree-name] {
     @apply ml-0.5;
   }
