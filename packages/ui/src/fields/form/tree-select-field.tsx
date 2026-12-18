@@ -23,7 +23,7 @@ import {
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
-import type { TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
@@ -82,6 +82,8 @@ interface TreeSelectItemProps<T> {
   childrenField: string;
   getDisplayName: (item: T) => string | ReactNode;
   rules: TreeNodeRules<T>;
+  /** The tooltip of a folder with nothing to open or pick. */
+  emptyTip: string;
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
@@ -103,6 +105,7 @@ function TreeSelectItem<T>({
   childrenField,
   getDisplayName,
   rules,
+  emptyTip,
   disabledIds,
   selectedId,
   expandedIds,
@@ -117,6 +120,9 @@ function TreeSelectItem<T>({
   const isDisabled = disabledIds.has(id) || reason !== undefined;
   // A node that cannot be picked (a folder of a mixed tree) opens and closes on its name.
   const selectable = rules.isSelectable?.(item) ?? true;
+  // A node that only opens but has nothing under it (a department with no staff) reads as shut,
+  // so it never looks like a control that does nothing.
+  const shut = !selectable && !hasChildren && !isDisabled;
   const isSelected = selectedId === id;
 
   return (
@@ -127,10 +133,11 @@ function TreeSelectItem<T>({
           to, and the guesses disagree. */}
       <span
         className="flex w-full items-center"
+        title={shut && isBranchNode(item, childrenField, rules) ? emptyTip : undefined}
         {...slotAttributes(treeSelectRowStyle, {
           selected: isSelected,
-          hoverable: !isSelected && !isDisabled,
-          disabled: isDisabled,
+          hoverable: !isSelected && !isDisabled && !shut,
+          disabled: isDisabled || shut,
         })}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
@@ -152,6 +159,7 @@ function TreeSelectItem<T>({
         <button
           type="button"
           disabled={isDisabled}
+          aria-disabled={shut || undefined}
           aria-expanded={!selectable && hasChildren ? isExpanded : undefined}
           onClick={() => {
             if (isDisabled) return;
@@ -178,6 +186,7 @@ function TreeSelectItem<T>({
           childrenField={childrenField}
           getDisplayName={getDisplayName}
           rules={rules}
+          emptyTip={emptyTip}
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
@@ -400,6 +409,7 @@ export function TreeSelectField<T>({
                       childrenField={childrenField}
                       getDisplayName={getDisplayName}
                       rules={rules}
+                      emptyTip={t("tree.nothingToPick")}
                       disabledIds={disabledIds}
                       selectedId={value}
                       expandedIds={expandedIds}

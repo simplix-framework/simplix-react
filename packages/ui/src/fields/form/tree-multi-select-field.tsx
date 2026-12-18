@@ -234,6 +234,7 @@ function TreeMultiSelectItem<T>({
           // A folder that cannot be picked opens and closes on its name.
           <button
             type="button"
+            aria-disabled={info.disabled || undefined}
             aria-expanded={hasChildren ? isExpanded : undefined}
             onClick={() => {
               if (hasChildren) onToggleExpand(id);
@@ -426,8 +427,17 @@ export function TreeMultiSelectField<T>({
     (item: T): RowInfo => {
       const id = String((item as Record<string, unknown>)[idField]);
       const selectable = rules.isSelectable?.(item) ?? true;
+      // A node that only opens but has nothing under it (a department with no staff) reads as
+      // shut, so it never looks like a control that does nothing.
+      const empty = (((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? []).length === 0;
+      const onlyOpens = (state: BranchState): RowInfo => ({
+        checkable: false,
+        state,
+        disabled: empty,
+        ...(empty && isBranchNode(item, childrenField, rules) ? { tip: t("tree.nothingToPick") } : {}),
+      });
       if (cascade && isBranchNode(item, childrenField, rules)) {
-        if (!selectable) return { checkable: false, state: "none", disabled: false };
+        if (!selectable) return onlyOpens("none");
         const leaves = pickableItemIds(item, idField, childrenField, rules);
         const state = branchState(leaves, selectedIds);
         if (leaves.length === 0) return { checkable: true, state, disabled: true, tip: t("tree.nothingToPick") };
@@ -438,7 +448,7 @@ export function TreeMultiSelectField<T>({
         return { checkable: true, state, disabled: false };
       }
       const state: BranchState = selectedIds.has(id) ? "all" : "none";
-      if (!selectable) return { checkable: false, state, disabled: false };
+      if (!selectable) return onlyOpens(state);
       const reason = rules.getDisabledReason?.(item);
       if (reason !== undefined) return { checkable: true, state, disabled: true, reason: reason || undefined };
       if (state === "none" && maxCount != null && value.length >= maxCount) {

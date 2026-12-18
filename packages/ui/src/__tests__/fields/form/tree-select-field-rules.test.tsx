@@ -2,6 +2,9 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { I18nextAdapter } from "@simplix-react/i18n";
+import { I18nProvider } from "@simplix-react/i18n/react";
+import en from "../../../locales/en.json";
 
 import { TreeSelectField } from "../../../fields/form/tree-select-field";
 
@@ -127,6 +130,29 @@ describe("TreeSelectField · node rules", () => {
     openTree();
     expect(document.querySelector('[data-slot="field-tree-icon"]')).toBeNull();
     expect(screen.getByRole("button", { name: "HQ" }).querySelector("svg")).not.toBeNull();
+  });
+
+  it("an empty folder that only opens reads as shut, not as a dead control", async () => {
+    const adapter = new I18nextAdapter({
+      defaultLocale: "en",
+      fallbackLocale: "en",
+      locales: [{ code: "en", name: "English", englishName: "English" }],
+      resources: { en: { "simplix/ui": en } },
+    });
+    await adapter.initialize();
+    render(
+      <I18nProvider adapter={adapter}>
+        <Staff />
+      </I18nProvider>,
+    );
+    openTree();
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    const general = screen.getByRole("button", { name: "General" });
+    const row = general.closest('[data-slot="field-tree-row"]');
+    expect(general.getAttribute("aria-disabled")).toBe("true");
+    expect(row?.getAttribute("data-disabled")).toBe("true");
+    expect(row?.getAttribute("data-hoverable")).not.toBe("true");
+    expect(row?.getAttribute("title")).toBe("No items to pick");
   });
 
   it("without rules a branch is picked as before", () => {

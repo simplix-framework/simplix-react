@@ -367,6 +367,18 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(value()).toBe("");
   });
 
+  it("an empty folder that only opens reads as shut, not as a dead control", () => {
+    renderEn(<Staff foldersPick={false} />);
+    openTree();
+    expandEvery();
+    const general = screen.getByRole("button", { name: "General" });
+    const row = rowOf(general);
+    expect(general.getAttribute("aria-disabled")).toBe("true");
+    expect(row.getAttribute("data-disabled")).toBe("true");
+    expect(row.getAttribute("data-hoverable")).not.toBe("true");
+    expect(row.getAttribute("title")).toBe("No items to pick");
+  });
+
   it("an item at the cap is disabled with a tooltip", () => {
     renderEn(<Staff initial={["u1"]} maxCount={1} />);
     openTree();
