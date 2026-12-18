@@ -285,15 +285,18 @@ const directoryRules = {
 export const OrganizationsAndStaff: Story = {
   render: (args) => {
     const [value, setValue] = React.useState<string | null>(null);
+    // A centred story sizes to its content; the field takes a form column's width.
     return (
-      <TreeSelectField<DirectoryNode>
-        {...args}
-        treeData={directory}
-        value={value}
-        onChange={setValue}
-        {...directoryRules}
-        isSelectable={(node) => node.kind === "staff"}
-      />
+      <div style={{ width: 420 }}>
+        <TreeSelectField<DirectoryNode>
+          {...args}
+          treeData={directory}
+          value={value}
+          onChange={setValue}
+          {...directoryRules}
+          isSelectable={(node) => node.kind === "staff"}
+        />
+      </div>
     );
   },
   args: {
@@ -311,7 +314,8 @@ export const OrganizationsAndStaffMultiple: Story = {
   render: (args) => {
     const [value, setValue] = React.useState<string[]>([]);
     return (
-      <div style={{ maxWidth: 420 }}>
+      // A centred story sizes to its content; the field takes a form column's width.
+      <div style={{ width: 420 }}>
         <TreeMultiSelectField<DirectoryNode>
           label={args.label}
           treeData={directory}
