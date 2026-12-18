@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { useState } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { TreeSelectField } from "../../../fields/form/tree-select-field";
+
+afterEach(cleanup);
+
+interface Node {
+  id: string;
+  name: string;
+  kind: "org" | "staff";
+  reason?: string;
+  children?: Node[];
+}
+
+// An organization tree with its staff hung under it: organizations are folders, staff are picked.
+const TREE: Node[] = [
+  {
+    id: "hq",
+    name: "HQ",
+    kind: "org",
+    children: [
+      {
+        id: "s1",
+        name: "Sales",
+        kind: "org",
+        children: [
+          { id: "u1", name: "Kim", kind: "staff" },
+          { id: "u2", name: "Lee", kind: "staff", reason: "No channel" },
+        ],
+      },
+      { id: "ga", name: "General", kind: "org", children: [] },
+    ],
+  },
+];
+
+function Staff() {
+  const [value, setValue] = useState<string | null>(null);
+  return (
+    <>
+      <TreeSelectField<Node>
+        label="Host"
+        value={value}
+        onChange={setValue}
+        treeData={TREE}
+        getDisplayName={(n) => n.name}
+        getIcon={(n) => <i data-testid={`icon-${n.kind}`} />}
+        isBranch={(n) => n.kind === "org"}
+        isSelectable={(n) => n.kind === "staff"}
+        getDisabledReason={(n) => n.reason}
+      />
+      <output data-testid="value">{value ?? ""}</output>
+    </>
+  );
+}
+
+function openTree() {
+  fireEvent.click(screen.getByRole("combobox"));
+}
+
+function expandAll() {
+  for (let round = 0; round < 3; round += 1) {
+    screen.queryAllByRole("button", { name: "Expand" }).forEach((b) => fireEvent.click(b));
+  }
+}
+
+function value() {
+  return screen.getByTestId("value").textContent;
+}
+
+describe("TreeSelectField · node rules", () => {
+  it("draws the getter's icon in each row and in the trigger", () => {
+    render(<Staff />);
+    openTree();
+    expandAll();
+    expect(screen.getAllByTestId("icon-org").length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("icon-staff").length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Kim" }));
+    expect(value()).toBe("u1");
+    expect(screen.getByRole("combobox").querySelector('[data-testid="icon-staff"]')).not.toBeNull();
+  });
+
+  it("a folder that is not selectable opens instead of picking", () => {
+    render(<Staff />);
+    openTree();
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sales" }));
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+    expect(value()).toBe("");
+  });
+
+  it("an item with a reason is disabled and shows the reason", () => {
+    render(<Staff />);
+    openTree();
+    expandAll();
+    const lee = screen.getByRole("button", { name: /Lee/ });
+    expect((lee as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("No channel")).toBeDefined();
+    fireEvent.click(lee);
+    expect(value()).toBe("");
+  });
+
+  it("a disabled row is not hoverable", () => {
+    render(<Staff />);
+    openTree();
+    expandAll();
+    const row = screen.getByRole("button", { name: /Lee/ }).closest('[data-slot="field-tree-row"]');
+    expect(row?.getAttribute("data-hoverable")).not.toBe("true");
+  });
+
+  it("a search keeps a matched folder's subtree", () => {
+    render(<Staff />);
+    openTree();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Sales" } });
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+  });
+
+  it("without rules a branch is picked as before", () => {
+    function Plain() {
+      const [v, setV] = useState<string | null>(null);
+      return (
+        <>
+          <TreeSelectField<Node> label="Org" value={v} onChange={setV} treeData={TREE} getDisplayName={(n) => n.name} />
+          <output data-testid="value">{v ?? ""}</output>
+        </>
+      );
+    }
+    render(<Plain />);
+    openTree();
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    expect(value()).toBe("hq");
+  });
+});

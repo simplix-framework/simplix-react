@@ -98,3 +98,35 @@ export const treeSelectCheckEndStyle = defineSlotStyle({
   variants: {},
   defaultVariants: {},
 });
+
+/** The icon a node rule draws before a node's name. */
+export const treeSelectIconStyle = defineSlotStyle({
+  slot: "field-tree-icon",
+  base: "inline-flex shrink-0 items-center",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** Why a node cannot be picked, at the end of its row. */
+export const treeSelectReasonStyle = defineSlotStyle({
+  slot: "field-tree-reason",
+  base: "ml-auto shrink-0 ps-2 text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The line under a tree multi-select's list that counts the picks against the cap. */
+export const treeSelectLimitStyle = defineSlotStyle({
+  slot: "field-tree-limit",
+  base: "justify-end border-t border-border px-2 pt-2 pb-1",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The pill that holds the count of picks and the cap. */
+export const treeSelectLimitCountStyle = defineSlotStyle({
+  slot: "field-tree-limit-count",
+  base: "inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-foreground",
+  variants: {},
+  defaultVariants: {},
+});

@@ -212,7 +212,11 @@
     "reorderPicked": "{{name}}をつかみました。現在{{total}}件中{{position}}番目です。",
     "reorderMoved": "{{name}}を{{total}}件中{{position}}番目に移動しました。",
     "reorderDropped": "{{name}}を{{total}}件中{{position}}番目に置きました。",
-    "reorderCancelled": "{{name}}の移動をキャンセルしました。"
+    "reorderCancelled": "{{name}}の移動をキャンセルしました。",
+    "nothingToPick": "選択できる項目がありません",
+    "overLimit": "選択すると{{count}}件になり、最大{{max}}件を超えます",
+    "limitReached": "最大{{max}}件をすべて選択しました",
+    "pickedOfMax": "{{count}}件選択、最大{{max}}件"
   },
   "audit": {
     "created": "作成日",

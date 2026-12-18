@@ -16,11 +16,14 @@ import {
   treeSelectCheckEndStyle,
   treeSelectCheckStyle,
   treeSelectChooseStyle,
+  treeSelectIconStyle,
   treeSelectNameStyle,
+  treeSelectReasonStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
+import type { TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
@@ -78,11 +81,18 @@ interface TreeSelectItemProps<T> {
   idField: string;
   childrenField: string;
   getDisplayName: (item: T) => string | ReactNode;
+  rules: TreeNodeRules<T>;
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
   onSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
+}
+
+/** The icon of a node: the rule's when one is given, else the built-in folder. */
+function NodeIcon<T>({ item, rules }: { item: T; rules: TreeNodeRules<T> }) {
+  if (!rules.getIcon) return <FolderIcon />;
+  return <span {...slotAttributes(treeSelectIconStyle, {})}>{rules.getIcon(item)}</span>;
 }
 
 function TreeSelectItem<T>({
@@ -91,6 +101,7 @@ function TreeSelectItem<T>({
   idField,
   childrenField,
   getDisplayName,
+  rules,
   disabledIds,
   selectedId,
   expandedIds,
@@ -101,7 +112,10 @@ function TreeSelectItem<T>({
   const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
   const hasChildren = children.length > 0;
   const isExpanded = expandedIds.has(id);
-  const isDisabled = disabledIds.has(id);
+  const reason = rules.getDisabledReason?.(item);
+  const isDisabled = disabledIds.has(id) || !!reason;
+  // A node that cannot be picked (a folder of a mixed tree) opens and closes on its name.
+  const selectable = rules.isSelectable?.(item) ?? true;
   const isSelected = selectedId === id;
 
   return (
@@ -137,12 +151,18 @@ function TreeSelectItem<T>({
         <button
           type="button"
           disabled={isDisabled}
-          onClick={() => !isDisabled && onSelect(id)}
+          aria-expanded={!selectable && hasChildren ? isExpanded : undefined}
+          onClick={() => {
+            if (isDisabled) return;
+            if (selectable) onSelect(id);
+            else if (hasChildren) onToggleExpand(id);
+          }}
           className={cn("flex min-w-0 flex-1 items-center", isDisabled && "cursor-not-allowed")}
           {...slotAttributes(treeSelectChooseStyle, {})}
         >
-          <FolderIcon />
+          <NodeIcon item={item} rules={rules} />
           <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{getDisplayName(item)}</span>
+          {reason ? <span {...slotAttributes(treeSelectReasonStyle, {})}>{reason}</span> : null}
           {isSelected && (
             <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
           )}
@@ -156,6 +176,7 @@ function TreeSelectItem<T>({
           idField={idField}
           childrenField={childrenField}
           getDisplayName={getDisplayName}
+          rules={rules}
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
@@ -169,7 +190,7 @@ function TreeSelectItem<T>({
 
 // ── TreeSelectField ──
 
-export interface TreeSelectFieldProps<T> extends CommonFieldProps {
+export interface TreeSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules<T> {
   value: string | null;
   onChange: (value: string | null) => void;
   treeData: T[];
@@ -189,6 +210,10 @@ export function TreeSelectField<T>({
   getDisplayName: getDisplayNameProp,
   disabledItemId,
   placeholder,
+  getIcon,
+  isBranch,
+  isSelectable,
+  getDisabledReason,
   label,
   labelKey,
   error,
@@ -212,6 +237,11 @@ export function TreeSelectField<T>({
     [getDisplayNameProp, idField],
   );
 
+  const rules = useMemo<TreeNodeRules<T>>(
+    () => ({ getIcon, isBranch, isSelectable, getDisabledReason }),
+    [getIcon, isBranch, isSelectable, getDisabledReason],
+  );
+
   const disabledIds = useMemo(() => {
     if (!disabledItemId) return new Set<string>();
     const descendants = getDescendantIds(
@@ -223,12 +253,12 @@ export function TreeSelectField<T>({
     return descendants;
   }, [treeData, disabledItemId, idField, childrenField]);
 
-  const selectedLabel = useMemo(() => {
-    if (!value) return "";
-    function find(items: T[]): ReactNode | null {
+  const selectedItem = useMemo(() => {
+    if (!value) return null;
+    function find(items: T[]): T | null {
       for (const item of items) {
         if (String((item as Record<string, unknown>)[idField]) === value) {
-          return getDisplayName(item);
+          return item;
         }
         const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
         if (children.length > 0) {
@@ -238,8 +268,9 @@ export function TreeSelectField<T>({
       }
       return null;
     }
-    return find(treeData) ?? value;
-  }, [value, treeData, idField, childrenField, getDisplayName]);
+    return find(treeData);
+  }, [value, treeData, idField, childrenField]);
+  const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (value ?? "");
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
@@ -248,6 +279,8 @@ export function TreeSelectField<T>({
       treeData,
       (item) => String(getDisplayName(item) ?? "").toLowerCase().includes(lower),
       { idField: idField as keyof T & string, childrenField: childrenField as keyof T & string },
+      // A search that names a folder shows what is in it: the people of an organization.
+      { withDescendants: true },
     );
   }, [treeData, search, getDisplayName, idField, childrenField]);
 
@@ -324,6 +357,9 @@ export function TreeSelectField<T>({
               ) : undefined
             }
           >
+            {selectedItem && getIcon ? (
+              <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(selectedItem)}</span>
+            ) : null}
             <span
               className="flex-1 truncate"
               {...slotAttributes(treeSelectValueStyle, { empty: !value })}
@@ -363,6 +399,7 @@ export function TreeSelectField<T>({
                       idField={idField}
                       childrenField={childrenField}
                       getDisplayName={getDisplayName}
+                      rules={rules}
                       disabledIds={disabledIds}
                       selectedId={value}
                       expandedIds={expandedIds}
