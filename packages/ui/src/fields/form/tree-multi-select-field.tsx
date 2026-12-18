@@ -20,10 +20,15 @@ import {
   treeSelectCheckEndStyle,
   treeSelectCheckStyle,
   treeSelectChooseStyle,
+  treeSelectIconStyle,
+  treeSelectLimitCountStyle,
+  treeSelectLimitStyle,
   treeSelectNameStyle,
+  treeSelectReasonStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
+import { isBranchNode, pickableItemIds, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
@@ -78,13 +83,6 @@ function RemoveIcon() {
 /** How much of a branch is selected. A leaf is only ever "none" or "all". */
 type BranchState = "none" | "some" | "all";
 
-/** Ids of every leaf under `item` — the item itself when it has no children. */
-function leavesOf<T>(item: T, idField: string, childrenField: string): string[] {
-  const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
-  if (children.length === 0) return [String((item as Record<string, unknown>)[idField])];
-  return children.flatMap((child) => leavesOf(child, idField, childrenField));
-}
-
 /** Whether none, some, or all of `leaves` are selected. */
 function branchState(leaves: string[], selected: Set<string>): BranchState {
   const on = leaves.filter((leaf) => selected.has(leaf)).length;
@@ -104,40 +102,57 @@ function findNode<T>(items: T[], id: string, idField: string, childrenField: str
 }
 
 /** One chip in the field box. `ids` is what removing it clears. */
-interface TreeChip {
+interface TreeChip<T> {
   key: string;
   label: ReactNode;
   ids: string[];
+  /** The node the chip stands for; none for a stored id the tree does not hold. */
+  item?: T;
 }
 
 /**
- * One chip per selected leaf — except that a branch whose leaves are ALL selected collapses into
- * a single chip carrying every one of them. Picking a building of twelve floors then costs one
- * chip instead of twelve, and removing that chip clears all twelve.
+ * One chip per selected leaf — except that a selectable branch whose pickable leaves are ALL
+ * selected collapses into a single chip carrying every one of them, its label given the count.
+ * Picking a building of twelve floors then costs one chip instead of twelve, and removing that
+ * chip clears all twelve.
  */
 function chipsOf<T>(
   items: T[],
   selected: Set<string>,
   idField: string,
   childrenField: string,
-  label: (item: T) => string | ReactNode,
-): TreeChip[] {
-  const out: TreeChip[] = [];
+  rules: TreeNodeRules<T>,
+  label: (item: T, count?: number) => string | ReactNode,
+): TreeChip<T>[] {
+  const out: TreeChip<T>[] = [];
   for (const item of items) {
     const id = String((item as Record<string, unknown>)[idField]);
     const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
-    if (children.length === 0) {
-      if (selected.has(id)) out.push({ key: id, label: label(item), ids: [id] });
+    if (!isBranchNode(item, childrenField, rules)) {
+      if (selected.has(id)) out.push({ key: id, label: label(item), ids: [id], item });
       continue;
     }
-    const leaves = leavesOf(item, idField, childrenField);
-    if (branchState(leaves, selected) === "all") {
-      out.push({ key: id, label: label(item), ids: leaves });
+    const leaves = pickableItemIds(item, idField, childrenField, rules);
+    const collapses = (rules.isSelectable?.(item) ?? true) && leaves.length > 0 && branchState(leaves, selected) === "all";
+    if (collapses) {
+      out.push({ key: id, label: label(item, leaves.length), ids: leaves, item });
     } else {
-      out.push(...chipsOf(children, selected, idField, childrenField, label));
+      out.push(...chipsOf(children, selected, idField, childrenField, rules, label));
     }
   }
   return out;
+}
+
+/** How one row of the tree reads: whether it has a checkbox, how full it is, and why it is shut. */
+interface RowInfo {
+  /** The row can be checked; a folder that cannot be picked only opens. */
+  checkable: boolean;
+  state: BranchState;
+  disabled: boolean;
+  /** The node's own reason, written at the row's end. */
+  reason?: string;
+  /** Why the cap or an empty folder shuts the row: a tooltip only, never row text. */
+  tip?: string;
 }
 
 // ── Recursive tree item ──
@@ -148,7 +163,8 @@ interface TreeMultiSelectItemProps<T> {
   idField: string;
   childrenField: string;
   getDisplayName: (item: T) => string | ReactNode;
-  selectedIds: Set<string>;
+  getIcon?: (item: T) => ReactNode;
+  describe: (item: T) => RowInfo;
   expandedIds: Set<string>;
   selectionMode: "node" | "leaf-cascade";
   Checkbox: ReturnType<typeof useFlatUIComponents>["Checkbox"];
@@ -162,7 +178,8 @@ function TreeMultiSelectItem<T>({
   idField,
   childrenField,
   getDisplayName,
-  selectedIds,
+  getIcon,
+  describe,
   expandedIds,
   selectionMode,
   Checkbox,
@@ -174,13 +191,13 @@ function TreeMultiSelectItem<T>({
   const hasChildren = children.length > 0;
   const isExpanded = expandedIds.has(id);
   const cascade = selectionMode === "leaf-cascade";
-  const state: BranchState = cascade
-    ? branchState(leavesOf(item, idField, childrenField), selectedIds)
-    : selectedIds.has(id) ? "all" : "none";
+  const info = describe(item);
   // In cascade mode a branch that is only partly selected must not read as picked, so the row
   // highlight follows the full state rather than mere membership.
-  const isSelected = state === "all";
+  const isSelected = info.state === "all";
   const displayName = getDisplayName(item);
+  const icon = getIcon ? <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(item)}</span> : <FolderIcon />;
+  const reason = info.reason ? <span {...slotAttributes(treeSelectReasonStyle, {})}>{info.reason}</span> : null;
 
   return (
     <>
@@ -191,7 +208,8 @@ function TreeMultiSelectItem<T>({
       <span
         className="flex w-full items-center"
         data-tree-select-id={id}
-        {...slotAttributes(treeSelectRowStyle, { selected: isSelected, hoverable: !isSelected })}
+        title={info.tip}
+        {...slotAttributes(treeSelectRowStyle, { selected: isSelected, hoverable: !isSelected && !info.disabled, disabled: info.disabled })}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
         <button
@@ -209,27 +227,49 @@ function TreeMultiSelectItem<T>({
         >
           {hasChildren ? (isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />) : null}
         </button>
-        {cascade ? (
+        {!info.checkable ? (
+          // A folder that cannot be picked opens and closes on its name.
+          <button
+            type="button"
+            aria-expanded={hasChildren ? isExpanded : undefined}
+            onClick={() => {
+              if (hasChildren) onToggleExpand(id);
+            }}
+            className="flex min-w-0 flex-1 items-center"
+            {...slotAttributes(treeSelectChooseStyle, {})}
+          >
+            {icon}
+            <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
+            {reason}
+          </button>
+        ) : cascade ? (
           <span
             className="flex min-w-0 flex-1 items-center"
             {...slotAttributes(treeSelectCascadeStyle, {})}
           >
             <Checkbox
-              checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
+              checked={info.state === "all" ? true : info.state === "some" ? "indeterminate" : false}
+              disabled={info.disabled}
               onCheckedChange={() => onToggleSelect(id)}
               aria-label={typeof displayName === "string" ? displayName : undefined}
+              aria-description={info.tip}
             />
+            {getIcon ? icon : null}
             <span className="truncate">{displayName}</span>
+            {reason}
           </span>
         ) : (
           <button
             type="button"
+            disabled={info.disabled}
+            aria-description={info.tip}
             onClick={() => onToggleSelect(id)}
-            className="flex min-w-0 flex-1 items-center"
+            className={cn("flex min-w-0 flex-1 items-center", info.disabled && "cursor-not-allowed")}
             {...slotAttributes(treeSelectChooseStyle, {})}
           >
-            <FolderIcon />
+            {icon}
             <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
+            {reason}
             {isSelected && (
               <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
             )}
@@ -244,7 +284,8 @@ function TreeMultiSelectItem<T>({
           idField={idField}
           childrenField={childrenField}
           getDisplayName={getDisplayName}
-          selectedIds={selectedIds}
+          getIcon={getIcon}
+          describe={describe}
           expandedIds={expandedIds}
           selectionMode={selectionMode}
           Checkbox={Checkbox}
@@ -258,7 +299,7 @@ function TreeMultiSelectItem<T>({
 
 // ── TreeMultiSelectField ──
 
-export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps {
+export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules<T> {
   /** Currently selected item ids. */
   value: string[];
   /** Called with the full selection whenever an item is toggled or removed. */
@@ -278,15 +319,19 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps {
    * `"leaf-cascade"` — only leaf ids enter `value`; a branch renders a tri-state checkbox
    * computed from the leaves beneath it, and toggling it selects or clears all of them. Use it
    * where the branch level is a grouping the caller does not store — a building over its floors,
-   * a category over its items.
+   * a category over its items. Under node rules the leaves are the pickable items only
+   * (`isBranch`, `isSelectable`, `getDisabledReason`), and a branch whose pick would pass
+   * `maxCount`, or that holds nothing to pick, is shut with the reason as its tooltip.
    */
   selectionMode?: "node" | "leaf-cascade";
   /**
    * Label for a selected item's chip, when it must differ from its row label. A leaf row sitting
    * inside its branch can be named `1층`, while the chip that stands alone outside the tree needs
-   * `본관 1층` to stay unambiguous. Defaults to `getDisplayName`.
+   * `본관 1층` to stay unambiguous. Defaults to `getDisplayName`. `count` is given for the one
+   * chip a fully picked branch collapses into, the number of items it stands for (「영업1팀 3명」);
+   * the unit is the caller's.
    */
-  getChipLabel?: (item: T) => string | ReactNode;
+  getChipLabel?: (item: T, count?: number) => string | ReactNode;
   /**
    * The id of a node the reader came for: when the tree opens, the branches above it are opened
    * and its row is scrolled into view, so it does not have to be looked for. It selects nothing.
@@ -324,6 +369,10 @@ export function TreeMultiSelectField<T>({
   placeholder,
   maxCount,
   selectionMode = "node",
+  getIcon,
+  isBranch,
+  isSelectable,
+  getDisabledReason,
   label,
   labelKey,
   error,
@@ -350,20 +399,52 @@ export function TreeMultiSelectField<T>({
 
   const selectedIds = useMemo(() => new Set(value), [value]);
 
-  // What a chosen node is called outside the tree: its chip label where one is given, else its row label.
-  const labelById = useMemo(() => {
-    const map = new Map<string, ReactNode>();
-    const chosenLabel = getChipLabelProp ?? getDisplayName;
+  const rules = useMemo<TreeNodeRules<T>>(
+    () => ({ getIcon, isBranch, isSelectable, getDisabledReason }),
+    [getIcon, isBranch, isSelectable, getDisabledReason],
+  );
+
+  // Every node by its id, for the chips of stored ids.
+  const itemById = useMemo(() => {
+    const map = new Map<string, T>();
     function walk(items: T[]) {
       for (const item of items) {
-        map.set(String((item as Record<string, unknown>)[idField]), chosenLabel(item));
+        map.set(String((item as Record<string, unknown>)[idField]), item);
         const children = ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
         if (children.length > 0) walk(children);
       }
     }
     walk(treeData);
     return map;
-  }, [treeData, idField, childrenField, getDisplayName, getChipLabelProp]);
+  }, [treeData, idField, childrenField]);
+
+  const cascade = selectionMode === "leaf-cascade";
+  const describe = useCallback(
+    (item: T): RowInfo => {
+      const id = String((item as Record<string, unknown>)[idField]);
+      const selectable = rules.isSelectable?.(item) ?? true;
+      if (cascade && isBranchNode(item, childrenField, rules)) {
+        if (!selectable) return { checkable: false, state: "none", disabled: false };
+        const leaves = pickableItemIds(item, idField, childrenField, rules);
+        const state = branchState(leaves, selectedIds);
+        if (leaves.length === 0) return { checkable: true, state, disabled: true, tip: t("tree.nothingToPick") };
+        const count = value.length + leaves.filter((leaf) => !selectedIds.has(leaf)).length;
+        if (state !== "all" && maxCount != null && count > maxCount) {
+          return { checkable: true, state, disabled: true, tip: t("tree.overLimit", { count, max: maxCount }) };
+        }
+        return { checkable: true, state, disabled: false };
+      }
+      const state: BranchState = selectedIds.has(id) ? "all" : "none";
+      if (!selectable) return { checkable: false, state, disabled: false };
+      const reason = rules.getDisabledReason?.(item);
+      if (reason) return { checkable: true, state, disabled: true, reason };
+      if (state === "none" && maxCount != null && value.length >= maxCount) {
+        return { checkable: true, state, disabled: true, tip: t("tree.limitReached", { max: maxCount }) };
+      }
+      return { checkable: true, state, disabled: false };
+    },
+    [cascade, rules, idField, childrenField, selectedIds, value.length, maxCount, t],
+  );
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
@@ -372,6 +453,8 @@ export function TreeMultiSelectField<T>({
       treeData,
       (item) => String(getDisplayName(item) ?? "").toLowerCase().includes(lower),
       { idField: idField as keyof T & string, childrenField: childrenField as keyof T & string },
+      // A search that names a folder shows what is in it: the people of an organization.
+      { withDescendants: true },
     );
   }, [treeData, search, getDisplayName, idField, childrenField]);
 
@@ -437,6 +520,8 @@ export function TreeMultiSelectField<T>({
 
   const toggleSelect = useCallback(
     (id: string) => {
+      const target = itemById.get(id);
+      if (target && describe(target).disabled) return;
       if (selectionMode !== "leaf-cascade") {
         if (selectedIds.has(id)) {
           onChange(value.filter((v) => v !== id));
@@ -448,7 +533,7 @@ export function TreeMultiSelectField<T>({
       }
       const node = findNode(treeData, id, idField, childrenField);
       if (!node) return;
-      const leaves = leavesOf(node, idField, childrenField);
+      const leaves = pickableItemIds(node, idField, childrenField, rules);
       if (branchState(leaves, selectedIds) === "all") {
         // Clearing a branch touches only its own leaves — the same leaf reached through another
         // branch keeps standing.
@@ -462,7 +547,7 @@ export function TreeMultiSelectField<T>({
       if (maxCount != null && next.length > maxCount) return;
       onChange(next);
     },
-    [value, selectedIds, onChange, maxCount, selectionMode, treeData, idField, childrenField],
+    [value, selectedIds, onChange, maxCount, selectionMode, treeData, idField, childrenField, rules, itemById, describe],
   );
 
   const removeSelected = useCallback(
@@ -473,13 +558,22 @@ export function TreeMultiSelectField<T>({
     [value, onChange],
   );
 
-  const chipLabel = getChipLabelProp ?? getDisplayName;
-  const chips = useMemo<TreeChip[]>(
-    () => (selectionMode === "leaf-cascade"
-      ? chipsOf(treeData, selectedIds, idField, childrenField, chipLabel)
-      : value.map((id) => ({ key: id, label: labelById.get(id) ?? id, ids: [id] }))),
-    [selectionMode, treeData, selectedIds, idField, childrenField, chipLabel, value, labelById],
+  const chipLabel = useMemo<(item: T, count?: number) => string | ReactNode>(
+    () => getChipLabelProp ?? ((item: T) => getDisplayName(item)),
+    [getChipLabelProp, getDisplayName],
   );
+  const chips = useMemo<TreeChip<T>[]>(() => {
+    const ofId = (id: string): TreeChip<T> => {
+      const item = itemById.get(id);
+      return item ? { key: id, label: chipLabel(item), ids: [id], item } : { key: id, label: id, ids: [id] };
+    };
+    if (selectionMode !== "leaf-cascade") return value.map(ofId);
+    const drawn = chipsOf(treeData, selectedIds, idField, childrenField, rules, chipLabel);
+    // A stored id the tree no longer offers as an item (a folder under rules, a node since
+    // removed) keeps its own chip, so it can still be seen and removed.
+    const covered = new Set(drawn.flatMap((chip) => chip.ids));
+    return [...drawn, ...value.filter((id) => !covered.has(id)).map(ofId)];
+  }, [selectionMode, treeData, selectedIds, idField, childrenField, rules, chipLabel, value, itemById]);
 
   return (
     <FieldWrapper
@@ -528,6 +622,9 @@ export function TreeMultiSelectField<T>({
                     className="shrink-0 h-5"
                   {...partAttributes(multiSelectChipStyle, {})}
                   >
+                    {chip.item && getIcon ? (
+                      <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(chip.item)}</span>
+                    ) : null}
                     {chip.label}
                     {!disabled && (
                       <button
@@ -598,7 +695,8 @@ export function TreeMultiSelectField<T>({
                       idField={idField}
                       childrenField={childrenField}
                       getDisplayName={getDisplayName}
-                      selectedIds={selectedIds}
+                      getIcon={getIcon}
+                      describe={describe}
                       expandedIds={expandedIds}
                       selectionMode={selectionMode}
                       Checkbox={Checkbox}
@@ -608,6 +706,18 @@ export function TreeMultiSelectField<T>({
                   ))
                 )}
               </div>
+              {maxCount != null && (
+                <div
+                  role="status"
+                  aria-label={t("tree.pickedOfMax", { count: value.length, max: maxCount })}
+                  className="flex items-center"
+                  {...slotAttributes(treeSelectLimitStyle, {})}
+                >
+                  <span {...slotAttributes(treeSelectLimitCountStyle, {})}>
+                    {value.length} / {maxCount}
+                  </span>
+                </div>
+              )}
             </Stack>
           </PopoverContent>
         </Popover>
