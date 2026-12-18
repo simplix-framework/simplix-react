@@ -117,6 +117,18 @@ describe("TreeSelectField · node rules", () => {
     expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
   });
 
+  it("a getter that gives no icon keeps the built-in folder and adds no icon slot", () => {
+    function NoIcon() {
+      const [v, setV] = useState<string | null>("u1");
+      return <TreeSelectField<Node> label="Org" value={v} onChange={setV} treeData={TREE} getDisplayName={(n) => n.name} getIcon={() => null} />;
+    }
+    render(<NoIcon />);
+    expect(document.querySelector('[data-slot="field-tree-icon"]')).toBeNull();
+    openTree();
+    expect(document.querySelector('[data-slot="field-tree-icon"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "HQ" }).querySelector("svg")).not.toBeNull();
+  });
+
   it("without rules a branch is picked as before", () => {
     function Plain() {
       const [v, setV] = useState<string | null>(null);

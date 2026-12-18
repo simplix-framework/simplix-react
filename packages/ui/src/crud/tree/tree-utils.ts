@@ -229,14 +229,18 @@ export interface MergeTreeOptions<G, I, N> {
  * (staff) hung under the group each names. A group's children are its child groups first, then
  * its items in the order given. An item whose group is not in the tree is left out.
  *
+ * The node ids must be unique across both kinds: the tree fields find, open and pick nodes by
+ * id, so an organization and a person that share `7` would be taken for one node. Prefix them
+ * where the two come from separate sequences, as the example does.
+ *
  * @example
  * ```ts
  * const tree = mergeTree(organizations, staff, {
  *   getGroupId: (org) => org.id,
  *   getChildren: (org) => org.children,
  *   groupOf: (person) => person.orgId,
- *   toGroupNode: (org, children) => ({ id: org.id, name: org.name, kind: "org", children }),
- *   toItemNode: (person) => ({ id: person.id, name: person.name, kind: "staff" }),
+ *   toGroupNode: (org, children) => ({ id: `org:${org.id}`, name: org.name, kind: "org", children }),
+ *   toItemNode: (person) => ({ id: `staff:${person.id}`, name: person.name, kind: "staff" }),
  * });
  * ```
  */

@@ -89,10 +89,11 @@ interface TreeSelectItemProps<T> {
   onToggleExpand: (id: string) => void;
 }
 
-/** The icon of a node: the rule's when one is given, else the built-in folder. */
+/** The icon of a node: the rule's when it gives one, else the built-in folder. */
 function NodeIcon<T>({ item, rules }: { item: T; rules: TreeNodeRules<T> }) {
-  if (!rules.getIcon) return <FolderIcon />;
-  return <span {...slotAttributes(treeSelectIconStyle, {})}>{rules.getIcon(item)}</span>;
+  const icon = rules.getIcon?.(item);
+  if (icon == null) return <FolderIcon />;
+  return <span {...slotAttributes(treeSelectIconStyle, {})}>{icon}</span>;
 }
 
 function TreeSelectItem<T>({
@@ -271,6 +272,7 @@ export function TreeSelectField<T>({
     return find(treeData);
   }, [value, treeData, idField, childrenField]);
   const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (value ?? "");
+  const selectedIcon = selectedItem ? getIcon?.(selectedItem) : undefined;
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
@@ -357,9 +359,7 @@ export function TreeSelectField<T>({
               ) : undefined
             }
           >
-            {selectedItem && getIcon ? (
-              <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(selectedItem)}</span>
-            ) : null}
+            {selectedIcon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{selectedIcon}</span> : null}
             <span
               className="flex-1 truncate"
               {...slotAttributes(treeSelectValueStyle, { empty: !value })}

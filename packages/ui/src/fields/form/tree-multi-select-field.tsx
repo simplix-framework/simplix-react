@@ -108,6 +108,8 @@ interface TreeChip<T> {
   ids: string[];
   /** The node the chip stands for; none for a stored id the tree does not hold. */
   item?: T;
+  /** The icon the node rule gives the node, drawn before the label. */
+  icon?: ReactNode;
 }
 
 /**
@@ -196,7 +198,8 @@ function TreeMultiSelectItem<T>({
   // highlight follows the full state rather than mere membership.
   const isSelected = info.state === "all";
   const displayName = getDisplayName(item);
-  const icon = getIcon ? <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(item)}</span> : <FolderIcon />;
+  const ruleIcon = getIcon?.(item);
+  const icon = ruleIcon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{ruleIcon}</span> : <FolderIcon />;
   const reason = info.reason ? <span {...slotAttributes(treeSelectReasonStyle, {})}>{info.reason}</span> : null;
 
   return (
@@ -252,9 +255,9 @@ function TreeMultiSelectItem<T>({
               disabled={info.disabled}
               onCheckedChange={() => onToggleSelect(id)}
               aria-label={typeof displayName === "string" ? displayName : undefined}
-              aria-description={info.tip}
+              aria-description={info.reason ?? info.tip}
             />
-            {getIcon ? icon : null}
+            {ruleIcon != null ? icon : null}
             <span className="truncate">{displayName}</span>
             {reason}
           </span>
@@ -262,7 +265,7 @@ function TreeMultiSelectItem<T>({
           <button
             type="button"
             disabled={info.disabled}
-            aria-description={info.tip}
+            aria-description={info.reason ?? info.tip}
             onClick={() => onToggleSelect(id)}
             className={cn("flex min-w-0 flex-1 items-center", info.disabled && "cursor-not-allowed")}
             {...slotAttributes(treeSelectChooseStyle, {})}
@@ -563,17 +566,18 @@ export function TreeMultiSelectField<T>({
     [getChipLabelProp, getDisplayName],
   );
   const chips = useMemo<TreeChip<T>[]>(() => {
+    const withIcon = (chip: TreeChip<T>): TreeChip<T> => (chip.item && getIcon ? { ...chip, icon: getIcon(chip.item) } : chip);
     const ofId = (id: string): TreeChip<T> => {
       const item = itemById.get(id);
       return item ? { key: id, label: chipLabel(item), ids: [id], item } : { key: id, label: id, ids: [id] };
     };
-    if (selectionMode !== "leaf-cascade") return value.map(ofId);
+    if (selectionMode !== "leaf-cascade") return value.map(ofId).map(withIcon);
     const drawn = chipsOf(treeData, selectedIds, idField, childrenField, rules, chipLabel);
     // A stored id the tree no longer offers as an item (a folder under rules, a node since
     // removed) keeps its own chip, so it can still be seen and removed.
     const covered = new Set(drawn.flatMap((chip) => chip.ids));
-    return [...drawn, ...value.filter((id) => !covered.has(id)).map(ofId)];
-  }, [selectionMode, treeData, selectedIds, idField, childrenField, rules, chipLabel, value, itemById]);
+    return [...drawn, ...value.filter((id) => !covered.has(id)).map(ofId)].map(withIcon);
+  }, [selectionMode, treeData, selectedIds, idField, childrenField, rules, chipLabel, value, itemById, getIcon]);
 
   return (
     <FieldWrapper
@@ -622,9 +626,7 @@ export function TreeMultiSelectField<T>({
                     className="shrink-0 h-5"
                   {...partAttributes(multiSelectChipStyle, {})}
                   >
-                    {chip.item && getIcon ? (
-                      <span {...slotAttributes(treeSelectIconStyle, {})}>{getIcon(chip.item)}</span>
-                    ) : null}
+                    {chip.icon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{chip.icon}</span> : null}
                     {chip.label}
                     {!disabled && (
                       <button

@@ -410,6 +410,34 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(screen.getByRole("checkbox", { name: "Security" }).getAttribute("data-state")).toBe("checked");
   });
 
+  it("a getter that gives no icon keeps the built-in folder and adds no icon slot", () => {
+    function NoIcon() {
+      const [v, setV] = useState<string[]>(["u1"]);
+      return (
+        <TreeMultiSelectField<Kind>
+          label="Recipients"
+          value={v}
+          onChange={setV}
+          treeData={STAFF_TREE}
+          getDisplayName={(n) => n.name}
+          getIcon={() => undefined}
+        />
+      );
+    }
+    renderEn(<NoIcon />);
+    expect(document.querySelector('[data-slot="field-tree-icon"]')).toBeNull();
+    openTree();
+    expect(document.querySelector('[data-slot="field-tree-icon"]')).toBeNull();
+    expect(rowOf(screen.getByRole("button", { name: "HQ" })).querySelector("svg path")).not.toBeNull();
+  });
+
+  it("a cascade checkbox carries its row's reason for assistive technology", () => {
+    renderEn(<Staff />);
+    openTree();
+    expandEvery();
+    expect(screen.getByRole("checkbox", { name: "Lee" }).getAttribute("aria-description")).toBe("No channel");
+  });
+
   it("a stored id the rules reject keeps a removable chip", () => {
     renderEn(<Staff initial={["s1"]} foldersPick={false} />);
     const chips = screen.getAllByTestId("tree-chip");
