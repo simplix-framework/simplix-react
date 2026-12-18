@@ -24,7 +24,6 @@ import {
   treeSelectLimitCountStyle,
   treeSelectLimitStyle,
   treeSelectNameStyle,
-  treeSelectReasonStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
@@ -151,9 +150,7 @@ interface RowInfo {
   checkable: boolean;
   state: BranchState;
   disabled: boolean;
-  /** The node's own reason, written at the row's end. */
-  reason?: string;
-  /** Why the cap or an empty folder shuts the row: a tooltip only, never row text. */
+  /** Why the row is shut (its own reason, the cap, an empty folder): a tooltip only, never row text. */
   tip?: string;
 }
 
@@ -200,7 +197,6 @@ function TreeMultiSelectItem<T>({
   const displayName = getDisplayName(item);
   const ruleIcon = getIcon?.(item);
   const icon = ruleIcon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{ruleIcon}</span> : <FolderIcon />;
-  const reason = info.reason ? <span {...slotAttributes(treeSelectReasonStyle, {})}>{info.reason}</span> : null;
 
   return (
     <>
@@ -244,7 +240,6 @@ function TreeMultiSelectItem<T>({
           >
             {icon}
             <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
-            {reason}
           </button>
         ) : cascade ? (
           <span
@@ -256,24 +251,22 @@ function TreeMultiSelectItem<T>({
               disabled={info.disabled}
               onCheckedChange={() => onToggleSelect(id)}
               aria-label={typeof displayName === "string" ? displayName : undefined}
-              aria-description={info.reason ?? info.tip}
+              aria-description={info.tip}
             />
             {ruleIcon != null ? icon : null}
             <span className="truncate">{displayName}</span>
-            {reason}
           </span>
         ) : (
           <button
             type="button"
             disabled={info.disabled}
-            aria-description={info.reason ?? info.tip}
+            aria-description={info.tip}
             onClick={() => onToggleSelect(id)}
             className={cn("flex min-w-0 flex-1 items-center", info.disabled && "cursor-not-allowed")}
             {...slotAttributes(treeSelectChooseStyle, {})}
           >
             {icon}
             <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
-            {reason}
             {isSelected && (
               <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
             )}
@@ -450,7 +443,7 @@ export function TreeMultiSelectField<T>({
       const state: BranchState = selectedIds.has(id) ? "all" : "none";
       if (!selectable) return onlyOpens(state);
       const reason = rules.getDisabledReason?.(item);
-      if (reason !== undefined) return { checkable: true, state, disabled: true, reason: reason || undefined };
+      if (reason !== undefined) return { checkable: true, state, disabled: true, ...(reason ? { tip: reason } : {}) };
       if (state === "none" && maxCount != null && value.length >= maxCount) {
         return { checkable: true, state, disabled: true, tip: t("tree.limitReached", { max: maxCount }) };
       }

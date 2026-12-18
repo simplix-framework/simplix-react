@@ -2791,9 +2791,6 @@
   [data-slot="field-tree-name"][data-slot][data-s-field-tree-name] {
     @apply ml-0.5;
   }
-  [data-slot="field-tree-reason"][data-slot][data-s-field-tree-reason] {
-    @apply ml-auto shrink-0 ps-2 text-xs text-muted-foreground;
-  }
   [data-slot="field-tree-row"][data-slot][data-s-field-tree-row] {
     @apply gap-1 rounded-[calc(var(--radius-control)-2px)] px-2 py-1.5 text-sm;
   }

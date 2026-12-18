@@ -304,12 +304,14 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(screen.getByRole("checkbox", { name: "Sales" }).getAttribute("data-state")).toBe("checked");
   });
 
-  it("an item with a reason is disabled and shows it", () => {
+  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
     renderEn(<Staff />);
     openTree();
     expandEvery();
-    expect((screen.getByRole("checkbox", { name: "Lee" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("No channel")).toBeDefined();
+    const lee = screen.getByRole("checkbox", { name: "Lee" }) as HTMLButtonElement;
+    expect(lee.disabled).toBe(true);
+    expect(rowOf(lee).getAttribute("title")).toBe("No channel");
+    expect(screen.queryByText("No channel")).toBeNull();
   });
 
   it("an empty folder is disabled without row text", () => {
@@ -417,7 +419,7 @@ describe("TreeMultiSelectField · node rules", () => {
     expandEvery();
     const park = screen.getByRole("checkbox", { name: "Park" }) as HTMLButtonElement;
     expect(park.disabled).toBe(true);
-    expect(rowOf(park).querySelector('[data-slot="field-tree-reason"]')).toBeNull();
+    expect(rowOf(park).getAttribute("title")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "Security" }));
     expect(screen.getByRole("checkbox", { name: "Security" }).getAttribute("data-state")).toBe("checked");
   });

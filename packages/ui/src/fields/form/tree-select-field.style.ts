@@ -107,14 +107,6 @@ export const treeSelectIconStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** Why a node cannot be picked, at the end of its row. */
-export const treeSelectReasonStyle = defineSlotStyle({
-  slot: "field-tree-reason",
-  base: "ml-auto shrink-0 ps-2 text-xs text-muted-foreground",
-  variants: {},
-  defaultVariants: {},
-});
-
 /** The line under a tree multi-select's list that counts the picks against the cap. */
 export const treeSelectLimitStyle = defineSlotStyle({
   slot: "field-tree-limit",

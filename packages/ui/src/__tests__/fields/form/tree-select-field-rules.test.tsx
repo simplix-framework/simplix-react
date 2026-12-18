@@ -94,13 +94,15 @@ describe("TreeSelectField · node rules", () => {
     expect(value()).toBe("");
   });
 
-  it("an item with a reason is disabled and shows the reason", () => {
+  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
     render(<Staff />);
     openTree();
     expandAll();
-    const lee = screen.getByRole("button", { name: /Lee/ });
+    const lee = screen.getByRole("button", { name: "Lee" });
     expect((lee as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("No channel")).toBeDefined();
+    expect(lee.closest('[data-slot="field-tree-row"]')?.getAttribute("title")).toBe("No channel");
+    expect(lee.getAttribute("aria-description")).toBe("No channel");
+    expect(screen.queryByText("No channel")).toBeNull();
     fireEvent.click(lee);
     expect(value()).toBe("");
   });
@@ -109,7 +111,7 @@ describe("TreeSelectField · node rules", () => {
     render(<Staff />);
     openTree();
     expandAll();
-    const row = screen.getByRole("button", { name: /Lee/ }).closest('[data-slot="field-tree-row"]');
+    const row = screen.getByRole("button", { name: "Lee" }).closest('[data-slot="field-tree-row"]');
     expect(row?.getAttribute("data-hoverable")).not.toBe("true");
   });
 

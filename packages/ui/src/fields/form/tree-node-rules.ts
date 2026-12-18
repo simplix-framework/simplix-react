@@ -21,8 +21,9 @@ export interface TreeNodeRules<T> {
    */
   isSelectable?: (item: T) => boolean;
   /**
-   * Why a node that could be picked cannot be picked now, drawn at the end of its row. An empty
-   * string shuts the node with no text; `undefined` leaves it open.
+   * Why a node that could be picked cannot be picked now. The node is drawn shut and the reason
+   * is its tooltip, never row text; an empty string shuts it with no tooltip, and `undefined`
+   * leaves it open.
    */
   getDisabledReason?: (item: T) => string | undefined;
 }

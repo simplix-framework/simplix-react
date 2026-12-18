@@ -18,7 +18,6 @@ import {
   treeSelectChooseStyle,
   treeSelectIconStyle,
   treeSelectNameStyle,
-  treeSelectReasonStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
   treeSelectValueStyle,
@@ -123,6 +122,8 @@ function TreeSelectItem<T>({
   // A node that only opens but has nothing under it (a department with no staff) reads as shut,
   // so it never looks like a control that does nothing.
   const shut = !selectable && !hasChildren && !isDisabled;
+  // Why the row is shut is its tooltip, never row text: the shut look already says it cannot be picked.
+  const tip = reason || (shut && isBranchNode(item, childrenField, rules) ? emptyTip : undefined);
   const isSelected = selectedId === id;
 
   return (
@@ -133,7 +134,7 @@ function TreeSelectItem<T>({
           to, and the guesses disagree. */}
       <span
         className="flex w-full items-center"
-        title={shut && isBranchNode(item, childrenField, rules) ? emptyTip : undefined}
+        title={tip}
         {...slotAttributes(treeSelectRowStyle, {
           selected: isSelected,
           hoverable: !isSelected && !isDisabled && !shut,
@@ -160,6 +161,7 @@ function TreeSelectItem<T>({
           type="button"
           disabled={isDisabled}
           aria-disabled={shut || undefined}
+          aria-description={tip}
           aria-expanded={!selectable && hasChildren ? isExpanded : undefined}
           onClick={() => {
             if (isDisabled) return;
@@ -171,7 +173,6 @@ function TreeSelectItem<T>({
         >
           <NodeIcon item={item} rules={rules} />
           <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{getDisplayName(item)}</span>
-          {reason ? <span {...slotAttributes(treeSelectReasonStyle, {})}>{reason}</span> : null}
           {isSelected && (
             <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
           )}
