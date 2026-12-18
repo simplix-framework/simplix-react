@@ -217,16 +217,30 @@ export function ImageField({
   }
 
   // Delete flow
+  async function removeAndMoveActive(item: FileAttachmentItem) {
+    await removeItem(item.localId)
+    // If deleted item was active, reset activeId
+    if (effectiveActiveId === item.localId) {
+      const remaining = imageItems.filter((i) => i.localId !== item.localId)
+      setActiveId(remaining.length > 0 ? remaining[0].localId : null)
+    }
+  }
+
+  // A stored image of a field that defers deletion to the save is only dropped from the value, so
+  // the "deleted immediately" confirmation would be false and is skipped.
+  function requestDelete(item: FileAttachmentItem) {
+    if (config?.deleteOnSave === true && !item.file) {
+      void removeAndMoveActive(item)
+      return
+    }
+    setDeleteTarget(item)
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return
     setIsDeleting(true)
     try {
-      await removeItem(deleteTarget.localId)
-      // If deleted item was active, reset activeId
-      if (effectiveActiveId === deleteTarget.localId) {
-        const remaining = imageItems.filter((i) => i.localId !== deleteTarget.localId)
-        setActiveId(remaining.length > 0 ? remaining[0].localId : null)
-      }
+      await removeAndMoveActive(deleteTarget)
     } finally {
       setIsDeleting(false)
       setDeleteTarget(null)
@@ -294,7 +308,7 @@ export function ImageField({
       return (
         <>
           <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
-          <FileActionButton kind="delete" onClick={() => setDeleteTarget(item)} />
+          <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
         </>
       )
     }
@@ -303,7 +317,7 @@ export function ImageField({
       <>
         <FileActionButton kind="preview" onClick={() => setPreviewTarget(item)} />
         <FileActionButton kind="edit" onClick={() => setEditTarget(item)} />
-        <FileActionButton kind="delete" onClick={() => setDeleteTarget(item)} />
+        <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
       </>
     )
   }
