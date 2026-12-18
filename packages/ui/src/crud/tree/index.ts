@@ -7,4 +7,5 @@ export { TreeReorderDialog } from "./tree-reorder-dialog";
 export type { TreeReorderDialogProps } from "./tree-reorder-dialog";
 export { TreeMoveDialog } from "./tree-move-dialog";
 export type { TreeMoveDialogProps } from "./tree-move-dialog";
-export { getSiblings } from "./tree-utils";
+export { getSiblings, mergeTree } from "./tree-utils";
+export type { MergeTreeOptions } from "./tree-utils";

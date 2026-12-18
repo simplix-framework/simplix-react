@@ -8,6 +8,7 @@ import {
   getAncestorIds,
   getSiblings,
   filterTreeWithAncestors,
+  mergeTree,
 } from "../../crud/tree/tree-utils";
 import type { TreeConfig } from "../../crud/tree/tree-types";
 
@@ -243,5 +244,69 @@ describe("filterTreeWithAncestors", () => {
     );
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("A");
+  });
+});
+
+describe("filterTreeWithAncestors withDescendants", () => {
+  it("keeps the whole subtree of a match", () => {
+    const result = filterTreeWithAncestors(sampleTree, (item) => item.id === "B", config, { withDescendants: true });
+    expect(result[0].id).toBe("A");
+    expect(result[0].children.map((n) => n.id)).toEqual(["B"]);
+    expect(result[0].children[0].children.map((n) => n.id)).toEqual(["D", "E"]);
+  });
+
+  it("keeps today's result without the option", () => {
+    const result = filterTreeWithAncestors(sampleTree, (item) => item.id === "B", config);
+    expect(result[0].children.map((n) => n.id)).toEqual(["B"]);
+    expect(result[0].children[0].children).toEqual([]);
+  });
+});
+
+describe("mergeTree", () => {
+  interface Org {
+    id: string;
+    name: string;
+    children?: Org[];
+  }
+  interface Staff {
+    id: string;
+    name: string;
+    org: string;
+  }
+  interface Merged {
+    id: string;
+    kind: "org" | "staff";
+    children: Merged[];
+  }
+  const orgs: Org[] = [{ id: "hq", name: "HQ", children: [{ id: "sales", name: "Sales" }, { id: "ga", name: "GA" }] }];
+  const options = {
+    getGroupId: (group: Org) => group.id,
+    getChildren: (group: Org) => group.children,
+    groupOf: (item: Staff) => item.org,
+    toGroupNode: (group: Org, children: Merged[]): Merged => ({ id: group.id, kind: "org", children }),
+    toItemNode: (item: Staff): Merged => ({ id: item.id, kind: "staff", children: [] }),
+  };
+
+  it("hangs items under their group after the child groups", () => {
+    const staff: Staff[] = [
+      { id: "u1", name: "Kim", org: "hq" },
+      { id: "u2", name: "Lee", org: "sales" },
+      { id: "u3", name: "Park", org: "hq" },
+    ];
+    const tree = mergeTree(orgs, staff, options);
+    expect(tree.map((n) => n.id)).toEqual(["hq"]);
+    expect(tree[0].children.map((n) => n.id)).toEqual(["sales", "ga", "u1", "u3"]);
+    expect(tree[0].children[0].children.map((n) => n.id)).toEqual(["u2"]);
+    expect(tree[0].children[2].kind).toBe("staff");
+  });
+
+  it("drops an item whose group is missing", () => {
+    const tree = mergeTree(orgs, [{ id: "u9", name: "Choi", org: "x" }], options);
+    expect(JSON.stringify(tree)).not.toContain("u9");
+  });
+
+  it("gives a group with no items and no child groups an empty children array", () => {
+    const tree = mergeTree(orgs, [], options);
+    expect(tree[0].children[1]).toEqual({ id: "ga", kind: "org", children: [] });
   });
 });
