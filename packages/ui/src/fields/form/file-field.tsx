@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { FieldWrapper } from '../shared/field-wrapper'
 import { slotAttributes } from '../../design/slot-style'
@@ -49,6 +49,7 @@ export function FileField({
   onChange,
   api,
   onAuthError,
+  onUploadingChange,
   initialAttachments,
   config: configProp,
   languages,
@@ -76,6 +77,7 @@ export function FileField({
 
   const {
     items,
+    isUploading,
     addFiles,
     removeItem,
     retryUpload,
@@ -92,6 +94,23 @@ export function FileField({
     onChange,
     onAuthError,
   })
+
+  // Tells the form when an upload starts and stops. The ref keeps a changed callback from
+  // re-running the effect, and the cleanup releases a form held by an upload the field leaves.
+  const uploadingChange = useRef(onUploadingChange)
+  uploadingChange.current = onUploadingChange
+  const told = useRef(false)
+  useEffect(() => {
+    if (isUploading === told.current) return
+    told.current = isUploading
+    uploadingChange.current?.(isUploading)
+  }, [isUploading])
+  useEffect(
+    () => () => {
+      if (told.current) uploadingChange.current?.(false)
+    },
+    [],
+  )
 
   // §J: validation dialog open state — opens whenever new errors arrive, closable by user.
   const [validationDialogOpen, setValidationDialogOpen] = useState(false)

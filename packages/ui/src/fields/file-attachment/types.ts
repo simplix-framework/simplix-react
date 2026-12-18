@@ -249,6 +249,13 @@ export interface FileFieldProps extends CommonFieldProps {
   /** Called when an API call returns 401 or 403 (R2-5/R2-6). */
   onAuthError?: (error: unknown) => void
   /**
+   * Called with `true` when a file starts uploading and with `false` when no file is uploading any
+   * more. A form uses it to hold its save while an upload is on its way, because the value does not
+   * name the file until the upload finishes. When the field unmounts during an upload it is called
+   * with `false`, so a held form is released. It is not called for a field that never uploaded.
+   */
+  onUploadingChange?: (uploading: boolean) => void
+  /**
    * Seed for the hook's internal items state (DEC-1/UD-8).
    * Pass the pre-fetched attachment list from the server here.
    * The hook will NOT call api.list() on mount.
