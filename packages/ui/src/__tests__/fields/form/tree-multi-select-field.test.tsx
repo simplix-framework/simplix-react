@@ -384,6 +384,32 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(chips[0].textContent).toContain("Sales 1명");
   });
 
+  it("an empty reason shuts an item without row text", () => {
+    function Shut() {
+      const [v, setV] = useState<string[]>([]);
+      return (
+        <TreeMultiSelectField<Kind>
+          label="Recipients"
+          value={v}
+          onChange={setV}
+          treeData={STAFF_TREE}
+          selectionMode="leaf-cascade"
+          getDisplayName={(n) => n.name}
+          isBranch={(n) => n.kind === "org"}
+          getDisabledReason={(n) => (n.id === "u3" ? "" : undefined)}
+        />
+      );
+    }
+    renderEn(<Shut />);
+    openTree();
+    expandEvery();
+    const park = screen.getByRole("checkbox", { name: "Park" }) as HTMLButtonElement;
+    expect(park.disabled).toBe(true);
+    expect(rowOf(park).querySelector('[data-slot="field-tree-reason"]')).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Security" }));
+    expect(screen.getByRole("checkbox", { name: "Security" }).getAttribute("data-state")).toBe("checked");
+  });
+
   it("a stored id the rules reject keeps a removable chip", () => {
     renderEn(<Staff initial={["s1"]} foldersPick={false} />);
     const chips = screen.getAllByTestId("tree-chip");

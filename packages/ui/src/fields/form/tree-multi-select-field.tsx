@@ -437,7 +437,7 @@ export function TreeMultiSelectField<T>({
       const state: BranchState = selectedIds.has(id) ? "all" : "none";
       if (!selectable) return { checkable: false, state, disabled: false };
       const reason = rules.getDisabledReason?.(item);
-      if (reason) return { checkable: true, state, disabled: true, reason };
+      if (reason !== undefined) return { checkable: true, state, disabled: true, reason: reason || undefined };
       if (state === "none" && maxCount != null && value.length >= maxCount) {
         return { checkable: true, state, disabled: true, tip: t("tree.limitReached", { max: maxCount }) };
       }

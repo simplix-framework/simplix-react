@@ -113,7 +113,7 @@ function TreeSelectItem<T>({
   const hasChildren = children.length > 0;
   const isExpanded = expandedIds.has(id);
   const reason = rules.getDisabledReason?.(item);
-  const isDisabled = disabledIds.has(id) || !!reason;
+  const isDisabled = disabledIds.has(id) || reason !== undefined;
   // A node that cannot be picked (a folder of a mixed tree) opens and closes on its name.
   const selectable = rules.isSelectable?.(item) ?? true;
   const isSelected = selectedId === id;

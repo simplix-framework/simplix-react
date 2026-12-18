@@ -20,7 +20,10 @@ export interface TreeNodeRules<T> {
    * checkbox, and its name opens and closes it.
    */
   isSelectable?: (item: T) => boolean;
-  /** Why a node that could be picked cannot be picked now; drawn at the end of its row. */
+  /**
+   * Why a node that could be picked cannot be picked now, drawn at the end of its row. An empty
+   * string shuts the node with no text; `undefined` leaves it open.
+   */
   getDisabledReason?: (item: T) => string | undefined;
 }
 
@@ -39,7 +42,7 @@ export function isBranchNode<T>(item: T, childrenField: string, rules: TreeNodeR
  */
 export function pickableItemIds<T>(item: T, idField: string, childrenField: string, rules: TreeNodeRules<T>): string[] {
   if (!isBranchNode(item, childrenField, rules)) {
-    const pickable = (rules.isSelectable?.(item) ?? true) && !rules.getDisabledReason?.(item);
+    const pickable = (rules.isSelectable?.(item) ?? true) && rules.getDisabledReason?.(item) === undefined;
     return pickable ? [String((item as Record<string, unknown>)[idField])] : [];
   }
   return childrenOf(item, childrenField).flatMap((child) => pickableItemIds(child, idField, childrenField, rules));
