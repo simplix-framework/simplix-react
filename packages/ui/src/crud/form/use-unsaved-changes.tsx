@@ -127,7 +127,7 @@ export function useUnsavedChanges({ isDirty }: UseUnsavedChangesOptions): UseUns
                 {t("common.discard")}
               </AlertDialog.Action>
               <AlertDialog.Cancel className={ALERT_BAR_BUTTON_STRUCTURE} {...alertBarAttributes("plain")} onClick={handleCancel}>
-                {t("common.cancel")}
+                {t("common.keepEditing")}
               </AlertDialog.Cancel>
             </>
           }

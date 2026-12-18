@@ -79,3 +79,74 @@ describe("useFileAttachment upload failure", () => {
     expect(result.current.items[0].error).toBe("file.uploadFailed");
   });
 });
+
+describe("useFileAttachment removal with deleteOnSave", () => {
+  const STORED = { attachmentId: "stored-1", originalName: "old.pdf", fileSize: 3, mimeType: "application/pdf" };
+  const UPLOADED = { attachmentId: "new-1", originalName: "intro.mp4", fileSize: 5, mimeType: "video/mp4" };
+
+  function setup(opts: { deleteOnSave?: boolean; upload?: FileFieldApi["upload"] }) {
+    const del = vi.fn<FileFieldApi["delete"]>(async () => {});
+    const onChange = vi.fn();
+    const base = api(opts.upload ?? (async () => UPLOADED));
+    const options = {
+      initialAttachments: [STORED],
+      api: { ...base, delete: del },
+      config: opts.deleteOnSave === undefined ? {} : { deleteOnSave: opts.deleteOnSave },
+      onChange,
+      onAuthError: () => {},
+    };
+    const hook = renderHook(() => useFileAttachment(options));
+    return { ...hook, del, onChange };
+  }
+
+  it("deferredRemovalDoesNotCallDelete: drops a stored item from the value only", async () => {
+    const { result, del, onChange } = setup({ deleteOnSave: true });
+
+    await act(() => result.current.removeItem(result.current.items[0].localId));
+
+    expect(del).not.toHaveBeenCalled();
+    expect(result.current.items).toHaveLength(0);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("sessionUploadRemovalCallsDelete: deletes an upload made in this form session", async () => {
+    const { result, del } = setup({ deleteOnSave: true });
+    await act(() => result.current.addFiles([file()]));
+    const uploaded = result.current.items.find((i) => i.file);
+    expect(uploaded?.status).toBe("completed");
+
+    await act(() => result.current.removeItem(uploaded!.localId));
+
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledWith("new-1");
+    expect(result.current.items.map((i) => i.attachment?.attachmentId)).toEqual(["stored-1"]);
+  });
+
+  it("removalDuringUploadAborts: aborts the request and calls no delete", async () => {
+    let signal: AbortSignal | undefined;
+    const upload: FileFieldApi["upload"] = (_file, _progress, s) => {
+      signal = s;
+      return new Promise(() => {});
+    };
+    const { result, del } = setup({ deleteOnSave: true, upload });
+    act(() => {
+      void result.current.addFiles([file()]);
+    });
+    await vi.waitFor(() => expect(result.current.items.some((i) => i.status === "uploading")).toBe(true));
+    const uploading = result.current.items.find((i) => i.status === "uploading")!;
+
+    await act(() => result.current.removeItem(uploading.localId));
+
+    expect(signal?.aborted).toBe(true);
+    expect(del).not.toHaveBeenCalled();
+    expect(result.current.items.map((i) => i.attachment?.attachmentId)).toEqual(["stored-1"]);
+  });
+
+  it("defaultStillDeletesImmediately: deletes a stored item when the option is off", async () => {
+    const { result, del } = setup({});
+
+    await act(() => result.current.removeItem(result.current.items[0].localId));
+
+    expect(del).toHaveBeenCalledWith("stored-1");
+  });
+});

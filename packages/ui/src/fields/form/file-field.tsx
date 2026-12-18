@@ -132,6 +132,16 @@ export function FileField({
   // the field is as tall empty, uploading and filled; the next file is picked once this one is deleted.
   const single = maxFiles === 1
 
+  // A stored file of a field that defers deletion to the save is only dropped from the value, so
+  // the "deleted immediately" confirmation would be false and is skipped.
+  function requestDelete(item: FileAttachmentItem) {
+    if (config?.deleteOnSave === true && !item.file) {
+      void removeItem(item.localId)
+      return
+    }
+    setDeleteTarget(item)
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return
     setIsDeleting(true)
@@ -215,7 +225,7 @@ export function FileField({
           onReorder={reorderItems}
           onDelete={(localId) => {
             const item = fileItems.find((i) => i.localId === localId)
-            if (item) setDeleteTarget(item)
+            if (item) requestDelete(item)
           }}
           onEdit={(localId) => {
             const item = fileItems.find((i) => i.localId === localId)
@@ -234,7 +244,7 @@ export function FileField({
           onReorder={reorderItems}
           onDelete={(localId) => {
             const item = imageItems.find((i) => i.localId === localId)
-            if (item) setDeleteTarget(item)
+            if (item) requestDelete(item)
           }}
           onEdit={(localId) => {
             const item = imageItems.find((i) => i.localId === localId)

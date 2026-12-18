@@ -272,7 +272,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       const item = items.find((i) => i.localId === localId)
       if (item?.preview) URL.revokeObjectURL(item.preview)
       setItems((prev) => prev.filter((i) => i.localId !== localId))
-      if (item?.attachment?.attachmentId) {
+      // With deleteOnSave a stored item (no uploaded File) is only dropped from the value;
+      // the server removes it when the record is saved.
+      const deferred = config.deleteOnSave === true && !item?.file
+      if (!deferred && item?.attachment?.attachmentId) {
         try {
           await api.delete(item.attachment.attachmentId)
         } catch (error) {
@@ -281,7 +284,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         }
       }
     },
-    [api, items, onAuthError],
+    [api, config.deleteOnSave, items, onAuthError],
   )
 
   // ── Method 4: retryUpload (matilo :546-588) ───────────────────────────────

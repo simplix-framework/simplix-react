@@ -223,6 +223,15 @@ export interface FileFieldConfig {
   allowedExtensions?: string[]
   /** Allowed MIME types or wildcards, e.g. ['image/*', 'application/pdf']. */
   allowedMimeTypes?: string[]
+  /**
+   * Defers deleting a stored file until the form is saved (default `false`).
+   *
+   * When `true`, removing an item that came from the initial value only drops it from the
+   * field value and does not call `api.delete`; the server removes files the saved record no
+   * longer names. A file uploaded in this form session is still deleted at once, and removing
+   * one that is still uploading aborts its upload.
+   */
+  deleteOnSave?: boolean
 }
 
 /**
