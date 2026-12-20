@@ -1,4 +1,4 @@
-import { getMutator, statusOnlyMessage } from '@simplix-react/api'
+import { getHttpStatus, getMutator, statusOnlyMessage } from '@simplix-react/api'
 import { getAttachmentTransport } from './attachment-transport'
 import type {
   AttachmentDownloadTicket,
@@ -9,6 +9,15 @@ import type {
 } from './types'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
+
+/** Statuses of the 4xx range that ask the caller to try again, so the request was not refused. */
+const RETRYABLE_STATUSES = new Set([408, 425, 429])
+
+/** Whether the server refused a request for good: a 4xx other than the ones that ask for a retry. */
+function isRefused(error: unknown): boolean {
+  const status = getHttpStatus(error)
+  return status !== null && status >= 400 && status < 500 && !RETRYABLE_STATUSES.has(status)
+}
 
 /**
  * Builds a {@link FileFieldApi} for the standard per-module attachment endpoints.
@@ -33,7 +42,9 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
  * confirms with `{base}/{attachmentId}/upload-complete`. Progress stays at 99
  * or below until the confirmation answers. When the transfer or the
  * confirmation fails or is aborted, the reserved attachment is deleted and the
- * error is thrown again; a delete that fails as well does not replace it.
+ * error is thrown again; a delete that fails as well does not replace it. A
+ * confirmation the server refused with a 4xx other than 408, 425 and 429 sends no
+ * delete, because the server has already removed the attachment.
  *
  * With {@link FileFieldSource.directDownload}, the API exposes
  * `fetchDownloadUrl`, which asks `{base}/{attachmentId}/download-ticket` for an
@@ -92,13 +103,16 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
       signal,
     })
     let record: AttachmentRecord
+    let completing = false
     try {
       await transfer(ticket, file, onProgress, signal)
+      completing = true
       record = await mutator<AttachmentRecord>(`${base}/${ticket.attachmentId}/upload-complete`, {
         method: 'POST',
         signal,
       })
     } catch (error) {
+      if (completing && isRefused(error)) throw error
       // The server may have completed the upload before the cancel or the failure reached it, and
       // no row refers to the attachment any more. The delete carries no signal: it must be sent
       // after a cancel too.

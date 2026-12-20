@@ -20,6 +20,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 - The unsaved-changes dialog reads `common.unsavedDescription` without a question, and its `common.discard` button reads 「저장하지 않고 나가기」 (ko), "Leave without saving" (en) and 「保存せずに移動」 (ja). Its stay button uses the new key `common.keepEditing` (「계속 편집」, "Keep editing", 「編集を続ける」) in place of `common.cancel`.
 
+### Fixed
+
+- A direct upload (`FileFieldSource.directUpload`) no longer sends the delete request after the server refused `upload-complete` with a 4xx other than 408, 425 and 429: the server has already removed the attachment, so the delete answered 404. A failed transfer, a cancel and any other failure of the completion still send it.
+
 ## [0.3.18] - 2026-12-17
 
 ### Added

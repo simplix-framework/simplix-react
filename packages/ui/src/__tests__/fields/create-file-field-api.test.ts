@@ -171,6 +171,47 @@ describe("createFileFieldApi upload", () => {
       expect(onMutated).not.toHaveBeenCalled();
     });
 
+    it("refusedCompletionSendsNoDelete: sends no delete when the server refused the completion with a 4xx other than 408, 425 and 429", async () => {
+      configureAttachmentTransport({ put: async () => {} });
+      for (const status of [400, 403, 404, 409, 413, 422]) {
+        calls.length = 0;
+        const failure = Object.assign(new Error(`HTTP ${status}`), { status });
+        answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+        const onMutated = vi.fn();
+
+        await expect(createFileFieldApi(source({ directUpload: true, onMutated })).upload(file())).rejects.toBe(failure);
+
+        expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`]);
+        expect(onMutated).not.toHaveBeenCalled();
+      }
+    });
+
+    it("still deletes the attachment when the completion failed with 408, 425, 429 or a server error", async () => {
+      configureAttachmentTransport({ put: async () => {} });
+      for (const status of [408, 425, 429, 500, 503]) {
+        calls.length = 0;
+        const failure = Object.assign(new Error(`HTTP ${status}`), { status });
+        answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+
+        await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+        expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`, `DELETE ${BASE}/att-1`]);
+      }
+    });
+
+    it("failedTransferStillDeletes: sends the delete when the transfer fails with a 4xx, because only the completion's refusal removes the attachment", async () => {
+      const failure = Object.assign(new Error("HTTP 403"), { status: 403 });
+      configureAttachmentTransport({
+        put: async () => {
+          throw failure;
+        },
+      });
+
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+    });
+
     it("throws the transfer's error when the delete that follows it fails as well", async () => {
       const failure = new Error("storage refused the file");
       configureAttachmentTransport({
