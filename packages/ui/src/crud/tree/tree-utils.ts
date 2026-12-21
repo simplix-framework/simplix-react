@@ -172,11 +172,17 @@ export function getSiblings<T>(
   return find(data) ?? [];
 }
 
-/** Filter tree preserving ancestors of matching nodes. */
+/**
+ * Filter tree preserving ancestors of matching nodes.
+ *
+ * With `withDescendants`, a matching node also keeps every node under it, unfiltered: a search
+ * that names an organization then shows its people.
+ */
 export function filterTreeWithAncestors<T>(
   data: T[],
   matchFn: (item: T) => boolean,
   config: TreeConfig<T>,
+  options?: { withDescendants?: boolean },
 ): T[] {
   const childrenField = config.childrenField ?? ("children" as keyof T & string);
 
@@ -184,8 +190,12 @@ export function filterTreeWithAncestors<T>(
     const result: T[] = [];
     for (const item of items) {
       const children = getChildren(item, config);
-      const filteredChildren = children.length > 0 ? filterNodes(children) : [];
       const selfMatches = matchFn(item);
+      if (selfMatches && options?.withDescendants) {
+        result.push(item);
+        continue;
+      }
+      const filteredChildren = children.length > 0 ? filterNodes(children) : [];
 
       if (selfMatches || filteredChildren.length > 0) {
         result.push({
@@ -198,4 +208,54 @@ export function filterTreeWithAncestors<T>(
   }
 
   return filterNodes(data);
+}
+
+/** How {@link mergeTree} reads its groups and items and builds its nodes. */
+export interface MergeTreeOptions<G, I, N> {
+  /** The id of a group, as {@link MergeTreeOptions.groupOf} names it. */
+  getGroupId: (group: G) => string;
+  /** The groups directly under a group. */
+  getChildren: (group: G) => readonly G[] | undefined;
+  /** The id of the group an item hangs under. */
+  groupOf: (item: I) => string;
+  /** The node of a group, given the nodes under it. */
+  toGroupNode: (group: G, children: N[]) => N;
+  /** The node of an item. */
+  toItemNode: (item: I) => N;
+}
+
+/**
+ * One tree of two kinds of record: a tree of groups (organizations) with a flat list of items
+ * (staff) hung under the group each names. A group's children are its child groups first, then
+ * its items in the order given. An item whose group is not in the tree is left out.
+ *
+ * The node ids must be unique across both kinds: the tree fields find, open and pick nodes by
+ * id, so an organization and a person that share `7` would be taken for one node. Prefix them
+ * where the two come from separate sequences, as the example does.
+ *
+ * @example
+ * ```ts
+ * const tree = mergeTree(organizations, staff, {
+ *   getGroupId: (org) => org.id,
+ *   getChildren: (org) => org.children,
+ *   groupOf: (person) => person.orgId,
+ *   toGroupNode: (org, children) => ({ id: `org:${org.id}`, name: org.name, kind: "org", children }),
+ *   toItemNode: (person) => ({ id: `staff:${person.id}`, name: person.name, kind: "staff" }),
+ * });
+ * ```
+ */
+export function mergeTree<G, I, N>(groups: readonly G[], items: readonly I[], options: MergeTreeOptions<G, I, N>): N[] {
+  const byGroup = new Map<string, I[]>();
+  for (const item of items) {
+    const groupId = options.groupOf(item);
+    const list = byGroup.get(groupId);
+    if (list) list.push(item);
+    else byGroup.set(groupId, [item]);
+  }
+  function build(group: G): N {
+    const childGroups = (options.getChildren(group) ?? []).map(build);
+    const childItems = (byGroup.get(options.getGroupId(group)) ?? []).map(options.toItemNode);
+    return options.toGroupNode(group, [...childGroups, ...childItems]);
+  }
+  return groups.map(build);
 }

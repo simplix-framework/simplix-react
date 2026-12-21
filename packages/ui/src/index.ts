@@ -412,7 +412,7 @@ export { AssignmentPanel } from "./crud/assignment";
 export type { AssignmentChipProps } from "./crud/assignment";
 
 // Tree
-export { CrudTree, useTreeExpansion, TreeReorderDialog, TreeMoveDialog, getSiblings } from "./crud/tree";
+export { CrudTree, useTreeExpansion, TreeReorderDialog, TreeMoveDialog, getSiblings, mergeTree } from "./crud/tree";
 export type {
   TreeConfig,
   TreeHeaderActionsProps,
@@ -428,6 +428,7 @@ export type {
   UseTreeExpansionResult,
   TreeReorderDialogProps,
   TreeMoveDialogProps,
+  MergeTreeOptions,
 } from "./crud/tree";
 
 // Tree field
