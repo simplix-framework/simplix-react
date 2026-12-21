@@ -2468,7 +2468,7 @@
     @apply font-medium text-destructive;
   }
   [data-slot="file-list-item-description"][data-slot][data-s-file-list-item-description] {
-    @apply text-xs text-muted-foreground;
+    @apply text-xs text-foreground/80;
   }
   [data-slot="file-list-item-error-icon"][data-slot][data-s-file-list-item-error-icon] {
     @apply text-destructive;
@@ -2478,6 +2478,9 @@
   }
   [data-slot="file-list-item-error"][data-slot][data-s-file-list-item-error] {
     @apply gap-1.5 border-t border-dashed border-destructive/30 px-3 py-1.5;
+  }
+  [data-slot="file-list-item-facts"][data-slot][data-s-file-list-item-facts] {
+    @apply gap-1.5 text-xs text-muted-foreground;
   }
   [data-slot="file-list-item-name"][data-slot][data-s-file-list-item-name] {
     @apply text-sm font-medium;
