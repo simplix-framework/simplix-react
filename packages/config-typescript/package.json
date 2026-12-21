@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/config-typescript",
-  "version": "0.3.20-SNAPSHOT",
+  "version": "0.3.20",
   "private": true,
   "files": [
     "base.json",
