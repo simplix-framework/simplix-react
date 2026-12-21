@@ -15,6 +15,7 @@ import { FileSection } from '../file-attachment/components/file-section'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
+import { descriptionLanguageOf } from '../file-attachment/description-language'
 import { DEFAULT_MAX_FILES, resolveMaxFileSize } from '../file-attachment/types'
 import { useResolvedFileFieldConfig } from '../../config/file-policy-context'
 import { formatBytes } from '../../utils/format-bytes'
@@ -130,6 +131,7 @@ export function FileField({
 
   const fileItems = getFileItems()
   const imageItems = getImageItems()
+  const descriptionLanguage = descriptionLanguageOf(selectedLanguage, languages)
 
   // Viewer image src: 1024px preview for display (download fetches the original separately).
   const previewSrc = useResolvedImageSrc({
@@ -242,6 +244,7 @@ export function FileField({
         <FileSection
           type="file"
           bare={single}
+          descriptionLanguage={descriptionLanguage}
           items={fileItems}
           onReorder={reorderItems}
           onDelete={(localId) => {
@@ -261,6 +264,7 @@ export function FileField({
         <FileSection
           type="image"
           bare={single}
+          descriptionLanguage={descriptionLanguage}
           items={imageItems}
           onReorder={reorderItems}
           onDelete={(localId) => {

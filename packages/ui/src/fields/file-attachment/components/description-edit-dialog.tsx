@@ -6,6 +6,7 @@ import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { useFlatUIComponents } from '../../../provider/ui-provider'
 import { I18nTextField } from '../../form/i18n-text-field'
+import { descriptionLanguageOf } from '../description-language'
 import { partAttributes, slotAttributes } from '../../../design/slot-style'
 import {
   descriptionEditDialogTitleRowStyle,
@@ -61,10 +62,8 @@ export function DescriptionEditDialog({
     Button,
   } = useFlatUIComponents()
 
-  const firstLang = languages[0]?.code as LocaleCode | undefined
-  const [currentLang, setCurrentLang] = useState<LocaleCode>(
-    initialLang ?? firstLang ?? ('en' as LocaleCode),
-  )
+  const firstLang = descriptionLanguageOf(undefined, languages)
+  const [currentLang, setCurrentLang] = useState<LocaleCode>(initialLang ?? firstLang)
   const [working, setWorking] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -78,7 +77,7 @@ export function DescriptionEditDialog({
   useEffect(() => {
     if (open) {
       setWorking(initialValue ?? {})
-      setCurrentLang(initialLang ?? firstLang ?? ('en' as LocaleCode))
+      setCurrentLang(initialLang ?? firstLang)
       setFailure(null)
     }
   }, [open, initialValue, initialLang, firstLang])

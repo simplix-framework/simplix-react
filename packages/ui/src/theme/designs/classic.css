@@ -2446,6 +2446,9 @@
   [data-slot="file-list-item-caption"][data-tone="failed"][data-s-file-list-item-caption] {
     @apply font-medium text-destructive;
   }
+  [data-slot="file-list-item-description"][data-slot][data-s-file-list-item-description] {
+    @apply text-xs text-muted-foreground;
+  }
   [data-slot="file-list-item-error-icon"][data-slot][data-s-file-list-item-error-icon] {
     @apply text-destructive;
   }

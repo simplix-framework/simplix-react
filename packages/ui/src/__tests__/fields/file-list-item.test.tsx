@@ -79,12 +79,12 @@ describe("FileSection", () => {
   const handlers = { onReorder: vi.fn(), onDelete: vi.fn(), onEdit: vi.fn(), onRetry: vi.fn(), onCancel: vi.fn() };
 
   it("heads its rows with a title and a count", () => {
-    const { container } = render(<FileSection type="file" items={[item]} {...handlers} />);
+    const { container } = render(<FileSection type="file" descriptionLanguage="en" items={[item]} {...handlers} />);
     expect(container.querySelector('[data-slot="file-section-header"]')).not.toBeNull();
   });
 
   it("draws the row alone, with no header and no drag handle, when bare", () => {
-    const { container } = render(<FileSection type="file" bare items={[item]} {...handlers} />);
+    const { container } = render(<FileSection type="file" bare descriptionLanguage="en" items={[item]} {...handlers} />);
     expect(container.querySelector('[data-slot="file-section-header"]')).toBeNull();
     expect(container.querySelector('[data-slot="file-list-item"]')).not.toBeNull();
     expect(screen.queryByRole("button", { name: "file.handle.reorder" })).toBeNull();

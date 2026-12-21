@@ -76,6 +76,14 @@ export const fileListItemCaptionStyle = defineSlotStyle({
   defaultVariants: { tone: "muted" },
 });
 
+/** The file's description under its facts, one line in the caption's size and muted ink. */
+export const fileListItemDescriptionStyle = defineSlotStyle({
+  slot: "file-list-item-description",
+  base: "text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The turning mark of an upload in progress. */
 export const fileListItemSpinStyle = defineSlotStyle({
   slot: "file-list-item-spin",

@@ -17,7 +17,7 @@ function stored(mimeType: string, descriptionI18n?: Record<string, string>): Att
 
 type Kind = "file" | "image";
 
-function setup(kind: Kind, updateDescription: FileFieldApi["updateDescription"], opts: { selectedLanguage?: "ko" | "en" | "ja"; descriptionI18n?: Record<string, string>; deleteOnSave?: boolean } = {}) {
+function setup(kind: Kind, updateDescription: FileFieldApi["updateDescription"], opts: { selectedLanguage?: "ko" | "en" | "ja"; descriptionI18n?: Record<string, string>; deleteOnSave?: boolean; maxCount?: number } = {}) {
   const record = stored(kind === "file" ? "video/mp4" : "image/png", opts.descriptionI18n);
   const api = { upload: vi.fn(), list: vi.fn(), delete: vi.fn(), updateDescription } as FileFieldApi;
   const onChange = vi.fn();
@@ -31,7 +31,7 @@ function setup(kind: Kind, updateDescription: FileFieldApi["updateDescription"],
     ...(opts.deleteOnSave ? { config: { deleteOnSave: true } } : {}),
     ...(opts.selectedLanguage ? { selectedLanguage: opts.selectedLanguage } : {}),
   };
-  render(kind === "file" ? <FileField {...common} /> : <ImageField {...common} maxCount={1} />);
+  render(kind === "file" ? <FileField {...common} /> : <ImageField {...common} maxCount={opts.maxCount ?? 1} />);
   return { record, onChange };
 }
 
@@ -110,5 +110,40 @@ describe.each<Kind>(["file", "image"])("%s field description", (kind) => {
     expect(updateDescription).not.toHaveBeenCalled();
     expect(onChange).toHaveBeenLastCalledWith([{ ...record, descriptionI18n: { ko: "안내 영상" } }]);
     expect(input(await openDialog()).value).toBe("안내 영상");
+  });
+
+});
+
+describe("the description on a file's row", () => {
+  it("shows the held description in the language the form edits in, the whole text as its title", async () => {
+    const long = "안내 영상 ".repeat(12).trim();
+    setup("file", vi.fn(), { selectedLanguage: "ko", deleteOnSave: true });
+    const dialog = await openDialog();
+
+    await typeAndSave(dialog, long);
+
+    const line = screen.getByText(long);
+    expect(line.getAttribute("data-slot")).toBe("file-list-item-description");
+    expect(line.getAttribute("title")).toBe(long);
+    expect(line.className).toContain("truncate");
+  });
+
+  it("shows a stored description of the edit language only", () => {
+    setup("file", vi.fn(), { selectedLanguage: "ja", descriptionI18n: { ko: "한국어", ja: "日本語" } });
+
+    expect(screen.getByText("日本語").getAttribute("data-slot")).toBe("file-list-item-description");
+    expect(screen.queryByText("한국어")).toBeNull();
+  });
+
+  it("draws nothing for an empty description", () => {
+    setup("file", vi.fn(), { selectedLanguage: "ko", descriptionI18n: { ko: "" } });
+
+    expect(document.querySelector('[data-slot="file-list-item-description"]')).toBeNull();
+  });
+
+  it("shows it on the active image's row of an image field too", () => {
+    setup("image", vi.fn(), { selectedLanguage: "ko", descriptionI18n: { ko: "현관 사진" }, maxCount: 3 });
+
+    expect(screen.getByText("현관 사진").getAttribute("data-slot")).toBe("file-list-item-description");
   });
 });

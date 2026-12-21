@@ -10,6 +10,7 @@ import {
   fileListItemActionsStyle,
   fileListItemBodyStyle,
   fileListItemCaptionStyle,
+  fileListItemDescriptionStyle,
   fileListItemErrorIconStyle,
   fileListItemErrorMessageStyle,
   fileListItemErrorStyle,
@@ -22,6 +23,8 @@ import {
 export interface FileListItemProps {
   name: string
   sizeLabel?: string
+  /** The file's description, one line under its facts with the whole text as its title; none draws nothing. */
+  description?: string
   status: AttachmentStatus
   progress?: number
   errorMessage?: string
@@ -49,6 +52,7 @@ export interface FileListItemProps {
 export function FileListItem({
   name,
   sizeLabel,
+  description,
   status,
   progress = 0,
   errorMessage,
@@ -96,6 +100,11 @@ export function FileListItem({
               {...slotAttributes(fileListItemCaptionStyle, { tone: failed ? 'failed' : busy ? 'upload' : 'muted' })}
             >
               {caption}
+            </span>
+          )}
+          {description && (
+            <span className="min-w-0 truncate" title={description} {...slotAttributes(fileListItemDescriptionStyle, {})}>
+              {description}
             </span>
           )}
         </div>

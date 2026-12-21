@@ -14,6 +14,7 @@ import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
 import { downloadAttachment } from '../file-attachment/download-attachment'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
+import { descriptionLanguageOf } from '../file-attachment/description-language'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { FileActionButton } from '../file-attachment/components/file-action-button'
 import { FileThumbnail } from '../file-attachment/atoms/file-thumbnail'
@@ -445,6 +446,7 @@ export function ImageField({
                     ? formatBytes(activeItem.attachment.fileSize)
                     : undefined
                 }
+                description={activeItem.attachment?.descriptionI18n?.[descriptionLanguageOf(selectedLanguage, languages)]}
                 status={activeItem.status}
                 progress={activeItem.progress}
                 errorMessage={activeItem.error}
