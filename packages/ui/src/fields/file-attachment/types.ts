@@ -226,6 +226,13 @@ export interface FileFieldConfig {
   /** Allowed MIME types or wildcards, e.g. ['image/*', 'application/pdf']. */
   allowedMimeTypes?: string[]
   /**
+   * The sentence shown when a picked file's extension or MIME type is not allowed, in place of
+   * the translated `file.validation.extensionNotAllowed` and `file.validation.mimeNotAllowed`
+   * that name the refused value. For a field that takes one kind of file, so the reader is told
+   * what it takes, in the words its server refuses with.
+   */
+  typeRefusalMessage?: string
+  /**
    * Defers deleting a stored file until the form is saved (default `false`).
    *
    * When `true`, removing an item that came from the initial value only drops it from the

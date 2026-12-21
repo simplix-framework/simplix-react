@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `FileFieldConfig` takes `typeRefusalMessage`: the sentence `FileField` and `ImageField` show when a picked file's extension or MIME type is not allowed, in place of `file.validation.extensionNotAllowed` and `file.validation.mimeNotAllowed`.
 - `FileFieldConfig` takes `deleteOnSave` (default `false`). When `true`, removing a stored file from `FileField` or `ImageField` only drops it from the field value and calls no delete request, and the delete confirmation is not shown; the server removes the file when the record is saved. A file uploaded in the same form session is still deleted at once, and removing one that is still uploading aborts the upload.
 - `FormFields.FileField` and `FormFields.ImageField` take `selectedLanguage` and `onLanguageChange`, a controlled pair as on `I18nTextField`: the description dialog opens on the language the form edits in instead of the first of `languages`.
 - `FormFields.FileField` takes `onUploadingChange(uploading)`, called with `true` when a file starts uploading and with `false` when none is uploading any more, or when the field unmounts during an upload. A form uses it to hold its save while an upload is on its way.

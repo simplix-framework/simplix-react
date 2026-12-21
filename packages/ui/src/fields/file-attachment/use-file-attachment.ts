@@ -184,10 +184,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
               message = t('file.validation.maxFileSize', { size: formatBytes(maxSize) })
               break
             case 'extension':
-              message = t('file.validation.extensionNotAllowed', { ext: err.ext })
+              message = config.typeRefusalMessage ?? t('file.validation.extensionNotAllowed', { ext: err.ext })
               break
             case 'mimeType':
-              message = t('file.validation.mimeNotAllowed', { mime: err.mimeType })
+              message = config.typeRefusalMessage ?? t('file.validation.mimeNotAllowed', { mime: err.mimeType })
               break
             default:
               message = ''

@@ -242,3 +242,31 @@ describe("useFileAttachment description held until the form is saved (deleteOnSa
     expect(onChange).toHaveBeenLastCalledWith([STORED, { ...RECORD, descriptionI18n: { ko: "안내 영상" } }]);
   });
 });
+
+describe("useFileAttachment type refusal", () => {
+  function picked(config: Record<string, unknown>) {
+    const upload = vi.fn<FileFieldApi["upload"]>();
+    const options = { initialAttachments: [], api: api(upload), config, onChange: () => {}, onAuthError: () => {} };
+    return { upload, hook: renderHook(() => useFileAttachment(options)) };
+  }
+  const pdf = () => new File(["%PDF"], "guide.pdf", { type: "application/pdf" });
+
+  it("says the field's own sentence for a refused extension and a refused type when it names one", async () => {
+    const byExtension = picked({ allowedExtensions: ["mp4"], typeRefusalMessage: "영상 파일만 받습니다" });
+    await act(() => byExtension.hook.result.current.addFiles([pdf()]));
+    const byType = picked({ allowedMimeTypes: ["video/mp4"], typeRefusalMessage: "영상 파일만 받습니다" });
+    await act(() => byType.hook.result.current.addFiles([pdf()]));
+
+    expect(byExtension.hook.result.current.validationErrors).toEqual(["영상 파일만 받습니다"]);
+    expect(byType.hook.result.current.validationErrors).toEqual(["영상 파일만 받습니다"]);
+    expect(byExtension.upload).not.toHaveBeenCalled();
+    expect(byType.upload).not.toHaveBeenCalled();
+  });
+
+  it("names the extension or the type where the field names no sentence", async () => {
+    const byExtension = picked({ allowedExtensions: ["mp4"] });
+    await act(() => byExtension.hook.result.current.addFiles([pdf()]));
+
+    expect(byExtension.hook.result.current.validationErrors).toEqual(["file.validation.extensionNotAllowed"]);
+  });
+});
