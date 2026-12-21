@@ -61,7 +61,9 @@ export interface FileFieldApi {
    * Provide this when the file URL is permission-gated (Bearer auth) so the
    * field can display/download it via blob instead of a direct, unauthenticated
    * <img src>. Pass `{ thumbnail: true }` to fetch a small thumbnail (list rows)
-   * instead of the full content (viewer / download). When omitted, the field
+   * instead of the full content (viewer / download). The thumbnail is read from
+   * `{base}/{attachmentId}/thumbnail?size=<size>` (128 when `size` is omitted),
+   * the content from `{base}/{attachmentId}/download`. When omitted, the field
    * falls back to the record's public `url`.
    */
   fetchBlobUrl?: (

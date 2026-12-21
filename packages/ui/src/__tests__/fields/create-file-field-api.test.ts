@@ -357,3 +357,40 @@ describe("createFileFieldApi fetchDownloadUrl", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("createFileFieldApi fetchBlobUrl", () => {
+  const source = { basePath: "/api/v1/training/video", group: "video", entityId: "7", authenticatedBlob: true };
+  let fetched: string[];
+  const createObjectURL = URL.createObjectURL;
+
+  beforeEach(() => {
+    fetched = [];
+    configureAttachmentTransport({
+      fetchBlob: async (url: string) => {
+        fetched.push(url);
+        return new Blob();
+      },
+    });
+    URL.createObjectURL = () => "blob:thumbnail";
+  });
+
+  afterEach(() => {
+    configureAttachmentTransport({});
+    URL.createObjectURL = createObjectURL;
+  });
+
+  it("asks the thumbnail endpoint for one square size, 128 unless the caller names another", async () => {
+    const api = createFileFieldApi(source);
+
+    await api.fetchBlobUrl?.("att-1", { thumbnail: true });
+    await api.fetchBlobUrl?.("att-1", { thumbnail: true, size: 256 });
+
+    expect(fetched).toEqual([`${BASE}/att-1/thumbnail?size=128`, `${BASE}/att-1/thumbnail?size=256`]);
+  });
+
+  it("reads the whole file from the download endpoint", async () => {
+    await createFileFieldApi(source).fetchBlobUrl?.("att-1");
+
+    expect(fetched).toEqual([`${BASE}/att-1/download`]);
+  });
+});

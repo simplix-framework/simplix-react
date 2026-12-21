@@ -19,6 +19,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- `fetchBlobUrl(attachmentId, { thumbnail: true, size })` of `createFileFieldApi` asks `{base}/{attachmentId}/thumbnail?size=<size>` (128 when no size is given), the one square size the option names, in place of `?width=<size>&height=<size>`. A server that reads `width` and `height` reads `size` instead.
 - A file's row in `FileField` and `ImageField` shows its description, in the language the description dialog opens on (`selectedLanguage`, else the first of `languages`), one line under the size with the whole text as its title (slot `file-list-item-description`); an empty description draws nothing. `FileListItem` takes `description`, and `FileSection` takes the required `descriptionLanguage`.
 - With `deleteOnSave`, a description saved in the description dialog of `FileField` or `ImageField` is held on the file's record in the field value and calls no `updateDescription`, so the form's save delivers it and a form left unsaved drops it, as a held removal is.
 - The unsaved-changes dialog reads `common.unsavedDescription` without a question, and its `common.discard` button reads 「저장하지 않고 나가기」 (ko), "Leave without saving" (en) and 「保存せずに移動」 (ja). Its stay button uses the new key `common.keepEditing` (「계속 편집」, "Keep editing", 「編集を続ける」) in place of `common.cancel`.

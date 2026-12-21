@@ -185,7 +185,7 @@ export function createFileFieldApi(source: FileFieldSource): FileFieldApi {
       ? {
           async fetchBlobUrl(attachmentId: string, opts?: { thumbnail?: boolean; size?: number }) {
             const url = opts?.thumbnail
-              ? `${base}/${attachmentId}/thumbnail?width=${opts.size ?? 128}&height=${opts.size ?? 128}`
+              ? `${base}/${attachmentId}/thumbnail?size=${opts.size ?? 128}`
               : `${base}/${attachmentId}/download`
             return URL.createObjectURL(await transport.fetchBlob!(url))
           },
