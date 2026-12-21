@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/contract",
-  "version": "0.3.20",
+  "version": "0.3.21-SNAPSHOT",
   "description": "Define type-safe API contracts with Zod schemas",
   "type": "module",
   "sideEffects": false,
