@@ -14,14 +14,17 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - `FileFieldConfig` takes `deleteOnSave` (default `false`). When `true`, removing a stored file from `FileField` or `ImageField` only drops it from the field value and calls no delete request, and the delete confirmation is not shown; the server removes the file when the record is saved. A file uploaded in the same form session is still deleted at once, and removing one that is still uploading aborts the upload.
+- `FormFields.FileField` and `FormFields.ImageField` take `selectedLanguage` and `onLanguageChange`, a controlled pair as on `I18nTextField`: the description dialog opens on the language the form edits in instead of the first of `languages`.
 - `FormFields.FileField` takes `onUploadingChange(uploading)`, called with `true` when a file starts uploading and with `false` when none is uploading any more, or when the field unmounts during an upload. A form uses it to hold its save while an upload is on its way.
 
 ### Changed
 
+- With `deleteOnSave`, a description saved in the description dialog of `FileField` or `ImageField` is held on the file's record in the field value and calls no `updateDescription`, so the form's save delivers it and a form left unsaved drops it, as a held removal is.
 - The unsaved-changes dialog reads `common.unsavedDescription` without a question, and its `common.discard` button reads 「저장하지 않고 나가기」 (ko), "Leave without saving" (en) and 「保存せずに移動」 (ja). Its stay button uses the new key `common.keepEditing` (「계속 편집」, "Keep editing", 「編集を続ける」) in place of `common.cancel`.
 
 ### Fixed
 
+- The description dialog of `FileField` and `ImageField` no longer closes over a refused save: it waits for the save, keeps the text typed and says why, in the server's sentence or `file.description.saveFailed` (new in the `ui` locales). `useFileAttachment().updateDescription` rejects every refusal, a refused session after `onAuthError` included.
 - A direct upload (`FileFieldSource.directUpload`) no longer sends the delete request after the server refused `upload-complete` with a 4xx other than 408, 425 and 429: the server has already removed the attachment, so the delete answered 404. A failed transfer, a cancel and any other failure of the completion still send it.
 
 ## [0.3.18] - 2026-12-17
