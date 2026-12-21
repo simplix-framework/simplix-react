@@ -147,3 +147,32 @@ describe("the description on a file's row", () => {
     expect(screen.getByText("현관 사진").getAttribute("data-slot")).toBe("file-list-item-description");
   });
 });
+
+describe("the description dialog while the form's language changes", () => {
+  it("keeps the text of every language typed when the form hands it its language back", async () => {
+    let language: "en" | "ja" = "en";
+    const onChange = vi.fn();
+    const record = stored("video/mp4");
+    const api = { upload: vi.fn(), list: vi.fn(), delete: vi.fn(), updateDescription: vi.fn() } as FileFieldApi;
+    const draw = () => (
+      <FileField label="Attachment" value={[record]} initialAttachments={[record]} onChange={onChange} api={api} languages={LANGUAGES} config={{ deleteOnSave: true }}
+        selectedLanguage={language} onLanguageChange={(next) => { language = next as "en" | "ja"; view.rerender(draw()); }} />
+    );
+    const view = render(draw());
+    const dialog = await openDialog();
+    await act(async () => {
+      fireEvent.change(input(dialog), { target: { value: "Guide" } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "field.nextLanguage" }));
+    });
+    await act(async () => {
+      fireEvent.change(input(dialog), { target: { value: "案内書" } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "file.description.save" }));
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith([{ ...record, descriptionI18n: { en: "Guide", ja: "案内書" } }]);
+  });
+});

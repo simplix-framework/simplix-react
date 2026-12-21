@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { serverMessage } from '@simplix-react/api'
 import { ActionBar } from "../../../crud/shared/action-bar";
 import { FileText, X } from 'lucide-react'
@@ -73,13 +73,16 @@ export function DescriptionEditDialog({
     onLanguageChange?.(language)
   }
 
-  // Reset state when dialog opens
+  // Reset state when the dialog opens, and only then: a redraw while it is open (the form's edit
+  // language changing with the dialog's, a field handing a fresh initialValue) keeps what was typed.
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpen.current) {
       setWorking(initialValue ?? {})
       setCurrentLang(initialLang ?? firstLang)
       setFailure(null)
     }
+    wasOpen.current = open
   }, [open, initialValue, initialLang, firstLang])
 
   async function handleSave() {

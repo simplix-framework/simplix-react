@@ -25,6 +25,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The description dialog of `FileField` and `ImageField` keeps the text of every language typed when its language is switched while the form hands it `selectedLanguage` back: it starts afresh only when it opens, no longer on every redraw.
 - The description dialog of `FileField` and `ImageField` no longer closes over a refused save: it waits for the save, keeps the text typed and says why, in the server's sentence or `file.description.saveFailed` (new in the `ui` locales). `useFileAttachment().updateDescription` rejects every refusal, a refused session after `onAuthError` included.
 - A direct upload (`FileFieldSource.directUpload`) no longer sends the delete request after the server refused `upload-complete` with a 4xx other than 408, 425 and 429: the server has already removed the attachment, so the delete answered 404. A failed transfer, a cancel and any other failure of the completion still send it.
 
