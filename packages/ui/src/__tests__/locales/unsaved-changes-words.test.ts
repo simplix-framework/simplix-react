@@ -17,22 +17,29 @@ function common(locale: string): Record<string, string> {
 describe("the unsaved-changes dialog's Korean words", () => {
   const ko = common("ko");
 
-  it("names the discarding on the button, as the English does, and not a leaving", () => {
-    expect(ko.discard).toBe("버리기");
-    expect(ko.discard).not.toContain("나가");
+  it("names the leave without saving on one button and the stay on the other", () => {
+    expect(ko.discard).toBe("저장하지 않고 나가기");
+    expect(ko.keepEditing).toBe("계속 편집");
   });
 
-  it("asks about the changes and says nothing of a page, since a form and a dialog are no page", () => {
-    expect(ko.unsavedDescription).toContain("변경사항");
-    expect(ko.unsavedDescription).toContain("버리시겠습니까");
+  it("states what is lost and asks no question, and says nothing of a page", () => {
+    expect(ko.unsavedTitle).toBe("저장하지 않은 변경사항");
+    expect(ko.unsavedDescription).toBe("저장하지 않은 변경사항이 사라집니다.");
     expect(ko.unsavedDescription).not.toContain("페이지");
-    expect(ko.unsavedDescription).not.toContain("나가");
+  });
+
+  it("words the English and Japanese buttons with the same meaning", () => {
+    expect(common("en").discard).toBe("Leave without saving");
+    expect(common("en").keepEditing).toBe("Keep editing");
+    expect(common("ja").discard).toBe("保存せずに移動");
+    expect(common("ja").keepEditing).toBe("編集を続ける");
   });
 
   it("is present in every shipped language, so none falls back to a key", () => {
     for (const locale of ["en", "ko", "ja"]) {
       const words = common(locale);
       expect(words.discard, locale).toBeTruthy();
+      expect(words.keepEditing, locale).toBeTruthy();
       expect(words.unsavedTitle, locale).toBeTruthy();
       expect(words.unsavedDescription, locale).toBeTruthy();
     }

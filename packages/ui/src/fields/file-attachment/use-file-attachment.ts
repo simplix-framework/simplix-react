@@ -184,10 +184,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
               message = t('file.validation.maxFileSize', { size: formatBytes(maxSize) })
               break
             case 'extension':
-              message = t('file.validation.extensionNotAllowed', { ext: err.ext })
+              message = config.typeRefusalMessage ?? t('file.validation.extensionNotAllowed', { ext: err.ext })
               break
             case 'mimeType':
-              message = t('file.validation.mimeNotAllowed', { mime: err.mimeType })
+              message = config.typeRefusalMessage ?? t('file.validation.mimeNotAllowed', { mime: err.mimeType })
               break
             default:
               message = ''
@@ -272,7 +272,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       const item = items.find((i) => i.localId === localId)
       if (item?.preview) URL.revokeObjectURL(item.preview)
       setItems((prev) => prev.filter((i) => i.localId !== localId))
-      if (item?.attachment?.attachmentId) {
+      // With deleteOnSave a stored item (no uploaded File) is only dropped from the value;
+      // the server removes it when the record is saved.
+      const deferred = config.deleteOnSave === true && !item?.file
+      if (!deferred && item?.attachment?.attachmentId) {
         try {
           await api.delete(item.attachment.attachmentId)
         } catch (error) {
@@ -281,7 +284,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         }
       }
     },
-    [api, items, onAuthError],
+    [api, config.deleteOnSave, items, onAuthError],
   )
 
   // ── Method 4: retryUpload (matilo :546-588) ───────────────────────────────
@@ -354,6 +357,16 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
 
   const updateDescription = useCallback(
     async (localId: string, dto: AttachmentDescriptionUpdate): Promise<void> => {
+      // A field whose changes the form's save delivers holds the description in its value, with
+      // the file it describes; the save carries it and a form left unsaved drops it.
+      if (config.deleteOnSave === true) {
+        setItems((prev) =>
+          prev.map((i) =>
+            i.localId === localId && i.attachment ? { ...i, attachment: { ...i.attachment, ...dto } } : i,
+          ),
+        )
+        return
+      }
       if (!api.updateDescription) return
       const item = items.find((i) => i.localId === localId)
       if (!item?.attachment?.attachmentId) return
@@ -363,10 +376,13 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           prev.map((i) => (i.localId === localId ? { ...i, attachment: updated } : i)),
         )
       } catch (error) {
-        handleApiError(error, onAuthError)
+        // The caller learns of every refusal, a refused session included, so its dialog does
+        // not close over a description that was not saved.
+        try { handleApiError(error, onAuthError) } catch { /* rethrown below */ }
+        throw error
       }
     },
-    [api, items, onAuthError],
+    [api, config.deleteOnSave, items, onAuthError],
   )
 
   // ── Method 7: setRepresentative (matilo :623-650) — UD-2/R2-1 ───────────

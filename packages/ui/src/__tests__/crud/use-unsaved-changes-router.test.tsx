@@ -138,7 +138,7 @@ describe("useUnsavedChanges with a TanStack router adapter", () => {
     expect(router.state.location.pathname).toBe("/form-2");
 
     await act(async () => {
-      fireEvent.click(screen.getByText("common.cancel"));
+      fireEvent.click(screen.getByText("common.keepEditing"));
     });
     expect(screen.queryByText("common.unsavedTitle")).toBeNull();
     expect(router.state.location.pathname).toBe("/form-2");
@@ -281,7 +281,7 @@ describe("useUnsavedChanges with a React Router adapter", () => {
     const { proceed, reset, mocks, Host } = setup();
     mocks.state = "blocked";
     render(<Host isDirty />);
-    fireEvent.click(screen.getByText("common.cancel"));
+    fireEvent.click(screen.getByText("common.keepEditing"));
     expect(reset).toHaveBeenCalledTimes(1);
     expect(proceed).not.toHaveBeenCalled();
   });

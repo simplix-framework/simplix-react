@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { LocaleConfig } from '@simplix-react/i18n'
+import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { FieldWrapper } from '../shared/field-wrapper'
 import { slotAttributes } from '../../design/slot-style'
@@ -14,6 +14,7 @@ import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
 import { downloadAttachment } from '../file-attachment/download-attachment'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
+import { descriptionLanguageOf } from '../file-attachment/description-language'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { FileActionButton } from '../file-attachment/components/file-action-button'
 import { FileThumbnail } from '../file-attachment/atoms/file-thumbnail'
@@ -53,6 +54,10 @@ export interface ImageFieldProps extends CommonFieldProps {
   api: FileFieldApi
   config?: FileFieldConfig
   languages?: LocaleConfig[]
+  /** The language the description dialog opens on; see {@link FileFieldProps.selectedLanguage}. */
+  selectedLanguage?: LocaleCode
+  /** Told when the reader switches the description dialog's language. */
+  onLanguageChange?: (language: LocaleCode) => void
   // ── new ──
   /**
    * Maximum number of images that can be attached.
@@ -72,6 +77,8 @@ export function ImageField({
   initialAttachments,
   config: configProp,
   languages,
+  selectedLanguage,
+  onLanguageChange,
   maxCount,
   label,
   labelKey,
@@ -217,16 +224,30 @@ export function ImageField({
   }
 
   // Delete flow
+  async function removeAndMoveActive(item: FileAttachmentItem) {
+    await removeItem(item.localId)
+    // If deleted item was active, reset activeId
+    if (effectiveActiveId === item.localId) {
+      const remaining = imageItems.filter((i) => i.localId !== item.localId)
+      setActiveId(remaining.length > 0 ? remaining[0].localId : null)
+    }
+  }
+
+  // A stored image of a field that defers deletion to the save is only dropped from the value, so
+  // the "deleted immediately" confirmation would be false and is skipped.
+  function requestDelete(item: FileAttachmentItem) {
+    if (config?.deleteOnSave === true && !item.file) {
+      void removeAndMoveActive(item)
+      return
+    }
+    setDeleteTarget(item)
+  }
+
   async function handleConfirmDelete() {
     if (!deleteTarget) return
     setIsDeleting(true)
     try {
-      await removeItem(deleteTarget.localId)
-      // If deleted item was active, reset activeId
-      if (effectiveActiveId === deleteTarget.localId) {
-        const remaining = imageItems.filter((i) => i.localId !== deleteTarget.localId)
-        setActiveId(remaining.length > 0 ? remaining[0].localId : null)
-      }
+      await removeAndMoveActive(deleteTarget)
     } finally {
       setIsDeleting(false)
       setDeleteTarget(null)
@@ -294,7 +315,7 @@ export function ImageField({
       return (
         <>
           <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
-          <FileActionButton kind="delete" onClick={() => setDeleteTarget(item)} />
+          <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
         </>
       )
     }
@@ -303,7 +324,7 @@ export function ImageField({
       <>
         <FileActionButton kind="preview" onClick={() => setPreviewTarget(item)} />
         <FileActionButton kind="edit" onClick={() => setEditTarget(item)} />
-        <FileActionButton kind="delete" onClick={() => setDeleteTarget(item)} />
+        <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
       </>
     )
   }
@@ -425,6 +446,7 @@ export function ImageField({
                     ? formatBytes(activeItem.attachment.fileSize)
                     : undefined
                 }
+                description={activeItem.attachment?.descriptionI18n?.[descriptionLanguageOf(selectedLanguage, languages)]}
                 status={activeItem.status}
                 progress={activeItem.progress}
                 errorMessage={activeItem.error}
@@ -530,14 +552,14 @@ export function ImageField({
         <DescriptionEditDialog
           open={!!editTarget}
           onClose={() => setEditTarget(null)}
-          onSave={(dto) => {
-            if (editTarget) {
-              void updateDescription(editTarget.localId, { descriptionI18n: dto })
-            }
+          onSave={async (dto) => {
+            if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={onLanguageChange}
         />
 
         <DeleteConfirmDialog

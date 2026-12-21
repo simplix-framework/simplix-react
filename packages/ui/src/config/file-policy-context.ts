@@ -37,5 +37,6 @@ export function useResolvedFileFieldConfig(
     maxFileSize: policy.maxFileSize ?? config.maxFileSize,
     allowedExtensions: policy.allowedExtensions ?? config.allowedExtensions,
     allowedMimeTypes: policy.allowedMimeTypes ?? config.allowedMimeTypes,
+    deleteOnSave: policy.deleteOnSave ?? config.deleteOnSave,
   };
 }

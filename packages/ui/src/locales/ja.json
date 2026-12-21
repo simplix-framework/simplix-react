@@ -24,9 +24,10 @@
     "saving": "保存中...",
     "confirm": "確認",
     "continue": "続ける",
-    "discard": "破棄",
+    "discard": "保存せずに移動",
+    "keepEditing": "編集を続ける",
     "unsavedTitle": "未保存の変更",
-    "unsavedDescription": "未保存の変更があります。このページを離れてもよろしいですか？変更内容は失われます。",
+    "unsavedDescription": "未保存の変更内容は失われます。",
     "unlink": "リンク解除",
     "select": "選択",
     "duplicate": "複製",
@@ -379,7 +380,8 @@
       "placeholder": "説明を入力してください",
       "save": "保存",
       "cancel": "キャンセル",
-      "close": "閉じる"
+      "close": "閉じる",
+      "saveFailed": "説明を保存できませんでした。"
     },
     "viewer": {
       "title": "画像プレビュー",

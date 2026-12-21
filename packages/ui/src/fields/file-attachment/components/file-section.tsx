@@ -33,6 +33,8 @@ import {
 interface SortableFileListItemProps {
   /** No drag handle: the one file of a field that holds one has nothing to be moved past. */
   hideHandle?: boolean
+  /** The language of the description the row shows. */
+  descriptionLanguage: string
   item: FileAttachmentItem
   type: 'file' | 'image'
   onDelete: (localId: string) => void
@@ -47,6 +49,7 @@ interface SortableFileListItemProps {
 
 
 function SortableFileListItem({
+  descriptionLanguage,
   item,
   type,
   hideHandle,
@@ -164,6 +167,7 @@ function SortableFileListItem({
       <FileListItem
         name={name}
         sizeLabel={sizeLabel}
+        description={item.attachment?.descriptionI18n?.[descriptionLanguage]}
         status={item.status}
         progress={item.progress}
         errorMessage={item.error}
@@ -188,6 +192,8 @@ export interface FileSectionProps {
   bare?: boolean
   type: 'file' | 'image'
   title?: string
+  /** The language of the description each row shows (see `descriptionLanguageOf`). */
+  descriptionLanguage: string
   items: FileAttachmentItem[]
   onReorder: (fromIndex: number, toIndex: number) => void
   onDelete: (localId: string) => void
@@ -218,6 +224,7 @@ export function FileSection({
   type,
   bare,
   title,
+  descriptionLanguage,
   items,
   onReorder,
   onDelete,
@@ -270,6 +277,7 @@ export function FileSection({
                 item={item}
                 type={type}
                 hideHandle={bare}
+                descriptionLanguage={descriptionLanguage}
                 onDelete={onDelete}
                 onEdit={onEdit}
                 onPreview={onPreview}

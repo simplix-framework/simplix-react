@@ -58,7 +58,7 @@ describe("useUnsavedChanges", () => {
   it("shows cancel and discard buttons in dialog", () => {
     render(<TestComponent isDirty={true} />);
     fireEvent.click(screen.getByTestId("navigate-btn"));
-    expect(screen.getByText("common.cancel")).toBeTruthy();
+    expect(screen.getByText("common.keepEditing")).toBeTruthy();
     expect(screen.getByText("common.discard")).toBeTruthy();
   });
 
@@ -67,7 +67,7 @@ describe("useUnsavedChanges", () => {
     fireEvent.click(screen.getByTestId("navigate-btn"));
     expect(screen.getByText("common.unsavedTitle")).toBeTruthy();
 
-    fireEvent.click(screen.getByText("common.cancel"));
+    fireEvent.click(screen.getByText("common.keepEditing"));
     // Should not have navigated
     expect(screen.queryByTestId("navigated")).toBeNull();
   });

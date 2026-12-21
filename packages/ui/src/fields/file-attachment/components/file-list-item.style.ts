@@ -76,6 +76,22 @@ export const fileListItemCaptionStyle = defineSlotStyle({
   defaultVariants: { tone: "muted" },
 });
 
+/** The line under the file name: its facts, then its description after a middle dot. */
+export const fileListItemFactsStyle = defineSlotStyle({
+  slot: "file-list-item-facts",
+  base: "gap-1.5 text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The file's description after its facts on the same line, in the caption's size and a stronger ink than the facts. */
+export const fileListItemDescriptionStyle = defineSlotStyle({
+  slot: "file-list-item-description",
+  base: "text-xs text-foreground/80",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The turning mark of an upload in progress. */
 export const fileListItemSpinStyle = defineSlotStyle({
   slot: "file-list-item-spin",

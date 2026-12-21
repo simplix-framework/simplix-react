@@ -171,6 +171,47 @@ describe("createFileFieldApi upload", () => {
       expect(onMutated).not.toHaveBeenCalled();
     });
 
+    it("refusedCompletionSendsNoDelete: sends no delete when the server refused the completion with a 4xx other than 408, 425 and 429", async () => {
+      configureAttachmentTransport({ put: async () => {} });
+      for (const status of [400, 403, 404, 409, 413, 422]) {
+        calls.length = 0;
+        const failure = Object.assign(new Error(`HTTP ${status}`), { status });
+        answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+        const onMutated = vi.fn();
+
+        await expect(createFileFieldApi(source({ directUpload: true, onMutated })).upload(file())).rejects.toBe(failure);
+
+        expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`]);
+        expect(onMutated).not.toHaveBeenCalled();
+      }
+    });
+
+    it("still deletes the attachment when the completion failed with 408, 425, 429 or a server error", async () => {
+      configureAttachmentTransport({ put: async () => {} });
+      for (const status of [408, 425, 429, 500, 503]) {
+        calls.length = 0;
+        const failure = Object.assign(new Error(`HTTP ${status}`), { status });
+        answers[`POST ${BASE}/att-1/upload-complete`] = () => Promise.reject(failure);
+
+        await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+        expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `POST ${BASE}/att-1/upload-complete`, `DELETE ${BASE}/att-1`]);
+      }
+    });
+
+    it("failedTransferStillDeletes: sends the delete when the transfer fails with a 4xx, because only the completion's refusal removes the attachment", async () => {
+      const failure = Object.assign(new Error("HTTP 403"), { status: 403 });
+      configureAttachmentTransport({
+        put: async () => {
+          throw failure;
+        },
+      });
+
+      await expect(createFileFieldApi(source({ directUpload: true })).upload(file())).rejects.toBe(failure);
+
+      expect(calls).toEqual([`POST ${BASE}/upload-ticket`, `DELETE ${BASE}/att-1`]);
+    });
+
     it("throws the transfer's error when the delete that follows it fails as well", async () => {
       const failure = new Error("storage refused the file");
       configureAttachmentTransport({
@@ -314,5 +355,42 @@ describe("createFileFieldApi fetchDownloadUrl", () => {
     expect("fetchDownloadUrl" in api).toBe(false);
     expect(api.fetchBlobUrl).toBeTypeOf("function");
     expect(calls).toEqual([]);
+  });
+});
+
+describe("createFileFieldApi fetchBlobUrl", () => {
+  const source = { basePath: "/api/v1/training/video", group: "video", entityId: "7", authenticatedBlob: true };
+  let fetched: string[];
+  const createObjectURL = URL.createObjectURL;
+
+  beforeEach(() => {
+    fetched = [];
+    configureAttachmentTransport({
+      fetchBlob: async (url: string) => {
+        fetched.push(url);
+        return new Blob();
+      },
+    });
+    URL.createObjectURL = () => "blob:thumbnail";
+  });
+
+  afterEach(() => {
+    configureAttachmentTransport({});
+    URL.createObjectURL = createObjectURL;
+  });
+
+  it("asks the thumbnail endpoint for one square size, 128 unless the caller names another", async () => {
+    const api = createFileFieldApi(source);
+
+    await api.fetchBlobUrl?.("att-1", { thumbnail: true });
+    await api.fetchBlobUrl?.("att-1", { thumbnail: true, size: 256 });
+
+    expect(fetched).toEqual([`${BASE}/att-1/thumbnail?size=128`, `${BASE}/att-1/thumbnail?size=256`]);
+  });
+
+  it("reads the whole file from the download endpoint", async () => {
+    await createFileFieldApi(source).fetchBlobUrl?.("att-1");
+
+    expect(fetched).toEqual([`${BASE}/att-1/download`]);
   });
 });

@@ -1,4 +1,4 @@
-import type { LocaleConfig } from '@simplix-react/i18n'
+import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import type { CommonFieldProps } from '../../crud/shared/types'
 
 /**
@@ -61,7 +61,9 @@ export interface FileFieldApi {
    * Provide this when the file URL is permission-gated (Bearer auth) so the
    * field can display/download it via blob instead of a direct, unauthenticated
    * <img src>. Pass `{ thumbnail: true }` to fetch a small thumbnail (list rows)
-   * instead of the full content (viewer / download). When omitted, the field
+   * instead of the full content (viewer / download). The thumbnail is read from
+   * `{base}/{attachmentId}/thumbnail?size=<size>` (128 when `size` is omitted),
+   * the content from `{base}/{attachmentId}/download`. When omitted, the field
    * falls back to the record's public `url`.
    */
   fetchBlobUrl?: (
@@ -223,6 +225,24 @@ export interface FileFieldConfig {
   allowedExtensions?: string[]
   /** Allowed MIME types or wildcards, e.g. ['image/*', 'application/pdf']. */
   allowedMimeTypes?: string[]
+  /**
+   * The sentence shown when a picked file's extension or MIME type is not allowed, in place of
+   * the translated `file.validation.extensionNotAllowed` and `file.validation.mimeNotAllowed`
+   * that name the refused value. For a field that takes one kind of file, so the reader is told
+   * what it takes, in the words its server refuses with.
+   */
+  typeRefusalMessage?: string
+  /**
+   * Defers deleting a stored file until the form is saved (default `false`).
+   *
+   * When `true`, removing an item that came from the initial value only drops it from the
+   * field value and does not call `api.delete`; the server removes files the saved record no
+   * longer names. A file uploaded in this form session is still deleted at once, and removing
+   * one that is still uploading aborts its upload. A description saved in the description
+   * dialog is held the same way: it changes the file's record in the field value and calls no
+   * `api.updateDescription`, so the form's save delivers it and a form left unsaved drops it.
+   */
+  deleteOnSave?: boolean
 }
 
 /**
@@ -240,6 +260,13 @@ export interface FileFieldProps extends CommonFieldProps {
   /** Called when an API call returns 401 or 403 (R2-5/R2-6). */
   onAuthError?: (error: unknown) => void
   /**
+   * Called with `true` when a file starts uploading and with `false` when no file is uploading any
+   * more. A form uses it to hold its save while an upload is on its way, because the value does not
+   * name the file until the upload finishes. When the field unmounts during an upload it is called
+   * with `false`, so a held form is released. It is not called for a field that never uploaded.
+   */
+  onUploadingChange?: (uploading: boolean) => void
+  /**
    * Seed for the hook's internal items state (DEC-1/UD-8).
    * Pass the pre-fetched attachment list from the server here.
    * The hook will NOT call api.list() on mount.
@@ -254,6 +281,14 @@ export interface FileFieldProps extends CommonFieldProps {
    * When omitted the dialog renders a single plain-text input.
    */
   languages?: LocaleConfig[]
+  /**
+   * The language the description dialog opens on, the one the form edits in. With
+   * `onLanguageChange` it is a controlled pair, as on `I18nTextField`. Omitted, the dialog opens
+   * on the first of `languages`.
+   */
+  selectedLanguage?: LocaleCode
+  /** Told when the reader switches the description dialog's language. */
+  onLanguageChange?: (language: LocaleCode) => void
 }
 
 /** Return value of useFileAttachment. */

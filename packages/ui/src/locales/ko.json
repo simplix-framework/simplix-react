@@ -24,9 +24,10 @@
     "saving": "저장 중...",
     "confirm": "확인",
     "continue": "계속",
-    "discard": "버리기",
+    "discard": "저장하지 않고 나가기",
+    "keepEditing": "계속 편집",
     "unsavedTitle": "저장하지 않은 변경사항",
-    "unsavedDescription": "저장하지 않은 변경사항이 사라집니다. 버리시겠습니까?",
+    "unsavedDescription": "저장하지 않은 변경사항이 사라집니다.",
     "unlink": "연결 해제",
     "select": "선택",
     "duplicate": "복제",
@@ -379,7 +380,8 @@
       "placeholder": "설명을 입력하세요",
       "save": "저장",
       "cancel": "취소",
-      "close": "닫기"
+      "close": "닫기",
+      "saveFailed": "설명을 저장하지 못했습니다."
     },
     "viewer": {
       "title": "이미지 미리보기",

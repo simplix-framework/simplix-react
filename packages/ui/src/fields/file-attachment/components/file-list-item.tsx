@@ -10,9 +10,11 @@ import {
   fileListItemActionsStyle,
   fileListItemBodyStyle,
   fileListItemCaptionStyle,
+  fileListItemDescriptionStyle,
   fileListItemErrorIconStyle,
   fileListItemErrorMessageStyle,
   fileListItemErrorStyle,
+  fileListItemFactsStyle,
   fileListItemNameStyle,
   fileListItemRowStyle,
   fileListItemSpinStyle,
@@ -22,6 +24,8 @@ import {
 export interface FileListItemProps {
   name: string
   sizeLabel?: string
+  /** The file's description, after its facts on the same line with the whole text as its title; none draws nothing. */
+  description?: string
   status: AttachmentStatus
   progress?: number
   errorMessage?: string
@@ -37,7 +41,8 @@ export interface FileListItemProps {
 }
 
 /**
- * File/image list row atom: the file's mark, its name over one line of facts, and its actions.
+ * File/image list row atom: the file's mark, its name over one line of facts and description, and its actions.
+ * The row is as tall with a description as without one.
  * Status-branching display: an upload turns a mark beside the name and moves a bar along the row's lower edge, in the
  * upload colour; a failed one takes the destructive tone and shows the error panel.
  *
@@ -49,6 +54,7 @@ export interface FileListItemProps {
 export function FileListItem({
   name,
   sizeLabel,
+  description,
   status,
   progress = 0,
   errorMessage,
@@ -89,14 +95,24 @@ export function FileListItem({
 
         <div className="flex min-w-0 flex-1 flex-col" {...slotAttributes(fileListItemBodyStyle, {})}>
           <span className="min-w-0 truncate" title={name} {...slotAttributes(fileListItemNameStyle, {})}>{name}</span>
-          {caption && (
-            <span
-              className="min-w-0 truncate"
-              aria-live={busy || failed ? 'polite' : undefined}
-              {...slotAttributes(fileListItemCaptionStyle, { tone: failed ? 'failed' : busy ? 'upload' : 'muted' })}
-            >
-              {caption}
-            </span>
+          {(caption || description) && (
+            <div className="flex min-w-0 items-center" {...slotAttributes(fileListItemFactsStyle, {})}>
+              {caption && (
+                <span
+                  className={description ? "shrink-0" : "min-w-0 truncate"}
+                  aria-live={busy || failed ? 'polite' : undefined}
+                  {...slotAttributes(fileListItemCaptionStyle, { tone: failed ? 'failed' : busy ? 'upload' : 'muted' })}
+                >
+                  {caption}
+                </span>
+              )}
+              {caption && description && <span className="shrink-0" aria-hidden="true">·</span>}
+              {description && (
+                <span className="min-w-0 truncate" title={description} {...slotAttributes(fileListItemDescriptionStyle, {})}>
+                  {description}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { FieldWrapper } from '../shared/field-wrapper'
 import { slotAttributes } from '../../design/slot-style'
@@ -15,6 +15,7 @@ import { FileSection } from '../file-attachment/components/file-section'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
+import { descriptionLanguageOf } from '../file-attachment/description-language'
 import { DEFAULT_MAX_FILES, resolveMaxFileSize } from '../file-attachment/types'
 import { useResolvedFileFieldConfig } from '../../config/file-policy-context'
 import { formatBytes } from '../../utils/format-bytes'
@@ -49,9 +50,12 @@ export function FileField({
   onChange,
   api,
   onAuthError,
+  onUploadingChange,
   initialAttachments,
   config: configProp,
   languages,
+  selectedLanguage,
+  onLanguageChange,
   label,
   labelKey,
   error,
@@ -76,6 +80,7 @@ export function FileField({
 
   const {
     items,
+    isUploading,
     addFiles,
     removeItem,
     retryUpload,
@@ -93,6 +98,23 @@ export function FileField({
     onAuthError,
   })
 
+  // Tells the form when an upload starts and stops. The ref keeps a changed callback from
+  // re-running the effect, and the cleanup releases a form held by an upload the field leaves.
+  const uploadingChange = useRef(onUploadingChange)
+  uploadingChange.current = onUploadingChange
+  const told = useRef(false)
+  useEffect(() => {
+    if (isUploading === told.current) return
+    told.current = isUploading
+    uploadingChange.current?.(isUploading)
+  }, [isUploading])
+  useEffect(
+    () => () => {
+      if (told.current) uploadingChange.current?.(false)
+    },
+    [],
+  )
+
   // §J: validation dialog open state — opens whenever new errors arrive, closable by user.
   const [validationDialogOpen, setValidationDialogOpen] = useState(false)
   useEffect(() => {
@@ -109,6 +131,7 @@ export function FileField({
 
   const fileItems = getFileItems()
   const imageItems = getImageItems()
+  const descriptionLanguage = descriptionLanguageOf(selectedLanguage, languages)
 
   // Viewer image src: 1024px preview for display (download fetches the original separately).
   const previewSrc = useResolvedImageSrc({
@@ -131,6 +154,16 @@ export function FileField({
   // A field that holds one file draws that file where the dropzone stood, at the same height, so
   // the field is as tall empty, uploading and filled; the next file is picked once this one is deleted.
   const single = maxFiles === 1
+
+  // A stored file of a field that defers deletion to the save is only dropped from the value, so
+  // the "deleted immediately" confirmation would be false and is skipped.
+  function requestDelete(item: FileAttachmentItem) {
+    if (config?.deleteOnSave === true && !item.file) {
+      void removeItem(item.localId)
+      return
+    }
+    setDeleteTarget(item)
+  }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return
@@ -211,11 +244,12 @@ export function FileField({
         <FileSection
           type="file"
           bare={single}
+          descriptionLanguage={descriptionLanguage}
           items={fileItems}
           onReorder={reorderItems}
           onDelete={(localId) => {
             const item = fileItems.find((i) => i.localId === localId)
-            if (item) setDeleteTarget(item)
+            if (item) requestDelete(item)
           }}
           onEdit={(localId) => {
             const item = fileItems.find((i) => i.localId === localId)
@@ -230,11 +264,12 @@ export function FileField({
         <FileSection
           type="image"
           bare={single}
+          descriptionLanguage={descriptionLanguage}
           items={imageItems}
           onReorder={reorderItems}
           onDelete={(localId) => {
             const item = imageItems.find((i) => i.localId === localId)
-            if (item) setDeleteTarget(item)
+            if (item) requestDelete(item)
           }}
           onEdit={(localId) => {
             const item = imageItems.find((i) => i.localId === localId)
@@ -291,16 +326,14 @@ export function FileField({
         <DescriptionEditDialog
           open={!!editTarget}
           onClose={() => setEditTarget(null)}
-          onSave={(dto) => {
-            if (editTarget) {
-              void updateDescription(editTarget.localId, {
-                descriptionI18n: dto,
-              })
-            }
+          onSave={async (dto) => {
+            if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={onLanguageChange}
         />
 
         {/* Delete confirm dialog */}
