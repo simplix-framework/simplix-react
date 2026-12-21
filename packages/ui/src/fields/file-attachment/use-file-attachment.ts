@@ -357,6 +357,16 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
 
   const updateDescription = useCallback(
     async (localId: string, dto: AttachmentDescriptionUpdate): Promise<void> => {
+      // A field whose changes the form's save delivers holds the description in its value, with
+      // the file it describes; the save carries it and a form left unsaved drops it.
+      if (config.deleteOnSave === true) {
+        setItems((prev) =>
+          prev.map((i) =>
+            i.localId === localId && i.attachment ? { ...i, attachment: { ...i.attachment, ...dto } } : i,
+          ),
+        )
+        return
+      }
       if (!api.updateDescription) return
       const item = items.find((i) => i.localId === localId)
       if (!item?.attachment?.attachmentId) return
@@ -366,10 +376,13 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           prev.map((i) => (i.localId === localId ? { ...i, attachment: updated } : i)),
         )
       } catch (error) {
-        handleApiError(error, onAuthError)
+        // The caller learns of every refusal, a refused session included, so its dialog does
+        // not close over a description that was not saved.
+        try { handleApiError(error, onAuthError) } catch { /* rethrown below */ }
+        throw error
       }
     },
-    [api, items, onAuthError],
+    [api, config.deleteOnSave, items, onAuthError],
   )
 
   // ── Method 7: setRepresentative (matilo :623-650) — UD-2/R2-1 ───────────

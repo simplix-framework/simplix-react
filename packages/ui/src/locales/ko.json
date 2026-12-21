@@ -376,7 +376,8 @@
       "placeholder": "설명을 입력하세요",
       "save": "저장",
       "cancel": "취소",
-      "close": "닫기"
+      "close": "닫기",
+      "saveFailed": "설명을 저장하지 못했습니다."
     },
     "viewer": {
       "title": "이미지 미리보기",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { LocaleConfig } from '@simplix-react/i18n'
+import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { FieldWrapper } from '../shared/field-wrapper'
 import { slotAttributes } from '../../design/slot-style'
@@ -53,6 +53,10 @@ export interface ImageFieldProps extends CommonFieldProps {
   api: FileFieldApi
   config?: FileFieldConfig
   languages?: LocaleConfig[]
+  /** The language the description dialog opens on; see {@link FileFieldProps.selectedLanguage}. */
+  selectedLanguage?: LocaleCode
+  /** Told when the reader switches the description dialog's language. */
+  onLanguageChange?: (language: LocaleCode) => void
   // ── new ──
   /**
    * Maximum number of images that can be attached.
@@ -72,6 +76,8 @@ export function ImageField({
   initialAttachments,
   config: configProp,
   languages,
+  selectedLanguage,
+  onLanguageChange,
   maxCount,
   label,
   labelKey,
@@ -544,14 +550,14 @@ export function ImageField({
         <DescriptionEditDialog
           open={!!editTarget}
           onClose={() => setEditTarget(null)}
-          onSave={(dto) => {
-            if (editTarget) {
-              void updateDescription(editTarget.localId, { descriptionI18n: dto })
-            }
+          onSave={async (dto) => {
+            if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={onLanguageChange}
         />
 
         <DeleteConfirmDialog

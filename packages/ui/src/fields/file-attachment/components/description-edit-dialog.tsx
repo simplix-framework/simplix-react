@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { serverMessage } from '@simplix-react/api'
 import { ActionBar } from "../../../crud/shared/action-bar";
 import { FileText, X } from 'lucide-react'
 import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
@@ -15,11 +16,21 @@ import {
 export interface DescriptionEditDialogProps {
   open: boolean
   onClose: () => void
-  onSave: (i18n: Record<string, string>) => void
+  /**
+   * Saves the description. The dialog closes once it resolves; when it rejects the dialog stays
+   * open with the text typed and says why, in the server's sentence when the error carries one.
+   */
+  onSave: (i18n: Record<string, string>) => Promise<void>
   fileName?: string
   initialValue?: Record<string, string>
   languages: LocaleConfig[]
   initialLang?: LocaleCode
+  /**
+   * The language the form edits in. With `onLanguageChange` it is a controlled pair, as on
+   * `I18nTextField`: the dialog opens on it and reports a switch.
+   */
+  selectedLanguage?: LocaleCode
+  onLanguageChange?: (language: LocaleCode) => void
 }
 
 /**
@@ -36,6 +47,8 @@ export function DescriptionEditDialog({
   initialValue,
   languages,
   initialLang,
+  selectedLanguage,
+  onLanguageChange,
 }: DescriptionEditDialogProps) {
   const { t } = useTranslation('simplix/ui')
   const {
@@ -53,18 +66,34 @@ export function DescriptionEditDialog({
     initialLang ?? firstLang ?? ('en' as LocaleCode),
   )
   const [working, setWorking] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const shownLang = selectedLanguage ?? currentLang
+  const changeLang = (language: LocaleCode) => {
+    setCurrentLang(language)
+    onLanguageChange?.(language)
+  }
 
   // Reset state when dialog opens
   useEffect(() => {
     if (open) {
       setWorking(initialValue ?? {})
       setCurrentLang(initialLang ?? firstLang ?? ('en' as LocaleCode))
+      setFailure(null)
     }
   }, [open, initialValue, initialLang, firstLang])
 
-  function handleSave() {
-    onSave(working)
-    onClose()
+  async function handleSave() {
+    setSaving(true)
+    setFailure(null)
+    try {
+      await onSave(working)
+      onClose()
+    } catch (error) {
+      setFailure(serverMessage(error) ?? t('file.description.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -100,17 +129,18 @@ export function DescriptionEditDialog({
             value={working as Record<LocaleCode, string>}
             onChange={(v) => setWorking(v)}
             languages={languages}
-            selectedLanguage={currentLang}
-            onLanguageChange={setCurrentLang}
+            selectedLanguage={shownLang}
+            onLanguageChange={changeLang}
             label={t('file.description.label')}
             placeholder={t('file.description.placeholder')}
             maxLength={100}
+            error={failure ?? undefined}
           />
         </div>
 
         <DialogFooter>
           <ActionBar
-            confirm={{ label: t('file.description.save'), onClick: handleSave }}
+            confirm={{ label: t('file.description.save'), onClick: () => void handleSave(), loading: saving }}
             exit={{ label: t('file.description.cancel'), onClick: onClose }}
           />
         </DialogFooter>

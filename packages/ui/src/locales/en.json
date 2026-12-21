@@ -377,7 +377,8 @@
       "placeholder": "Enter a description",
       "save": "Save",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "saveFailed": "The description was not saved."
     },
     "viewer": {
       "title": "Image preview",

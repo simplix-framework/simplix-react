@@ -1,4 +1,4 @@
-import type { LocaleConfig } from '@simplix-react/i18n'
+import type { LocaleCode, LocaleConfig } from '@simplix-react/i18n'
 import type { CommonFieldProps } from '../../crud/shared/types'
 
 /**
@@ -229,7 +229,9 @@ export interface FileFieldConfig {
    * When `true`, removing an item that came from the initial value only drops it from the
    * field value and does not call `api.delete`; the server removes files the saved record no
    * longer names. A file uploaded in this form session is still deleted at once, and removing
-   * one that is still uploading aborts its upload.
+   * one that is still uploading aborts its upload. A description saved in the description
+   * dialog is held the same way: it changes the file's record in the field value and calls no
+   * `api.updateDescription`, so the form's save delivers it and a form left unsaved drops it.
    */
   deleteOnSave?: boolean
 }
@@ -270,6 +272,14 @@ export interface FileFieldProps extends CommonFieldProps {
    * When omitted the dialog renders a single plain-text input.
    */
   languages?: LocaleConfig[]
+  /**
+   * The language the description dialog opens on, the one the form edits in. With
+   * `onLanguageChange` it is a controlled pair, as on `I18nTextField`. Omitted, the dialog opens
+   * on the first of `languages`.
+   */
+  selectedLanguage?: LocaleCode
+  /** Told when the reader switches the description dialog's language. */
+  onLanguageChange?: (language: LocaleCode) => void
 }
 
 /** Return value of useFileAttachment. */

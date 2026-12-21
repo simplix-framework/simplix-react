@@ -150,3 +150,95 @@ describe("useFileAttachment removal with deleteOnSave", () => {
     expect(del).toHaveBeenCalledWith("stored-1");
   });
 });
+
+describe("useFileAttachment description", () => {
+  const STORED = { attachmentId: "stored-1", originalName: "old.pdf", fileSize: 3, mimeType: "application/pdf" };
+
+  function setup(updateDescription: FileFieldApi["updateDescription"], onAuthError = vi.fn()) {
+    const options = {
+      initialAttachments: [STORED],
+      api: { ...api(async () => RECORD), updateDescription },
+      config: {},
+      onChange: () => {},
+      onAuthError,
+    };
+    return { ...renderHook(() => useFileAttachment(options)), onAuthError };
+  }
+
+  it("rejects a refused save and keeps the stored description", async () => {
+    const refused = Object.assign(new Error("설명이 너무 깁니다"), { status: 400 });
+    const { result } = setup(async () => {
+      throw refused;
+    });
+
+    await act(async () => {
+      await expect(
+        result.current.updateDescription(result.current.items[0].localId, { descriptionI18n: { ko: "x" } }),
+      ).rejects.toBe(refused);
+    });
+
+    expect(result.current.items[0].attachment).toEqual(STORED);
+  });
+
+  it("tells onAuthError of a refused session and still rejects", async () => {
+    const expired = { response: { status: 401 } };
+    const { result, onAuthError } = setup(async () => {
+      throw expired;
+    });
+
+    await act(async () => {
+      await expect(
+        result.current.updateDescription(result.current.items[0].localId, { descriptionI18n: { ko: "x" } }),
+      ).rejects.toBe(expired);
+    });
+
+    expect(onAuthError).toHaveBeenCalledWith(expired);
+  });
+
+  it("keeps the answered record once the save succeeds", async () => {
+    const saved = { ...STORED, descriptionI18n: { ko: "안내" } };
+    const { result } = setup(async () => saved);
+
+    await act(() => result.current.updateDescription(result.current.items[0].localId, { descriptionI18n: { ko: "안내" } }));
+
+    expect(result.current.items[0].attachment).toEqual(saved);
+  });
+});
+
+describe("useFileAttachment description held until the form is saved (deleteOnSave)", () => {
+  const STORED = { attachmentId: "stored-1", originalName: "old.pdf", fileSize: 3, mimeType: "application/pdf", descriptionI18n: { ko: "이전" } };
+
+  function setup() {
+    const updateDescription = vi.fn<NonNullable<FileFieldApi["updateDescription"]>>(async () => RECORD);
+    const onChange = vi.fn();
+    const options = {
+      initialAttachments: [STORED],
+      api: { ...api(async () => RECORD), updateDescription },
+      config: { deleteOnSave: true },
+      onChange,
+      onAuthError: () => {},
+    };
+    return { ...renderHook(() => useFileAttachment(options)), updateDescription, onChange };
+  }
+
+  it("holds the description on the item and in the value without a request", async () => {
+    const { result, updateDescription, onChange } = setup();
+
+    await act(() => result.current.updateDescription(result.current.items[0].localId, { descriptionI18n: { ko: "새 설명" } }));
+
+    expect(updateDescription).not.toHaveBeenCalled();
+    expect(result.current.items[0].attachment?.descriptionI18n).toEqual({ ko: "새 설명" });
+    expect(onChange).toHaveBeenLastCalledWith([{ ...STORED, descriptionI18n: { ko: "새 설명" } }]);
+  });
+
+  it("holds the description of a file uploaded in this form the same way", async () => {
+    const { result, updateDescription, onChange } = setup();
+    await act(() => result.current.addFiles([file()]));
+    const uploaded = result.current.items.find((i) => i.file)!;
+
+    await act(() => result.current.updateDescription(uploaded.localId, { descriptionI18n: { ko: "안내 영상" } }));
+
+    expect(updateDescription).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith([STORED, { ...RECORD, descriptionI18n: { ko: "안내 영상" } }]);
+  });
+});

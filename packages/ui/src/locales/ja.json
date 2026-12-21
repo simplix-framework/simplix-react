@@ -376,7 +376,8 @@
       "placeholder": "説明を入力してください",
       "save": "保存",
       "cancel": "キャンセル",
-      "close": "閉じる"
+      "close": "閉じる",
+      "saveFailed": "説明を保存できませんでした。"
     },
     "viewer": {
       "title": "画像プレビュー",

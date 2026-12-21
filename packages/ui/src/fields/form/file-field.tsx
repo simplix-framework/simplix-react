@@ -53,6 +53,8 @@ export function FileField({
   initialAttachments,
   config: configProp,
   languages,
+  selectedLanguage,
+  onLanguageChange,
   label,
   labelKey,
   error,
@@ -320,16 +322,14 @@ export function FileField({
         <DescriptionEditDialog
           open={!!editTarget}
           onClose={() => setEditTarget(null)}
-          onSave={(dto) => {
-            if (editTarget) {
-              void updateDescription(editTarget.localId, {
-                descriptionI18n: dto,
-              })
-            }
+          onSave={async (dto) => {
+            if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={onLanguageChange}
         />
 
         {/* Delete confirm dialog */}
