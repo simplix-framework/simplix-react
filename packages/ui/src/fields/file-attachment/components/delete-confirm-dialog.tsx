@@ -35,7 +35,8 @@ export function DeleteConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      {/* A question, not a page: centred and as tall as its content on a phone. */}
+      <DialogContent className="sm:max-w-sm" fillPhone={false}>
         <DialogHeader>
           <DialogTitle>{t('file.remove.title')}</DialogTitle>
           <DialogDescription>
