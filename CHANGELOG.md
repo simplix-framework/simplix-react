@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.21] - Unreleased
 
+### Fixed
+
+- `CrudList` and `CrudTree` keep their columns and row actions after the pane they stand in grew, as when a form beside the list closes. The width a table needs was learned by comparing the drawn table with the container width held in state, which a `ResizeObserver` fills one render after the layout changed: a table stretched over the grown pane read as wider than its container, and since a learned width is never unlearned, columns stayed dropped and the row actions folded at widths that hold the whole table, until the page was reloaded. A width is now learned only from a table measured against the width its container has at that moment, and the list's `data-overflowing` mark reads the container the same way.
+
 ## [0.3.20] - 2026-12-21
 
 ### Added

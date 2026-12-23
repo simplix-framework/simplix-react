@@ -125,6 +125,7 @@ import type { ReorderConfig } from "../shared";
 import { useReorder, DragHandleHeader, DraggableRow, DraggableCard } from "../reorder";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import {useContainerWidth} from "./use-container-width";
+import { measureTableNeed, tableOverflows } from "./table-need";
 import { useColumnMotion } from "./use-column-motion";
 
 // Entry and exit motion is tw-animate-css, which a design stylesheet cannot @apply; it stays
@@ -1268,6 +1269,8 @@ function ListTable<T>({
   // What each column tier and the card breakpoint were measured to need, keyed by the declared
   // `minTableWidth` (`"card"` for the breakpoint). It only grows, so a column dropped for want of
   // room comes back only once the container holds the width it was measured at, never earlier.
+  // Nothing unlearns a need, so only a table measured against the width its container has at that
+  // moment teaches one (`measureTableNeed`).
   const [measuredNeed, setMeasuredNeed] = useState<Readonly<Record<string, number>>>({});
   const effectiveCardBreakpoint = cardBreakpoint ? Math.max(cardBreakpoint, measuredNeed.card ?? 0) : cardBreakpoint;
 
@@ -1355,26 +1358,26 @@ function ListTable<T>({
     [declaredColumnDefs, containerWidth, measuredNeed, shownColumns],
   );
 
+  // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
+  // casts its shadow over what scrolls under it only then. Both widths are read from the layout,
+  // since `containerWidth` is a render behind a list whose pane has just changed width.
+  const [overflowing, setOverflowing] = useState(false);
+  useLayoutEffect(() => {
+    const next = tableOverflows(containerRef.current);
+    if (next !== overflowing) setOverflowing(next);
+  });
   // A drawn table wider than its container means the declared thresholds were too low for the set
   // on screen: the widest tier still drawn learns the measured width and drops on the next render.
   // With no tier left to drop, the card breakpoint learns it instead. Skipped while the reader has
-  // resized a column, because a table they widened on purpose is meant to scroll.
-  // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
-  // casts its shadow over what scrolls under it only then.
-  const [overflowing, setOverflowing] = useState(false);
-  useLayoutEffect(() => {
-    const table = containerRef.current?.querySelector("table");
-    const next = !!table && containerWidth > 0 && Math.ceil(table.getBoundingClientRect().width) > containerWidth + 1;
-    if (next !== overflowing) setOverflowing(next);
-  });
+  // resized a column, because a table they widened on purpose is meant to scroll, and in a pass
+  // whose `containerWidth` is not the container's width any more, which measures a table stretched
+  // over a pane that has just grown.
   const hasReaderWidths = Object.keys(columnWidths).length > 0;
   const hasReaderColumns = (shownColumns?.size ?? 0) > 0;
   useLayoutEffect(() => {
-    if (isCardMode || hasReaderWidths || hasReaderColumns || containerWidth === 0) return;
-    const table = containerRef.current?.querySelector("table");
-    if (!table) return;
-    const need = Math.ceil(table.getBoundingClientRect().width);
-    if (need <= containerWidth + 1) return;
+    if (isCardMode || hasReaderWidths || hasReaderColumns) return;
+    const need = measureTableNeed(containerRef.current, containerWidth);
+    if (need === null) return;
     const tiers = columnDefs.map((d) => d.minTableWidth).filter((w): w is number => w != null);
     const canFold = foldActions === "none" && !slots?.rowActions && (actions?.length ?? 0) > 1;
     const key = canFold

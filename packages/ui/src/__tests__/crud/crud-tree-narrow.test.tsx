@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: "en", exists: () => true }),
@@ -15,8 +15,16 @@ vi.mock("../../crud/list/use-container-width", () => ({
 import { CrudTree } from "../../crud/tree/crud-tree";
 import { getActionColumnWidth, type RowActionDef } from "../../crud/shared/row-actions";
 
+// The tree measures its table against the width its container has at that moment, and jsdom lays
+// nothing out: the container measures the width the observer is said to have reported.
+let containerClientWidth: MockInstance;
+beforeEach(() => {
+  containerClientWidth = vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => mockContainerWidth);
+});
+
 afterEach(() => {
   cleanup();
+  containerClientWidth.mockRestore();
   mockContainerWidth = 1200;
 });
 

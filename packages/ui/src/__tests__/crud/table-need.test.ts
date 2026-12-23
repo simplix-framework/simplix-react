@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import { measureTableNeed, tableOverflows } from "../../crud/list/table-need";
+
+/** jsdom lays nothing out: a container of `clientWidth` holding a table `tableWidth` wide. */
+function containerOf(clientWidth: number, tableWidth: number | null): HTMLElement {
+  const container = document.createElement("div");
+  Object.defineProperty(container, "clientWidth", { value: clientWidth });
+  if (tableWidth !== null) {
+    const table = document.createElement("table");
+    table.getBoundingClientRect = () => ({ width: tableWidth }) as DOMRect;
+    container.append(table);
+  }
+  return container;
+}
+
+describe("measureTableNeed", () => {
+  it("is the table's width, rounded up, when the container does not hold it", () => {
+    expect(measureTableNeed(containerOf(700, 899.2), 700)).toBe(900);
+  });
+
+  it("reads a table as wide as its container as fitting, however the two widths are rounded", () => {
+    // The observer reports 1399.6, the layout rounds the container to 1400, the table spans 1399.6.
+    expect(measureTableNeed(containerOf(1400, 1399.6), 1399.6)).toBeNull();
+    expect(measureTableNeed(containerOf(1400, 1400.4), 1400.4)).toBeNull();
+  });
+
+  it("remembers nothing while the container is not as wide as the width reported", () => {
+    // The pane grew to 1400 and the table spans it; the observer has yet to report it.
+    expect(measureTableNeed(containerOf(1400, 1400), 700)).toBeNull();
+    // The pane shrank under a table that needs 900; the columns drawn were chosen for 1400.
+    expect(measureTableNeed(containerOf(700, 900), 1400)).toBeNull();
+  });
+
+  it("measures nothing before the observer has answered, and where no table is drawn", () => {
+    expect(measureTableNeed(containerOf(700, 900), 0)).toBeNull();
+    expect(measureTableNeed(containerOf(700, null), 700)).toBeNull();
+    expect(measureTableNeed(null, 700)).toBeNull();
+  });
+});
+
+describe("tableOverflows", () => {
+  it("tells a table wider than its container from one that spans it", () => {
+    expect(tableOverflows(containerOf(700, 900))).toBe(true);
+    expect(tableOverflows(containerOf(1400, 1399.6))).toBe(false);
+    expect(tableOverflows(containerOf(1400, 1400.4))).toBe(false);
+  });
+
+  it("is false for a container that is not laid out or holds no table", () => {
+    expect(tableOverflows(containerOf(0, 900))).toBe(false);
+    expect(tableOverflows(containerOf(700, null))).toBe(false);
+    expect(tableOverflows(null)).toBe(false);
+  });
+});

@@ -53,6 +53,7 @@ import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import type { ListColumnProps } from "../list/crud-list";
 import { useContainerWidth } from "../list/use-container-width";
+import { measureTableNeed } from "../list/table-need";
 import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
@@ -476,16 +477,17 @@ function TreeTable<T>({
   // out at the container's width, so a deep name ends in an ellipsis instead of pushing the actions
   // off the side. Learned from the drawn table as `CrudList` learns its fold: the width the full
   // table was measured at is kept, and the tree draws in full again once the container holds it.
+  // The width is kept for good, so it is learned only from a table measured against the width its
+  // container has at that moment (`measureTableNeed`), never from one stretched over a pane that
+  // grew before `containerWidth` followed.
   const containerRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
   useLayoutEffect(() => {
-    if (narrow || containerWidth === 0) return;
-    const drawn = containerRef.current?.querySelector("table");
-    if (!drawn) return;
-    const need = Math.ceil(drawn.getBoundingClientRect().width);
-    if (need <= containerWidth + 1 || (fullWidth ?? 0) >= need) return;
+    if (narrow) return;
+    const need = measureTableNeed(containerRef.current, containerWidth);
+    if (need === null || (fullWidth ?? 0) >= need) return;
     setFullWidth(need);
   });
 
