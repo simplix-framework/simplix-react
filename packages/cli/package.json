@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/cli",
-  "version": "0.3.21",
+  "version": "0.3.22-SNAPSHOT",
   "description": "CLI for scaffolding and validating simplix-react projects",
   "type": "module",
   "sideEffects": [

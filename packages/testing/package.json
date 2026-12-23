@@ -1,6 +1,6 @@
 {
   "name": "@simplix-react/testing",
-  "version": "0.3.21",
+  "version": "0.3.22-SNAPSHOT",
   "description": "Testing utilities for simplix-react applications",
   "type": "module",
   "exports": {
