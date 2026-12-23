@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.21] - Unreleased
 
+### Fixed
+
+- `@simplix-react-native-ext/kiosk` ships the Android source of its native module, `SimplixKioskModule`. Its `expo-module.config.json` names the class, but an ignore rule of the repository (`modules/`) kept the file out of every release, so an Android build from the published package or from a fresh checkout had no Lock Task Mode module.
+
 ## [0.3.20] - 2026-12-21
 
 ### Added

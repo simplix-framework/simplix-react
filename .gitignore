@@ -18,6 +18,9 @@ GEMINI.md
 *.scip
 .mcp.json
 modules/
+!**/android/src/main/java/expo/modules/
+**/android/build/
+**/android/.gradle/
 storybook-static/
 
 # Stale build artifacts in TypeScript source directories
