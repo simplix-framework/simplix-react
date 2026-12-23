@@ -11,9 +11,14 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.21] - Unreleased
 
+### Changed
+
+- `TreeSelectField` and `TreeMultiSelectField` open with the root expanded when the tree has exactly one root with nodes under it, since nothing under it can be picked until it is opened. The reader can close it, and a tree of several roots stands closed as before.
+
 ### Fixed
 
 - `CrudList` and `CrudTree` keep their columns and row actions after the pane they stand in grew, as when a form beside the list closes. The width a table needs was learned by comparing the drawn table with the container width held in state, which a `ResizeObserver` fills one render after the layout changed: a table stretched over the grown pane read as wider than its container, and since a learned width is never unlearned, columns stayed dropped and the row actions folded at widths that hold the whole table, until the page was reloaded. A width is now learned only from a table measured against the width its container has at that moment, and the list's `data-overflowing` mark reads the container the same way.
+- The buttons that open and close a branch in `TreeSelectField`, `TreeMultiSelectField` and `TreeMoveDialog` are named by `tree.expand` and `tree.collapse`, as in `CrudTree`, and the button that folds a collapsible section (`CrudDetail.Section`, `CrudForm.Section`) by `common.expand` and `common.collapse` (new in the `ui` locales). They read "Expand" and "Collapse" in every language.
 
 ## [0.3.20] - 2026-12-21
 

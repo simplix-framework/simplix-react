@@ -22,7 +22,7 @@ import {
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
-import { isBranchNode, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
@@ -83,6 +83,9 @@ interface TreeSelectItemProps<T> {
   rules: TreeNodeRules<T>;
   /** The tooltip of a folder with nothing to open or pick. */
   emptyTip: string;
+  /** The name of the button that opens a branch, and of the one that closes it. */
+  expandLabel: string;
+  collapseLabel: string;
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
@@ -105,6 +108,8 @@ function TreeSelectItem<T>({
   getDisplayName,
   rules,
   emptyTip,
+  expandLabel,
+  collapseLabel,
   disabledIds,
   selectedId,
   expandedIds,
@@ -145,7 +150,7 @@ function TreeSelectItem<T>({
         <button
           type="button"
           tabIndex={hasChildren ? 0 : -1}
-          aria-label={hasChildren ? (isExpanded ? "Collapse" : "Expand") : undefined}
+          aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn(
             "inline-flex h-4 w-4 shrink-0 items-center justify-center",
             !hasChildren && "invisible",
@@ -188,6 +193,8 @@ function TreeSelectItem<T>({
           getDisplayName={getDisplayName}
           rules={rules}
           emptyTip={emptyTip}
+          expandLabel={expandLabel}
+          collapseLabel={collapseLabel}
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
@@ -204,11 +211,20 @@ function TreeSelectItem<T>({
 export interface TreeSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules<T> {
   value: string | null;
   onChange: (value: string | null) => void;
+  /**
+   * The nodes to pick from. A tree with one root opens with that root expanded, since nothing
+   * under it can be picked until it is opened; a tree of several roots stands closed.
+   */
   treeData: T[];
   isLoading?: boolean;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
   disabledItemId?: string;
+  /**
+   * What the closed field reads while nothing is picked. It defaults to the package's
+   * `tree.searchPlaceholder` ("Search..."), which names no subject: pass the sentence that says
+   * what is picked here. The search box of the open tree keeps the default.
+   */
   placeholder?: string;
 }
 
@@ -296,9 +312,13 @@ export function TreeSelectField<T>({
     );
   }, [treeData, search, getDisplayName, idField, childrenField]);
 
+  // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
+  // several roots the tree stands closed and the reader chooses which to open.
+  const openRootId = useMemo(() => soleRootId(treeData, idField, childrenField), [treeData, idField, childrenField]);
+
   useEffect(() => {
     if (!search.trim()) {
-      setExpandedIds(new Set());
+      setExpandedIds(new Set(openRootId === undefined ? [] : [openRootId]));
       return;
     }
     const allIds = new Set<string>();
@@ -311,7 +331,7 @@ export function TreeSelectField<T>({
     }
     collectIds(filteredData);
     setExpandedIds(allIds);
-  }, [filteredData, search, idField, childrenField]);
+  }, [filteredData, search, idField, childrenField, openRootId]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpandedIds((prev) => {
@@ -411,6 +431,8 @@ export function TreeSelectField<T>({
                       getDisplayName={getDisplayName}
                       rules={rules}
                       emptyTip={t("tree.nothingToPick")}
+                      expandLabel={t("tree.expand")}
+                      collapseLabel={t("tree.collapse")}
                       disabledIds={disabledIds}
                       selectedId={value}
                       expandedIds={expandedIds}

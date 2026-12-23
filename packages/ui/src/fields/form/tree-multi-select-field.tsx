@@ -27,7 +27,7 @@ import {
   treeSelectRowStyle,
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
-import { isBranchNode, pickableItemIds, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, pickableItemIds, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
 // ── Icons ──
@@ -164,6 +164,9 @@ interface TreeMultiSelectItemProps<T> {
   getDisplayName: (item: T) => string | ReactNode;
   getIcon?: (item: T) => ReactNode;
   describe: (item: T) => RowInfo;
+  /** The name of the button that opens a branch, and of the one that closes it. */
+  expandLabel: string;
+  collapseLabel: string;
   expandedIds: Set<string>;
   selectionMode: "node" | "leaf-cascade";
   Checkbox: ReturnType<typeof useFlatUIComponents>["Checkbox"];
@@ -179,6 +182,8 @@ function TreeMultiSelectItem<T>({
   getDisplayName,
   getIcon,
   describe,
+  expandLabel,
+  collapseLabel,
   expandedIds,
   selectionMode,
   Checkbox,
@@ -214,7 +219,7 @@ function TreeMultiSelectItem<T>({
         <button
           type="button"
           tabIndex={hasChildren ? 0 : -1}
-          aria-label={hasChildren ? (isExpanded ? "Collapse" : "Expand") : undefined}
+          aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn(
             "inline-flex h-4 w-4 shrink-0 items-center justify-center",
             !hasChildren && "invisible",
@@ -283,6 +288,8 @@ function TreeMultiSelectItem<T>({
           getDisplayName={getDisplayName}
           getIcon={getIcon}
           describe={describe}
+          expandLabel={expandLabel}
+          collapseLabel={collapseLabel}
           expandedIds={expandedIds}
           selectionMode={selectionMode}
           Checkbox={Checkbox}
@@ -301,10 +308,19 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps, TreeNode
   value: string[];
   /** Called with the full selection whenever an item is toggled or removed. */
   onChange: (value: string[]) => void;
+  /**
+   * The nodes to pick from. A tree with one root opens with that root expanded, since nothing
+   * under it can be picked until it is opened; a tree of several roots stands closed.
+   */
   treeData: T[];
   isLoading?: boolean;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
+  /**
+   * What the closed field reads while nothing is picked. It defaults to the package's
+   * `tree.searchPlaceholder` ("Search..."), which names no subject: pass the sentence that says
+   * what is picked here. The search box of the open tree keeps the default.
+   */
   placeholder?: string;
   /** Maximum number of selections allowed. */
   maxCount?: number;
@@ -498,13 +514,18 @@ export function TreeMultiSelectField<T>({
     return ids.join("\u0000");
   }, [filteredData, searching, idField, childrenField]);
 
+  // A tree with one root shows nothing to pick until that root is opened, so it starts open. Held
+  // as the id, so a caller that hands a fresh tree array on every render names the same root.
+  const openRootId = useMemo(() => soleRootId(treeData, idField, childrenField) ?? "", [treeData, idField, childrenField]);
+
   useEffect(() => {
-    // With no search the tree stands closed, but for the branches above the node the reader came
-    // for; a search opens every branch it leaves. A branch the reader opens stays as they left it
-    // until the search or the node they came for changes.
-    if (!searching) setExpandedIds(new Set(revealKey ? revealKey.split("/") : []));
+    // With no search the tree stands closed, but for its root when it has only one and for the
+    // branches above the node the reader came for; a search opens every branch it leaves. A branch
+    // the reader opens or closes stays as they left it until the search, the only root or the node
+    // they came for changes.
+    if (!searching) setExpandedIds(new Set([...(openRootId ? [openRootId] : []), ...(revealKey ? revealKey.split("/") : [])]));
     else setExpandedIds(new Set(matchedKey.split("\u0000")));
-  }, [searching, matchedKey, revealKey]);
+  }, [searching, matchedKey, revealKey, openRootId]);
 
   // Once the tree is open the row of that node is brought into view.
   useEffect(() => {
@@ -702,6 +723,8 @@ export function TreeMultiSelectField<T>({
                       getDisplayName={getDisplayName}
                       getIcon={getIcon}
                       describe={describe}
+                      expandLabel={t("tree.expand")}
+                      collapseLabel={t("tree.collapse")}
                       expandedIds={expandedIds}
                       selectionMode={selectionMode}
                       Checkbox={Checkbox}

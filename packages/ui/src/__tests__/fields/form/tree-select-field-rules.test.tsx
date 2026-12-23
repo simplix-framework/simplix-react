@@ -63,9 +63,10 @@ function openTree() {
   fireEvent.click(screen.getByRole("combobox"));
 }
 
+// Rendered without a provider, so a name is its key.
 function expandAll() {
   for (let round = 0; round < 3; round += 1) {
-    screen.queryAllByRole("button", { name: "Expand" }).forEach((b) => fireEvent.click(b));
+    screen.queryAllByRole("button", { name: "tree.expand" }).forEach((b) => fireEvent.click(b));
   }
 }
 
@@ -88,6 +89,9 @@ describe("TreeSelectField · node rules", () => {
   it("a folder that is not selectable opens instead of picking", () => {
     render(<Staff />);
     openTree();
+    // HQ is the tree's only root, so it stands open; its name closes it and opens it again.
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    expect(screen.queryByRole("button", { name: "Sales" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     fireEvent.click(screen.getByRole("button", { name: "Sales" }));
     expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
@@ -148,7 +152,6 @@ describe("TreeSelectField · node rules", () => {
       </I18nProvider>,
     );
     openTree();
-    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     const general = screen.getByRole("button", { name: "General" });
     const row = general.closest('[data-slot="field-tree-row"]');
     expect(general.getAttribute("aria-disabled")).toBe("true");

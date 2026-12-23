@@ -32,6 +32,17 @@ function childrenOf<T>(item: T, childrenField: string): T[] {
   return ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
 }
 
+/**
+ * The id of the tree's only root, when it has nodes under it. A tree with one root shows nothing
+ * to pick until that root is opened, so a tree select field opens it from the start; over several
+ * roots the reader chooses which to open, and `undefined` is returned.
+ */
+export function soleRootId<T>(items: T[], idField: string, childrenField: string): string | undefined {
+  const [root] = items;
+  if (items.length !== 1 || root === undefined || childrenOf(root, childrenField).length === 0) return undefined;
+  return String((root as Record<string, unknown>)[idField]);
+}
+
 /** Whether `item` is a folder under `rules`. */
 export function isBranchNode<T>(item: T, childrenField: string, rules: TreeNodeRules<T>): boolean {
   return rules.isBranch?.(item) ?? childrenOf(item, childrenField).length > 0;

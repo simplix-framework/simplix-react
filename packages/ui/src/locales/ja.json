@@ -36,6 +36,8 @@
     "decrease": "減らす",
     "maximize": "最大化",
     "restore": "元のサイズに戻す",
+    "expand": "展開",
+    "collapse": "折りたたむ",
     "detail": "詳細",
     "detailWidth": "詳細の幅",
     "showPassword": "パスワードを表示",
