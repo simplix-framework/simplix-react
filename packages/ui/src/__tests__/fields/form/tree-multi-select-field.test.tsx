@@ -304,14 +304,15 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(screen.getByRole("checkbox", { name: "Sales" }).getAttribute("data-state")).toBe("checked");
   });
 
-  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
+  it("an item with a reason is disabled and says it beside its name, where a touch screen reads it too", () => {
     renderEn(<Staff />);
     openTree();
     expandEvery();
     const lee = screen.getByRole("checkbox", { name: "Lee" }) as HTMLButtonElement;
     expect(lee.disabled).toBe(true);
-    expect(rowOf(lee).getAttribute("title")).toBe("No channel");
-    expect(screen.queryByText("No channel")).toBeNull();
+    expect(rowOf(lee).querySelector('[data-slot="field-tree-reason"]')?.textContent).toBe("No channel");
+    expect(rowOf(lee).getAttribute("title")).toBeNull();
+    expect(lee.getAttribute("aria-description")).toBe("No channel");
   });
 
   it("an empty folder is disabled without row text", () => {

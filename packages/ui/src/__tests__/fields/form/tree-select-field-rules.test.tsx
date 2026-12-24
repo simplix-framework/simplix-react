@@ -98,15 +98,19 @@ describe("TreeSelectField · node rules", () => {
     expect(value()).toBe("");
   });
 
-  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
+  it("an item with a reason is disabled and says it beside its name, where a touch screen reads it too", () => {
     render(<Staff />);
     openTree();
     expandAll();
     const lee = screen.getByRole("button", { name: "Lee" });
     expect((lee as HTMLButtonElement).disabled).toBe(true);
-    expect(lee.closest('[data-slot="field-tree-row"]')?.getAttribute("title")).toBe("No channel");
+    const row = lee.closest('[data-slot="field-tree-row"]');
+    expect(row?.querySelector('[data-slot="field-tree-reason"]')?.textContent).toBe("No channel");
+    // Once for the eye and once for the ear: no tooltip repeats it, and the name stays the name.
+    expect(row?.getAttribute("title")).toBeNull();
     expect(lee.getAttribute("aria-description")).toBe("No channel");
-    expect(screen.queryByText("No channel")).toBeNull();
+    // The words are not dimmed with the row.
+    expect(row?.getAttribute("data-dim")).toBe("muted");
     fireEvent.click(lee);
     expect(value()).toBe("");
   });

@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import type { OptionsUnread } from "../../crud/entity/options-read";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import type { TreeConfig } from "../../crud/tree/tree-types";
 import { filterTreeWithAncestors } from "../../crud/tree/tree-utils";
@@ -11,6 +12,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { OptionsFailure } from "./options-failure";
 import { multiSelectChipStyle, multiSelectChipsStyle, multiSelectRemoveStyle } from "./multi-select-field.style";
 import {
   treeMultiSelectBoxStyle,
@@ -23,10 +25,10 @@ import {
   treeSelectIconStyle,
   treeSelectLimitCountStyle,
   treeSelectLimitStyle,
-  treeSelectNameStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
+import { TreeNodeName } from "./tree-node-name";
 import { isBranchNode, pickableItemIds, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
@@ -150,7 +152,9 @@ interface RowInfo {
   checkable: boolean;
   state: BranchState;
   disabled: boolean;
-  /** Why the row is shut (its own reason, the cap, an empty folder): a tooltip only, never row text. */
+  /** Why this one cannot be picked (`getDisabledReason`): said beside its name. */
+  reason?: string;
+  /** Why the row is shut for another cause (the cap, which the line under the list counts; an empty folder): its tooltip. */
   tip?: string;
 }
 
@@ -213,7 +217,12 @@ function TreeMultiSelectItem<T>({
         className="flex w-full items-center"
         data-tree-select-id={id}
         title={info.tip}
-        {...slotAttributes(treeSelectRowStyle, { selected: isSelected, hoverable: !isSelected && !info.disabled, disabled: info.disabled })}
+        {...slotAttributes(treeSelectRowStyle, {
+          selected: isSelected,
+          hoverable: !isSelected && !info.disabled,
+          disabled: info.disabled,
+          dim: info.reason ? "muted" : info.disabled ? "faint" : "none",
+        })}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
         <button
@@ -244,7 +253,7 @@ function TreeMultiSelectItem<T>({
             {...slotAttributes(treeSelectChooseStyle, {})}
           >
             {icon}
-            <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
+            <TreeNodeName name={displayName} />
           </button>
         ) : cascade ? (
           <span
@@ -256,22 +265,22 @@ function TreeMultiSelectItem<T>({
               disabled={info.disabled}
               onCheckedChange={() => onToggleSelect(id)}
               aria-label={typeof displayName === "string" ? displayName : undefined}
-              aria-description={info.tip}
+              aria-description={info.reason ?? info.tip}
             />
             {ruleIcon != null ? icon : null}
-            <span className="truncate">{displayName}</span>
+            {info.reason ? <TreeNodeName name={displayName} reason={info.reason} /> : <span className="truncate">{displayName}</span>}
           </span>
         ) : (
           <button
             type="button"
             disabled={info.disabled}
-            aria-description={info.tip}
+            aria-description={info.reason ?? info.tip}
             onClick={() => onToggleSelect(id)}
             className={cn("flex min-w-0 flex-1 items-center", info.disabled && "cursor-not-allowed")}
             {...slotAttributes(treeSelectChooseStyle, {})}
           >
             {icon}
-            <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{displayName}</span>
+            <TreeNodeName name={displayName} reason={info.reason} />
             {isSelected && (
               <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
             )}
@@ -314,6 +323,14 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps, TreeNode
    */
   treeData: T[];
   isLoading?: boolean;
+  /**
+   * Why the nodes could not be read (`optionsUnread`), as on `ComboboxField`. `denied` closes the
+   * field and says under it that this account may not read the list; `failed` says so in the open
+   * list, with a retry where `onRetry` is given. Neither is drawn as "no results", and a value whose
+   * node is not there is not told as its id meanwhile.
+   */
+  unread?: OptionsUnread;
+  onRetry?: () => void;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
   /**
@@ -376,6 +393,8 @@ export function TreeMultiSelectField<T>({
   onChange,
   treeData,
   isLoading,
+  unread,
+  onRetry,
   config,
   getDisplayName: getDisplayNameProp,
   getChipLabel: getChipLabelProp,
@@ -392,13 +411,16 @@ export function TreeMultiSelectField<T>({
   error,
   description,
   required,
-  disabled,
+  disabled: disabledProp,
+  warning,
   className,
   ...variantProps
 }: TreeMultiSelectFieldProps<T>) {
   const { Badge, Checkbox, Input, Popover, PopoverAnchor, PopoverTrigger, PopoverContent } = useFlatUIComponents();
   const boxRef = useRef<HTMLSpanElement>(null);
   const { t } = useTranslation("simplix/ui");
+  // A list this account may not read opens nothing: there is no search to offer.
+  const disabled = disabledProp || unread === "denied";
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -460,7 +482,7 @@ export function TreeMultiSelectField<T>({
       const state: BranchState = selectedIds.has(id) ? "all" : "none";
       if (!selectable) return onlyOpens(state);
       const reason = rules.getDisabledReason?.(item);
-      if (reason !== undefined) return { checkable: true, state, disabled: true, ...(reason ? { tip: reason } : {}) };
+      if (reason !== undefined) return { checkable: true, state, disabled: true, ...(reason ? { reason } : {}) };
       if (state === "none" && maxCount != null && value.length >= maxCount) {
         return { checkable: true, state, disabled: true, tip: t("tree.limitReached", { max: maxCount }) };
       }
@@ -590,7 +612,7 @@ export function TreeMultiSelectField<T>({
     () => getChipLabelProp ?? ((item: T) => getDisplayName(item)),
     [getChipLabelProp, getDisplayName],
   );
-  const chips = useMemo<TreeChip<T>[]>(() => {
+  const allChips = useMemo<TreeChip<T>[]>(() => {
     const withIcon = (chip: TreeChip<T>): TreeChip<T> => (chip.item && getIcon ? { ...chip, icon: getIcon(chip.item) } : chip);
     const ofId = (id: string): TreeChip<T> => {
       const item = itemById.get(id);
@@ -603,12 +625,18 @@ export function TreeMultiSelectField<T>({
     const covered = new Set(drawn.flatMap((chip) => chip.ids));
     return [...drawn, ...value.filter((id) => !covered.has(id)).map(ofId)].map(withIcon);
   }, [selectionMode, treeData, selectedIds, idField, childrenField, rules, chipLabel, value, itemById, getIcon]);
+  // Stored ids whose nodes are not here are told as ids only once the tree was read: before that
+  // nobody can name them, so one sentence stands for all of them and none can be removed unseen.
+  const unnamed = isLoading ? t("common.loading") : unread === "failed" ? t("field.optionsFailed") : unread === "denied" ? "" : undefined;
+  const chips = unnamed === undefined ? allChips : allChips.filter((chip) => chip.item !== undefined);
+  const nameless = chips.length < allChips.length;
 
   return (
     <FieldWrapper
       label={label}
       labelKey={labelKey}
       error={error}
+      warning={unread === "denied" ? t("field.optionsDenied") : warning}
       description={description}
       required={required}
       disabled={disabled}
@@ -638,9 +666,14 @@ export function TreeMultiSelectField<T>({
                 className="flex flex-1 flex-wrap items-center overflow-hidden"
                 {...slotAttributes(multiSelectChipsStyle, {})}
               >
-                {chips.length === 0 && (
+                {allChips.length === 0 && (
                   <span className="truncate" {...slotAttributes(treeMultiSelectPlaceholderStyle, {})}>
                     {placeholder ?? t("field.selectOption")}
+                  </span>
+                )}
+                {nameless && unnamed && (
+                  <span className="truncate" {...slotAttributes(treeMultiSelectPlaceholderStyle, {})}>
+                    {unnamed}
                   </span>
                 )}
                 {chips.map((chip) => (
@@ -710,9 +743,11 @@ export function TreeMultiSelectField<T>({
                     {t("common.loading")}
                   </p>
                 ) : filteredData.length === 0 ? (
-                  <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
-                    {t("list.noResults")}
-                  </p>
+                  unread === undefined ? (
+                    <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
+                      {t("list.noResults")}
+                    </p>
+                  ) : null
                 ) : (
                   filteredData.map((item) => (
                     <TreeMultiSelectItem
@@ -735,6 +770,7 @@ export function TreeMultiSelectField<T>({
                   ))
                 )}
               </div>
+              {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
               {maxCount != null && (
                 <div
                   role="status"

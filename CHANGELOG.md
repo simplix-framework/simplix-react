@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `TreeSelectField` and `TreeMultiSelectField` take `unread` and `onRetry`, as `ComboboxField` does: nodes that could not be read are told so in the open list with the way to read again, where the list said that nothing was found, and an account that may not read them finds the field closed with the reason under it. A stored value whose node is not there is told as loading or unread, not as its id.
 - `useZoneToday` takes `now`, which reads the present moment in epoch milliseconds, for an application that knows its server's time: a device whose clock is wrong started the day on its own. The day and the turn at midnight are judged by it, and a clock learned after the first draw corrects the day on the next render.
 - `ActionBar` takes `confirmAlso`, a second way to commit drawn plain directly before `confirm`. In a standard group wider than the bar it goes into the 「⋯」 menu, and `exit` follows it where the two left are still too wide. A verb of the menu that moves the focus keeps it: the menu no longer takes it back to its button.
 - `namedBlobOf(response)` answers the bytes of a response as a `File` under the name its `Content-Disposition` gives, for an attachment transport's `fetchBlob`, and `savedFileName(blob, known)` is the name a file is saved under: the known one, the one of the bytes, or one of its kind and type (`image.jpg`), the same in every language.
@@ -27,6 +28,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- The reason a node of `TreeSelectField` or `TreeMultiSelectField` cannot be picked (`getDisabledReason`) stands in small text beside its name (slot `field-tree-reason`), where it was a tooltip no touch screen shows; the row is no longer dimmed as a whole, so the words stay legible. The cap and an empty folder keep their tooltip.
 - The reason of a disabled action (`ActionBar`, `CrudDetail.DefaultActions`, `RowActionCell`, `SearchPopover`) is shown by the button itself (`Button`'s `disabledReason`), where a `title` told it to a mouse alone. Such a button is `aria-disabled` and not `disabled`: a style or a test that selects `:disabled` also has to select `[aria-disabled="true"]`.
 - `serverMessage` answers nothing for a server that broke (`isServerBreakdown`): its sentence is one generic line for every breakdown and tells the reader neither what became of their work nor what to do. The caller's own words stand.
 - A day or a month chosen in `Calendar` carries `aria-pressed`: it was told by its colour alone, which neither a screen reader nor forced colors has.

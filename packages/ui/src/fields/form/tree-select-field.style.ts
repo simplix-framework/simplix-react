@@ -7,9 +7,19 @@ export const treeSelectRowStyle = defineSlotStyle({
   variants: {
     selected: { true: "bg-accent text-accent-foreground", false: "" },
     hoverable: { true: "hover:bg-accent/50", false: "" },
-    disabled: { true: "cursor-not-allowed opacity-50", false: "" },
+    disabled: { true: "cursor-not-allowed", false: "" },
+    /** How a shut row is dimmed: `faint` as a whole, `muted` where the row says why, so the words stay legible. */
+    dim: { none: "", faint: "opacity-50", muted: "text-muted-foreground" },
   },
-  defaultVariants: { selected: false, hoverable: false, disabled: false },
+  defaultVariants: { selected: false, hoverable: false, disabled: false, dim: "none" },
+});
+
+/** Why a node cannot be picked, in small text beside its name; under it where the two do not fit one line. */
+export const treeSelectReasonStyle = defineSlotStyle({
+  slot: "field-tree-reason",
+  base: "text-xs",
+  variants: {},
+  defaultVariants: {},
 });
 
 /** The button that expands or collapses a branch. */

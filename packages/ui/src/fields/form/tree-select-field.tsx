@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import type { OptionsUnread } from "../../crud/entity/options-read";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import type { TreeConfig } from "../../crud/tree/tree-types";
 import { filterTreeWithAncestors, getDescendantIds } from "../../crud/tree/tree-utils";
@@ -11,17 +12,18 @@ import { cn } from "../../utils/cn";
 import { fieldClearButtonStyle } from "../shared/field-parts.style";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
 import {
   treeSelectCheckEndStyle,
   treeSelectCheckStyle,
   treeSelectChooseStyle,
   treeSelectIconStyle,
-  treeSelectNameStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
+import { TreeNodeName } from "./tree-node-name";
 import { isBranchNode, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 
@@ -127,7 +129,7 @@ function TreeSelectItem<T>({
   // A node that only opens but has nothing under it (a department with no staff) reads as shut,
   // so it never looks like a control that does nothing.
   const shut = !selectable && !hasChildren && !isDisabled;
-  // Why the row is shut is its tooltip, never row text: the shut look already says it cannot be picked.
+  // Why this one cannot be picked is said beside its name; that a folder holds nothing is its tooltip.
   const tip = reason || (shut && isBranchNode(item, childrenField, rules) ? emptyTip : undefined);
   const isSelected = selectedId === id;
 
@@ -139,11 +141,12 @@ function TreeSelectItem<T>({
           to, and the guesses disagree. */}
       <span
         className="flex w-full items-center"
-        title={tip}
+        title={reason ? undefined : tip}
         {...slotAttributes(treeSelectRowStyle, {
           selected: isSelected,
           hoverable: !isSelected && !isDisabled && !shut,
           disabled: isDisabled || shut,
+          dim: reason ? "muted" : isDisabled || shut ? "faint" : "none",
         })}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
@@ -177,7 +180,7 @@ function TreeSelectItem<T>({
           {...slotAttributes(treeSelectChooseStyle, {})}
         >
           <NodeIcon item={item} rules={rules} />
-          <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{getDisplayName(item)}</span>
+          <TreeNodeName name={getDisplayName(item)} reason={reason} />
           {isSelected && (
             <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
           )}
@@ -217,6 +220,14 @@ export interface TreeSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules
    */
   treeData: T[];
   isLoading?: boolean;
+  /**
+   * Why the nodes could not be read (`optionsUnread`), as on `ComboboxField`. `denied` closes the
+   * field and says under it that this account may not read the list; `failed` says so in the open
+   * list, with a retry where `onRetry` is given. Neither is drawn as "no results", and a value whose
+   * node is not there is not told as its id meanwhile.
+   */
+  unread?: OptionsUnread;
+  onRetry?: () => void;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
   disabledItemId?: string;
@@ -234,6 +245,8 @@ export function TreeSelectField<T>({
   onChange,
   treeData,
   isLoading,
+  unread,
+  onRetry,
   config,
   getDisplayName: getDisplayNameProp,
   disabledItemId,
@@ -247,12 +260,15 @@ export function TreeSelectField<T>({
   error,
   description,
   required,
-  disabled,
+  disabled: disabledProp,
+  warning,
   className,
   ...variantProps
 }: TreeSelectFieldProps<T>) {
   const { Input, Popover, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  // A list this account may not read opens nothing: there is no search to offer.
+  const disabled = disabledProp || unread === "denied";
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -298,7 +314,9 @@ export function TreeSelectField<T>({
     }
     return find(treeData);
   }, [value, treeData, idField, childrenField]);
-  const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (value ?? "");
+  // A stored value whose node is not here is told as its id only once the tree was read: before that nobody can name it.
+  const unnamed = isLoading ? t("common.loading") : unread === "failed" ? t("field.optionsFailed") : unread === "denied" ? "" : undefined;
+  const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (unnamed ?? value ?? "");
   const selectedIcon = selectedItem ? getIcon?.(selectedItem) : undefined;
 
   const filteredData = useMemo(() => {
@@ -362,6 +380,7 @@ export function TreeSelectField<T>({
       label={label}
       labelKey={labelKey}
       error={error}
+      warning={unread === "denied" ? t("field.optionsDenied") : warning}
       description={description}
       required={required}
       disabled={disabled}
@@ -393,7 +412,7 @@ export function TreeSelectField<T>({
             {selectedIcon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{selectedIcon}</span> : null}
             <span
               className="flex-1 truncate"
-              {...slotAttributes(treeSelectValueStyle, { empty: !value })}
+              {...slotAttributes(treeSelectValueStyle, { empty: !value || (!selectedItem && unnamed !== undefined) })}
             >
               {value ? selectedLabel : (placeholder ?? t("field.selectOption"))}
             </span>
@@ -418,9 +437,11 @@ export function TreeSelectField<T>({
                     {t("common.loading")}
                   </p>
                 ) : filteredData.length === 0 ? (
-                  <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
-                    {t("list.noResults")}
-                  </p>
+                  unread === undefined ? (
+                    <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
+                      {t("list.noResults")}
+                    </p>
+                  ) : null
                 ) : (
                   filteredData.map((item) => (
                     <TreeSelectItem
@@ -443,6 +464,7 @@ export function TreeSelectField<T>({
                   ))
                 )}
               </div>
+              {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
             </Stack>
           </PopoverContent>
         </Popover>

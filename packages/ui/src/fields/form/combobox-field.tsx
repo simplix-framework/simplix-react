@@ -21,6 +21,7 @@ import {
 } from "./combobox-field.style";
 
 import { FieldWrapper } from "../shared/field-wrapper";
+import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
 
 
@@ -103,7 +104,7 @@ export function ComboboxField<T extends string = string>({
   className,
   ...variantProps
 }: ComboboxFieldProps<T>) {
-  const { Button, Input, Popover, PopoverContent } = useFlatUIComponents();
+  const { Input, Popover, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   // A list this account may not read opens nothing: there is no search to offer.
   const closed = disabled || unread === "denied";
@@ -401,16 +402,7 @@ export function ComboboxField<T extends string = string>({
                     </li>
                   ))}
               </ul>
-              {!loading && unread === "failed" && (
-                <div role="alert" className="flex flex-wrap items-center justify-center" {...slotAttributes(comboboxStatusStyle, { kind: "failed" })}>
-                  {t("field.optionsFailed")}
-                  {onRetry && (
-                    <Button type="button" variant="outline" size="xs" onClick={onRetry}>
-                      {t("common.retry")}
-                    </Button>
-                  )}
-                </div>
-              )}
+              {!loading && unread === "failed" && <OptionsFailure onRetry={onRetry} />}
               {footer}
             </Stack>
           </PopoverContent>
