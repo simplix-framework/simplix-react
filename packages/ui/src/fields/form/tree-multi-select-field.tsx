@@ -318,8 +318,9 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps, TreeNode
   getDisplayName?: (item: T) => string | ReactNode;
   /**
    * What the closed field reads while nothing is picked. It defaults to the package's
-   * `tree.searchPlaceholder` ("Search..."), which names no subject: pass the sentence that says
-   * what is picked here. The search box of the open tree keeps the default.
+   * `field.selectOption` ("Select..."), the prompt a closed combobox shows, since a closed field
+   * is pressed to pick and not to search: pass the sentence that says what is picked here. The
+   * search box of the open tree reads `tree.searchPlaceholder`.
    */
   placeholder?: string;
   /** Maximum number of selections allowed. */
@@ -639,7 +640,7 @@ export function TreeMultiSelectField<T>({
               >
                 {chips.length === 0 && (
                   <span className="truncate" {...slotAttributes(treeMultiSelectPlaceholderStyle, {})}>
-                    {placeholder ?? t("tree.searchPlaceholder")}
+                    {placeholder ?? t("field.selectOption")}
                   </span>
                 )}
                 {chips.map((chip) => (

@@ -222,8 +222,9 @@ export interface TreeSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules
   disabledItemId?: string;
   /**
    * What the closed field reads while nothing is picked. It defaults to the package's
-   * `tree.searchPlaceholder` ("Search..."), which names no subject: pass the sentence that says
-   * what is picked here. The search box of the open tree keeps the default.
+   * `field.selectOption` ("Select..."), the prompt a closed combobox shows, since a closed field
+   * is pressed to pick and not to search: pass the sentence that says what is picked here. The
+   * search box of the open tree reads `tree.searchPlaceholder`.
    */
   placeholder?: string;
 }
@@ -394,7 +395,7 @@ export function TreeSelectField<T>({
               className="flex-1 truncate"
               {...slotAttributes(treeSelectValueStyle, { empty: !value })}
             >
-              {value ? selectedLabel : (placeholder ?? t("tree.searchPlaceholder"))}
+              {value ? selectedLabel : (placeholder ?? t("field.selectOption"))}
             </span>
           </SelectFieldTrigger>
           <PopoverContent
