@@ -45,6 +45,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - The clock boxes of `TimeRangeSelector` keep what is typed while they are edited and are named by their hour and minute, and its strip follows the width of its card: a width that changed while the page was in the background was missed, and the bars ran past the card and off their ticks.
 - The year and the month boxes over a calendar are named (「Year」, 「Month」) for a screen reader.
 - Japanese and Chinese text breaks by the rules of its language in the parts that keep a Korean word whole (`break-keep`): a clause of a language without spaces was one word under it, which left its box or started a line with 、. `EmptyState` breaks a word wider than itself.
+- Forced colors (the high contrast of Windows): what a part states by its background is drawn again in system colours. A control that cannot be pressed is in GrayText, the chosen tab has a line and another chosen control a box, a switch has its thumb, a gauge its bar, and a card and a button an edge. A status dot, a swatch and a share of a chart keep their colour.
 - `PopoverContent` is never taller than the room the window leaves on its side and scrolls inside, with 8px to the edge: a long list ran past the window, where nothing scrolls.
 - The toolbar of the editor no longer stands over what an app floats above the page (a call, a toast): the editor is a stacking context of its own.
 - A country the browser has no name for (XC, XO) is no longer offered by its code, and one named in English alone reads its English name.

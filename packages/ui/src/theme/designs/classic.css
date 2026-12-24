@@ -217,8 +217,14 @@
   [data-slot="button"][data-size="link"][data-s-button] {
     @apply h-auto p-0 text-xs;
   }
+  [data-slot="calendar-day-mark"][data-slot][data-s-calendar-day-mark] {
+    @apply rounded-full bg-current;
+  }
   [data-slot="calendar-day"][data-slot][data-s-calendar-day] {
     @apply rounded-md text-lg font-normal text-foreground/80;
+  }
+  [data-slot="calendar-day"][data-closed="true"][data-s-calendar-day] {
+    @apply opacity-50 cursor-not-allowed;
   }
   [data-slot="calendar-day"][data-today="true"][data-s-calendar-day] {
     @apply bg-accent/50 font-semibold;
@@ -246,6 +252,12 @@
   }
   [data-slot="calendar-header"][data-slot][data-s-calendar-header] {
     @apply pb-2;
+  }
+  [data-slot="calendar-legend-days"][data-slot][data-s-calendar-legend-days] {
+    @apply font-medium tabular-nums text-foreground;
+  }
+  [data-slot="calendar-legend"][data-slot][data-s-calendar-legend] {
+    @apply mt-2 gap-x-3 gap-y-1 border-t border-border pt-2 text-sm text-muted-foreground;
   }
   [data-slot="calendar-month-grid"][data-slot][data-s-calendar-month-grid] {
     @apply gap-1;
@@ -1766,7 +1778,7 @@
     @apply gap-1.5;
   }
   [data-slot="cell-flag"][data-slot][data-s-cell-flag] {
-    @apply rounded-[var(--radius-2xs)];
+    @apply rounded-[var(--radius-2xs)] ring-1 ring-border;
   }
   [data-slot="crud-list-bulk-action"][data-slot][data-s-crud-list-bulk-action] {
     @apply rounded-md px-3 py-1.5 text-sm font-medium transition-colors text-foreground;
@@ -2115,9 +2127,6 @@
   }
   [data-slot="query-fallback-loading"][data-slot][data-s-query-fallback-loading] {
     @apply py-12;
-  }
-  [data-slot="query-fallback-not-found"][data-slot][data-s-query-fallback-not-found] {
-    @apply text-muted-foreground;
   }
   [data-slot="query-fallback-spinner"][data-slot][data-s-query-fallback-spinner] {
     @apply animate-spin rounded-full border-2 border-primary border-t-transparent;
@@ -2547,6 +2556,9 @@
   }
   [data-slot="field-combobox-status"][data-kind="empty"][data-s-field-combobox-status] {
     @apply text-center;
+  }
+  [data-slot="field-combobox-status"][data-kind="failed"][data-s-field-combobox-status] {
+    @apply gap-2 px-3 text-center;
   }
   [data-slot="field-toggle-check"][data-pressed="true"][data-s-field-toggle-check] {
     @apply opacity-100;
@@ -3386,7 +3398,7 @@
     @apply rounded-md border border-input bg-background text-muted-foreground;
   }
   [data-slot="field-flag"][data-slot][data-s-field-flag] {
-    @apply rounded-[var(--radius-2xs)];
+    @apply rounded-[var(--radius-2xs)] ring-1 ring-border;
   }
   [data-slot="field-flag"][data-spaced="true"][data-s-field-flag] {
     @apply mr-2;
@@ -4257,6 +4269,9 @@
   :where([data-slot="calendar-day"])[data-s-calendar-day] {
     @apply md:text-(length:--fs-title-sm) md:leading-(--lh-title-sm) hover:bg-accent hover:text-accent-foreground focus-visible:outline-none disabled:opacity-50 focus-visible:shadow-[var(--focus-halo)];
   }
+  :where([data-slot="calendar-day"][data-closed="true"])[data-s-calendar-day] {
+    @apply hover:bg-transparent hover:text-foreground/80;
+  }
   :where([data-slot="calendar-day"][data-selected="true"])[data-s-calendar-day] {
     @apply hover:bg-primary hover:text-primary-foreground;
   }
@@ -4265,6 +4280,9 @@
   }
   :where([data-slot="calendar-day"][data-end="true"])[data-s-calendar-day] {
     @apply hover:bg-primary hover:text-primary-foreground;
+  }
+  :where([data-slot="calendar-legend"])[data-s-calendar-legend] {
+    @apply md:text-xs;
   }
   :where([data-slot="calendar-month"])[data-s-calendar-month] {
     @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none disabled:opacity-50 focus-visible:shadow-[var(--focus-halo)];
@@ -4426,7 +4444,7 @@
     @apply hover:bg-accent hover:text-accent-foreground disabled:opacity-50;
   }
   :where([data-slot="date-picker-action"][data-kind="now"])[data-s-date-picker-action] {
-    @apply hover:bg-accent hover:text-accent-foreground;
+    @apply hover:bg-accent hover:text-accent-foreground disabled:opacity-50;
   }
   :where([data-slot="date-picker-action"][data-kind="close"])[data-s-date-picker-action] {
     @apply hover:bg-accent hover:text-accent-foreground;
@@ -4457,6 +4475,9 @@
   }
   :where([data-slot="date-range-picker-nav-button"])[data-s-date-range-picker-nav-button] {
     @apply hover:bg-accent hover:text-accent-foreground;
+  }
+  :where([data-slot="date-range-picker-preset"])[data-s-date-range-picker-preset] {
+    @apply disabled:opacity-50;
   }
   :where([data-slot="date-range-picker-preset"][data-selected="false"])[data-s-date-range-picker-preset] {
     @apply hover:bg-accent;
@@ -4702,7 +4723,7 @@
     @apply !hidden;
   }
   :where([data-slot="crud-country-flag"])[data-s-crud-country-flag] {
-    @apply [&>*]:rounded-[var(--radius-2xs)];
+    @apply [&>*]:rounded-[var(--radius-2xs)] [&>*]:ring-1 [&>*]:ring-border;
   }
   :where([data-slot="crud-filter-list-field"])[data-s-crud-filter-list-field] {
     @apply [&>div>label]:text-xs [&>div>label]:font-medium [&>div>label]:text-muted-foreground [&>[cmdk-root]]:rounded-md [&>[cmdk-root]]:border;

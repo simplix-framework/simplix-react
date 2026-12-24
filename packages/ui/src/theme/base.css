@@ -555,6 +555,80 @@
   }
 }
 
+/* ── a state drawn by a background is drawn again under forced colors ──
+ *
+ * The same mode drops every background, so a part whose state is a background says nothing there:
+ * the chosen tab looks like the others, a control that cannot be pressed like one that can, a switch
+ * has no thumb, a gauge no bar, and a card without a border no edge. The states are redrawn with
+ * system colours, which the mode keeps, from what the parts already state about themselves:
+ *
+ * - `disabled` and `aria-disabled`: GrayText.
+ * - a chosen tab: a line under it, and none under the others (a border kept transparent to hold the
+ *   label in place is painted by this mode). Another chosen control: a box in Highlight. The focus
+ *   ring lies inside both, and one step further in on a control that has the box.
+ * - a switch: its track is outlined, and its thumb and the switched-on track are filled.
+ * - by the names the slots are given: a `-fill` in Highlight on an outlined `-track`, and a `-dot`
+ *   or a `-swatch`, whose colour is all it says, in its own colour. A swatch has an outline too. A
+ *   dot has none: a dot kept transparent for want of anything to say would be drawn by it.
+ *
+ * The declarations are important for the reason the outline above is. A part whose slot has another
+ * name states the same with the `forced-colors:` variant in its own style table. */
+@media (forced-colors: active) {
+  :is(button, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]):is(:disabled, [aria-disabled="true"]),
+  :is(button, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]):is(:disabled, [aria-disabled="true"]) * {
+    color: GrayText !important;
+    border-color: GrayText !important;
+  }
+  /* GrayText is the dimming already; half of it is hard to read. */
+  :is(button, input, select, textarea):is(:disabled, [aria-disabled="true"]) {
+    opacity: 1 !important;
+  }
+
+  [data-slot="button"]:not([data-variant="ghost"], [data-variant="link"]),
+  :is([data-slot="card"], [data-slot="crud-card"], [data-slot="stat-card"], [data-slot="feature-card"], [data-slot="switch"]) {
+    border: 1px solid ButtonBorder;
+  }
+
+  [role="tab"] {
+    border-block-end: 3px solid Canvas !important;
+  }
+  [role="tab"]:is([aria-selected="true"], [data-state="active"]) {
+    border-block-end-color: Highlight !important;
+  }
+  :is(button, a, [role="button"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [data-state="on"], [aria-current]:not([aria-current="false"])):not([role="switch"], [data-slot="radio-group-item"]) {
+    border: 2px solid Highlight !important;
+  }
+  :is(button, a, [role="button"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [data-state="on"], [aria-current]:not([aria-current="false"])):focus-visible {
+    outline-offset: -5px;
+  }
+
+  [role="switch"][aria-checked="true"] {
+    background-color: Highlight !important;
+  }
+  [data-slot="switch-thumb"] {
+    background-color: ButtonText !important;
+  }
+  [role="switch"][aria-checked="true"] [data-slot="switch-thumb"] {
+    background-color: HighlightText !important;
+  }
+  [role="switch"]:disabled [data-slot="switch-thumb"] {
+    background-color: GrayText !important;
+  }
+
+  :is([data-slot$="-track"], [data-part$="-track"]) {
+    outline: 1px solid CanvasText;
+  }
+  :is([data-slot$="-fill"], [data-part$="-fill"]) {
+    background-color: Highlight !important;
+  }
+  :is([data-slot$="-dot"], [data-part$="-dot"], [data-slot="status-dot-core"], [data-slot$="-swatch"], [data-part$="-swatch"]) {
+    forced-color-adjust: none;
+  }
+  :is([data-slot$="-swatch"], [data-part$="-swatch"]) {
+    outline: 1px solid CanvasText;
+  }
+}
+
 /* ── a focused control draws above its neighbours ──
  *
  * The halo is a box-shadow outside the border box, and a sibling later in the tree that paints a
