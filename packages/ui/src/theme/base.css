@@ -498,6 +498,33 @@
   }
 }
 
+/* `break-keep` keeps a Korean word whole by breaking at the spaces alone (`word-break: keep-all`).
+ * Japanese and Chinese write no spaces, so under it a whole clause is one word: it runs out of its
+ * box, or breaks anywhere and starts a line with 、 or 。. The utility says so once, for every part
+ * that carries it and every design stylesheet that applies it: in those languages the line breaks
+ * by their own rules, and in Japanese between phrases where the browser can tell them. */
+@utility break-keep {
+  &:lang(ja),
+  &:lang(zh) {
+    word-break: normal;
+    line-break: strict;
+  }
+  @supports (word-break: auto-phrase) {
+    &:lang(ja) {
+      word-break: auto-phrase;
+    }
+  }
+}
+
+/* `word-break` is inherited, so a passage in another language inside a Korean page (the body of a
+ * document) would keep the page's rule: an element that states its language follows it. */
+@layer base {
+  :where([lang]:lang(ja), [lang]:lang(zh)) {
+    word-break: normal;
+    line-break: strict;
+  }
+}
+
 /* Focus stays visible under forced colors (Windows High Contrast).
  *
  * Forced colors replaces every background with a system colour and drops box-shadow, so the ways

@@ -28,14 +28,21 @@ export type PopoverContentProps = ComponentPropsWithRef<
   flush?: boolean;
 };
 
+/**
+ * The panel of a popover. It is never taller than the room the window has left on its side, less a
+ * small gap, and scrolls inside from there on: a long list used to run past the edge of the window,
+ * where nothing scrolls. A body that keeps a part of itself in view (a foot under a list) states its
+ * own column (`flex flex-col overflow-hidden`) and scrolls the list alone.
+ */
 export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ className, align = "center", sideOffset = 4, flush = false, ...rest }, ref) => (
+  ({ className, align = "center", sideOffset = 4, collisionPadding = 8, flush = false, ...rest }, ref) => (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         ref={ref}
         align={align}
         sideOffset={sideOffset}
-        className={cn("z-50 w-72", CONTENT_MOTION, className)}
+        collisionPadding={collisionPadding}
+        className={cn("z-50 max-h-(--radix-popover-content-available-height) w-72 overflow-y-auto", CONTENT_MOTION, className)}
         {...rest}
         {...slotAttributes(popoverContentStyle, { flush })}
       />

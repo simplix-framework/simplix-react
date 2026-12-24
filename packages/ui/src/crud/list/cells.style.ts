@@ -1,4 +1,5 @@
 import { defineSlotStyle } from "../../design/slot-style";
+import { FLAG_EDGE } from "../../fields/shared/field-parts.style";
 
 /** A cell that shows a flag beside its text. */
 export const cellFlagRowStyle = defineSlotStyle({
@@ -11,7 +12,7 @@ export const cellFlagRowStyle = defineSlotStyle({
 /** The box a country flag is clipped to. */
 export const cellFlagStyle = defineSlotStyle({
   slot: "cell-flag",
-  base: "rounded-[var(--radius-2xs)]",
+  base: `rounded-[var(--radius-2xs)] ${FLAG_EDGE}`,
   variants: {},
   defaultVariants: {},
 });

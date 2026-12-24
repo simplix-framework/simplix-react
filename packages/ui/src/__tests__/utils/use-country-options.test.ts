@@ -2,8 +2,10 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const locale = vi.hoisted(() => ({ value: "en" }));
+
 vi.mock("@simplix-react/i18n/react", () => ({
-  useLocale: () => "en",
+  useLocale: () => locale.value,
 }));
 
 vi.mock("country-flag-icons", () => ({
@@ -76,5 +78,24 @@ describe("useCountryOptions", () => {
     expect(codes).not.toContain("XX");
     // Should only have 4 options (US, KR, JP, DE), not 5
     expect(result.current.length).toBe(4);
+  });
+
+  it("leaves out a code the browser has no name for, and falls back to the English name", async () => {
+    const Real = Intl.DisplayNames;
+    const spy = vi.spyOn(Intl, "DisplayNames").mockImplementation(function (this: unknown, locales: Intl.LocalesArgument, options: Intl.DisplayNamesOptions) {
+      const names = new Real(locales, options);
+      const first = [locales].flat()[0];
+      // DE is named in neither language, JP in English alone.
+      return { of: (code: string) => (code === "DE" || (code === "JP" && first !== "en") ? code : names.of(code)) } as Intl.DisplayNames;
+    } as never);
+    locale.value = "ko";
+    try {
+      const { result } = await renderLoaded();
+      expect(result.current.map((o) => o.code).sort()).toEqual(["JP", "KR", "US"]);
+      expect(result.current.find((o) => o.code === "JP")).toMatchObject({ localName: "Japan", englishName: "Japan" });
+    } finally {
+      spy.mockRestore();
+      locale.value = "en";
+    }
   });
 });

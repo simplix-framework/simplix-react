@@ -60,10 +60,16 @@ export const fieldSelectedValueStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
+/**
+ * The hairline around every flag. A flag with a white field (Japan's) on a white ground is otherwise a
+ * red dot, which reads as an unread mark.
+ */
+export const FLAG_EDGE = "ring-1 ring-border";
+
 /** A country flag glyph inside a field; the flag component renders a bare `<svg>` and writes no slot. */
 export const fieldFlagStyle = defineSlotStyle({
   slot: "field-flag",
-  base: "rounded-[var(--radius-2xs)]",
+  base: `rounded-[var(--radius-2xs)] ${FLAG_EDGE}`,
   variants: {
     spaced: { true: "mr-2", false: "" },
   },

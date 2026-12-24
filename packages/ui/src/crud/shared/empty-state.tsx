@@ -90,10 +90,11 @@ export function EmptyState({
         </div>
       )}
       {/* `break-keep`: a centred sentence that wraps inside a Korean word reads as two words, and
-          the narrow widths where it wraps at all are where it happens. Latin text is unaffected. */}
-      <p className="shrink-0 break-keep" {...slotAttributes(emptyStateTitleStyle, { size })}>{title}</p>
+          the narrow widths where it wraps at all are where it happens. A word wider than the box
+          (a long address, a clause of a language without spaces) breaks rather than leaving it. */}
+      <p className="max-w-full shrink-0 break-keep [overflow-wrap:anywhere]" {...slotAttributes(emptyStateTitleStyle, { size })}>{title}</p>
       {description && (
-        <p className="w-full shrink-0 break-keep" {...slotAttributes(emptyStateDescriptionStyle, { size })}>{description}</p>
+        <p className="w-full shrink-0 break-keep [overflow-wrap:anywhere]" {...slotAttributes(emptyStateDescriptionStyle, { size })}>{description}</p>
       )}
       {action && <div className="shrink-0" {...slotAttributes(emptyStateActionStyle, { size })}>{action}</div>}
       {footer && (

@@ -33,7 +33,7 @@ function loadCountryData(): Promise<CountryData> {
 
 /**
  * Country options (ISO code, localized/English names, flag component) for
- * pickers and display cells.
+ * pickers and display cells. A code the browser names in neither language is left out.
  *
  * The flag component catalog is a large payload, so it loads lazily: the hook
  * returns an empty list until the data arrives, then re-renders with the full
@@ -64,8 +64,12 @@ export function useCountryOptions(): CountryOption[] {
       const Flag = data.flags[code];
       if (!Flag) continue;
 
-      const localName = localDisplayNames.of(code) ?? code;
       const englishName = englishDisplayNames.of(code) ?? code;
+      const named = localDisplayNames.of(code) ?? code;
+      const localName = named === code ? englishName : named;
+      // The flag catalog holds codes a browser has no name for (XC, XO), which it names by the code
+      // itself. A reader cannot tell what "XC" is, so it is not offered.
+      if (localName === code) continue;
       options.push({ code, localName, englishName, Flag });
     }
 

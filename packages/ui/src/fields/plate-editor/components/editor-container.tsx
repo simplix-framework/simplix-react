@@ -58,6 +58,10 @@ export interface EditorWrapperProps extends HTMLAttributes<HTMLDivElement> {
  * Outer wrapper that provides unified border for toolbar and editor
  * Note: overflow-x-hidden prevents horizontal expansion from long code blocks
  * Floating toolbars use position:fixed so they're not affected
+ *
+ * The box is a stacking context of its own (`isolate`): the sticky toolbar stands above the text of
+ * its editor and never above what the application floats over the page. Its menus are portals, so
+ * they open above both.
  */
 export const EditorWrapper = forwardRef<HTMLDivElement, EditorWrapperProps>(
   ({ className, disabled, error, children, ...props }, ref) => {
@@ -65,7 +69,7 @@ export const EditorWrapper = forwardRef<HTMLDivElement, EditorWrapperProps>(
       <div
         ref={ref}
         className={cn(
-          'relative w-full overflow-x-hidden',
+          'relative isolate w-full overflow-x-hidden',
           disabled && 'cursor-not-allowed',
           className
         )}

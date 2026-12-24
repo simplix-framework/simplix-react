@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import clarityCss from "../../design/clarity-stylesheet";
@@ -26,5 +29,27 @@ describe("tile basis wrapping", () => {
 
   it("does not give the same rule to a slot that has none", () => {
     expect(wordBreaksOf("stat-card-unit")).not.toContain("keep-all");
+  });
+
+  it("breaks a Japanese or Chinese line by that language's own rules", () => {
+    // The rule is nested in the slot's own when the stylesheet is compiled, and lowered to a selector of its own.
+    const spoken = [...clarityCss.matchAll(/([^{}]*stat-card-description[^{}]*:lang\((ja|zh)\)[^{}]*)\{([^}]*)\}/g)].map((rule) => rule[3]?.replace(/\s/g, ""));
+    expect(spoken.some((rule) => rule?.includes("word-break:normal") && rule.includes("line-break:strict"))).toBe(true);
+    expect(spoken.some((rule) => rule?.includes("word-break:auto-phrase"))).toBe(true);
+  });
+});
+
+describe("the language rule of `break-keep`", () => {
+  const theme = readFileSync(fileURLToPath(new URL("../../theme/base.css", import.meta.url)), "utf8");
+
+  it("is stated once, in the theme every consumer compiles", () => {
+    const utility = /@utility break-keep \{([\s\S]*?)\n\}/.exec(theme)?.[1] ?? "";
+    expect(utility).toContain("&:lang(ja)");
+    expect(utility).toContain("&:lang(zh)");
+    expect(utility).toContain("word-break: auto-phrase");
+  });
+
+  it("lets a passage that states its language leave the rule it would inherit", () => {
+    expect(theme).toMatch(/:where\(\[lang\]:lang\(ja\), \[lang\]:lang\(zh\)\) \{\s*word-break: normal;/);
   });
 });
