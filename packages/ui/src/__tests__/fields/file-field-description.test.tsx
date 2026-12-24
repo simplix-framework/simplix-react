@@ -176,5 +176,7 @@ describe("the description dialog while the form's language changes", () => {
     });
 
     expect(onChange).toHaveBeenLastCalledWith([{ ...record, descriptionI18n: { en: "Guide", ja: "案内書" } }]);
+    // The form is back on the language it edited in, so its next text is not typed into another one.
+    expect(language).toBe("en");
   });
 });

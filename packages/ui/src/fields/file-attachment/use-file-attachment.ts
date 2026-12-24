@@ -81,6 +81,14 @@ function validateFile(
   return null
 }
 
+/** The types a field takes, by the endings a reader knows (`PDF · JPG`); empty where it names none. */
+export function takenTypes(config: FileFieldConfig): string {
+  const names = config.allowedExtensions?.length
+    ? config.allowedExtensions
+    : (config.allowedMimeTypes ?? []).filter((mime) => !mime.endsWith('/*')).map((mime) => mime.split('/').pop() ?? mime)
+  return [...new Set(names.map((name) => name.toUpperCase().replace(/^JPEG$/, 'JPG')))].join(' · ')
+}
+
 // ── Hook interface ─────────────────────────────────────────────────────────────
 
 export interface UseFileAttachmentOptions {
@@ -168,6 +176,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       }
 
       const errors: string[] = []
+      // A refusal of a type says again what the field takes, where the field names it.
+      const taken = takenTypes(config)
+      const withTaken = (message: string) =>
+        taken ? `${message} ${t('file.validation.taken', { types: taken })}` : message
       // Running total: all current items (any status) + files accepted so far in this batch.
       let acceptedInBatch = 0
       for (const file of files) {
@@ -184,10 +196,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
               message = t('file.validation.maxFileSize', { size: formatBytes(maxSize) })
               break
             case 'extension':
-              message = config.typeRefusalMessage ?? t('file.validation.extensionNotAllowed', { ext: err.ext })
+              message = config.typeRefusalMessage ?? withTaken(t('file.validation.extensionNotAllowed', { ext: err.ext }))
               break
             case 'mimeType':
-              message = config.typeRefusalMessage ?? t('file.validation.mimeNotAllowed', { mime: err.mimeType })
+              message = config.typeRefusalMessage ?? withTaken(t('file.validation.mimeNotAllowed', { mime: err.mimeType }))
               break
             default:
               message = ''
