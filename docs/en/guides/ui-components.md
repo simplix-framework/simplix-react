@@ -359,6 +359,8 @@ All fields share common props: `label`, `error`, `description`, `required`, `dis
 
 `FormFields` also has `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField` and `TreeMultiSelectField`.
 
+A file's row in `FileField` and `ImageField` is read, not edited, so it follows the screen. Its description is shown in the reader's language (the locale of the screen); when that language holds none, in the language the form edits in (`selectedLanguage`), so a text just typed in that language alone is seen on the row; and otherwise in the first of `languages` that holds one. While a file is uploaded, the row states the share and what was sent of the file's size beside its bar (「Uploading · 42% · 3.4 / 8 MB」) once the transport reports progress. A transport that reports nothing until the upload is complete leaves 「Uploading」 and a bar that moves without a value.
+
 ### Step 4: Build a Detail View
 
 Use `CrudDetail` with `DetailFields` for read-only display:

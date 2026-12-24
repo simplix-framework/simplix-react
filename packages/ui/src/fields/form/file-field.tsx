@@ -245,6 +245,7 @@ export function FileField({
           type="file"
           bare={single}
           descriptionLanguage={descriptionLanguage}
+          languages={languages}
           items={fileItems}
           onReorder={reorderItems}
           onDelete={(localId) => {
@@ -265,6 +266,7 @@ export function FileField({
           type="image"
           bare={single}
           descriptionLanguage={descriptionLanguage}
+          languages={languages}
           items={imageItems}
           onReorder={reorderItems}
           onDelete={(localId) => {

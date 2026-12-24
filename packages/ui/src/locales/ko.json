@@ -445,6 +445,8 @@
     },
     "status": {
       "uploading": "업로드 중",
+      "uploadingPercent": "업로드 중 · {{percent}}%",
+      "uploadingProgress": "업로드 중 · {{percent}}% · {{sent}} / {{total}}",
       "failed": "업로드 실패"
     }
   },

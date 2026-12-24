@@ -128,7 +128,9 @@ describe("the description on a file's row", () => {
     expect(line.className).toContain("truncate");
   });
 
-  it("shows a stored description of the edit language only", () => {
+  // The reader's language is English in this file and holds no description here: the row's order of
+  // languages is held by file-description-reader-language.test.tsx.
+  it("shows a stored description of the edit language when the reader's language holds none", () => {
     setup("file", vi.fn(), { selectedLanguage: "ja", descriptionI18n: { ko: "한국어", ja: "日本語" } });
 
     expect(screen.getByText("日本語").getAttribute("data-slot")).toBe("file-list-item-description");

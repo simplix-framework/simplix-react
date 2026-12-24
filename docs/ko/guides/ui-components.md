@@ -348,6 +348,8 @@ import { Button } from "@simplix-react/ui";
 
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 
+`FileField`와 `ImageField`의 파일 행은 편집하는 곳이 아니라 읽는 곳이므로 화면 언어를 따릅니다. 파일 설명은 화면 로케일의 설명을 표시합니다. 화면 로케일의 설명이 없으면 폼의 편집 언어(`selectedLanguage`)로 입력한 설명을 표시하므로, 편집 언어로만 입력한 설명도 행에 보입니다. 그 설명도 없으면 `languages` 순서에서 설명이 있는 첫 언어의 설명을 표시합니다. 파일을 업로드하는 동안에는 전송 구현이 진행률을 알리면 진행 막대 옆에 전송 비율과 전송한 크기를 표시합니다(「업로드 중 · 42% · 3.4 / 8 MB」). 업로드를 마칠 때까지 진행률을 알리지 않는 전송 구현에서는 「업로드 중」과 값 없이 움직이는 막대만 표시합니다.
+
 ### 4단계: 상세 화면 만들기
 
 읽기 전용 표시는 `CrudDetail`과 `DetailFields`로 구성하세요.

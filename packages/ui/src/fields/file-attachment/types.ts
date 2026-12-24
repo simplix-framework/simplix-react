@@ -284,7 +284,8 @@ export interface FileFieldProps extends CommonFieldProps {
   /**
    * The language the description dialog opens on, the one the form edits in. With
    * `onLanguageChange` it is a controlled pair, as on `I18nTextField`. Omitted, the dialog opens
-   * on the first of `languages`.
+   * on the first of `languages`. A file's row shows its description in the reader's language
+   * first, then in this one (see `shownDescription`).
    */
   selectedLanguage?: LocaleCode
   /** Told when the reader switches the description dialog's language. */

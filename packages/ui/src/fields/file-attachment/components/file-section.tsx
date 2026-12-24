@@ -10,6 +10,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import type { LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { formatBytes } from '../../../utils/format-bytes'
 import { slotAttributes } from '../../../design/slot-style'
@@ -19,6 +20,7 @@ import { FileThumbnail } from '../atoms/file-thumbnail'
 import { FileActionButton } from './file-action-button'
 import { useResolvedImageSrc } from '../use-resolved-image-src'
 import { downloadAttachment } from '../download-attachment'
+import { shownDescription } from '../description-language'
 import type { FileAttachmentItem } from '../types'
 import {
   fileSectionCountStyle,
@@ -33,8 +35,9 @@ import {
 interface SortableFileListItemProps {
   /** No drag handle: the one file of a field that holds one has nothing to be moved past. */
   hideHandle?: boolean
-  /** The language of the description the row shows. */
+  /** The language the form edits in: the row shows the reader's language first (see `shownDescription`). */
   descriptionLanguage: string
+  languages?: readonly LocaleConfig[]
   item: FileAttachmentItem
   type: 'file' | 'image'
   onDelete: (localId: string) => void
@@ -50,6 +53,7 @@ interface SortableFileListItemProps {
 
 function SortableFileListItem({
   descriptionLanguage,
+  languages,
   item,
   type,
   hideHandle,
@@ -62,7 +66,7 @@ function SortableFileListItem({
   fetchBlobUrl,
   fetchDownloadUrl,
 }: SortableFileListItemProps) {
-  const { t } = useTranslation('simplix/ui')
+  const { t, locale } = useTranslation('simplix/ui')
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: item.localId,
     disabled: item.status !== 'completed',
@@ -78,7 +82,8 @@ function SortableFileListItem({
   const sizeBytes =
     item.attachment?.fileSize ?? item.file?.size
 
-  // The size is the row's caption once the upload is done; the state of the upload stands there before (brief §E)
+  // The size is the row's caption once the upload is done; before, the state of the upload stands there with
+  // the share and what was sent of the size (brief §E)
   const isInProgress = item.status === 'uploading' || item.status === 'pending'
   const sizeLabel = !isInProgress && sizeBytes != null ? formatBytes(sizeBytes) : undefined
 
@@ -167,7 +172,8 @@ function SortableFileListItem({
       <FileListItem
         name={name}
         sizeLabel={sizeLabel}
-        description={item.attachment?.descriptionI18n?.[descriptionLanguage]}
+        sizeBytes={sizeBytes}
+        description={shownDescription(item.attachment?.descriptionI18n, locale, descriptionLanguage, languages)}
         status={item.status}
         progress={item.progress}
         errorMessage={item.error}
@@ -192,8 +198,14 @@ export interface FileSectionProps {
   bare?: boolean
   type: 'file' | 'image'
   title?: string
-  /** The language of the description each row shows (see `descriptionLanguageOf`). */
+  /**
+   * The language the form edits in (see `descriptionLanguageOf`). A row shows its file's description
+   * in the reader's language, then in this one, then in the first of `languages` that holds one
+   * (see `shownDescription`).
+   */
   descriptionLanguage: string
+  /** The languages the field offers, in their order. */
+  languages?: readonly LocaleConfig[]
   items: FileAttachmentItem[]
   onReorder: (fromIndex: number, toIndex: number) => void
   onDelete: (localId: string) => void
@@ -225,6 +237,7 @@ export function FileSection({
   bare,
   title,
   descriptionLanguage,
+  languages,
   items,
   onReorder,
   onDelete,
@@ -278,6 +291,7 @@ export function FileSection({
                 type={type}
                 hideHandle={bare}
                 descriptionLanguage={descriptionLanguage}
+                languages={languages}
                 onDelete={onDelete}
                 onEdit={onEdit}
                 onPreview={onPreview}

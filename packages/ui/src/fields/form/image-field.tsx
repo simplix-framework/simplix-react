@@ -14,7 +14,7 @@ import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
 import { downloadAttachment } from '../file-attachment/download-attachment'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
-import { descriptionLanguageOf } from '../file-attachment/description-language'
+import { descriptionLanguageOf, shownDescription } from '../file-attachment/description-language'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { FileActionButton } from '../file-attachment/components/file-action-button'
 import { FileThumbnail } from '../file-attachment/atoms/file-thumbnail'
@@ -90,7 +90,7 @@ export function ImageField({
   className,
   ...variantProps
 }: ImageFieldProps) {
-  const { t } = useTranslation('simplix/ui')
+  const { t, locale } = useTranslation('simplix/ui')
   // Precedence Y: injected server policy wins per field, instance config fills gaps.
   const config = useResolvedFileFieldConfig(configProp)
   const {
@@ -446,7 +446,8 @@ export function ImageField({
                     ? formatBytes(activeItem.attachment.fileSize)
                     : undefined
                 }
-                description={activeItem.attachment?.descriptionI18n?.[descriptionLanguageOf(selectedLanguage, languages)]}
+                sizeBytes={activeItem.attachment?.fileSize ?? activeItem.file?.size}
+                description={shownDescription(activeItem.attachment?.descriptionI18n, locale, descriptionLanguageOf(selectedLanguage, languages), languages)}
                 status={activeItem.status}
                 progress={activeItem.progress}
                 errorMessage={activeItem.error}

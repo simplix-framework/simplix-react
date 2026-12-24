@@ -446,6 +446,8 @@
     },
     "status": {
       "uploading": "Uploading",
+      "uploadingPercent": "Uploading · {{percent}}%",
+      "uploadingProgress": "Uploading · {{percent}}% · {{sent}} / {{total}}",
       "failed": "Upload failed"
     }
   },

@@ -822,6 +822,9 @@ export {
   configureAttachmentTransport,
   getAttachmentTransport,
 } from "./fields/file-attachment";
+// What a file's row says, for a part that states a stored file outside a field (a record's file)
+export { shownDescription, uploadCaption } from "./fields/file-attachment";
+export type { UploadCaption } from "./fields/file-attachment";
 // Saving bytes the client holds (an export, a report) as a file
 export { saveBlob } from "./fields/file-attachment/download-attachment";
 export type { AttachmentTransport } from "./fields/file-attachment";
