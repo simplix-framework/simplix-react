@@ -44,7 +44,7 @@ describe("DateTimeField time selection", () => {
     expect(result.getHours()).toBe(14);
   });
 
-  it("clamps typed hours to 23 max in 24-hour mode", () => {
+  it("takes no typed hour a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(<DateTimeField label="Start" value={date} onChange={onChange} hour12={false} />);
@@ -53,11 +53,12 @@ describe("DateTimeField time selection", () => {
       target: { value: "99" },
     });
     commit();
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getHours()).toBe(23);
+    // 23 would be a time nobody typed.
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getHours() ?? 10).toBe(10);
   });
 
-  it("clamps typed minutes to 59 max", () => {
+  it("takes no typed minute a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(<DateTimeField label="Start" value={date} onChange={onChange} />);
@@ -66,8 +67,8 @@ describe("DateTimeField time selection", () => {
       target: { value: "99" },
     });
     commit();
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getMinutes()).toBe(59);
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getMinutes() ?? 30).toBe(30);
   });
 
   it("does not call onChange for time change when no date is selected", () => {

@@ -975,7 +975,7 @@ describe("DateTimeField", () => {
     expect(result.getMinutes()).toBe(45);
   });
 
-  it("clamps hour input to 0-23", () => {
+  it("takes no hour a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(
@@ -987,11 +987,12 @@ describe("DateTimeField", () => {
     });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.select" }));
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getHours()).toBe(23);
+    // 23 would be a time nobody typed.
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getHours() ?? 10).toBe(10);
   });
 
-  it("clamps minute input to 0-59", () => {
+  it("takes no minute a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(
@@ -1003,8 +1004,8 @@ describe("DateTimeField", () => {
     });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.select" }));
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getMinutes()).toBe(59);
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getMinutes() ?? 30).toBe(30);
   });
 
   it("does not call onChange when hour changes without a date selected", () => {

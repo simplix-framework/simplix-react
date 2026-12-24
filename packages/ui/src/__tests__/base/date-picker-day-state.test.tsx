@@ -35,7 +35,7 @@ describe("a date picker with closed days", () => {
     expect(press("common.select").disabled).toBe(false);
     fireEvent.click(press("common.select"));
     expect(onChange).toHaveBeenCalledOnce();
-    expect((onChange.mock.calls[0]?.[0] as Date).getDate()).toBe(11);
+    expect((onChange.mock.calls[0]?.[0] as Date | undefined)?.getDate()).toBe(11);
   });
 
   it("preselects today as before while it is open", () => {
