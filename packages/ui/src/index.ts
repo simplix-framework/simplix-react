@@ -836,6 +836,8 @@ export { shownDescription, uploadCaption } from "./fields/file-attachment";
 export type { UploadCaption } from "./fields/file-attachment";
 // Saving bytes the client holds (an export, a report) as a file
 export { saveBlob } from "./fields/file-attachment/download-attachment";
+// The name a stored file is saved under, and the bytes of an answer that carry theirs
+export { namedBlobOf, savedFileName } from "./fields/file-attachment/file-name";
 export type { AttachmentTransport } from "./fields/file-attachment";
 
 // App-level config provider (host-injected queries; reserved `filePolicy` key

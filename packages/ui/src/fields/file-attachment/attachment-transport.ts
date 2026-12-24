@@ -15,7 +15,11 @@ export interface AttachmentTransport {
     formData: FormData,
     opts?: { onProgress?: (percent: number) => void; signal?: AbortSignal },
   ) => Promise<T>
-  /** Authenticated blob fetch for download/thumbnail bytes. */
+  /**
+   * Authenticated blob fetch for download/thumbnail bytes. Answer with `namedBlobOf(response)`: the
+   * file then carries the name its `Content-Disposition` gives, which a part that holds no facts of
+   * the file saves it under.
+   */
   fetchBlob?: (url: string) => Promise<Blob>
   /**
    * Sends a file to a presigned storage address for a direct upload

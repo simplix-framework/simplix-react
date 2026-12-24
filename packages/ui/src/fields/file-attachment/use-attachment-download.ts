@@ -19,6 +19,7 @@ export function useAttachmentDownload({
       void downloadAttachment({
         attachmentId: item.attachment?.attachmentId,
         fileName: item.attachment?.originalName ?? item.file?.name,
+        fileSize: item.attachment?.fileSize,
         url: item.attachment?.url,
         fetchBlobUrl,
         fetchDownloadUrl,

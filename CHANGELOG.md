@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `namedBlobOf(response)` answers the bytes of a response as a `File` under the name its `Content-Disposition` gives, for an attachment transport's `fetchBlob`, and `savedFileName(blob, known)` is the name a file is saved under: the known one, the one of the bytes, or one of its kind and type (`image.jpg`), the same in every language.
 - `useRecordOnPhone(openForm)` and `openFormOf(view, id)`: whether a record is drawn as the page because the window is a phone's, held while a form is open. `ListDetail` and the console kit's `CrudPage` read this one rule.
 - `getErrorKey(error)` and `isServerBreakdown(error)` (`@simplix-react/api`): the key a server names its refusal by (`errorDetail.key`), and whether a failure is a server that broke, which is a 5xx that names no key and no field.
 - `Calendar`, `DatePicker`, `DateRangePicker` and `FormFields.DateField`, `DateTimeField` and `DateRangeField` take `dayState(date)`, which closes a day (`{ disabled: true, reason }`) or marks one (`{ reason }`). A closed day takes no press and starts or ends no range, but it keeps the keyboard focus, so its reason is read; each reason stands once under the month with the days it speaks of, since a touch screen shows no tooltip. A stored day that was closed since stays chosen. The picker answers no question of the server's: the date that is sent is judged there.
@@ -41,6 +42,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- A file whose only address is a public one of another origin is saved under its own name instead of opening in a tab: it is read first (up to 50 MB) and saved from the page. Where the storage lets nobody read it, the file is larger or no answer begins in three seconds, it opens in a tab as before.
 - An open form keeps its place in `ListDetail` when the window crosses 768px (a phone turned, a window narrowed), and an open date picker keeps its overlay: another place mounted the form anew, and what was typed was gone without a question. The next view is placed by the width of its moment.
 - An open record of `ListDetail` is at least 18rem high, and the page scrolls to it: in a window as low as a phone's on its side, a form had no room between its head and its footer.
 - An hour typed into the time box of `DatePicker` and `TimePicker` is read as the reader means it: on a 12-hour clock 14 is two in the afternoon, 0 is midnight and 12 typed with no half of the day chosen is noon. A number no clock shows (99) is not taken and a sentence says so, where it was rounded to the nearest hour the box had (14 became 12) and a time nobody typed was saved.

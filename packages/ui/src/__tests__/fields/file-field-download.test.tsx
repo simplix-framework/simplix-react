@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 async function download(fetchBlobUrl?: FileFieldApi["fetchBlobUrl"]) {
@@ -55,8 +56,17 @@ describe("the download of a file kept in a form", () => {
     expect(addToast).toHaveBeenCalledWith({ type: "error", message: "file.downloadFailed" });
   });
 
-  it("keeps the form on the page where only the public address is known", async () => {
+  it("saves a file of a public address under its own name", async () => {
+    Object.assign(URL, { createObjectURL: () => "blob:read" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, headers: new Headers(), body: null, blob: async () => new Blob(["x"]) })));
     await download();
+    await vi.waitFor(() => expect(clicked).toEqual([{ href: "blob:read", target: "" }]));
+  });
+
+  it("keeps the form on the page where the storage lets nobody read the public address", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    await download();
+    await vi.waitFor(() => expect(clicked).toHaveLength(1));
     expect(clicked).toEqual([{ href: "https://files.example.com/agreement.pdf", target: "_blank" }]);
   });
 });
