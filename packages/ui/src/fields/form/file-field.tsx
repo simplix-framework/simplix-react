@@ -9,7 +9,7 @@ import {
 import { useFlatUIComponents } from '../../provider/ui-provider'
 import { useFileAttachment } from '../file-attachment/use-file-attachment'
 import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
-import { downloadAttachment } from '../file-attachment/download-attachment'
+import { useAttachmentDownload } from '../file-attachment/use-attachment-download'
 import { FileDropzone } from '../file-attachment/atoms/file-dropzone'
 import { FileSection } from '../file-attachment/components/file-section'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
@@ -176,17 +176,9 @@ export function FileField({
     }
   }
 
-  function handleDownload(item: FileAttachmentItem) {
-    // Download ticket address (fetchDownloadUrl) first, then the authenticated path (Bearer via
-    // fetchBlobUrl) + original filename; falls back to public url.
-    void downloadAttachment({
-      attachmentId: item.attachment?.attachmentId,
-      fileName: item.attachment?.originalName ?? item.file?.name,
-      url: item.attachment?.url,
-      fetchBlobUrl: api.fetchBlobUrl,
-      fetchDownloadUrl: api.fetchDownloadUrl,
-    })
-  }
+  // Download ticket address (fetchDownloadUrl) first, then the authenticated path (Bearer via
+  // fetchBlobUrl) + original filename; the public url where the field has neither.
+  const handleDownload = useAttachmentDownload(api)
 
   return (
     <FieldWrapper

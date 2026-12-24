@@ -4,14 +4,17 @@ import { downloadAttachment } from "../../fields/file-attachment/download-attach
 
 describe("downloadAttachment", () => {
   let clicked: { href: string; download: string }[];
+  let targets: string[];
   let revoke: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     clicked = [];
+    targets = [];
     revoke = vi.fn();
     Object.assign(URL, { revokeObjectURL: revoke });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push({ href: this.getAttribute("href") ?? "", download: this.download });
+      targets.push(this.target);
     });
   });
 
@@ -80,7 +83,7 @@ describe("downloadAttachment", () => {
   });
 
   it("saves nothing when fetchBlobUrl rejects", async () => {
-    await downloadAttachment({
+    const saved = await downloadAttachment({
       attachmentId: "att-1",
       url: "/public/att-1",
       fetchBlobUrl: async () => {
@@ -88,6 +91,26 @@ describe("downloadAttachment", () => {
       },
     });
 
+    expect(saved).toBe(false);
     expect(clicked).toEqual([]);
+  });
+
+  it("opens an address of another origin beside the page, which a form half written stands on", async () => {
+    const saved = await downloadAttachment({ url: "https://files.example.com/a.pdf", fileName: "a.pdf" });
+
+    expect(saved).toBe(true);
+    expect(clicked).toEqual([{ href: "https://files.example.com/a.pdf", download: "a.pdf" }]);
+    expect(targets).toEqual(["_blank"]);
+  });
+
+  it("saves an address of its own origin and a blob in the page", async () => {
+    await downloadAttachment({ url: `${window.location.origin}/public/a.pdf` });
+    await downloadAttachment({ attachmentId: "att-1", fetchBlobUrl: async () => `blob:${window.location.origin}/1` });
+
+    expect(targets).toEqual(["", ""]);
+  });
+
+  it("answers false where there is no address at all", async () => {
+    expect(await downloadAttachment({ attachmentId: "att-1", fileName: "a.pdf" })).toBe(false);
   });
 });

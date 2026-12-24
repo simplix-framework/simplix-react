@@ -149,6 +149,8 @@
     "searchOption": "Search...",
     "optionList": "Options",
     "noResults": "No results found.",
+    "optionsDenied": "This account cannot read this list.",
+    "optionsFailed": "The list could not be loaded.",
     "noValue": "No value",
     "expandSearch": "Full search",
     "moreResults": "More matches: keep typing to narrow the list",
@@ -241,6 +243,8 @@
     "custom": "Custom",
     "hour": "Hour",
     "minute": "Minute",
+    "hourUnreadable": "Enter an hour from 0 to 23.",
+    "minuteUnreadable": "Enter a minute from 0 to 59.",
     "am": "AM",
     "pm": "PM",
     "now": "Now",
@@ -264,6 +268,8 @@
     "reset": "Reset",
     "year": "Year",
     "month": "Month",
+    "selectYear": "Select year",
+    "selectMonth": "Select month",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "previousYear": "Previous year",
@@ -402,6 +408,7 @@
     "remove": {
       "title": "Delete file",
       "message": "Delete this file? This cannot be undone.",
+      "messageNamed": "Delete {{fileName}}? This cannot be undone.",
       "confirm": "Delete",
       "cancel": "Cancel",
       "deleting": "Deleting..."
@@ -412,9 +419,11 @@
       "maxAttachments": "Up to {{max}} attachment(s) allowed.",
       "maxFileSize": "File exceeds the {{size}} size limit.",
       "extensionNotAllowed": "The \".{{ext}}\" extension is not allowed.",
-      "mimeNotAllowed": "The \"{{mime}}\" type is not allowed."
+      "mimeNotAllowed": "The \"{{mime}}\" type is not allowed.",
+      "taken": "Accepted types: {{types}}"
     },
     "uploadFailed": "Upload failed",
+    "downloadFailed": "The file could not be downloaded. Try again in a moment.",
     "unknownFile": "Unknown file",
     "crop": {
       "title": "Image Crop",

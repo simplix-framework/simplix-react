@@ -148,6 +148,8 @@
     "searchOption": "検索...",
     "optionList": "選択肢",
     "noResults": "結果が見つかりません。",
+    "optionsDenied": "このアカウントにはこの一覧を表示する権限がありません。",
+    "optionsFailed": "一覧を読み込めませんでした。",
     "noValue": "値なし",
     "expandSearch": "詳細検索",
     "moreResults": "一致する項目がまだあります。入力を続けて絞り込んでください",
@@ -204,14 +206,14 @@
     "rootNode": "ルート",
     "moveTitle": "位置移動",
     "moveDescription": "\"{{name}}\"の新しい親を選択してください",
-    "reorderTitle": "順序変更",
+    "reorderTitle": "順序を変更",
     "reorderDescription": "ドラッグして順序を変更してください",
-    "reorderEmpty": "並び替える項目がありません",
+    "reorderEmpty": "順序を変更する項目がありません",
     "searchPlaceholder": "検索...",
     "confirm": "確認",
     "move": "移動",
     "addChild": "子要素追加",
-    "reorder": "並び替え",
+    "reorder": "順序を変更",
     "expand": "展開",
     "collapse": "折りたたむ",
     "noMatch": "検索に一致する項目はありません。",
@@ -240,6 +242,8 @@
     "custom": "カスタム",
     "hour": "時",
     "minute": "分",
+    "hourUnreadable": "時は0から23まで入力できます。",
+    "minuteUnreadable": "分は0から59まで入力できます。",
     "am": "午前",
     "pm": "午後",
     "now": "今",
@@ -263,6 +267,8 @@
     "reset": "リセット",
     "year": "年",
     "month": "月",
+    "selectYear": "年を選択",
+    "selectMonth": "月を選択",
     "previousMonth": "前の月",
     "nextMonth": "次の月",
     "previousYear": "前の年",
@@ -374,7 +380,7 @@
       "cancel": "アップロードをキャンセル"
     },
     "handle": {
-      "reorder": "並べ替え",
+      "reorder": "順序を変更",
       "reorderDisabled": "失敗またはアップロード中の項目は移動できません"
     },
     "representative": {
@@ -401,6 +407,7 @@
     "remove": {
       "title": "ファイル削除",
       "message": "このファイルを削除しますか？元に戻せません。",
+      "messageNamed": "{{fileName}}を削除しますか？元に戻せません。",
       "confirm": "削除",
       "cancel": "キャンセル",
       "deleting": "削除中..."
@@ -411,9 +418,11 @@
       "maxAttachments": "最大{{max}}個まで添付できます。",
       "maxFileSize": "ファイルが{{size}}の制限を超えています。",
       "extensionNotAllowed": "「.{{ext}}」拡張子は許可されていません。",
-      "mimeNotAllowed": "「{{mime}}」形式は許可されていません。"
+      "mimeNotAllowed": "「{{mime}}」形式は許可されていません。",
+      "taken": "アップロードできる形式: {{types}}"
     },
     "uploadFailed": "アップロード失敗",
+    "downloadFailed": "ファイルをダウンロードできませんでした。しばらくしてからもう一度お試しください。",
     "unknownFile": "不明なファイル",
     "crop": {
       "title": "画像トリミング",

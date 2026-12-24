@@ -11,7 +11,7 @@ import {
 import { useFlatUIComponents } from '../../provider/ui-provider'
 import { useFileAttachment } from '../file-attachment/use-file-attachment'
 import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
-import { downloadAttachment } from '../file-attachment/download-attachment'
+import { useAttachmentDownload } from '../file-attachment/use-attachment-download'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
 import { descriptionLanguageOf, shownDescription } from '../file-attachment/description-language'
@@ -131,6 +131,7 @@ export function ImageField({
 
   // Per-item dialog state
   const [previewTarget, setPreviewTarget] = useState<FileAttachmentItem | null>(null)
+  const download = useAttachmentDownload(api)
   const [editTarget, setEditTarget] = useState<FileAttachmentItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FileAttachmentItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -538,14 +539,7 @@ export function ImageField({
           }
           onDownload={
             previewTarget?.attachment?.attachmentId || previewTarget?.attachment?.url
-              ? () =>
-                  void downloadAttachment({
-                    attachmentId: previewTarget.attachment?.attachmentId,
-                    fileName:
-                      previewTarget.attachment?.originalName ?? previewTarget.file?.name,
-                    url: previewTarget.attachment?.url,
-                    fetchBlobUrl: api.fetchBlobUrl,
-                  })
+              ? () => download(previewTarget)
               : undefined
           }
         />

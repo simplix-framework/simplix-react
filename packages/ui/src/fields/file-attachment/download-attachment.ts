@@ -22,7 +22,10 @@ export interface DownloadAttachmentOptions {
  * (Bearer-carrying fetchBlobUrl) so gated files download for permitted users;
  * and falls back to the public `url` only when no fetcher is provided. Uses an
  * `<a download>` so the saved name is the real filename, not the storage UUID.
- * Best-effort: silently no-ops on fetch failure.
+ *
+ * Answers whether an address was handed to the browser: false when the fetcher
+ * failed or there is no address. A failed fetcher is not made up for with the
+ * public `url`, which answers an error page for a file kept private.
  */
 export async function downloadAttachment({
   attachmentId,
@@ -30,7 +33,7 @@ export async function downloadAttachment({
   url,
   fetchBlobUrl,
   fetchDownloadUrl,
-}: DownloadAttachmentOptions): Promise<void> {
+}: DownloadAttachmentOptions): Promise<boolean> {
   const name = fileName ?? 'download'
   let href: string | undefined
   let isObjectUrl = false
@@ -45,13 +48,14 @@ export async function downloadAttachment({
       href = url
     }
   } catch {
-    return
+    return false
   }
 
-  if (!href) return
+  if (!href) return false
 
   saveHref(href, name)
   if (isObjectUrl) URL.revokeObjectURL(href)
+  return true
 }
 
 /**
@@ -67,10 +71,26 @@ export function saveBlob(blob: Blob, fileName: string): void {
   }
 }
 
+/**
+ * Whether the browser would leave the page for the address: it ignores `download` on another
+ * origin and opens the address where the link stands. A `blob:` or `data:` address is saved.
+ */
+function leavesThePage(href: string): boolean {
+  try {
+    const { protocol, origin } = new URL(href, window.location.href)
+    return protocol.startsWith('http') && origin !== window.location.origin
+  } catch {
+    return false
+  }
+}
+
 function saveHref(href: string, name: string): void {
   const anchor = document.createElement('a')
   anchor.href = href
   anchor.download = name
+  // A page with a form half written is never given up for a file: an address of another origin
+  // opens beside it, where the browser saves it or shows it as the server says.
+  if (leavesThePage(href)) anchor.target = '_blank'
   anchor.rel = 'noopener'
   document.body.appendChild(anchor)
   anchor.click()

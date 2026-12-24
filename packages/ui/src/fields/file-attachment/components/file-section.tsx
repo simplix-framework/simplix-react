@@ -19,7 +19,7 @@ import { FileTypeIcon } from '../atoms/file-type-icon'
 import { FileThumbnail } from '../atoms/file-thumbnail'
 import { FileActionButton } from './file-action-button'
 import { useResolvedImageSrc } from '../use-resolved-image-src'
-import { downloadAttachment } from '../download-attachment'
+import { useAttachmentDownload } from '../use-attachment-download'
 import { shownDescription } from '../description-language'
 import type { FileAttachmentItem } from '../types'
 import {
@@ -96,6 +96,7 @@ function SortableFileListItem({
   // Only image rows fetch - passing no attachmentId for file rows stops the hook from
   // calling the (image-only) thumbnail endpoint, which 500s for non-image files.
   const isImageRow = type === 'image'
+  const download = useAttachmentDownload({ fetchBlobUrl, fetchDownloadUrl })
   const resolvedSrc = useResolvedImageSrc({
     preview: isImageRow ? item.preview : undefined,
     attachmentId: isImageRow ? item.attachment?.attachmentId : undefined,
@@ -144,15 +145,7 @@ function SortableFileListItem({
         <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
       {item.status === 'completed' && type === 'file' && (
-        <FileActionButton kind="download" onClick={() => {
-          void downloadAttachment({
-            attachmentId: item.attachment?.attachmentId,
-            fileName: item.attachment?.originalName ?? item.file?.name,
-            url: item.attachment?.url,
-            fetchBlobUrl,
-            fetchDownloadUrl,
-          })
-        }} />
+        <FileActionButton kind="download" onClick={() => download(item)} />
       )}
       {item.status === 'completed' && (
         <FileActionButton kind="edit" onClick={() => onEdit(item.localId)} />
