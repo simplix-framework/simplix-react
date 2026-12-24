@@ -350,6 +350,8 @@ import { Button } from "@simplix-react/ui";
 
 `FileField`와 `ImageField`의 파일 행은 편집하는 곳이 아니라 읽는 곳이므로 화면 언어를 따릅니다. 파일 설명은 화면 로케일의 설명을 표시합니다. 화면 로케일의 설명이 없으면 폼의 편집 언어(`selectedLanguage`)로 입력한 설명을 표시하므로, 편집 언어로만 입력한 설명도 행에 보입니다. 그 설명도 없으면 `languages` 순서에서 설명이 있는 첫 언어의 설명을 표시합니다. 파일을 업로드하는 동안에는 전송 구현이 진행률을 알리면 진행 막대 옆에 전송 비율과 전송한 크기를 표시합니다(「업로드 중 · 42% · 3.4 / 8 MB」). 업로드를 마칠 때까지 진행률을 알리지 않는 전송 구현에서는 「업로드 중」과 값 없이 움직이는 막대만 표시합니다.
 
+언어별로 값을 하나씩 받는 필드(`I18nTextField`, `I18nTextareaField`, `PlateEditorI18nField`)는 언어 선택기를 설치 환경에서 정한 자리에 표시합니다. 자리는 `UIProvider`의 `defaults.languageSelectorPlacement`로 정하고, 필드의 `languageSelectorPlacement`로 필드마다 바꿀 수 있습니다. `"label"`(기본값)이면 라벨 행에 표시합니다. `"inset"`이면 컨트롤 안쪽 끝에 표시합니다. 한 줄 필드는 그 자리에 선택 목록을 표시하고, 편집기를 포함한 여러 줄 필드는 언어 목록을 세로로 표시하므로 한 폼에서 같은 종류의 필드는 같은 선택기를 씁니다. 편집기 도구 모음은 단축키를 사용자의 키보드에 적힌 이름으로 안내하며, 이름은 `keyHint`로 만듭니다(`keyHint("mod+b")`는 Windows와 Linux에서 「Ctrl+B」, Mac에서 「Cmd+B」).
+
 ### 4단계: 상세 화면 만들기
 
 읽기 전용 표시는 `CrudDetail`과 `DetailFields`로 구성하세요.

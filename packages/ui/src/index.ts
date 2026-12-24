@@ -753,6 +753,7 @@ export { buildSearchableParams } from "@simplix-react/headless";
 // application declares. Three of them were written, used internally, and never reached this line,
 // so a screen that needed one either hand-rolled it or reached past the package.
 export { formatBytes } from "./utils/format-bytes";
+export { isApplePlatform, keyHint } from "./utils/key-hint";
 export { generateLocalId } from "./utils/local-id";
 export {
   to12Hour,

@@ -13,6 +13,7 @@ import { Plate, usePlateEditor } from 'platejs/react'
 import { KEYS } from 'platejs'
 
 import { useTranslation } from '@simplix-react/i18n/react'
+import { keyHint } from '../../utils/key-hint'
 import type { PlateEditorStandardProps } from './types'
 import { EMPTY_EDITOR_VALUE, DEFAULT_IMAGE_CONFIG } from './types'
 import { EditorContainer, EditorWrapper, Editor } from './components/editor-container'
@@ -49,6 +50,7 @@ export function PlateEditorStandard({
   readOnly = false,
   disabled = false,
   className,
+  style,
   defaultHeight = 250,
   minHeight = 150,
   maxHeight,
@@ -131,7 +133,7 @@ export function PlateEditorStandard({
   }
 
   return (
-    <EditorWrapper className={className} disabled={disabled}>
+    <EditorWrapper className={className} style={style} disabled={disabled}>
       <Plate
         editor={editor}
         onChange={({ value: newValue }) => {
@@ -149,31 +151,31 @@ export function PlateEditorStandard({
             <ToolbarGroup>
               <MarkToolbarButton
                 nodeType={KEYS.bold}
-                tooltip={`${t('plateEditor.toolbar.bold')} (Cmd+B)`}
+                tooltip={`${t('plateEditor.toolbar.bold')} (${keyHint('mod+b')})`}
               >
                 <Bold className="h-3.5 w-3.5" />
               </MarkToolbarButton>
               <MarkToolbarButton
                 nodeType={KEYS.italic}
-                tooltip={`${t('plateEditor.toolbar.italic')} (Cmd+I)`}
+                tooltip={`${t('plateEditor.toolbar.italic')} (${keyHint('mod+i')})`}
               >
                 <Italic className="h-3.5 w-3.5" />
               </MarkToolbarButton>
               <MarkToolbarButton
                 nodeType={KEYS.underline}
-                tooltip={`${t('plateEditor.toolbar.underline')} (Cmd+U)`}
+                tooltip={`${t('plateEditor.toolbar.underline')} (${keyHint('mod+u')})`}
               >
                 <Underline className="h-3.5 w-3.5" />
               </MarkToolbarButton>
               <MarkToolbarButton
                 nodeType={KEYS.strikethrough}
-                tooltip={`${t('plateEditor.toolbar.strikethrough')} (Cmd+Shift+X)`}
+                tooltip={`${t('plateEditor.toolbar.strikethrough')} (${keyHint('mod+shift+x')})`}
               >
                 <Strikethrough className="h-3.5 w-3.5" />
               </MarkToolbarButton>
               <MarkToolbarButton
                 nodeType={KEYS.code}
-                tooltip={`${t('plateEditor.toolbar.code')} (Cmd+E)`}
+                tooltip={`${t('plateEditor.toolbar.code')} (${keyHint('mod+e')})`}
               >
                 <Code className="h-3.5 w-3.5" />
               </MarkToolbarButton>
@@ -214,7 +216,7 @@ export function PlateEditorStandard({
                 </>
               )}
               <ToolbarButton
-                tooltip={`${t('plateEditor.toolbar.codeBlock')} (Cmd+Alt+8)`}
+                tooltip={`${t('plateEditor.toolbar.codeBlock')} (${keyHint('mod+alt+8')})`}
                 onClick={handleCodeBlockToggle}
               >
                 <FileCode className="h-3.5 w-3.5" />

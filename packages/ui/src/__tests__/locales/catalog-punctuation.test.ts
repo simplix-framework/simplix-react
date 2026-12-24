@@ -33,11 +33,29 @@ function entries(node: unknown, prefix = ""): [string, string][] {
   return [];
 }
 
+/**
+ * Both forms of a Korean particle after a value the message is filled with: `{{name}}(으)로`,
+ * `{{entity}}을(를)`. A reader sees the brackets; the sentence is written so that the particle
+ * follows a word of its own.
+ */
+const BOTH_PARTICLE_FORMS = /\}\}\s?(\(으\)로|\(이\)|[을이은와]\([를가는과]\))/;
+
 describe("the framework's message catalogs", () => {
   const files = catalogs();
 
   it("are found, so the scan below cannot pass over nothing", () => {
     expect(files.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("write one particle after a filled value in Korean, never both forms in brackets", () => {
+    const hits = files
+      .filter((file) => file.endsWith("ko.json"))
+      .flatMap((file) =>
+        entries(JSON.parse(readFileSync(file, "utf-8")))
+          .filter(([, text]) => BOTH_PARTICLE_FORMS.test(text))
+          .map(([key]) => `${relative(packagesDir, file)} ${key}`),
+      );
+    expect(hits).toEqual([]);
   });
 
   it("hold no em dash in any message, in any locale", () => {

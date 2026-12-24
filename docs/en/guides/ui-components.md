@@ -361,6 +361,8 @@ All fields share common props: `label`, `error`, `description`, `required`, `dis
 
 A file's row in `FileField` and `ImageField` is read, not edited, so it follows the screen. Its description is shown in the reader's language (the locale of the screen); when that language holds none, in the language the form edits in (`selectedLanguage`), so a text just typed in that language alone is seen on the row; and otherwise in the first of `languages` that holds one. While a file is uploaded, the row states the share and what was sent of the file's size beside its bar (「Uploading · 42% · 3.4 / 8 MB」) once the transport reports progress. A transport that reports nothing until the upload is complete leaves 「Uploading」 and a bar that moves without a value.
 
+The fields that hold one value per language (`I18nTextField`, `I18nTextareaField`, `PlateEditorI18nField`) draw their language selector where the installation puts it: `UIProvider` `defaults.languageSelectorPlacement`, or the field's own `languageSelectorPlacement`. Under `"label"` (the default) the selector stands in the label row. Under `"inset"` it stands inside the control, at its inline end: a field of one line draws a select there, and a field of many lines, the editor included, draws the column of languages, so one form shows the same selector for the same kind of field. The editor's toolbar names a shortcut as the reader's keyboard labels it, through `keyHint` (`keyHint("mod+b")` is 「Ctrl+B」 on Windows and Linux and 「Cmd+B」 on a Mac).
+
 ### Step 4: Build a Detail View
 
 Use `CrudDetail` with `DetailFields` for read-only display:

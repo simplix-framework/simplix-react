@@ -3,6 +3,7 @@
  * Common type definitions for plate editor components
  */
 
+import type { CSSProperties } from 'react'
 import type { Value } from 'platejs'
 
 // Re-export Value type for consumers
@@ -34,6 +35,11 @@ export interface PlateEditorBaseProps {
   disabled?: boolean
   /** Additional CSS class */
   className?: string
+  /**
+   * Inline style of the editor's frame, the box that holds the toolbar and the content. A field
+   * that draws a part inside the frame keeps the toolbar and the text clear of it with a padding here.
+   */
+  style?: CSSProperties
   /** Default (initial) height of the editor */
   defaultHeight?: number | string
   /** Minimum height of the editor */
