@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { Calendar, type CalendarDayState } from "../controls";
@@ -50,6 +50,12 @@ export interface DatePickerProps {
    * `htmlFor` at it — without it the label names nothing.
    */
   id?: string;
+  /**
+   * The id of the element that names the field: the trigger is then read as that name and what is chosen.
+   * With {@link DatePickerProps.id} and a `<label htmlFor>` alone, what is chosen is read as the trigger's description,
+   * since the label's text stands in place of the trigger's own.
+   */
+  "aria-labelledby"?: string;
   /** Currently selected date. */
   value: Date | undefined;
   /** Called when the date changes. */
@@ -152,6 +158,7 @@ export interface DatePickerProps {
  */
 export function DatePicker({
   id,
+  "aria-labelledby": ariaLabelledBy,
   value,
   onChange,
   placeholder,
@@ -180,6 +187,7 @@ export function DatePicker({
   const bcp47 = toBcp47(locale);
   const yearFirst = isYearFirstLocale(locale);
   const defaultPlaceholder = placeholder ?? t(showTime ? "date.pickDateTime" : "date.pickDate");
+  const valueId = useId();
 
   // Default view month: the display zone's current wall clock when zoned, else now.
   const defaultView = useCallback(
@@ -363,6 +371,8 @@ export function DatePicker({
         <button
           id={id}
           type="button"
+          aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
+          aria-describedby={id && !ariaLabelledBy && value ? valueId : undefined}
           disabled={disabled}
           data-empty={!value}
           className={cn(
@@ -374,7 +384,7 @@ export function DatePicker({
           {...slotAttributes(datePickerTriggerStyle, { clearable: isClearable })}
         >
           <CalendarDotIcon className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate" {...slotAttributes(datePickerLabelStyle, {})}>
+          <span id={valueId} className="flex-1 truncate" {...slotAttributes(datePickerLabelStyle, {})}>
             {value
               ? showTime
                 ? formatDateTime(value, bcp47)

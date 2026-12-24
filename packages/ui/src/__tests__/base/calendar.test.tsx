@@ -276,9 +276,9 @@ describe("the days a caller closes or marks", () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
-  it("leaves an ordinary day as it was", () => {
+  it("reads an ordinary day by its date alone, open as it was", () => {
     render(<Calendar month={JANUARY} dayState={dayState} />);
-    expect(day("9").getAttribute("aria-label")).toBeNull();
+    expect(day("9").getAttribute("aria-label")).toBe("Tuesday, January 9, 2024");
     expect(day("9").getAttribute("aria-disabled")).toBeNull();
   });
 

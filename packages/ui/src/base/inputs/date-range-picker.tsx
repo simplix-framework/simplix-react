@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { Calendar, type CalendarDayState, type DateRange } from "../controls/calendar";
@@ -59,6 +59,12 @@ export interface DateRangePickerProps {
    * `htmlFor` at it — without it the label names nothing.
    */
   id?: string;
+  /**
+   * The id of the element that names the field: the trigger is then read as that name and what is chosen.
+   * With {@link DateRangePickerProps.id} and a `<label htmlFor>` alone, what is chosen is read as the trigger's description,
+   * since the label's text stands in place of the trigger's own.
+   */
+  "aria-labelledby"?: string;
   /** Currently selected date range. */
   value: DateRange;
   /** Called when the range changes. */
@@ -99,6 +105,7 @@ export interface DateRangePickerProps {
  */
 export function DateRangePicker({
   id,
+  "aria-labelledby": ariaLabelledBy,
   value,
   onChange,
   placeholder,
@@ -115,6 +122,7 @@ export function DateRangePicker({
   const bcp47 = toBcp47(locale);
   const yearFirst = isYearFirstLocale(locale);
   const defaultPlaceholder = placeholder ?? t("date.pickDateRange");
+  const valueId = useId();
 
   // On mobile the overlay centers as a dialog and a two-month layout cannot fit,
   // so fall back to a single visible calendar there.
@@ -307,13 +315,15 @@ export function DateRangePicker({
         <button
           id={id}
           type="button"
+          aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
+          aria-describedby={id && !ariaLabelledBy && value.from ? valueId : undefined}
           disabled={disabled}
           data-empty={!value.from}
           className="inline-flex h-9 w-full items-center justify-start disabled:cursor-not-allowed"
           {...slotAttributes(dateRangePickerTriggerStyle, { clearable: isClearable })}
         >
           <CalendarDotsIcon className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate" {...slotAttributes(dateRangePickerLabelStyle, {})}>
+          <span id={valueId} className="flex-1 truncate" {...slotAttributes(dateRangePickerLabelStyle, {})}>
             {displayText ?? defaultPlaceholder}
           </span>
         </button>

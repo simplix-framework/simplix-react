@@ -514,7 +514,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         aria-disabled={closed || undefined}
                         // The chosen days are coloured alone otherwise, which neither a screen reader nor forced colors tells.
                         aria-pressed={isSelected || inRange || isStart || isEnd || inSelectedWeek || undefined}
-                        aria-label={state ? `${longDay.format(date)}, ${state.reason}` : undefined}
+                        aria-current={isToday ? "date" : undefined}
+                        // The bare number says neither the weekday nor the month of the day it stands for.
+                        aria-label={state ? `${longDay.format(date)}, ${state.reason}` : longDay.format(date)}
                         title={state?.reason}
                         onClick={closed ? undefined : () => handleDayClick(date)}
                         onMouseEnter={mode === "week" ? () => setHoveredDate(date) : undefined}
