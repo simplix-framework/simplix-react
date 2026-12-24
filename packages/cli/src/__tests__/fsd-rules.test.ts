@@ -138,6 +138,93 @@ describe("validateFsdRules", () => {
     expect(result.errors.filter((e) => e.includes("features/ imports from widgets/")).length).toBe(2);
   });
 
+  it("passes a locale namespace named after a layer", async () => {
+    // `locales/widgets/en.json` is the translation file of the namespace `widgets`, not the layer.
+    await mkdir(join(tempDir, "src/shared/ui"), { recursive: true });
+    await mkdir(join(tempDir, "src/features/call"), { recursive: true });
+    await mkdir(join(tempDir, "src/widgets"), { recursive: true });
+    await mkdir(join(tempDir, "src/locales/widgets"), { recursive: true });
+    await mkdir(join(tempDir, "src/locales/features"), { recursive: true });
+    await writeFile(join(tempDir, "src/shared/ui/notice.tsx"), [
+      'import en from "../../locales/widgets/en.json";',
+      'import ko from "../../locales/features/ko.json";',
+      'import aliased from "@/locales/widgets/ja.json";',
+    ].join("\n"));
+    await writeFile(join(tempDir, "src/features/call/model.ts"), 'import en from "../../locales/widgets/en.json";\n');
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors).toEqual([]);
+    expect(result.passes).toContain("FSD: shared/ has no features/widgets imports");
+    expect(result.passes).toContain("FSD: features/ has no widgets/ imports");
+  });
+
+  it("passes a folder of a lower layer that is named after a layer", async () => {
+    await mkdir(join(tempDir, "src/shared/lib/widgets"), { recursive: true });
+    await writeFile(join(tempDir, "src/shared/lib/table.ts"), 'import { cell } from "./widgets/cell";\n');
+    await writeFile(join(tempDir, "src/shared/lib/widgets/cell.ts"), "export const cell = 1;\n");
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("reports a layer import from any depth, by where it resolves", async () => {
+    await mkdir(join(tempDir, "src/shared/ui/deep"), { recursive: true });
+    await mkdir(join(tempDir, "src/features/call"), { recursive: true });
+    await writeFile(join(tempDir, "src/shared/ui/deep/a.ts"), [
+      'import { Bar } from "../../../widgets/bar";',
+      'import { model } from "../../../features/call/model";',
+    ].join("\n"));
+    await writeFile(join(tempDir, "src/features/call/model.ts"), 'import { Bar } from "../../widgets/bar/index.js";\n');
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors.filter((e) => e.startsWith("shared/ imports from"))).toHaveLength(2);
+    expect(result.errors.filter((e) => e.startsWith("features/ imports from widgets/"))).toHaveLength(1);
+  });
+
+  it("reports an import of the layer folder itself", async () => {
+    await mkdir(join(tempDir, "src/shared"), { recursive: true });
+    await mkdir(join(tempDir, "src/widgets"), { recursive: true });
+    await writeFile(join(tempDir, "src/widgets/index.ts"), "export const Bar = 1;\n");
+    await writeFile(join(tempDir, "src/shared/util.ts"), 'import { Bar } from "../widgets";\n');
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toContain("shared/ imports from ../widgets");
+  });
+
+  it("passes a source file named after a layer, which is no layer folder", async () => {
+    await mkdir(join(tempDir, "src/shared"), { recursive: true });
+    await writeFile(join(tempDir, "src/widgets.ts"), "export const names = [];\n");
+    await writeFile(join(tempDir, "src/shared/util.ts"), 'import { names } from "../widgets";\n');
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("keeps the meaning of a bare layer import, and passes another package's subpath", async () => {
+    await mkdir(join(tempDir, "src/shared"), { recursive: true });
+    await writeFile(join(tempDir, "src/shared/bare.ts"), [
+      'import { a } from "widgets/bar";',
+      'import { b } from "@/features/call";',
+      'import { c } from "src/widgets/bar";',
+    ].join("\n"));
+    await writeFile(join(tempDir, "src/shared/packages.ts"), [
+      'import { d } from "@scope/other-module/widgets";',
+      'import { e } from "@scope/ui-kit/widgets/table";',
+      'import { f } from "some-widgets/list";',
+    ].join("\n"));
+
+    const result = makeResult();
+    await validateFsdRules(tempDir, result);
+    expect(result.errors).toHaveLength(3);
+    expect(result.errors.every((e) => e.includes("bare.ts"))).toBe(true);
+  });
+
   it("ignores lines without import/require", async () => {
     const featuresDir = join(tempDir, "src/features");
     await mkdir(featuresDir, { recursive: true });
