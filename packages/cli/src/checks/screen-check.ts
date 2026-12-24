@@ -201,11 +201,18 @@ export function formProblems(file: string, text: string, facts: ScreenFacts): Sc
       error(`"${entry.name}" allows ${length} characters and is drawn as single-line text; its kind is longText from ${LONG_TEXT_MIN_LENGTH}`);
     }
   }
-  if (entries.some((one) => one.kind === "reference") && !/\bsearches\s*:/.test(text)) {
-    error(
-      "the form edits a reference and passes the contract no `searches`, so the key is typed as text; " +
-        "name the picker for that entity in `scaffold.referencePickers` and regenerate, or pass the search",
-    );
+  const references = entries.filter((one) => one.kind === "reference");
+  if (references.length > 0 && !/\bsearches\s*:/.test(text)) {
+    // A form that draws the reference with a control of its own hands that control over by the field's
+    // name (`{ hostId: hosts }`): the field table and the request body name the field too, and draw nothing.
+    const drawing = text.replace(FIELD_TABLE, "").replace(bodyStatementOf(text), "");
+    const typed = references.filter((one) => !new RegExp(`(?<![.\\w])${one.name}\\s*:`).test(drawing));
+    if (typed.length > 0) {
+      error(
+        "the form edits a reference and passes the contract no `searches`, so the key is typed as text; " +
+          "name the picker for that entity in `scaffold.referencePickers` and regenerate, or pass the search",
+      );
+    }
   }
   return problems;
 }

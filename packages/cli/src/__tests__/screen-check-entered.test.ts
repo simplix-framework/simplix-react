@@ -43,3 +43,25 @@ describe("a form and a required field it has no entry for", () => {
     expect(formProblems("form.tsx", text, facts).map((one) => one.message)).toEqual(['"siteId" is required by the create body and its entry lacks `required: true`']);
   });
 });
+
+describe("a form that edits a reference without the contract's searches", () => {
+  const host = `  { name: "hostId", kind: "reference", peekKind: "userAccount", nameField: "hostName", required: true },`;
+  const delegate = `  { name: "delegateId", kind: "reference", peekKind: "userAccount", nameField: "delegateName", required: true },`;
+  const only: ScreenFacts = { ...facts, createRequired: [] };
+  const refused = ["the form edits a reference and passes the contract no `searches`, so the key is typed as text; name the picker for that entity in `scaffold.referencePickers` and regenerate, or pass the search"];
+
+  it("leaves a form that draws every reference with a control of its own", () => {
+    const text = `${table(host, delegate)}\nconst fields = Fields.map((field) => withStaffTrees(contract.formField(field, row), { hostId: hosts, delegateId: delegates }));\nconst body = written;`;
+    expect(formProblems("form.tsx", text, only)).toEqual([]);
+  });
+
+  it("refuses a form that draws one of two references itself", () => {
+    const text = `${table(host, delegate)}\nconst fields = Fields.map((field) => withStaffTrees(contract.formField(field, row), { hostId: hosts }));\nconst body = written;`;
+    expect(formProblems("form.tsx", text, only).map((one) => one.message)).toEqual(refused);
+  });
+
+  it("takes neither a read of the value nor the request body for a control", () => {
+    const text = `${table(host)}\nconst stored = String(row?.hostId ?? "");\nconst body = { hostId: stored, ...written };`;
+    expect(formProblems("form.tsx", text, only).map((one) => one.message)).toEqual(refused);
+  });
+});
