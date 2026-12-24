@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `useZoneToday` takes `now`, which reads the present moment in epoch milliseconds, for an application that knows its server's time: a device whose clock is wrong started the day on its own. The day and the turn at midnight are judged by it, and a clock learned after the first draw corrects the day on the next render.
 - `namedBlobOf(response)` answers the bytes of a response as a `File` under the name its `Content-Disposition` gives, for an attachment transport's `fetchBlob`, and `savedFileName(blob, known)` is the name a file is saved under: the known one, the one of the bytes, or one of its kind and type (`image.jpg`), the same in every language.
 - `useRecordOnPhone(openForm)` and `openFormOf(view, id)`: whether a record is drawn as the page because the window is a phone's, held while a form is open. `ListDetail` and the console kit's `CrudPage` read this one rule.
 - `Button` takes `disabledReason`: a disabled button with a reason is `aria-disabled` in place of `disabled`, takes the focus, does nothing when pressed, and shows the reason in a tooltip on a hover, on the focus and on a press.
