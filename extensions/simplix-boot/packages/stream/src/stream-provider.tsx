@@ -434,6 +434,12 @@ export function StreamProvider({
 
     let currentHandlers: { es: EventSource; handlers: [string, EventListener][] } | null = null;
 
+    // Set from `pagehide` until the page is shown again from the back/forward cache.
+    let parked = false;
+    // Names the connections asked for before the page was last left. A connect() that was waiting
+    // for its ticket then finds another number here and opens nothing.
+    let connectEpoch = 0;
+
     function cleanupEventSource() {
       if (currentHandlers) {
         const { es, handlers } = currentHandlers;
@@ -461,6 +467,9 @@ export function StreamProvider({
     }
 
     function reconnect() {
+      // A page that was left holds no connection (see park() below): nothing is made anew until
+      // the page is shown again.
+      if (parked) return;
       // Idempotent: es.onerror and the heartbeat watchdog can both fire
       // concurrently. Without this guard, two setTimeouts would each spawn
       // an EventSource, doubling on every cycle.
@@ -511,9 +520,14 @@ export function StreamProvider({
       return syncConfigRef.current !== null && subscriptionRegistryRef.current.size > 0;
     }
 
-    async function connect() {
+    /**
+     * Opens the connection. `again` says the page had a connection before this one (a page shown
+     * again from the back/forward cache), so consumers are told of a reconnection.
+     */
+    async function connect(again = false) {
+      const epoch = connectEpoch;
       setConnectionStatus((prev) =>
-        prev === "disconnected" || retryCountRef.current > 0 ? "reconnecting" : "connecting",
+        again || prev === "disconnected" || retryCountRef.current > 0 ? "reconnecting" : "connecting",
       );
 
       // EventSource does not support custom headers; pass timezone as query param
@@ -531,7 +545,8 @@ export function StreamProvider({
               .then((r) => (r.ok ? r.json() : null))
               .then((body) => (body as { ticket?: string } | null)?.ticket ?? null)
               .catch(() => null));
-        if (cancelled) return;
+        // The page was left while the ticket was on its way: this connection is not opened.
+        if (cancelled || epoch !== connectEpoch) return;
         if (ticket) {
           connectUrl += `&ticket=${encodeURIComponent(ticket)}`;
         }
@@ -629,21 +644,80 @@ export function StreamProvider({
       };
     }
 
-    void connect();
-
     // Heartbeat watchdog: if no activity for timeout, force reconnect.
     // Vite proxy may keep the TCP connection alive after the backend dies,
     // so EventSource onerror never fires. This watchdog detects that case.
-    heartbeatWatchdogRef.current = setInterval(() => {
-      const elapsed = Date.now() - lastHeartbeatRef.current;
-      if (elapsed > heartbeatTimeoutMs && eventSourceRef.current) {
-        console.warn("[stream] Heartbeat timeout, forcing reconnect");
-        reconnect();
+    function startWatchdog() {
+      if (heartbeatWatchdogRef.current) return;
+      heartbeatWatchdogRef.current = setInterval(() => {
+        const elapsed = Date.now() - lastHeartbeatRef.current;
+        if (elapsed > heartbeatTimeoutMs && eventSourceRef.current) {
+          console.warn("[stream] Heartbeat timeout, forcing reconnect");
+          reconnect();
+        }
+      }, 5_000);
+    }
+
+    /**
+     * Closes the connection of a page that is being left, and keeps it closed.
+     *
+     * A page the browser keeps after a navigation away (the back/forward cache) is not unmounted,
+     * so the cleanup below never runs for it and its EventSource stayed open. Over HTTP/1.1 a
+     * browser gives an origin six connections: six pages left behind held all six, and every
+     * request of the page in front waited for one. Over HTTP/2 each such page still costs the
+     * server a connection and a session nobody reads.
+     *
+     * Leaving is no failure: the retry counter is not touched and nothing is scheduled. A tab that
+     * is only hidden or minimized is not left (no `pagehide`), and keeps its connection.
+     */
+    function park() {
+      if (parked) return;
+      parked = true;
+      connectEpoch += 1;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
       }
-    }, 5_000);
+      if (heartbeatWatchdogRef.current) {
+        clearInterval(heartbeatWatchdogRef.current);
+        heartbeatWatchdogRef.current = null;
+      }
+      if (heartbeatThrottleTimer) {
+        clearTimeout(heartbeatThrottleTimer);
+        heartbeatThrottleTimer = null;
+      }
+      cleanupEventSource();
+    }
+
+    /**
+     * Connects a page shown again from the back/forward cache, as its first connection was made:
+     * a new ticket, a new session, and the subscriptions sent to it. The status goes through
+     * "reconnecting" to "connected", which is what a consumer takes for a reconnection, so a
+     * restored screen reads again what it missed while it was away. A page shown for the first
+     * time (`persisted` false) is connected by the mount and needs nothing here.
+     */
+    function resume(event: PageTransitionEvent) {
+      if (!parked || !event.persisted) return;
+      parked = false;
+      // The new connection gets the time a first one gets before the watchdog doubts it, and a
+      // reader of the heartbeat's age starts from now, not from before the page was left.
+      lastHeartbeatRef.current = Date.now();
+      setLastHeartbeat(lastHeartbeatRef.current);
+      startWatchdog();
+      void connect(true);
+    }
+
+    const page = typeof window !== "undefined" && typeof window.addEventListener === "function" ? window : null;
+    page?.addEventListener("pagehide", park);
+    page?.addEventListener("pageshow", resume);
+
+    void connect();
+    startWatchdog();
 
     return () => {
       cancelled = true;
+      page?.removeEventListener("pagehide", park);
+      page?.removeEventListener("pageshow", resume);
       reconnectRef.current = null;
       if (retryTimerRef.current) {
         clearTimeout(retryTimerRef.current);

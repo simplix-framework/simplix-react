@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, cleanup } from "@testing-library/react";
 import { createElement, type ComponentProps, type ReactNode } from "react";
 
 import { StreamProvider, useStreamApi, useStreamContext, useStreamStatus } from "../stream-provider";
@@ -94,6 +94,9 @@ describe("StreamProvider", () => {
   });
 
   afterEach(() => {
+    // Every provider is unmounted with its test: one left mounted keeps listening to the window,
+    // and would answer the page events of a later test.
+    cleanup();
     vi.useRealTimers();
     globalThis.EventSource = originalEventSource;
     globalThis.fetch = originalFetch;
@@ -557,6 +560,173 @@ describe("StreamProvider", () => {
       );
 
       consoleWarnSpy.mockRestore();
+    });
+  });
+
+  describe("a page that is left and shown again", () => {
+    /** `pagehide` or `pageshow`, as the browser sends it for a page it keeps (`persisted`) or not. */
+    const pageEvent = (type: "pagehide" | "pageshow", persisted: boolean) => Object.assign(new Event(type), { persisted });
+    const leave = (persisted = true) => act(() => { window.dispatchEvent(pageEvent("pagehide", persisted)); });
+    const show = (persisted = true) => act(() => { window.dispatchEvent(pageEvent("pageshow", persisted)); });
+    const connected = (es: MockEventSource, sessionId: string) =>
+      act(() => { es.__emit("connected", JSON.stringify({ payload: { sessionId } })); });
+
+    it("closes the connection on pagehide, schedules no reconnection and counts no retry", () => {
+      // No jitter, so the wait after a failure says how many retries were counted: 1 s after none.
+      const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+      renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      const first = MockEventSource.latest!;
+      connected(first, "sess-1");
+
+      leave();
+      expect(first.readyState).toBe(2); // CLOSED
+      act(() => { vi.advanceTimersByTime(120_000); });
+      expect(MockEventSource.instances.length).toBe(1);
+
+      show();
+      expect(MockEventSource.instances.length).toBe(2);
+      // The first failure after the return waits the first backoff step: leaving counted nothing.
+      act(() => { MockEventSource.latest!.__triggerError(); });
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(MockEventSource.instances.length).toBe(2);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(MockEventSource.instances.length).toBe(3);
+      random.mockRestore();
+    });
+
+    it("closes the connection of a page that is unloaded as well (pagehide, not persisted)", () => {
+      renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      leave(false);
+      expect(MockEventSource.latest!.readyState).toBe(2);
+      act(() => { vi.advanceTimersByTime(60_000); });
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("reconnects nothing while the page is away: no error, no heartbeat timeout, no waiting retry", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      renderHook(() => useStreamContext(), { wrapper: createWrapper({ heartbeatTimeoutMs: 5000 }) });
+      const first = MockEventSource.latest!;
+      // A retry is already waiting when the page is left.
+      act(() => { first.__triggerError(); });
+      leave();
+      act(() => { first.__triggerError(); });
+      act(() => { vi.advanceTimersByTime(120_000); });
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(warn).not.toHaveBeenCalledWith("[stream] Heartbeat timeout, forcing reconnect");
+      warn.mockRestore();
+    });
+
+    it("opens no connection whose ticket arrives after the page was left, and asks a new ticket on the return", async () => {
+      const answers: ((ticket: string | null) => void)[] = [];
+      const requestTicket = vi.fn(() => new Promise<string | null>((resolve) => { answers.push(resolve); }));
+      renderHook(() => useStreamContext(), { wrapper: createWrapper({ ticketUrl: "/api/stream/ticket", requestTicket }) });
+      expect(requestTicket).toHaveBeenCalledTimes(1);
+
+      leave();
+      await act(async () => { answers[0]("ticket-of-the-page-left"); });
+      expect(MockEventSource.instances.length).toBe(0);
+
+      show();
+      expect(requestTicket).toHaveBeenCalledTimes(2);
+      await act(async () => { answers[1]("ticket-of-the-return"); });
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(MockEventSource.latest!.url).toContain("ticket=ticket-of-the-return");
+    });
+
+    it("opens one new connection on a persisted pageshow, as a reconnection, and sends the subscriptions to its session", async () => {
+      const { result } = renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      act(() => { result.current.registerSubscription("sub-1", { resource: "events" }); });
+      connected(MockEventSource.latest!, "sess-1");
+      await act(async () => { vi.advanceTimersByTime(100); });
+      expect(result.current.connectionStatus).toBe("connected");
+      const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+      const sentTo = () => fetchMock.mock.calls.map((call) => String(call[0]));
+      expect(sentTo()).toEqual(["/api/stream/sessions/sess-1/subscriptions"]);
+
+      leave();
+      expect(result.current.sessionId).toBeNull();
+      show();
+      expect(MockEventSource.instances.length).toBe(2);
+      // What a consumer takes for a reconnection: "reconnecting", then "connected".
+      expect(result.current.connectionStatus).toBe("reconnecting");
+      connected(MockEventSource.latest!, "sess-2");
+      await act(async () => { vi.advanceTimersByTime(100); });
+      expect(result.current.connectionStatus).toBe("connected");
+      expect(result.current.sessionId).toBe("sess-2");
+      expect(sentTo()).toEqual(["/api/stream/sessions/sess-1/subscriptions", "/api/stream/sessions/sess-2/subscriptions"]);
+      expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toEqual({ subscriptions: [{ resource: "events" }] });
+
+      // A second pageshow of a page that was not left again opens nothing.
+      show();
+      expect(MockEventSource.instances.length).toBe(2);
+    });
+
+    it("gives the returned connection a first connection's time before the watchdog doubts it", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      renderHook(() => useStreamContext(), { wrapper: createWrapper({ heartbeatTimeoutMs: 8000 }) });
+      leave();
+      // The page stays away far longer than the heartbeat timeout.
+      act(() => { vi.advanceTimersByTime(300_000); });
+      show();
+      // The watchdog looks every 5 s: at its first look the new connection is 5 s old, not 300 s.
+      act(() => { vi.advanceTimersByTime(5_000); });
+      expect(warn).not.toHaveBeenCalledWith("[stream] Heartbeat timeout, forcing reconnect");
+      expect(MockEventSource.instances.length).toBe(2);
+      // Left silent, it is doubted as any connection is.
+      act(() => { vi.advanceTimersByTime(5_000); });
+      expect(warn).toHaveBeenCalledWith("[stream] Heartbeat timeout, forcing reconnect");
+      warn.mockRestore();
+    });
+
+    it("opens nothing on a pageshow that is not persisted", () => {
+      renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      // The first showing of a page: the mount has connected it.
+      show(false);
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(MockEventSource.latest!.readyState).toBe(1);
+      // Nor after a pagehide: only a page kept by the browser comes back.
+      leave();
+      show(false);
+      expect(MockEventSource.instances.length).toBe(1);
+    });
+
+    it("keeps the connection of a tab that is only hidden", () => {
+      renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(MockEventSource.instances.length).toBe(1);
+      expect(MockEventSource.latest!.readyState).toBe(1);
+      visibility.mockRestore();
+    });
+
+    it("leaves no listener after an unmount, left page or not", () => {
+      const added = vi.spyOn(window, "addEventListener");
+      const removed = vi.spyOn(window, "removeEventListener");
+      const lifecycle = (calls: unknown[][]) => calls.filter(([type]) => type === "pagehide" || type === "pageshow");
+      const { unmount } = renderHook(() => useStreamContext(), { wrapper: createWrapper() });
+      const listening = lifecycle(added.mock.calls);
+      expect(listening.map(([type]) => type).sort()).toEqual(["pagehide", "pageshow"]);
+
+      leave();
+      unmount();
+      for (const [type, listener] of listening) expect(lifecycle(removed.mock.calls)).toContainEqual([type, listener]);
+      show();
+      act(() => { vi.advanceTimersByTime(60_000); });
+      expect(MockEventSource.instances.length).toBe(1);
+      added.mockRestore();
+      removed.mockRestore();
+    });
+
+    it("listens to nothing in mock mode and while disabled", () => {
+      const added = vi.spyOn(window, "addEventListener");
+      const lifecycle = () => added.mock.calls.filter(([type]) => type === "pagehide" || type === "pageshow");
+      renderHook(() => useStreamContext(), { wrapper: createWrapper({ mock: { enabled: true } }) });
+      renderHook(() => useStreamContext(), { wrapper: createWrapper({ disabled: true }) });
+      expect(lifecycle()).toEqual([]);
+      leave();
+      show();
+      expect(MockEventSource.instances.length).toBe(0);
+      added.mockRestore();
     });
   });
 
