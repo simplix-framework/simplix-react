@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { ActionBar, foldToFit, layoutActionBar } from "../../crud/shared/action-bar";
+import { ActionBar, ActionBarStackProvider, foldToFit, layoutActionBar, type ActionBarProps } from "../../crud/shared/action-bar";
 import { CrudDetail } from "../../crud/detail/crud-detail";
 
 afterEach(cleanup);
@@ -87,6 +87,114 @@ describe("ActionBar", () => {
     render(<ActionBar confirm={{ label: "Save" }} exit={{ label: "Cancel" }} />);
     const bar = screen.getByRole("button", { name: "Save" }).closest("[data-slot=action-bar]");
     expect(bar?.getAttribute("data-lone")).toBe("true");
+  });
+});
+
+describe("a second way to commit", () => {
+  /** A bar of `room` pixels, whose buttons are ten pixels a letter; a filled group is as wide as the bar. */
+  function layOut(room: () => number) {
+    const width = (el: Element): number => {
+      if (el.matches("[data-slot=action-bar-group]")) return (el as HTMLElement).dataset.fill === "true" ? room() : [...el.children].reduce((sum, one) => sum + width(one), 0);
+      return el.matches("button") ? (el.textContent?.length || 4) * 10 : 0;
+    };
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return width(this);
+    });
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(room);
+  }
+  let resized: (() => void)[] = [];
+  beforeEach(() => {
+    resized = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly run: () => void) {}
+        // The open menu watches its own box, which this does not resize.
+        observe(target: Element) {
+          if (target.matches("[data-slot=action-bar]")) resized.push(this.run);
+        }
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  const names = () => screen.getAllByRole("button").map((one) => one.getAttribute("aria-label") ?? one.textContent);
+  const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: "common.moreActions" }), { key: "Enter" });
+  const bar = (props: Partial<ActionBarProps> = {}) => <ActionBar confirmAlso={{ label: "Save only", onClick: also }} confirm={{ label: "Send", type: "submit" }} exit={{ label: "Cancel" }} {...props} />;
+  const also = vi.fn();
+  beforeEach(() => also.mockClear());
+
+  it("stands plain directly before the commit", () => {
+    render(bar({ remove: { label: "Delete" } }));
+    expect(names()).toEqual(["Delete", "Save only", "Send", "Cancel"]);
+    const button = screen.getByRole("button", { name: "Save only" });
+    expect(button.getAttribute("data-part-tone")).toBe("plain");
+    expect(button.getAttribute("type")).toBe("button");
+  });
+
+  it("goes into a menu in its place once the group is wider than the bar, and comes back with the room", () => {
+    let room = 180;
+    layOut(() => room);
+    // 90 + 40 + 60 = 190 of 180.
+    render(bar());
+    expect(names()).toEqual(["common.moreActions", "Send", "Cancel"]);
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Save only" }));
+    expect(also).toHaveBeenCalledOnce();
+    room = 200;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual(["Save only", "Send", "Cancel"]);
+  });
+
+  it("takes the way out into the menu after it where the two left are still wider than the bar", () => {
+    let room = 130;
+    layOut(() => room);
+    const onCancel = vi.fn();
+    // The menu, 40 and 60 are wider than 130, as 「招待して承認申請」 and 「キャンセル」 are on a phone of 360.
+    render(bar({ exit: { label: "Cancel", onClick: onCancel } }));
+    expect(names()).toEqual(["common.moreActions", "Send"]);
+    openMenu();
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual(["Save only", "Cancel"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    room = 200;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual(["Save only", "Send", "Cancel"]);
+  });
+
+  it("is read by what its group needs on a phone, where the group fills the line", () => {
+    let room = 300;
+    layOut(() => room);
+    render(<ActionBarStackProvider stack>{bar()}</ActionBarStackProvider>);
+    expect(names()).toEqual(["Save only", "Send", "Cancel"]);
+    // Read filled, the group would have needed the 300 it had, and folded here with 50 to spare.
+    room = 240;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual(["Save only", "Send", "Cancel"]);
+    room = 180;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual(["common.moreActions", "Send", "Cancel"]);
+    expect(document.querySelector("[data-slot=action-bar-group]")?.getAttribute("data-fill")).toBe("true");
+  });
+
+  it("joins the menu of the leading group where that one is drawn", () => {
+    layOut(() => 180);
+    render(bar({ actions: [{ key: "a", label: "Preview it" }, { key: "b", label: "Copy the whole" }] }));
+    expect(names().filter((name) => name === "common.moreActions")).toHaveLength(1);
+    openMenu();
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual(["Copy the whole", "Save only"]);
+  });
+
+  it("says on the menu's button that it runs, since the menu is shut by then", () => {
+    layOut(() => 180);
+    const { rerender } = render(bar());
+    rerender(bar({ confirmAlso: { label: "Save only", loading: true, loadingText: "Saving" } }));
+    const more = screen.getByRole("button", { name: "common.moreActions" });
+    expect(more.getAttribute("aria-busy")).toBe("true");
+    expect((more as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

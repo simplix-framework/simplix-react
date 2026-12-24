@@ -72,6 +72,12 @@ export interface ActionBarProps {
   readonly leading?: ReactNode;
   /** Delete: the first of the standard group. */
   readonly remove?: ActionBarStandard;
+  /**
+   * A second way to commit (「저장만」 beside 「초청하고 상신」), drawn plain directly before `confirm`.
+   * Where the standard group alone is wider than the bar it goes into the 「⋯」 menu, so that the
+   * commit and the way out stay in sight; the way out follows it only where the two are still too wide.
+   */
+  readonly confirmAlso?: ActionBarStandard;
   /** Edit, save or register: the second of the standard group. */
   readonly confirm?: ActionBarStandard;
   /** Close or cancel: the last of the standard group. */
@@ -79,11 +85,14 @@ export interface ActionBarProps {
   readonly className?: string;
 }
 
+/** What the 「⋯」 menu lists: a leading action, or what the standard group folds. */
+type ActionBarMenuEntry = Pick<ActionBarAction, "key" | "label" | "icon" | "onClick" | "tone" | "disabled" | "disabledReason" | "loading">;
+
 const GAP = 8;
 /** The 「⋯」 button's width: drawn only once something folds, so it is not measured. */
-const MORE_WIDTH = 40;
+const MORE_WIDTH = 49;
 
-const OPEN_LAYOUT: Layout = { stack: false, folded: [] };
+const OPEN_LAYOUT: DrawnLayout = { stack: false, folded: [], alsoFolded: false, exitFolded: false };
 
 /**
  * Whether every bar under it takes two lines whenever it has a leading group, whatever the room: a
@@ -100,6 +109,13 @@ interface Layout {
   readonly stack: boolean;
   /** Keys of the actions in the 「⋯」 menu. */
   readonly folded: readonly string[];
+}
+
+interface DrawnLayout extends Layout {
+  /** Whether the second commit is in the 「⋯」 menu. */
+  readonly alsoFolded: boolean;
+  /** Whether the way out followed it there: the menu and the two left were still wider than the bar. */
+  readonly exitFolded: boolean;
 }
 
 /**
@@ -164,10 +180,10 @@ export function layoutActionBar(input: {
  * <p>Short of room, the leading group folds its actions into a 「⋯」 menu from the end, the `low`
  * ones first, and the bar keeps one line. Only when the menu alone cannot stand beside the standard
  * group does it take two lines: the leading group on the first, the standard group on the second,
- * each sharing its line evenly. On a phone it takes two lines whenever something leads. The
- * standard group never folds.
+ * each sharing its line evenly. On a phone it takes two lines whenever something leads. In a
+ * standard group wider than the bar `confirmAlso` folds first and `exit` after it, never the commit.
  */
-export function ActionBar({ actions = [], leading, remove, confirm, exit, className }: ActionBarProps) {
+export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm, exit, className }: ActionBarProps) {
   const { t } = useTranslation("simplix/ui");
   const { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = useFlatUIComponents();
   const barRef = useRef<HTMLDivElement>(null);
@@ -175,18 +191,20 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
   const standardRef = useRef<HTMLDivElement>(null);
   // Natural widths, read while the bar draws every action on one line (the layout it starts in):
   // a stacked bar stretches its buttons and a folded action is not drawn, so neither can be read then.
-  const natural = useRef<{ actions: Map<string, number>; standard: number; more: number }>({
+  const natural = useRef<{ actions: Map<string, number>; standard: number; also: number; exit: number; more: number }>({
     actions: new Map(),
     standard: 0,
+    also: 0,
+    exit: 0,
     more: MORE_WIDTH,
   });
   const stacked = useContext(ActionBarStackContext);
-  const [layout, setLayout] = useState<Layout>(OPEN_LAYOUT);
+  const [layout, setLayout] = useState<DrawnLayout>(OPEN_LAYOUT);
   // What the layout depends on besides the room: the actions, the standard buttons' labels and
   // whether caller nodes lead. A new array of the same actions does not lay out again.
   const signature = [
     actions.map((a) => `${a.key}:${a.label}:${a.low ? 1 : 0}`).join("|"),
-    [remove?.label, confirm?.label, exit?.label].join("|"),
+    [remove?.label, confirmAlso?.label, confirm?.label, exit?.label].join("|"),
     leading ? "leading" : "",
     stacked ? "stacked" : "",
   ].join("#");
@@ -195,7 +213,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar || typeof ResizeObserver === "undefined") return;
-    const open = !layout.stack && layout.folded.length === 0;
+    const open = !layout.stack && layout.folded.length === 0 && !layout.alsoFolded && !layout.exitFolded;
     if (measuredSignature.current !== signature) {
       // Something new to lay out: draw it on one line first, then read it.
       if (!open) {
@@ -206,11 +224,27 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       bar.querySelectorAll<HTMLElement>("[data-action-bar-key]").forEach((el) => {
         widths.set(el.dataset.actionBarKey ?? "", el.offsetWidth);
       });
-      natural.current = { ...natural.current, actions: widths, standard: standardRef.current?.offsetWidth ?? 0 };
+      const group = standardRef.current;
+      // A lone group on a phone fills its line, which says nothing of what its buttons need: it is read
+      // unfilled and put back before anything is painted.
+      const fill = group?.dataset.fill;
+      if (group && fill === "true") group.dataset.fill = "false";
+      natural.current = {
+        ...natural.current,
+        actions: widths,
+        standard: group?.offsetWidth ?? 0,
+        also: group?.querySelector<HTMLElement>("[data-action-bar-also]")?.offsetWidth ?? 0,
+        exit: group?.querySelector<HTMLElement>("[data-action-bar-exit]")?.offsetWidth ?? 0,
+      };
+      if (group && fill !== undefined) group.dataset.fill = fill;
       measuredSignature.current = signature;
     }
     const decide = () => {
       const n = natural.current;
+      const alsoFolded = n.also > 0 && bar.clientWidth > 0 && n.standard > bar.clientWidth;
+      const beside = alsoFolded ? n.standard - n.also + n.more : n.standard;
+      // A cut-off way out is no way out: long words on a narrow phone send it after the second commit.
+      const exitFolded = alsoFolded && beside > bar.clientWidth;
       const foldable = actions.filter((a) => a.type !== "submit");
       const fixed = actions.filter((a) => a.type === "submit").reduce((sum, a) => sum + (n.actions.get(a.key) ?? 0), 0);
       const next = layoutActionBar({
@@ -221,10 +255,12 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
         // The caller's nodes keep their own width on either layout, so they are read as they stand:
         // they can grow after the bar is laid out (a record's verbs arrive with the record).
         leading: (leadingRef.current?.offsetWidth ?? 0) + fixed,
-        standard: n.standard,
+        standard: exitFolded ? beside - n.exit : beside,
         more: n.more,
       });
-      setLayout((prev) => (prev.stack === next.stack && prev.folded.join() === next.folded.join() ? prev : next));
+      setLayout((prev) =>
+        prev.stack === next.stack && prev.folded.join() === next.folded.join() && prev.alsoFolded === alsoFolded && prev.exitFolded === exitFolded ? prev : { ...next, alsoFolded, exitFolded },
+      );
     };
     decide();
     const observer = new ResizeObserver(decide);
@@ -238,8 +274,14 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
   const standing = actions.filter((a) => !layout.folded.includes(a.key));
   const folded = actions.filter((a) => layout.folded.includes(a.key));
   const hasLeading = Boolean(leading) || actions.length > 0;
+  // One menu a bar: what the standard group folds joins the leading group's, and has one in its own place without it.
+  const foldedStandards = [
+    ...(layout.alsoFolded && confirmAlso ? [{ key: "confirm-also", ...confirmAlso }] : []),
+    ...(layout.exitFolded && exit ? [{ key: "exit", ...exit }] : []),
+  ];
   const standards = [
     remove ? { key: "remove", tone: "remove" as const, action: remove } : null,
+    confirmAlso ? { key: "also", tone: "plain" as const, action: confirmAlso } : null,
     confirm ? { key: "confirm", tone: "confirm" as const, action: confirm } : null,
     exit ? { key: "exit", tone: "plain" as const, action: exit } : null,
   ].filter((one) => one !== null);
@@ -281,6 +323,8 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       loading={one.action.loading}
       loadingText={one.action.loadingText}
       disabledReason={one.action.disabledReason}
+      data-action-bar-also={one.key === "also" ? "" : undefined}
+      data-action-bar-exit={one.key === "exit" ? "" : undefined}
       {...(one.action.attributes ?? {})}
       {...partAttributes(actionBarButtonStyle, { tone: one.tone })}
     >
@@ -288,11 +332,13 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     </Button>
   );
 
-  const moreButton = () => (
+  const moreButton = (running: boolean) => (
     <Button
       type="button"
       size="sm"
       variant="outline"
+      loading={running}
+      loadingText=""
       aria-label={t("common.moreActions")}
       title={t("common.moreActions")}
       {...partAttributes(actionBarButtonStyle, { tone: "plain" })}
@@ -301,12 +347,22 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
     </Button>
   );
 
-  const menu = folded.length > 0 && (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{moreButton()}</DropdownMenuTrigger>
+  const menuOf = (entries: readonly ActionBarMenuEntry[], align: "start" | "end") => (
+    <DropdownMenu key="more">
+      {/* The menu is shut while its verb runs, so its button says so in the verb's place. */}
+      <DropdownMenuTrigger asChild>{moreButton(entries.some((entry) => entry.key === "confirm-also" && entry.loading))}</DropdownMenuTrigger>
       {/* The bar stands at the foot of its panel, so the menu opens upward over it. */}
-      <DropdownMenuContent side="top" align={layout.stack ? "end" : "start"}>
-        {folded.map((action) => (
+      <DropdownMenuContent
+        side="top"
+        align={align}
+        onCloseAutoFocus={(event) => {
+          // A verb that took the reader somewhere (the field it could not go on without) keeps them
+          // there: the menu puts the focus back on its button only where nothing else holds it.
+          const held = document.activeElement;
+          if (held && held !== document.body && !(event.currentTarget as HTMLElement | null)?.contains(held)) event.preventDefault();
+        }}
+      >
+        {entries.map((action) => (
           <DropdownMenuItem
             key={action.key}
             disabled={action.disabled}
@@ -337,16 +393,18 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
             </span>
           ) : null}
           {standing.map((action) => actionButton(action))}
-          {menu}
+          {folded.length > 0 ? menuOf([...folded, ...foldedStandards], layout.stack ? "end" : "start") : null}
         </div>
       ) : null}
       {hasLeading && standards.length > 0 && layout.stack ? <div aria-hidden {...slotAttributes(actionBarRuleStyle, {})} /> : null}
       {standards.length > 0 ? (
         // On a phone a lone standard group fills its line as a stacked one does, so a footer reads the
-        // same on every record. Its width decides no layout (nothing leads), so filling it while it
-        // is measured costs nothing.
+        // same on every record.
         <div ref={standardRef} {...slotAttributes(actionBarGroupStyle, { fill: layout.stack || (stacked && !hasLeading) })}>
-          {standards.map((one) => standardButton(one))}
+          {standards.map((one) => {
+            if (one.key === "also" && layout.alsoFolded) return folded.length > 0 ? null : menuOf(foldedStandards, "end");
+            return one.key === "exit" && layout.exitFolded ? null : standardButton(one);
+          })}
         </div>
       ) : null}
     </div>
