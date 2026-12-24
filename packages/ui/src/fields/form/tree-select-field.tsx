@@ -26,6 +26,7 @@ import {
 import { TreeNodeName } from "./tree-node-name";
 import { isBranchNode, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
+import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
 // ── Icons ──
 
@@ -91,6 +92,8 @@ interface TreeSelectItemProps<T> {
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
+  /** Whether the node's own name holds the search text; false while nothing is searched. */
+  named: (item: T) => boolean;
   onSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
@@ -115,6 +118,7 @@ function TreeSelectItem<T>({
   disabledIds,
   selectedId,
   expandedIds,
+  named,
   onSelect,
   onToggleExpand,
 }: TreeSelectItemProps<T>) {
@@ -148,11 +152,14 @@ function TreeSelectItem<T>({
           disabled: isDisabled || shut,
           dim: reason ? "muted" : isDisabled || shut ? "faint" : "none",
         })}
+        {...treeRowAttributes(depth, hasChildren ? (isExpanded ? "open" : "closed") : undefined, !selectable || isDisabled ? undefined : named(item) ? "match" : "yes")}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
         <button
           type="button"
-          tabIndex={hasChildren ? 0 : -1}
+          // The left and right arrows of the row open and close it, so Tab passes over it.
+          tabIndex={-1}
+          data-tree-toggle=""
           aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn(
             "inline-flex h-4 w-4 shrink-0 items-center justify-center",
@@ -171,6 +178,7 @@ function TreeSelectItem<T>({
           aria-disabled={shut || undefined}
           aria-description={tip}
           aria-expanded={!selectable && hasChildren ? isExpanded : undefined}
+          aria-current={isSelected || undefined}
           onClick={() => {
             if (isDisabled) return;
             if (selectable) onSelect(id);
@@ -201,6 +209,7 @@ function TreeSelectItem<T>({
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
+          named={named}
           onSelect={onSelect}
           onToggleExpand={onToggleExpand}
         />
@@ -319,17 +328,21 @@ export function TreeSelectField<T>({
   const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (unnamed ?? value ?? "");
   const selectedIcon = selectedItem ? getIcon?.(selectedItem) : undefined;
 
+  const named = useCallback(
+    (item: T) => search.trim() !== "" && String(getDisplayName(item) ?? "").toLowerCase().includes(search.trim().toLowerCase()),
+    [search, getDisplayName],
+  );
+
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
-    const lower = search.toLowerCase();
     return filterTreeWithAncestors(
       treeData,
-      (item) => String(getDisplayName(item) ?? "").toLowerCase().includes(lower),
+      named,
       { idField: idField as keyof T & string, childrenField: childrenField as keyof T & string },
       // A search that names a folder shows what is in it: the people of an organization.
       { withDescendants: true },
     );
-  }, [treeData, search, getDisplayName, idField, childrenField]);
+  }, [treeData, search, named, idField, childrenField]);
 
   // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
   // several roots the tree stands closed and the reader chooses which to open.
@@ -423,7 +436,7 @@ export function TreeSelectField<T>({
             align="start"
             onOpenAutoFocus={focusSearchUnlessTouch}
           >
-            <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
+            <Stack gap="none" onKeyDown={treeKeyDown} {...partAttributes(comboboxPanelStyle, {})}>
               <Input
                 type="search"
                 value={search}
@@ -458,6 +471,7 @@ export function TreeSelectField<T>({
                       disabledIds={disabledIds}
                       selectedId={value}
                       expandedIds={expandedIds}
+                      named={named}
                       onSelect={handleSelect}
                       onToggleExpand={toggleExpand}
                     />

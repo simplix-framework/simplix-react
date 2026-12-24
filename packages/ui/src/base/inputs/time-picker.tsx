@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
@@ -39,6 +38,7 @@ import {
 import { fieldMessageStyle } from "../../fields/shared/field-message.style";
 import { asciiDigits } from "../../utils/ascii-digits";
 import { readTypedHour } from "../../utils/typed-hour";
+import { useFocusLeft } from "../../hooks/use-focus-left";
 import { useMediaQuery } from "../../hooks/use-media-query";
 
 export type { TimeValue };
@@ -270,30 +270,6 @@ function TimeScrollColumn({
     centerOnMount.current = false;
   }, [selected]);
 
-  // One option is the list's Tab stop: the selected one, or the first enabled one while nothing is
-  // selected. Tab from the time input therefore lands on the current value, and the arrow keys
-  // move between the options from there.
-  const tabStop =
-    items.find((item) => item.value === selected && !item.disabled)?.value
-    ?? items.find((item) => !item.disabled)?.value;
-
-  const handleListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
-    if (!keys.includes(e.key)) return;
-    const options = Array.from(
-      listRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [],
-    );
-    if (options.length === 0) return;
-    e.preventDefault();
-    const current = options.indexOf(document.activeElement as HTMLButtonElement);
-    const next =
-      e.key === "Home" ? 0
-      : e.key === "End" ? options.length - 1
-      : e.key === "ArrowDown" ? Math.min(current + 1, options.length - 1)
-      : Math.max(current - 1, 0);
-    options[next]?.focus();
-  };
-
   return (
     <div
       className={cn("relative", width == null && "w-14", className)}
@@ -303,8 +279,9 @@ function TimeScrollColumn({
     >
       <div
         ref={listRef}
+        // A browser puts a scrolling box in the Tab order when nothing in it takes the focus.
+        tabIndex={-1}
         className="absolute inset-0 flex flex-col overflow-y-auto"
-        onKeyDown={handleListKeyDown}
         {...slotAttributes(timeScrollListStyle, {})}
       >
         {items.map((item) => (
@@ -312,7 +289,9 @@ function TimeScrollColumn({
             key={item.value}
             type="button"
             disabled={item.disabled}
-            tabIndex={item.value === tabStop ? 0 : -1}
+            // Out of the Tab order: the box above types and steps every value of the list, so Tab from
+            // the minutes goes on to the next field of the form.
+            tabIndex={-1}
             // Keep focus on the time input: a blur here would close the list before the click lands.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onSelect(item.value)}
@@ -516,6 +495,12 @@ export function TimeSelectControl({
   // The box whose last digits name no hour or minute, which the line under the row says.
   const [refused, setRefused] = useState<"hour" | "minute" | null>(null);
   const refusedId = useId();
+  // Tab out of the control closes the list, and what was not taken is the box's to say only while the
+  // reader is at the control: both go once the next field holds the focus.
+  useFocusLeft(wrapperRef, activeTimeField !== null || refused !== null, () => {
+    setActiveTimeField(null);
+    setRefused(null);
+  });
   // Whether the half of the day beside the hour is only what an empty control reads as: typing "12"
   // commits "1" on the way, and that 1 AM is nobody's choice of the morning.
   const halfUnchosen = useRef(false);
@@ -594,13 +579,12 @@ export function TimeSelectControl({
         pointerInsideRef.current = true;
       }}
       onBlur={(e) => {
-        // What was not taken is the box's to say while the reader is at the control.
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRefused(null);
-        // Ignore blurs caused by pointer interactions inside the wrapper
-        // (option click, scrollbar drag) — outside clicks close via the
-        // document pointerdown listener, keyboard tab-out closes here.
-        if (pointerInsideRef.current) return;
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActiveTimeField(null);
+        // Here the focus goes to no element, as when the window loses it; useFocusLeft hears the rest.
+        // A blur of a pointer interaction inside the wrapper (option click, scrollbar drag) keeps the
+        // list: a press outside closes it through the document listener.
+        if (e.relatedTarget !== null) return;
+        setRefused(null);
+        if (!pointerInsideRef.current) setActiveTimeField(null);
       }}
     >
       <div

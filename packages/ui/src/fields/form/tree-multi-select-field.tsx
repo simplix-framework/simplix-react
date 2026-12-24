@@ -31,6 +31,7 @@ import {
 import { TreeNodeName } from "./tree-node-name";
 import { isBranchNode, pickableItemIds, soleRootId, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
+import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
 // ── Icons ──
 
@@ -174,6 +175,8 @@ interface TreeMultiSelectItemProps<T> {
   expandedIds: Set<string>;
   selectionMode: "node" | "leaf-cascade";
   Checkbox: ReturnType<typeof useFlatUIComponents>["Checkbox"];
+  /** Whether the node's own name holds the search text; false while nothing is searched. */
+  named: (item: T) => boolean;
   onToggleSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
@@ -191,6 +194,7 @@ function TreeMultiSelectItem<T>({
   expandedIds,
   selectionMode,
   Checkbox,
+  named,
   onToggleSelect,
   onToggleExpand,
 }: TreeMultiSelectItemProps<T>) {
@@ -223,11 +227,14 @@ function TreeMultiSelectItem<T>({
           disabled: info.disabled,
           dim: info.reason ? "muted" : info.disabled ? "faint" : "none",
         })}
+        {...treeRowAttributes(depth, hasChildren ? (isExpanded ? "open" : "closed") : undefined, !info.checkable || info.disabled ? undefined : named(item) ? "match" : "yes")}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
         <button
           type="button"
-          tabIndex={hasChildren ? 0 : -1}
+          // The left and right arrows of the row open and close it, so Tab passes over it.
+          tabIndex={-1}
+          data-tree-toggle=""
           aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn(
             "inline-flex h-4 w-4 shrink-0 items-center justify-center",
@@ -302,6 +309,7 @@ function TreeMultiSelectItem<T>({
           expandedIds={expandedIds}
           selectionMode={selectionMode}
           Checkbox={Checkbox}
+          named={named}
           onToggleSelect={onToggleSelect}
           onToggleExpand={onToggleExpand}
         />
@@ -491,17 +499,21 @@ export function TreeMultiSelectField<T>({
     [cascade, rules, idField, childrenField, selectedIds, value.length, maxCount, t],
   );
 
+  const named = useCallback(
+    (item: T) => search.trim() !== "" && String(getDisplayName(item) ?? "").toLowerCase().includes(search.trim().toLowerCase()),
+    [search, getDisplayName],
+  );
+
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
-    const lower = search.toLowerCase();
     return filterTreeWithAncestors(
       treeData,
-      (item) => String(getDisplayName(item) ?? "").toLowerCase().includes(lower),
+      named,
       { idField: idField as keyof T & string, childrenField: childrenField as keyof T & string },
       // A search that names a folder shows what is in it: the people of an organization.
       { withDescendants: true },
     );
-  }, [treeData, search, getDisplayName, idField, childrenField]);
+  }, [treeData, search, named, idField, childrenField]);
 
   // The branches above the node the reader came for, from the root down; none when it is not in the tree.
   const revealPath = useMemo(() => {
@@ -729,7 +741,7 @@ export function TreeMultiSelectField<T>({
               if (boxRef.current?.contains(e.target as Node)) e.preventDefault();
             }}
           >
-            <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
+            <Stack gap="none" onKeyDown={treeKeyDown} {...partAttributes(comboboxPanelStyle, {})}>
               <Input
                 type="search"
                 value={search}
@@ -764,6 +776,7 @@ export function TreeMultiSelectField<T>({
                       expandedIds={expandedIds}
                       selectionMode={selectionMode}
                       Checkbox={Checkbox}
+                      named={named}
                       onToggleSelect={toggleSelect}
                       onToggleExpand={toggleExpand}
                     />

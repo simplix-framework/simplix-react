@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
@@ -23,6 +23,9 @@ function getColumn(label: string): HTMLElement {
   expect(column).toBeDefined();
   return column as HTMLElement;
 }
+
+/** Whether the option list of the field is drawn. */
+const columnStands = (label: string) => screen.getAllByLabelText(label).some((el) => el.tagName === "DIV");
 
 /** Focus a time input so its option list drops open, then return the list. */
 function openColumn(label: string): HTMLElement {
@@ -180,24 +183,12 @@ describe("TimePicker", () => {
     expect(onChange).toHaveBeenCalledWith({ hours: 10, minutes: 45 });
   });
 
-  it("makes the selected option the list's Tab stop and moves between options with the arrow keys", () => {
+  it("keeps the option list out of the Tab order, so Tab from the minutes goes on to the next field", () => {
     render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} hour12={false} />);
-    const column = openColumn("date.minute");
-    const selected = within(column).getByText("30");
-    expect(selected.tabIndex).toBe(0);
-    expect(within(column).getByText("00").tabIndex).toBe(-1);
-
-    selected.focus();
-    fireEvent.keyDown(selected, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(within(column).getByText("31"));
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
-    expect(document.activeElement).toBe(within(column).getByText("00"));
-  });
-
-  it("makes the first enabled option the Tab stop while nothing is selected", () => {
-    render(<TimePicker value={null} onChange={vi.fn()} hour12={false} />);
-    const column = openColumn("date.minute");
-    expect(within(column).getByText("00").tabIndex).toBe(0);
+    const options = within(openColumn("date.minute")).getAllByRole("button");
+    expect(options.every((option) => option.tabIndex === -1)).toBe(true);
+    // The box the options scroll in as well: a browser gives a scrolling box a Tab stop of its own.
+    expect(options[0]!.parentElement!.getAttribute("tabindex")).toBe("-1");
   });
 
   it("switches meridiem with the toggle", () => {
@@ -292,10 +283,40 @@ describe("TimePicker", () => {
         <button type="button">outside</button>
       </div>,
     );
-    openColumn("date.hour");
-    fireEvent.blur(screen.getByRole("textbox", { name: "date.hour" }), {
-      relatedTarget: screen.getByRole("button", { name: "outside" }),
+    act(() => screen.getByRole("textbox", { name: "date.hour" }).focus());
+    expect(columnStands("date.hour")).toBe(true);
+    act(() => screen.getByRole("button", { name: "outside" }).focus());
+    expect(columnStands("date.hour")).toBe(false);
+  });
+
+  // A dialog takes the focus to itself when something in it is removed while the document has no
+  // focused element, which is the moment between a blur and the focus that follows it (F-C-210).
+  it("removes nothing before the next field has the focus", async () => {
+    render(
+      <div data-testid="form">
+        <TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} />
+        <button type="button">outside</button>
+      </div>,
+    );
+    act(() => screen.getByRole("textbox", { name: "date.minute" }).focus());
+    // The line that says the digits were not taken stands as well.
+    fireEvent.change(screen.getByRole("textbox", { name: "date.minute" }), { target: { value: "75" } });
+    const line = screen.getByRole("status");
+    expect(line.textContent).not.toBe("");
+
+    let standing: { list: boolean; line: string | null } | undefined;
+    const outside = screen.getByRole("button", { name: "outside" });
+    screen.getByTestId("form").addEventListener("focusout", () => {
+      queueMicrotask(() => {
+        standing ??= { list: columnStands("date.minute"), line: line.textContent };
+      });
     });
-    expect(screen.getAllByLabelText("date.hour").every((el) => el.tagName !== "DIV")).toBe(true);
+    fireEvent.blur(screen.getByRole("textbox", { name: "date.minute" }), { relatedTarget: outside });
+    await Promise.resolve();
+    expect(standing).toEqual({ list: true, line: "date.minuteUnreadable" });
+
+    act(() => outside.focus());
+    expect(columnStands("date.minute")).toBe(false);
+    expect(line.textContent).toBe("");
   });
 });

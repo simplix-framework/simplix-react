@@ -6,9 +6,9 @@ import {
   forwardRef,
   isValidElement,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -17,7 +17,9 @@ import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
 import { useScrollEdges, type ScrollEdges } from "../../crud/form/use-scroll-edges";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { cn } from "../../utils/cn";
+import { assignRefs } from "../../utils/compose-refs";
 import {
   dialogBodyStyle,
   dialogContentStyle,
@@ -169,9 +171,10 @@ const CORNER_BUTTON_CLASS =
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
   ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", fillPhone = true, style, onOpenAutoFocus, onCloseAutoFocus, ...rest }, ref) => {
     const [maximized, setMaximized] = useState(false);
-    // The element that held the focus when the dialog opened. Radix hands the focus back to its
-    // Trigger only, so a dialog opened from state (no Trigger) would leave it on the body.
-    const openerRef = useRef<HTMLElement | null>(null);
+    // Radix hands the focus back to its Trigger only, so a dialog opened from state (no Trigger)
+    // would leave it on the body, and so would one whose opener is gone when it closes.
+    const { backdropRef, contentRef, rememberOpener, returnFocus } = useOverlayFocus();
+    const composedRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, contentRef, ref), [contentRef, ref]);
     const [edges, setEdges] = useState<ScrollEdges>(NO_EDGES);
     const isMaximized = maximizable && maximized;
     const { t } = useTranslation("simplix/ui");
@@ -182,11 +185,11 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       : null;
     return (
       <DialogPortal>
-        <DialogOverlay />
+        <DialogOverlay ref={backdropRef} />
         <DialogMaximizedContext.Provider value={isMaximized}>
         <DialogBandsContext.Provider value={bandsValue}>
           <DialogPrimitive.Content
-            ref={ref}
+            ref={composedRef}
             data-maximized={isMaximized ? "" : undefined}
             className={cn(
               "fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] sm:max-w-lg",
@@ -208,16 +211,12 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               : style}
             {...rest}
             onOpenAutoFocus={(event) => {
-              openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              rememberOpener();
               onOpenAutoFocus?.(event);
             }}
             onCloseAutoFocus={(event) => {
               onCloseAutoFocus?.(event);
-              const opener = openerRef.current;
-              openerRef.current = null;
-              if (event.defaultPrevented || !opener || !opener.isConnected || opener === document.body) return;
-              event.preventDefault();
-              opener.focus();
+              returnFocus(event);
             }}
             {...slotAttributes(dialogContentStyle, { flush, banded: column, bodiless: bands.banded && bands.middle.length === 0 && bands.foot.length > 0 })}
           >

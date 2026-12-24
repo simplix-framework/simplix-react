@@ -6,6 +6,7 @@ import { type ComponentPropsWithRef, type ReactNode, forwardRef } from "react";
 import { slotAttributes, slotClassNames } from "../../design/slot-style";
 import { buttonCaretStyle, buttonSpinnerStyle, buttonStyle } from "./button.style";
 import { HeldButton } from "./held-button";
+import { useKeptFocus } from "./use-kept-focus";
 import { createSelfResolving } from "../../provider/self-resolving";
 
 // `disabled:pointer-events-none` is deliberately absent. A disabled button is exactly the one a
@@ -22,7 +23,11 @@ export type ButtonVariants = VariantProps<typeof buttonVariants>;
 export interface ButtonProps
   extends ComponentPropsWithRef<"button">,
     ButtonVariants {
-  /** Show loading spinner and disable button. */
+  /**
+   * Show loading spinner and disable button. A button that holds the focus when it goes off, by
+   * this or by `disabled`, is `aria-disabled` until the focus leaves it, so a keyboard reader keeps
+   * their place while the work runs.
+   */
   loading?: boolean;
   /** Text to show while loading. Replaces children if provided. */
   loadingText?: ReactNode;
@@ -52,6 +57,7 @@ export const ButtonBase = forwardRef<HTMLButtonElement, ButtonProps>(
     // tone, justify and fill are not passed through: they take their declared defaults, as the
     // class-string form of this button always drew them.
     const slot = slotAttributes(buttonStyle, { variant, size });
+    const off = useKeptFocus(Boolean(loading || disabled), rest);
 
     // Composition mode: render the consumer's element with button styling.
     // Slot accepts a single child, so the loading spinner is not composed here.
@@ -102,9 +108,9 @@ export const ButtonBase = forwardRef<HTMLButtonElement, ButtonProps>(
         // submit button per the HTML spec. An explicit `type` in rest overrides this.
         type="button"
         className={className}
-        disabled={loading || disabled}
         aria-busy={loading || undefined}
         {...rest}
+        {...off}
         {...slot}
       >
         {content}
