@@ -107,3 +107,32 @@ describe("ComboboxField — serverSearch prop", () => {
     expect(onSearch).not.toHaveBeenCalled();
   });
 });
+
+describe("ComboboxField over a list that was not read", () => {
+  const field = (props: Partial<Parameters<typeof ComboboxField>[0]>) => <ComboboxField label="Visit type" value={null} onChange={() => {}} options={[]} serverSearch onSearch={() => {}} {...props} />;
+
+  it("says under the field that this account may not read it, and opens no search", () => {
+    render(field({ unread: "denied" }));
+    expect(screen.getByText("field.optionsDenied")).toBeDefined();
+    const trigger = screen.getByRole("combobox") as HTMLButtonElement;
+    expect(trigger.disabled).toBe(true);
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("gives the form's own error before that sentence", () => {
+    render(field({ unread: "denied", error: "Pick a type" }));
+    expect(screen.getByText("Pick a type")).toBeDefined();
+    expect(screen.queryByText("field.optionsDenied")).toBeNull();
+  });
+
+  it("says in the open list that the read failed, never that nothing was found, and asks again", () => {
+    const onRetry = vi.fn();
+    render(field({ unread: "failed", onRetry }));
+    fireEvent.click(screen.getByRole("combobox"));
+    expect(screen.getByRole("alert").textContent).toContain("field.optionsFailed");
+    expect(screen.queryByText("field.noResults")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});

@@ -852,6 +852,8 @@ export { createEntityOptions, shortEntityId } from "./crud/entity/entity-options
 export type { EntityOption, EntityOptionsConfig } from "./crud/entity/entity-options";
 export { createEntitySearch } from "./crud/entity/entity-search";
 export type { EntitySearch, EntitySearchConfig } from "./crud/entity/entity-search";
+export { optionsUnread } from "./crud/entity/options-read";
+export type { OptionsUnread } from "./crud/entity/options-read";
 export { adaptForcedList, filtersOutsideForced, forcedScope, withForced } from "./crud/entity/forced-list";
 export type { UnderForced } from "./crud/entity/forced-list";
 export { dismissAllErrors, dismissError, dispatchError, useErrorStore } from "./hooks/error-store";

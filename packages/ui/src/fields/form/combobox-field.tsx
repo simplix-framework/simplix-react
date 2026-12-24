@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import type { OptionsUnread } from "../../crud/entity/options-read";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Stack } from "../../primitives";
@@ -41,6 +42,13 @@ export interface ComboboxFieldProps<T extends string = string>
   loading?: boolean;
   placeholder?: string;
   emptyMessage?: string;
+  /**
+   * Why the options could not be read (`EntitySearch.unread`). `denied` closes the picker and says
+   * under the field that this account may not read the list; `failed` says so in the open list, with
+   * a retry where `onRetry` is given. Neither is drawn as "no results".
+   */
+  unread?: OptionsUnread;
+  onRetry?: () => void;
   /** When true, options are rendered as-is from the server — local filtering is skipped. */
   serverSearch?: boolean;
   /** When set, an expand button renders in the trigger (e.g. to open a full search dialog). */
@@ -79,6 +87,8 @@ export function ComboboxField<T extends string = string>({
   loading = false,
   placeholder,
   emptyMessage,
+  unread,
+  onRetry,
   serverSearch,
   onExpand,
   footer,
@@ -89,11 +99,14 @@ export function ComboboxField<T extends string = string>({
   description,
   required,
   disabled,
+  warning,
   className,
   ...variantProps
 }: ComboboxFieldProps<T>) {
-  const { Input, Popover, PopoverContent } = useFlatUIComponents();
+  const { Button, Input, Popover, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  // A list this account may not read opens nothing: there is no search to offer.
+  const closed = disabled || unread === "denied";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState(0);
@@ -180,6 +193,7 @@ export function ComboboxField<T extends string = string>({
       label={label}
       labelKey={labelKey}
       error={error}
+      warning={unread === "denied" ? t("field.optionsDenied") : warning}
       description={description}
       required={required}
       // A disabled group disables everything in it, a suffix that only reads included.
@@ -195,7 +209,7 @@ export function ComboboxField<T extends string = string>({
           modal
           open={open}
           onOpenChange={(v) => {
-            if (disabled) return;
+            if (closed) return;
             setOpen(v);
             if (!v) {
               setQuery("");
@@ -209,7 +223,7 @@ export function ComboboxField<T extends string = string>({
             id={id}
             labelId={labelId}
             open={open}
-            disabled={disabled}
+            disabled={closed}
             error={error}
             clearAction={
               value && !disabled ? (
@@ -329,7 +343,7 @@ export function ComboboxField<T extends string = string>({
                     {t("common.loading")}
                   </li>
                 )}
-                {!loading && filtered.length === 0 && (
+                {!loading && unread === undefined && filtered.length === 0 && (
                   <li {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
                     {noResultsMessage}
                   </li>
@@ -387,6 +401,16 @@ export function ComboboxField<T extends string = string>({
                     </li>
                   ))}
               </ul>
+              {!loading && unread === "failed" && (
+                <div role="alert" className="flex flex-wrap items-center justify-center" {...slotAttributes(comboboxStatusStyle, { kind: "failed" })}>
+                  {t("field.optionsFailed")}
+                  {onRetry && (
+                    <Button type="button" variant="outline" size="xs" onClick={onRetry}>
+                      {t("common.retry")}
+                    </Button>
+                  )}
+                </div>
+              )}
               {footer}
             </Stack>
           </PopoverContent>

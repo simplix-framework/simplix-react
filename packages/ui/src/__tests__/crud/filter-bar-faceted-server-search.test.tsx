@@ -262,4 +262,23 @@ describe("FilterBar faceted filter — server search", () => {
     expect(screen.queryByText("filter.noOptions")).toBeNull();
     expect(screen.getByPlaceholderText("Customer")).toBeTruthy();
   });
+
+  it("says that this account cannot read the list where the control stood, and offers no search", () => {
+    render(<FilterBar filters={[serverFacet({ options: [], unread: "denied" })]} state={createMockState()} />);
+    openPopover();
+    expect(screen.getByText("field.optionsDenied")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Customer" })).toBeNull();
+    expect(screen.queryByText("filter.noResultsFound")).toBeNull();
+  });
+
+  it("says that the list could not be read, never that nothing was found, and asks again", () => {
+    const onRetry = vi.fn();
+    render(<FilterBar filters={[serverFacet({ options: [], unread: "failed", onRetry })]} state={createMockState()} />);
+    openPopover();
+    openDropdown();
+    expect(screen.getByRole("alert").textContent).toContain("field.optionsFailed");
+    expect(screen.queryByText("filter.noResultsFound")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

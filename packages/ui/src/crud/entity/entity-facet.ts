@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { SearchOperator, adaptOrvalGet, makeFilterKey } from "@simplix-react/headless";
+import { LIST_READ_META, SearchOperator, adaptOrvalGet, makeFilterKey } from "@simplix-react/headless";
 import type { CrudListFilters } from "../list/use-crud-list";
 
 import type { EntityOption } from "./entity-options";
+import { optionsUnread, retryOptions, type OptionsUnread } from "./options-read";
 
 /** What a facet hook hands to a `FilterBar` faceted filter definition. */
 export interface EntityFacet {
@@ -15,6 +16,10 @@ export interface EntityFacet {
   selectedOptions: EntityOption[];
   /** Receives the operator's search text (the FilterBar debounces it). */
   onSearch: (query: string) => void;
+  /** Why the list could not be read; undefined where it was answered or is on its way. */
+  unread?: OptionsUnread;
+  /** Asks again for a read that failed. */
+  retry?: () => void;
 }
 
 /** Configuration for {@link createEntityFacet}. */
@@ -25,7 +30,7 @@ export interface EntityFacetConfig<
   TArg,
 > {
   /** The domain's Orval list hook (called unconditionally inside the returned hook). */
-  useList: (params: TParams, options?: { query?: { enabled?: boolean } }) => TQuery;
+  useList: (params: TParams, options?: { query?: { enabled?: boolean; meta?: Record<string, unknown> } }) => TQuery;
   /**
    * The referenced entity's id field — both the filter key the picked values live
    * under (`<idField>.in`) and what {@link getValue} returns.
@@ -46,7 +51,10 @@ export interface EntityFacetConfig<
   getValue: (item: TItem) => string | undefined;
   /** Display label per row; receives the caller arg so it can add discriminators. */
   getLabel: (item: TItem, arg: TArg) => string;
-  /** Optional gate hook — skips both requests when it returns false (e.g. a permission check). */
+  /**
+   * Optional gate hook: false for an account that may not read the list. No request is sent then
+   * and the hook answers `unread: "denied"`, which the filter says to its reader.
+   */
   useEnabled?: () => boolean;
 }
 
@@ -69,6 +77,9 @@ function valuesAt(source: Record<string, unknown>, key: string): string[] {
  * per query instead, and resolves the picked ids separately so a selection keeps its name
  * once the search text moves past it.
  *
+ * <p>A read that fails is told by the filter (`unread`, with `retry`), so the requests carry the
+ * meta that keeps an app's global error dialog away from them.
+ *
  * @returns A `useXFacet(state, arg?)` hook yielding the faceted filter's option props.
  */
 export function createEntityFacet<
@@ -87,7 +98,7 @@ export function createEntityFacet<
     const [query, setQuery] = useState("");
 
     const searchQuery = adaptOrvalGet<{ content?: TItem[] }, TQuery>(
-      cfg.useList(cfg.searchParams(query), { query: { enabled } }),
+      cfg.useList(cfg.searchParams(query), { query: { enabled, meta: LIST_READ_META } }),
     );
 
     // The popover writes to pending state and only the Apply button commits, so both
@@ -106,7 +117,7 @@ export function createEntityFacet<
         // Never called with an empty list: the request is disabled in that case, and a
         // page size of zero is rejected by the searchable contract anyway.
         cfg.selectionParams(hasSelection ? selectedValues : [""]),
-        { query: { enabled: enabled && hasSelection } },
+        { query: { enabled: enabled && hasSelection, meta: LIST_READ_META } },
       ),
     );
 
@@ -131,6 +142,13 @@ export function createEntityFacet<
 
     const onSearch = useCallback((next: string) => setQuery(next), []);
 
-    return { options, loading: searchQuery.isLoading, selectedOptions, onSearch };
+    return {
+      options,
+      loading: searchQuery.isLoading,
+      selectedOptions,
+      onSearch,
+      unread: optionsUnread(enabled, [searchQuery]),
+      retry: () => retryOptions([searchQuery]),
+    };
   };
 }

@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { adaptOrvalGet, useDebouncedValue } from "@simplix-react/headless";
+import { LIST_READ_META, adaptOrvalGet, useDebouncedValue } from "@simplix-react/headless";
 
 import { shortEntityId, type EntityOption } from "./entity-options";
+import { optionsUnread, retryOptions, type OptionsUnread } from "./options-read";
 
 /** How long the operator must stop typing before the query reaches the server. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -29,6 +30,10 @@ export interface EntitySearch {
   hasMore: boolean;
   /** Receives the operator's search text; debounced before it reaches the server. */
   onSearch: (query: string) => void;
+  /** Why the list could not be read; undefined where it was answered or is on its way. */
+  unread?: OptionsUnread;
+  /** Asks again for a read that failed. */
+  retry?: () => void;
 }
 
 /** Configuration for {@link createEntitySearch}. */
@@ -39,7 +44,7 @@ export interface EntitySearchConfig<
   TArg,
 > {
   /** The domain's Orval list hook (called unconditionally inside the returned hook). */
-  useList: (params: TParams, options?: { query?: { enabled?: boolean } }) => TQuery;
+  useList: (params: TParams, options?: { query?: { enabled?: boolean; meta?: Record<string, unknown> } }) => TQuery;
   /**
    * Params for one page of search results. Include `page` and `size` together, the
    * label sort, and the `<field>.contains` key the typed text goes into. An empty
@@ -67,7 +72,10 @@ export interface EntitySearchConfig<
   getLabel: (item: TItem, arg: TArg) => string;
   /** Optional row predicate (exclude-self, active-only). */
   filter?: (item: TItem, arg: TArg) => boolean;
-  /** Optional gate hook — skips every request when it returns false (e.g. a permission check). */
+  /**
+   * Optional gate hook: false for an account that may not read the list. No request is sent then
+   * and the hook answers `unread: "denied"`, which the picker says to its reader.
+   */
   useEnabled?: () => boolean;
 }
 
@@ -82,6 +90,9 @@ const ALWAYS_ENABLED = () => true;
  * list is silently short and a row that exists cannot be found. This one asks the server
  * per query instead, and resolves the picked id separately so a selection keeps its name
  * once the search text moves past it.
+ *
+ * <p>A read that fails is told by the picker (`unread`, with `retry`), so the requests carry the
+ * meta that keeps an app's global error dialog away from them.
  *
  * <p>The list-filter counterpart is {@link createEntityFacet}; the two differ only in that
  * a filter picks several ids and a form picks one.
@@ -106,11 +117,11 @@ export function createEntitySearch<
     const a = arg as TArg;
 
     const primaryQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
-      cfg.useList(cfg.searchParams(query, a), { query: { enabled } }),
+      cfg.useList(cfg.searchParams(query, a), { query: { enabled, meta: LIST_READ_META } }),
     );
     const alternateQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
       cfg.useList((alternateSearchParams ?? cfg.searchParams)(query, a), {
-        query: { enabled: enabled && !!alternateSearchParams },
+        query: { enabled: enabled && !!alternateSearchParams, meta: LIST_READ_META },
       }),
     );
 
@@ -137,7 +148,7 @@ export function createEntitySearch<
     const selectedInRows = !!value && rows.some((item) => cfg.getValue(item) === value);
     const selectionQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
       cfg.useList(cfg.selectionParams(value || NO_SELECTION), {
-        query: { enabled: enabled && !!value && !selectedInRows },
+        query: { enabled: enabled && !!value && !selectedInRows, meta: LIST_READ_META },
       }),
     );
     const selectedRow = selectionQuery.data?.content?.[0];
@@ -164,11 +175,16 @@ export function createEntitySearch<
 
     const onSearch = useCallback((next: string) => setTyped(next), []);
 
+    // The picked row's own read is not among them: its name falls back to its id and the list stands.
+    const reads = [primaryQuery, alternateQuery];
+
     return {
       options,
       loading: primaryQuery.isLoading || alternateQuery.isLoading || selectionQuery.isLoading,
       hasMore,
       onSearch,
+      unread: optionsUnread(enabled, reads),
+      retry: () => retryOptions(reads),
     };
   };
 }

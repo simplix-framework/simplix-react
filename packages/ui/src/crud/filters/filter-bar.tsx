@@ -11,6 +11,7 @@ import { endOfDay, startOfDay } from "../../utils/date-math";
 import { formatDateRange, toLocalDateString } from "../../utils/format-date";
 import { parseDate } from "../../utils/parse-date";
 import { decodeInstant, serializeInstant } from "../../utils/rfc3339-date";
+import type { OptionsUnread } from "../entity/options-read";
 import { useCrudListColumns } from "../shared/column-context";
 import { ListTotalBadge } from "../shared/list-total-badge";
 import { CheckIcon, ColumnsIcon, EyeIcon, FunnelIcon, FunnelXIcon, SpinnerIcon, XIcon } from "../shared/icons";
@@ -143,6 +144,14 @@ export interface FacetedFilterDef extends FilterDefBase {
    * keeps its name instead of degrading to a raw id.
    */
   selectedOptions?: FacetedFilterOptionDef[];
+  /**
+   * Why the options could not be read (`EntityFacet.unread`): `denied` puts a sentence in the
+   * control's place, `failed` puts one in the open list, with a retry where {@link onRetry} is
+   * given. Neither is drawn as "no results".
+   */
+  unread?: OptionsUnread;
+  /** Asks again for a read that failed. */
+  onRetry?: () => void;
   /** Rendered below the option list — e.g. a "more results" hint. */
   footer?: ReactNode;
 }
@@ -1007,7 +1016,7 @@ function FacetedFormField({
   state: CrudListFilters;
   className?: string;
 }) {
-  const { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Label, Popover, PopoverTrigger, PopoverContent } = useFlatUIComponents();
+  const { Button, Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Label, Popover, PopoverTrigger, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const [open, setOpen] = useState(false);
   const key = makeFilterKey(def.field, SearchOperator.IN);
@@ -1074,6 +1083,19 @@ function FacetedFormField({
             <SpinnerIcon className="h-4 w-4" />
             {t("common.loading")}
           </div>
+        ) : def.unread === "failed" ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-center"
+            {...slotAttributes(crudFilterBarOptionsLoadingStyle, {})}
+          >
+            {t("field.optionsFailed")}
+            {def.onRetry && (
+              <Button type="button" variant="outline" size="xs" onClick={def.onRetry}>
+                {t("common.retry")}
+              </Button>
+            )}
+          </div>
         ) : (
           <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
         )}
@@ -1107,6 +1129,19 @@ function FacetedFormField({
     </Command>
     </div>
   );
+
+  // A list this account may not read offers no search: the filter says so where its control stands.
+  if (def.unread === "denied") {
+    return (
+      <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
+        <Flex align="center" justify="between">
+          <Label>{def.label}</Label>
+          {!def.required && selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+        </Flex>
+        <span {...slotAttributes(crudFilterBarNoOptionsStyle, {})}>{t("field.optionsDenied")}</span>
+      </div>
+    );
+  }
 
   if (def.display === "dropdown") {
     const selectedLabels = [...(def.selectedOptions ?? []), ...def.options]
