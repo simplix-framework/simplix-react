@@ -400,4 +400,28 @@ describe("createAccessPolicy", () => {
       expect(snapshot.rules).toEqual([]);
     });
   });
+
+  describe("in a browser that refuses its storage", () => {
+    it("applies, reads back and clears its rules, and keeps none", async () => {
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        get() {
+          throw new DOMException("Access is denied for this document.", "SecurityError");
+        },
+      });
+      try {
+        const policy = createAccessPolicy({
+          adapter: createStaticAdapter([{ action: "view", subject: "Pet" }], testUser),
+          persist: { key: "app" },
+        });
+        expect(policy.rehydrate()).toBe(false);
+        await policy.update(null);
+        expect(policy.can("view", "Pet")).toBe(true);
+        policy.clear();
+        expect(policy.can("view", "Pet")).toBe(false);
+      } finally {
+        Reflect.deleteProperty(globalThis, "localStorage");
+      }
+    });
+  });
 });

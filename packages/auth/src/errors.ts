@@ -17,8 +17,10 @@ export type AuthErrorCode =
  *   a sign-in again here usually succeeds without a prompt.
  * - `malformed-response` - the response answers the pending sign-in but carries no code.
  * - `token-refused` - the issuer refused the code exchange; `issuerError` says why when it answered.
+ * - `storage-refused` - the browser blocks site data, so the sign-in would be lost on the way back; the
+ *   browser was not sent to the issuer. The reader has to allow site data or use another browser.
  */
-export type SignInFailure = "issuer-error" | "not-pending" | "malformed-response" | "token-refused";
+export type SignInFailure = "issuer-error" | "not-pending" | "malformed-response" | "token-refused" | "storage-refused";
 
 /**
  * Error thrown by auth operations.

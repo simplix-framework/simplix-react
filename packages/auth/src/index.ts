@@ -32,6 +32,8 @@ export { composeSchemes } from "./schemes/compose-schemes.js";
 export { memoryStore } from "./stores/memory-store.js";
 export { localStorageStore } from "./stores/local-storage-store.js";
 export { sessionStorageStore } from "./stores/session-storage-store.js";
+// Whether the browser refuses to keep a sign-in, so an application can tell its reader.
+export { storageRefused } from "@simplix-react/headless/storage";
 
 // Helpers
 export { AutoRefreshScheduler } from "./helpers/auto-refresh-scheduler.js";

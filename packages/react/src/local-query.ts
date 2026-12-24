@@ -1,3 +1,4 @@
+import { browserStorage, type StorageArea } from "@simplix-react/headless/storage";
 import { queryOptions } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
@@ -24,10 +25,10 @@ export interface LocalQueryStoreOptions {
   maxAge?: number;
 
   /**
-   * Storage backend. Defaults to `window.localStorage`, or a no-op when no
-   * `Storage` is available (e.g. SSR).
+   * Storage backend. Defaults to the browser's `localStorage`, or a no-op when there is none
+   * (e.g. SSR) or the browser refuses it: the queries are then read again on every load.
    */
-  storage?: Storage;
+  storage?: StorageArea;
 }
 
 /**
@@ -112,7 +113,7 @@ export function createLocalQueryStore(opts: LocalQueryStoreOptions) {
   const persister = createSyncStoragePersister({
     storage:
       opts.storage ??
-      (typeof window !== "undefined" ? window.localStorage : undefined),
+      browserStorage(),
     key: opts.storageKey,
   });
 

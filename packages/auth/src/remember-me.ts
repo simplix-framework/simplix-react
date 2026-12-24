@@ -1,3 +1,4 @@
+import { browserStorage } from "@simplix-react/headless/storage";
 import type { TokenStore } from "./types.js";
 import { localStorageStore } from "./stores/local-storage-store.js";
 import { sessionStorageStore } from "./stores/session-storage-store.js";
@@ -33,21 +34,13 @@ export interface RememberMe {
 export function createRememberMe(namespace: string): RememberMe {
   const preferenceKey = `${namespace}.prefs:remember-me`;
 
-  const isRemembered = (): boolean => {
-    try {
-      return localStorage.getItem(preferenceKey) === "1";
-    } catch {
-      return false;
-    }
-  };
+  const isRemembered = (): boolean => browserStorage()?.getItem(preferenceKey) === "1";
 
+  // Where the browser refuses the storage nothing is recorded and the session stays per-tab, which
+  // is the safe side.
   const setRemembered = (remember: boolean): void => {
-    try {
-      if (remember) localStorage.setItem(preferenceKey, "1");
-      else localStorage.removeItem(preferenceKey);
-    } catch {
-      /* storage unavailable — the session stays per-tab, which is the safe side */
-    }
+    if (remember) browserStorage()?.setItem(preferenceKey, "1");
+    else browserStorage()?.removeItem(preferenceKey);
   };
 
   /**

@@ -94,6 +94,10 @@ export {
 } from "./time-select";
 export type { TimeValue } from "./time-select";
 
+// ── Browser storage ──
+export { browserStorage, pageStorage, storageRefused } from "./browser-storage";
+export type { BrowserStorageKind, StorageArea } from "./browser-storage";
+
 // ── Local ids ──
 export { generateLocalId } from "./local-id";
 

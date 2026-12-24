@@ -88,7 +88,7 @@ The other options:
 | `defaultLocale` | `"en"` | The locale activated when detection finds none |
 | `fallbackLocale` | `"en"` | The locale used for a missing key |
 | `supportedLocales` | `DEFAULT_LOCALES` | Locale codes or `LocaleConfig` objects; a code is looked up in `DEFAULT_LOCALES` |
-| `detection` | none | `{ order: ("localStorage" \| "navigator")[], storageKey? }`; with `"localStorage"` in `order`, every locale switch is saved under `storageKey` (`"i18n:locale"`) |
+| `detection` | none | `{ order: ("localStorage" \| "navigator")[], storageKey? }`; with `"localStorage"` in `order`, every locale switch is saved under `storageKey` (`"i18n:locale"`), and is kept until a reload where the browser refuses its storage |
 | `moduleTranslations` | `[]` | Descriptors from `buildModuleTranslations` |
 | `debug` | `false` | i18next debug logging |
 

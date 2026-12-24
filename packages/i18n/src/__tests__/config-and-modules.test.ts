@@ -469,6 +469,44 @@ describe("detection", () => {
     expect(adapter.locale).toBe("ko");
   });
 
+  it("starts, and changes the language, in a browser whose storage throws when its name is read", async () => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      },
+    });
+    try {
+      const { adapter, i18nReady } = createI18nConfig({
+        defaultLocale: "ko",
+        detection: { order: ["localStorage", "navigator"] },
+      });
+      await i18nReady;
+      expect(adapter.locale).toBe("en");
+      await adapter.setLocale("ja");
+      expect(adapter.locale).toBe("ja");
+    } finally {
+      if (own) Object.defineProperty(globalThis, "localStorage", own);
+    }
+  });
+
+  it("changes the language where the storage refuses the write", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      },
+    });
+    const { adapter, i18nReady } = createI18nConfig({
+      defaultLocale: "ko",
+      detection: { order: ["localStorage"] },
+    });
+    await i18nReady;
+    await adapter.setLocale("ja");
+    expect(adapter.locale).toBe("ja");
+  });
+
   it("persists locale to localStorage on setLocale", async () => {
     const { adapter, i18nReady } = createI18nConfig({
       defaultLocale: "en",

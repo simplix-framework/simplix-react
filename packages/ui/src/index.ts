@@ -745,6 +745,10 @@ export { sanitizeHtml } from "./utils/sanitize";
 // The boot fills an app installs once for a page outside a secure context (a plain-HTTP LAN
 // address), so an app's polyfills reach them through the package it already depends on.
 export { installClipboardFallback, installRandomUUIDFallback } from "@simplix-react/headless";
+// The browser's storage, asked for without the throw of a browser that blocks site data: a
+// preference goes through `browserStorage`, a sign-in through `pageStorage`.
+export { browserStorage, pageStorage, storageRefused } from "@simplix-react/headless";
+export type { BrowserStorageKind, StorageArea } from "@simplix-react/headless";
 // What a list sends for its filters, for a read that counts under the same conditions (a status
 // count, a count per slice of a time window) and has to send them the same way.
 export { buildSearchableParams } from "@simplix-react/headless";

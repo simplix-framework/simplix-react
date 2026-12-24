@@ -24,6 +24,7 @@ Platform-neutral headless logic shared by the web UI kit (`@simplix-react/ui`) a
 | Clipboard and secure-context fallbacks | `copyText`, `installClipboardFallback`, `installRandomUUIDFallback` |
 | List and form state | `paginationHandlers`, `useDebouncedValue`, `useOnline`, `missingRequired` |
 | Local ids | `generateLocalId` |
+| Browser storage | `browserStorage`, `pageStorage`, `storageRefused`: the web storage of a browser that may refuse it, without a throw. Also at `@simplix-react/headless/storage`, which imports no React |
 | Theme registry | `THEMES`, `ColorTheme`: the color preset manifest shared by web CSS presets and the native token sheet |
 
 The full list with signatures is in the [API reference](../../docs/api/@simplix-react/headless/README.md).

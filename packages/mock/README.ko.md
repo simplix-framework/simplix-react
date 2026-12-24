@@ -415,7 +415,7 @@ pets.reset();                            // back to the seeds
 앱이 `setupMockWorker`를 더 이상 호출하지 않아도 브라우저에는 등록된 서비스 워커가 남습니다. `stopMocking`은 스크립트가 `mockServiceWorker.js`인 워커의 등록을 모두 해제하고, `storePrefix`로 시작하는 `localStorage` 키를 삭제하며, 그 워커가 페이지를 제어하고 있었으면 페이지를 새로 고칩니다. 새로 고칠 때 `true`를 반환합니다.
 
 ```ts
-import { stopMocking } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 if (!import.meta.env.VITE_ENABLE_MOCK) {
   await stopMocking({ storePrefix: "app:" });

@@ -1,3 +1,4 @@
+import { pageStorage, storageRefused } from "@simplix-react/headless/storage";
 import { AuthError } from "../errors.js";
 import type { TokenPair } from "../types.js";
 
@@ -65,6 +66,8 @@ export interface OidcClient {
   /**
    * Sends the browser to the issuer's sign-in page.
    *
+   * @throws {AuthError} `SIGN_IN_FAILED` with `signInFailure` `storage-refused` when the browser
+   *   refuses to keep the pending sign-in across the redirect, before the page is left
    * @param options.returnTo - an app path handed back by {@link OidcClient.completeSignIn}
    * @param options.params - extra authorization parameters, such as `ui_locales` or `prompt`
    */
@@ -161,7 +164,7 @@ export function createOidcClient(options: OidcClientOptions): OidcClient {
   const storageKey = options.storageKey ?? "simplix:oidc:pending";
   const scopes = options.scopes ?? ["openid"];
   const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
-  const storage = (): OidcPendingStorage => options.storage ?? sessionStorage;
+  const storage = (): OidcPendingStorage => options.storage ?? pageStorage("session");
   const navigate = options.navigate ?? ((url: string) => window.location.assign(url));
   const idTokenKey = `${storageKey}:id-token`;
   const idTokenStorage = (): OidcPendingStorage => options.idTokenStorage ?? storage();
@@ -228,6 +231,14 @@ export function createOidcClient(options: OidcClientOptions): OidcClient {
         returnTo: signInOptions.returnTo,
       };
       storage().setItem(storageKey, JSON.stringify(pending));
+      // The issuer's page replaces this one, and what is held in this page's memory goes with it:
+      // the sign-in could not be finished on the way back, so it does not start.
+      if (!options.storage && storageRefused("session")) {
+        storage().removeItem(storageKey);
+        throw new AuthError("SIGN_IN_FAILED", "The browser refuses the storage the sign-in is kept in", {
+          signInFailure: "storage-refused",
+        });
+      }
       const url = new URL(authorization_endpoint);
       const params: Record<string, string> = {
         client_id: options.clientId,

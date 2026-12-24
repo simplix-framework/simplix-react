@@ -1,3 +1,4 @@
+import { browserStorage } from "@simplix-react/headless/storage";
 import type { AccessPolicy } from "../types.js";
 import { AccessDeniedError } from "../errors.js";
 
@@ -75,7 +76,7 @@ export function requireAccess(
   // Fallback: check storage when policy is not yet rehydrated
   if (storageFallback) {
     try {
-      const raw = globalThis.localStorage?.getItem(storageFallback.key);
+      const raw = browserStorage()?.getItem(storageFallback.key);
       if (raw != null) {
         const parsed: unknown = JSON.parse(raw);
         if (storageFallback.check(parsed)) {

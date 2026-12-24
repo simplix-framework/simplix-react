@@ -4,6 +4,29 @@ import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, EXPIRES_AT_KEY, REFRESH_EXPIRES_AT
 import { AutoRefreshScheduler } from "../helpers/auto-refresh-scheduler.js";
 
 /**
+ * The Web Locks API where the runtime has it; otherwise no cross-tab lock. A browser that blocks site
+ * data refuses the lock (`SecurityError`) before it runs anything: the refresh then runs without one,
+ * since no other tab can read the tokens this one holds.
+ */
+const webLock: RefreshLock | undefined = (() => {
+  const locks = (globalThis as { navigator?: { locks?: { request?: unknown } } }).navigator?.locks;
+  if (!locks || typeof locks.request !== "function") return undefined;
+  const request = locks.request.bind(locks) as <T>(name: string, run: () => Promise<T>) => Promise<T>;
+  return async (name, run) => {
+    let entered = false;
+    try {
+      return await request(name, () => {
+        entered = true;
+        return run();
+      });
+    } catch (refused) {
+      if (entered) throw refused;
+      return run();
+    }
+  };
+})();
+
+/**
  * Creates a Bearer token {@link AuthScheme}.
  *
  * Attaches an `Authorization: Bearer <token>` header to each request.
@@ -27,14 +50,6 @@ import { AutoRefreshScheduler } from "../helpers/auto-refresh-scheduler.js";
  * });
  * ```
  */
-/** The Web Locks API where the runtime has it; otherwise no cross-tab lock. */
-const webLock: RefreshLock | undefined = (() => {
-  const locks = (globalThis as { navigator?: { locks?: { request?: unknown } } }).navigator?.locks;
-  if (!locks || typeof locks.request !== "function") return undefined;
-  const request = locks.request.bind(locks) as <T>(name: string, run: () => Promise<T>) => Promise<T>;
-  return (name, run) => request(name, run);
-})();
-
 export function bearerScheme(options: BearerSchemeOptions): AuthScheme {
   const { store, token, refresh } = options;
 

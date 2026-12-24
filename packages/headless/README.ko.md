@@ -24,6 +24,7 @@
 | 클립보드와 보안 컨텍스트 대체 구현 | `copyText`, `installClipboardFallback`, `installRandomUUIDFallback` |
 | 목록·폼 상태 | `paginationHandlers`, `useDebouncedValue`, `useOnline`, `missingRequired` |
 | 로컬 아이디 | `generateLocalId` |
+| 브라우저 저장소 | `browserStorage`, `pageStorage`, `storageRefused`: 브라우저가 저장소를 거부해도 오류를 내지 않고 사용합니다. React를 가져오지 않는 `@simplix-react/headless/storage`에서도 내보냅니다 |
 | 테마 목록 | `THEMES`, `ColorTheme`: 웹 CSS 프리셋과 네이티브 토큰 시트가 함께 쓰는 색상 프리셋 목록 |
 
 시그니처를 포함한 전체 목록은 [API 레퍼런스](../../docs/api/@simplix-react/headless/README.md)에 있습니다.

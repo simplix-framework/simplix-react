@@ -9,6 +9,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./storage": {
+      "source": "./src/browser-storage.ts",
+      "types": "./dist/storage.d.ts",
+      "import": "./dist/storage.js"
     }
   },
   "main": "./dist/index.js",

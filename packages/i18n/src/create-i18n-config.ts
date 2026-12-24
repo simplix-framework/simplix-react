@@ -1,3 +1,4 @@
+import { browserStorage } from "@simplix-react/headless/storage";
 import type { DomainTranslationConfig } from "./domain-translations.js";
 import {
   getDomainTranslationRegistry,
@@ -281,13 +282,9 @@ function detectLocale(
   const storageKey = detection.storageKey ?? "i18n:locale";
 
   for (const source of detection.order) {
-    if (source === "localStorage" && typeof localStorage !== "undefined") {
-      try {
-        const stored = localStorage.getItem(storageKey);
-        if (stored && supportedCodes.has(stored)) return stored;
-      } catch {
-        // localStorage may be unavailable (e.g. privacy mode)
-      }
+    if (source === "localStorage") {
+      const stored = browserStorage()?.getItem(storageKey);
+      if (stored && supportedCodes.has(stored)) return stored;
     } else if (source === "navigator" && typeof navigator !== "undefined") {
       for (const lang of navigator.languages ?? []) {
         if (supportedCodes.has(lang)) return lang;
@@ -301,13 +298,6 @@ function detectLocale(
 }
 
 function persistLocale(adapter: I18nextAdapter, storageKey: string): void {
-  if (typeof localStorage === "undefined") return;
-
-  adapter.onLocaleChange((locale) => {
-    try {
-      localStorage.setItem(storageKey, locale);
-    } catch {
-      // localStorage may be unavailable
-    }
-  });
+  // Where the browser refuses the storage the language is the reader's until the page is reloaded.
+  adapter.onLocaleChange((locale) => browserStorage()?.setItem(storageKey, locale));
 }

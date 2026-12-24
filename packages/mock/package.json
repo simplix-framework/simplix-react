@@ -14,6 +14,11 @@
       "source": "./src/vite-plugin.ts",
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
+    },
+    "./stop-mocking": {
+      "source": "./src/stop-mocking.ts",
+      "types": "./dist/stop-mocking.d.ts",
+      "import": "./dist/stop-mocking.js"
     }
   },
   "files": [
@@ -31,6 +36,9 @@
     "lint": "oxlint src",
     "test": "vitest run --passWithNoTests",
     "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@simplix-react/headless": "workspace:*"
   },
   "peerDependencies": {
     "@simplix-react/contract": "workspace:*",

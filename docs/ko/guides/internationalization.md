@@ -88,7 +88,7 @@ export const { adapter, i18nReady } = createI18nConfig({
 | `defaultLocale` | `"en"` | 감지한 로케일이 없을 때 활성화할 로케일 |
 | `fallbackLocale` | `"en"` | 키가 없을 때 대신 사용할 로케일 |
 | `supportedLocales` | `DEFAULT_LOCALES` | 로케일 코드 또는 `LocaleConfig` 객체. 코드는 `DEFAULT_LOCALES`에서 찾음 |
-| `detection` | 없음 | `{ order: ("localStorage" \| "navigator")[], storageKey? }`. `order`에 `"localStorage"`가 있으면 로케일을 바꿀 때마다 `storageKey`(`"i18n:locale"`)에 저장 |
+| `detection` | 없음 | `{ order: ("localStorage" \| "navigator")[], storageKey? }`. `order`에 `"localStorage"`가 있으면 로케일을 바꿀 때마다 `storageKey`(`"i18n:locale"`)에 저장. 브라우저가 저장소를 거부하면 페이지를 다시 불러올 때까지만 유지 |
 | `moduleTranslations` | `[]` | `buildModuleTranslations`로 만든 모듈 번역 |
 | `debug` | `false` | i18next 디버그 로그 |
 

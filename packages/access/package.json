@@ -32,6 +32,9 @@
     "test": "vitest run --passWithNoTests",
     "clean": "rm -rf dist .turbo"
   },
+  "dependencies": {
+    "@simplix-react/headless": "workspace:*"
+  },
   "peerDependencies": {
     "@casl/ability": ">=6.0.0",
     "@simplix-react/auth": "workspace:*",
