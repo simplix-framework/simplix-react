@@ -101,4 +101,13 @@ describe("usePhoneNumber", () => {
     expect(result.current.phone.options.every((option) => /^\d+$/.test(option.callingCode))).toBe(true);
     expect(result.current.phone.options.find((option) => option.code === "KR")?.callingCode).toBe("82");
   });
+
+  it("starts from the country given where the value names none", async () => {
+    await loadLibphonenumber();
+    const { result, sent } = held("+99", "KR");
+    // A value no country is read from leaves the country the field starts from.
+    await waitFor(() => expect(result.current.phone.country).toBe("KR"));
+    act(() => result.current.phone.setNational("01055500144"));
+    expect(sent).toHaveBeenLastCalledWith("+821055500144");
+  });
 });

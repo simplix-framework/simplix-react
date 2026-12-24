@@ -777,6 +777,8 @@ export {
   clampTimeValue,
 } from "./utils/time-select";
 export { countryFromTimezone } from "./utils/timezone-country-map";
+export { createLazyData } from "./utils/lazy-data";
+export type { LazyData } from "./utils/lazy-data";
 export { useCountryOptions } from "./utils/use-country-options";
 export { usePhoneNumber } from "./utils/use-phone-number";
 export { usePhoneText } from "./utils/use-phone-text";

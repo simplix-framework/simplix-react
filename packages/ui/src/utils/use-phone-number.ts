@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CountryCode } from "libphonenumber-js";
 
 import { asciiDigits } from "./ascii-digits";
@@ -92,25 +92,31 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
     if (defaultCountry && callingCodeOf(l, defaultCountry)) return defaultCountry as CountryCode;
     return undefined;
   };
-  const [country, setCountryState] = useState<CountryCode | undefined>(() => deriveCountry(lib));
+  const [picked, setPicked] = useState<CountryCode | undefined>(() => deriveCountry(lib));
   const [national, setNationalState] = useState(() => (value ? toNational(lib, value, deriveCountry(lib)) : ""));
-  const lastEmitted = useRef(value);
-  const lastLib = useRef(lib);
+  // What the state above was derived from. Kept as state and not in a ref: a render React throws
+  // away takes its state updates with it, and a ref it wrote would say that the derivation was done.
+  const [seenValue, setSeenValue] = useState(value);
+  const [seenLib, setSeenLib] = useState(lib);
+  // The text as it was typed before the country could be told, which no country is written into yet.
+  const [unplaced, setUnplaced] = useState<string | null>(null);
 
-  if (value !== lastEmitted.current) {
-    lastEmitted.current = value;
-    const nextCountry = value ? (lib?.parsePhoneNumberFromString(value)?.country ?? country) : country;
-    setCountryState(nextCountry);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    const nextCountry = value ? (lib?.parsePhoneNumberFromString(value)?.country ?? picked) : picked;
+    setPicked(nextCountry);
     setNationalState(value ? toNational(lib, value, nextCountry) : "");
-  } else if (lib !== lastLib.current) {
-    lastLib.current = lib;
-    const nextCountry = deriveCountry(lib) ?? country;
-    setCountryState(nextCountry);
+  } else if (lib !== seenLib) {
+    setSeenLib(lib);
+    const nextCountry = deriveCountry(lib) ?? picked;
+    setPicked(nextCountry);
     setNationalState(value ? toNational(lib, value, nextCountry) : national);
   }
+  const country = picked ?? deriveCountry(lib);
 
   const emit = (next: string) => {
-    lastEmitted.current = next;
+    setSeenValue(next);
+    setUnplaced(null);
     onChange(next);
   };
 
@@ -119,7 +125,9 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
     const text = asciiDigits(typed);
     if (!country || !lib) {
       setNationalState(text);
-      emit(text.replace(/[^\d+]/g, ""));
+      const raw = text.replace(/[^\d+]/g, "");
+      emit(raw);
+      setUnplaced(raw || null);
       return;
     }
     const digits = text.replace(/[^\d]/g, "");
@@ -136,7 +144,7 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
 
   const setCountry = (code: string) => {
     const nextCountry = code as CountryCode;
-    setCountryState(nextCountry);
+    setPicked(nextCountry);
     const digits = national.replace(/[^\d]/g, "");
     if (!digits || !lib) return;
     const formatter = new lib.AsYouType(nextCountry);
@@ -144,6 +152,17 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
     setNationalState(formatted);
     emit(formatter.getNumber()?.number ?? `+${lib.getCountryCallingCode(nextCountry)}${digits}`);
   };
+
+  // A number typed before the library arrived holds no country, and a server refuses it: it is
+  // written under the country the field shows as soon as one is known.
+  const latestSetNational = useRef(setNational);
+  useEffect(() => {
+    latestSetNational.current = setNational;
+  });
+  const placeable = unplaced !== null && unplaced === value && !!lib && !!country;
+  useEffect(() => {
+    if (placeable && unplaced !== null) latestSetNational.current(unplaced);
+  }, [placeable, unplaced]);
 
   const selected = country ? options.find((option) => option.code === country) : undefined;
   const international = (value && lib ? lib.parsePhoneNumberFromString(value)?.formatInternational() : undefined) ?? value;

@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `createLazyData(source)`: a module or a catalogue loaded by the first component that reads it and shared by every later one. A load that failed is not kept: it is asked for again while a component reads it.
 - `DatePicker` takes `open` and `onOpenChange`, for a caller that closes the calendar itself: a phone's back closed the screen under it.
 - `TreeSelectField` and `TreeMultiSelectField` take `unread` and `onRetry`, as `ComboboxField` does: nodes that could not be read are told so in the open list with the way to read again, where the list said that nothing was found, and an account that may not read them finds the field closed with the reason under it. A stored value whose node is not there is told as loading or unread, not as its id.
 - `useZoneToday` takes `now`, which reads the present moment in epoch milliseconds, for an application that knows its server's time: a device whose clock is wrong started the day on its own. The day and the turn at midnight are judged by it, and a clock learned after the first draw corrects the day on the next render.
@@ -49,6 +50,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `PhoneField` gets its calling code after a connection that broke off. The load of the phone library and of the countries that failed once was kept as failed until the page was loaded again: the field stood at 「+?」 and a number typed as at home was refused by the server. A number typed before the library arrived is written under the country of the field once it does.
 - A dialog or a sheet keeps the keyboard when the element that held the focus goes away. One that closes after its opener was removed or disabled gives the focus to the dialog under it, where it was left on nothing and the next Tab went to the page behind, whose buttons could then be pressed. A Tab pressed while nothing holds the focus goes on from the place where it stood, to what replaced the element where something did. A sheet that works beside its page (`modal={false}`) no longer takes the focus from what the reader moved on to when it closes.
 - A `Button` that goes off (`loading`, `disabled`) while it holds the focus keeps it: it is `aria-disabled` until the focus leaves it and `disabled` from then on. The browser takes the focus from a button that becomes `disabled`, so a keyboard reader who pressed 「Save」 stood nowhere while the work ran. A test that focuses such a button and selects `:disabled` also has to select `[aria-disabled="true"]`.
 - `TimePicker` closes its list, and `LocationPickerField` its results, once the focus has arrived at the next field. Removed during the blur, the list made a dialog around the field take the focus to itself, and Tab went back to the top of the dialog instead of on. The box a time list scrolls in left the tab order, where a browser puts a scrolling box whose rows take no focus: Tab from the minutes went into it, and the list closed under the focus.
