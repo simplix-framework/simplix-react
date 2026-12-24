@@ -28,6 +28,14 @@ export interface ComboboxFieldProps<T extends string = string>
   extends CommonFieldProps {
   value: T | null;
   onChange: (value: T | null) => void;
+  /**
+   * The values a field that collects several has picked. Given, a pick leaves the list open and
+   * what was typed in place, so the next value is picked from the same list: a picked row is
+   * marked, and pressing it again reports it again through `onChange` (the caller decides what a
+   * second press means, usually taking the value back). Escape, a press outside and the field's
+   * own toggle close the list. Omitted, the field holds one value and closes when it is picked.
+   */
+  picked?: readonly T[];
   options: Array<{ label: string; value: T; icon?: React.ReactNode }>;
   onSearch?: (query: string) => void;
   loading?: boolean;
@@ -65,6 +73,7 @@ export interface ComboboxFieldProps<T extends string = string>
 export function ComboboxField<T extends string = string>({
   value,
   onChange,
+  picked,
   options,
   onSearch,
   loading = false,
@@ -116,17 +125,25 @@ export function ComboboxField<T extends string = string>({
     [onSearch],
   );
 
+  // A field that collects several values keeps its list open: the reader came to pick more than one.
+  const collects = picked !== undefined;
+  const isPicked = (optValue: T) => (picked ? picked.includes(optValue) : optValue === value);
+
   function handleSelect(optValue: T) {
     onChange(optValue);
+    if (collects) return;
     setQuery("");
     setOpen(false);
   }
 
   // Keep the keyboard highlight on a real row as the visible set changes
-  // (typing, async server results, reopening).
+  // (typing, async server results, reopening). The set is compared by its values: a caller that
+  // hands a new array of the same options on every render moves nothing, so the cursor stays on
+  // the row just picked.
+  const visibleKey = useMemo(() => filtered.map((option) => option.value).join("\u0000"), [filtered]);
   useEffect(() => {
     setHighlighted(0);
-  }, [query, options, open]);
+  }, [query, visibleKey, open]);
 
   // Keep the highlighted row visible while arrowing through a long list.
   useEffect(() => {
@@ -135,23 +152,22 @@ export function ComboboxField<T extends string = string>({
       ?.scrollIntoView({ block: "nearest" });
   }, [highlighted]);
 
-  const handleInputKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (filtered.length === 0) return;
-        const delta = e.key === "ArrowDown" ? 1 : -1;
-        setHighlighted((prev) => (prev + delta + filtered.length) % filtered.length);
-      } else if (e.key === "Enter") {
-        // Always swallow Enter — the field lives inside forms and must never submit them.
-        e.preventDefault();
-        const option = filtered[highlighted];
-        if (option) handleSelect(option.value);
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtered, highlighted],
-  );
+  // Not memoised: it calls the caller's `onChange` of this render. A field that collects several
+  // values is picked from more than once while open, and a kept copy would report against the
+  // list as it stood at an earlier pick.
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filtered.length === 0) return;
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      setHighlighted((prev) => (prev + delta + filtered.length) % filtered.length);
+    } else if (e.key === "Enter") {
+      // Always swallow Enter — the field lives inside forms and must never submit them.
+      e.preventDefault();
+      const option = filtered[highlighted];
+      if (option) handleSelect(option.value);
+    }
+  }
 
   function handleClear() {
     onChange(null);
@@ -283,7 +299,7 @@ export function ComboboxField<T extends string = string>({
                 aria-controls={listboxId}
                 aria-activedescendant={filtered.length > 0 ? `${listboxId}-${highlighted}` : undefined}
               />
-              <ul className="max-h-60 overflow-y-auto" role="listbox" id={listboxId} ref={listRef}>
+              <ul className="max-h-60 overflow-y-auto" role="listbox" id={listboxId} ref={listRef} aria-multiselectable={collects || undefined}>
                 {loading && (
                   <li
                     className="flex items-center justify-center"
@@ -324,13 +340,16 @@ export function ComboboxField<T extends string = string>({
                       key={opt.value}
                       id={`${listboxId}-${index}`}
                       role="option"
-                      aria-selected={opt.value === value}
+                      aria-selected={isPicked(opt.value)}
                       data-highlighted={index === highlighted || undefined}
                       className="relative flex cursor-pointer select-none items-center"
                       {...slotAttributes(comboboxOptionStyle, {
                         cursor: index === highlighted,
-                        chosen: opt.value === value,
+                        chosen: isPicked(opt.value),
                       })}
+                      // While the list stays open the focus stays in the search box, so the reader
+                      // types the next search without pressing the box again.
+                      onMouseDown={collects ? (e) => e.preventDefault() : undefined}
                       onClick={() => handleSelect(opt.value)}
                       onMouseEnter={() => setHighlighted(index)}
                       onKeyDown={(e) => {
@@ -347,7 +366,7 @@ export function ComboboxField<T extends string = string>({
                         <span {...slotAttributes(comboboxOptionTextStyle, {})}>{opt.label}</span>
                       </span>
                       {/* Trailing check keeps every row's icon/label aligned to the same left edge. */}
-                      {opt.value === value && (
+                      {isPicked(opt.value) && (
                         <svg
                           width="15"
                           height="15"

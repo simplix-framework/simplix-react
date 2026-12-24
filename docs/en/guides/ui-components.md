@@ -346,7 +346,7 @@ Available form field components:
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `T` (a string type) | `options`, `direction` |
 | `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `locale`, `placeholder` |
-| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading` |
+| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |
 | `FormFields.ColorField` | `string` (hex) | `presetColors`, `showCustomPicker`, `clearable` |
 | `FormFields.SliderField` | `number` | `min`, `max`, `step`, `showValue` |
@@ -356,6 +356,8 @@ Available form field components:
 All fields share common props: `label`, `error`, `description`, `required`, `disabled`, `className`.
 
 `NumberField` never changes a typed value. A value outside `min` and `max` stays in the box and reaches `onChange` as typed, and the field states the limit as its error (「Enter a value from 1 to 500」) until the value is inside the bounds again; an `error` the form gives is shown in its place. The spinner buttons still stop at the bounds. `outOfRange="clamp"` brings a typed value back inside the bounds without a word, which suits a box that has nowhere to say what is wrong; the bare `NumberInput` clamps unless it is given `outOfRange="keep"`.
+
+`ComboboxField` holds one value and closes its list when it is picked. A field that collects several values passes `picked`, the values it has so far: the list then stays open after a pick with what was typed kept, marks the picked rows, and reports a picked row again through `onChange` when it is pressed again, so the caller adds a value at the first press and takes it back at the second. Escape, a press outside and the field's own toggle close the list. Such a field keeps `value` at `null` and draws what was picked itself, as chips under the field or as rows of a table.
 
 `FormFields` also has `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField` and `TreeMultiSelectField`.
 

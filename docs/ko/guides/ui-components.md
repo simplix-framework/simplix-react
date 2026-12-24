@@ -335,7 +335,7 @@ import { Button } from "@simplix-react/ui";
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `T`(문자열 타입) | `options`, `direction` |
 | `FormFields.DateField` | 입력 `Date \| string \| number \| null`, 출력 `Date \| null` | `minDate`, `maxDate`, `locale`, `placeholder` |
-| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading` |
+| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |
 | `FormFields.ColorField` | `string`(hex) | `presetColors`, `showCustomPicker`, `clearable` |
 | `FormFields.SliderField` | `number` | `min`, `max`, `step`, `showValue` |
@@ -345,6 +345,8 @@ import { Button } from "@simplix-react/ui";
 모든 필드가 공통으로 받는 props: `label`, `error`, `description`, `required`, `disabled`, `className`
 
 `NumberField`는 입력한 값을 바꾸지 않습니다. `min`과 `max`를 벗어난 값도 입력한 값 그대로 `onChange`에 전달하고, 값이 범위 안으로 돌아올 때까지 필드의 오류로 허용 범위를 표시합니다(「1~500 범위로 입력해 주세요」). 폼에서 `error`를 전달하면 그 오류를 대신 표시합니다. 증감 버튼은 범위 안에서만 값을 바꿉니다. `outOfRange="clamp"`를 지정하면 범위를 벗어난 값을 안내 없이 범위 안의 값으로 바꾸므로, 오류를 표시할 위치가 없는 입력란에만 사용하세요. `NumberInput`은 `outOfRange="keep"`을 지정하지 않으면 값을 범위 안으로 바꿉니다.
+
+`ComboboxField`는 값 하나를 받고, 값을 고르면 목록을 닫습니다. 값을 여러 개 모으는 필드는 지금까지 고른 값을 `picked`로 전달합니다. 이때 목록은 값을 골라도 닫히지 않고 입력한 검색어도 그대로 두며, 고른 행에 체크 표시를 합니다. 고른 행을 다시 누르면 `onChange`로 그 값을 한 번 더 전달하므로, 호출하는 쪽에서 처음 누를 때 값을 추가하고 다시 누를 때 뺍니다. 목록은 Esc 키, 바깥 클릭, 필드의 여닫기 버튼으로 닫습니다. 이런 필드는 `value`를 `null`로 두고, 고른 값은 호출하는 쪽에서 필드 아래의 칩이나 표로 표시합니다.
 
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 
