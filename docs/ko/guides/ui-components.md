@@ -329,7 +329,7 @@ import { Button } from "@simplix-react/ui";
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type`, `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize` |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `outOfRange` |
 | `FormFields.SelectField` | `T`(문자열 타입) | `options`, `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
@@ -343,6 +343,8 @@ import { Button } from "@simplix-react/ui";
 | `FormFields.Field` | `ReactNode` | 직접 만든 내용을 감싸는 범용 래퍼 |
 
 모든 필드가 공통으로 받는 props: `label`, `error`, `description`, `required`, `disabled`, `className`
+
+`NumberField`는 입력한 값을 바꾸지 않습니다. `min`과 `max`를 벗어난 값도 입력한 값 그대로 `onChange`에 전달하고, 값이 범위 안으로 돌아올 때까지 필드의 오류로 허용 범위를 표시합니다(「1~500 범위로 입력해 주세요」). 폼에서 `error`를 전달하면 그 오류를 대신 표시합니다. 증감 버튼은 범위 안에서만 값을 바꿉니다. `outOfRange="clamp"`를 지정하면 범위를 벗어난 값을 안내 없이 범위 안의 값으로 바꾸므로, 오류를 표시할 위치가 없는 입력란에만 사용하세요. `NumberInput`은 `outOfRange="keep"`을 지정하지 않으면 값을 범위 안으로 바꿉니다.
 
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 

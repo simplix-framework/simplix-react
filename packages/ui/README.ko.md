@@ -265,7 +265,7 @@ import { FormFields } from "@simplix-react/ui";
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type`(text/email/url/password/tel), `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize`(none/vertical/both) |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder`, `outOfRange`(범위를 벗어난 값을 그대로 두고 허용 범위를 필드 오류로 표시, `clamp`는 안내 없이 범위 안의 값으로 변경) |
 | `FormFields.SelectField` | `string` | `options`(label/value 쌍), `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |

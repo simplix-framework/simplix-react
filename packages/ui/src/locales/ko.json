@@ -120,6 +120,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "{{min}}~{{max}} 범위로 입력해 주세요",
+    "numberBelowMin": "{{min}} 이상으로 입력해 주세요",
+    "numberAboveMax": "{{max}} 이하로 입력해 주세요",
     "selectCountry": "국가 선택",
     "searchCountry": "국가 검색...",
     "selectCurrency": "통화 선택",

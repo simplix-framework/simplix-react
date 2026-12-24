@@ -271,7 +271,7 @@ import { FormFields } from "@simplix-react/ui";
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type` (text/email/url/password/tel), `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize` (none/vertical/both) |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder`, `outOfRange` (a typed value outside the bounds is kept and the limit is stated as the field's error; `clamp` changes it silently) |
 | `FormFields.SelectField` | `string` | `options` (label/value pairs), `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |

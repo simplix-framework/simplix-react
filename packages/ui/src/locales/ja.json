@@ -120,6 +120,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "{{min}}~{{max}}の範囲で入力してください",
+    "numberBelowMin": "{{min}}以上で入力してください",
+    "numberAboveMax": "{{max}}以下で入力してください",
     "selectCountry": "国を選択",
     "searchCountry": "国を検索...",
     "selectCurrency": "通貨を選択",

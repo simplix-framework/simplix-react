@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- `FormFields.NumberField` keeps a typed value outside `min` and `max` and states the limit as the field's error, where it changed the value without a word (501 became 500 on the keystroke, 0 became 1 when focus left), so a reader believed the typed value was saved. The value reaches `onChange` as typed, the field says 「Enter a value from 1 to 500」 (`field.numberOutOfRange`, or `field.numberBelowMin` and `field.numberAboveMax` for a field with one bound; en, ko, ja) until the value is inside the bounds, an `error` the caller gives is shown in its place and a disabled field says nothing. The spinner buttons still stop at the bounds. `outOfRange="clamp"` brings the old behaviour back. `NumberInput` takes the same option and still clamps by default, since the bare control has nowhere to state a limit; `numberRangeError` is the judgement, exported with the field.
 - `TreeSelectField` and `TreeMultiSelectField` open with the root expanded when the tree has exactly one root with nodes under it, since nothing under it can be picked until it is opened. The reader can close it, and a tree of several roots stands closed as before.
 
 ### Fixed

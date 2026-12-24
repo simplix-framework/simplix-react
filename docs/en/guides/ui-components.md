@@ -340,7 +340,7 @@ Available form field components:
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type`, `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize` |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `outOfRange` |
 | `FormFields.SelectField` | `T` (a string type) | `options`, `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
@@ -354,6 +354,8 @@ Available form field components:
 | `FormFields.Field` | `ReactNode` | Generic wrapper for custom content |
 
 All fields share common props: `label`, `error`, `description`, `required`, `disabled`, `className`.
+
+`NumberField` never changes a typed value. A value outside `min` and `max` stays in the box and reaches `onChange` as typed, and the field states the limit as its error (「Enter a value from 1 to 500」) until the value is inside the bounds again; an `error` the form gives is shown in its place. The spinner buttons still stop at the bounds. `outOfRange="clamp"` brings a typed value back inside the bounds without a word, which suits a box that has nowhere to say what is wrong; the bare `NumberInput` clamps unless it is given `outOfRange="keep"`.
 
 `FormFields` also has `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField` and `TreeMultiSelectField`.
 

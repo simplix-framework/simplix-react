@@ -1,3 +1,5 @@
+import { useTranslation } from "@simplix-react/i18n/react";
+
 import { NumberInput } from "../../base/inputs/number-input";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { FieldWrapper } from "../shared/field-wrapper";
@@ -21,6 +23,16 @@ export interface NumberFieldProps extends CommonFieldProps {
    * that is nevertheless always four digits, an identifier-shaped number.
    */
   digits?: number;
+  /**
+   * What becomes of a typed value outside `min` and `max`.
+   *
+   * - `keep` (the default): the value stays as typed and the field states the limit as its error
+   *   ({@link numberRangeError}), as every other field states what is wrong with its value. An
+   *   `error` the caller gives is shown in its place, and a disabled field says nothing.
+   * - `clamp`: the value is brought back inside the bounds without a word, the upper bound on each
+   *   keystroke and the lower one when the typing is over.
+   */
+  outOfRange?: "clamp" | "keep";
   /** Additional props forwarded to the underlying input element. */
   inputProps?: Omit<React.ComponentProps<"input">, "type" | "onChange" | "value">;
 }
@@ -58,6 +70,30 @@ function measureDigits(min?: number, max?: number, step?: number): number {
   return integers + sign + decimals;
 }
 
+/** The limit a number outside its bounds is told: the message key and the bounds it names. */
+export interface NumberRangeError {
+  key: "field.numberOutOfRange" | "field.numberBelowMin" | "field.numberAboveMax";
+  values: { min?: number; max?: number };
+}
+
+/**
+ * What a number field says of a value outside its bounds.
+ *
+ * @param value the field's value; an empty field is left to `required`
+ * @param min the lowest value the field accepts, when it has one
+ * @param max the highest value the field accepts, when it has one
+ * @returns the message to show, naming both bounds where the field has both, or `null` for a
+ *   value inside the bounds
+ */
+export function numberRangeError(value: number | null, min?: number, max?: number): NumberRangeError | null {
+  if (value === null || Number.isNaN(value)) return null;
+  const below = min !== undefined && value < min;
+  const above = max !== undefined && value > max;
+  if (!below && !above) return null;
+  if (min !== undefined && max !== undefined) return { key: "field.numberOutOfRange", values: { min, max } };
+  return below ? { key: "field.numberBelowMin", values: { min } } : { key: "field.numberAboveMax", values: { max } };
+}
+
 /**
  * Numeric input field with null handling for empty values and
  * always-visible spinner buttons.
@@ -66,6 +102,13 @@ function measureDigits(min?: number, max?: number, step?: number): number {
  * field above it asks for a sentence, and a two-digit field spanning half the panel stops saying
  * what goes in it. The measure is worked out from `min`, `max` and `step` — the same bounds the
  * field already validates against — so a screen states its range once and gets the width with it.
+ *
+ * <p><b>A typed value is never changed.</b> A value outside `min` and `max` stays in the box and
+ * reaches `onChange` as typed, and the field says the limit as its error until the value is inside
+ * the bounds again. A field that silently turned 501 into 500 let a reader believe 501 was saved.
+ * The form that holds the field decides whether such a value may be saved: the browser's own
+ * constraint check refuses it in a form that leaves that check on, and a form that validates for
+ * itself reads the same bounds. `outOfRange="clamp"` brings the old behaviour back.
  *
  * @example
  * ```tsx
@@ -81,6 +124,7 @@ export function NumberField({
   placeholder,
   suffix,
   digits,
+  outOfRange = "keep",
   inputProps,
   label,
   labelKey,
@@ -91,11 +135,16 @@ export function NumberField({
   className,
   ...variantProps
 }: NumberFieldProps) {
+  const { t } = useTranslation("simplix/ui");
+  // The limit is said only by a field that keeps what was typed, only while the caller says nothing
+  // else, and never of a value the reader cannot change.
+  const range = outOfRange === "keep" && !disabled ? numberRangeError(value, min, max) : null;
+  const shownError = error ?? (range ? t(range.key, range.values) : undefined);
   return (
     <FieldWrapper
       label={label}
       labelKey={labelKey}
-      error={error}
+      error={shownError}
       description={description}
       required={required}
       disabled={disabled}
@@ -120,7 +169,8 @@ export function NumberField({
           required={required}
           suffix={suffix}
           digits={digits ?? measureDigits(min, max, step)}
-          aria-invalid={!!error}
+          outOfRange={outOfRange}
+          aria-invalid={!!shownError}
           aria-label={variantProps.layout === "hidden" ? label : undefined}
           {...inputProps}
           // No height of its own: `Input`, `SelectTrigger` and this control are one row of

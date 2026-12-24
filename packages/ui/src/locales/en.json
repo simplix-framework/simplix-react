@@ -121,6 +121,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "Enter a value from {{min}} to {{max}}",
+    "numberBelowMin": "Enter {{min}} or more",
+    "numberAboveMax": "Enter {{max}} or less",
     "selectCountry": "Select country",
     "searchCountry": "Search country...",
     "selectCurrency": "Select currency",

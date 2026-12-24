@@ -189,6 +189,28 @@ describe("NumberInput", () => {
     expect(onChange).toHaveBeenLastCalledWith(0);
   });
 
+  it("keeps a typed value outside the bounds when asked to, on every keystroke, on blur and on Enter", () => {
+    const onChange = vi.fn();
+    render(<NumberInput data-testid="num" min={1} max={500} outOfRange="keep" onChange={onChange} />);
+    const input = screen.getByTestId("num") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "501" } });
+    expect(onChange).toHaveBeenLastCalledWith(501);
+    fireEvent.change(input, { target: { value: "0" } });
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    onChange.mockClear();
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("0");
+  });
+
+  it("brings a kept value back inside the bounds on a spinner press", () => {
+    const onChange = vi.fn();
+    render(<NumberInput data-testid="num" defaultValue={900} min={1} max={500} outOfRange="keep" onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "common.decrease" }));
+    expect(onChange).toHaveBeenLastCalledWith(500);
+  });
+
   it("supports disabled state", () => {
     render(<NumberInput data-testid="num" disabled />);
     const input = screen.getByTestId("num");
