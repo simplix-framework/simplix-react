@@ -1,3 +1,5 @@
+import { asciiDigits } from "../../utils/ascii-digits";
+
 /**
  * The next state of a code entered one digit per cell: the code typed so far and the cell that
  * takes the focus.
@@ -14,7 +16,7 @@ export interface CodeEdit {
 }
 
 function digitsOf(raw: string): string {
-  return raw.replace(/\D/g, "");
+  return asciiDigits(raw).replace(/\D/g, "");
 }
 
 /**
@@ -41,7 +43,8 @@ export function codeFocusable(value: string, index: number, length: number): num
  *
  * @remarks
  * A run of digits (a one-time-code autofill into one cell) fills forward from that cell, and the
- * focus moves to the cell after the last one filled. Characters that are not digits are dropped.
+ * focus moves to the cell after the last one filled. A full-width digit is read as the digit it
+ * stands for, and characters that are not digits are dropped.
  *
  * @param value - The digits typed so far.
  * @param index - The cell typed into.

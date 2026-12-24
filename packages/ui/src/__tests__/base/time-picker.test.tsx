@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
   }),
 }));
 
-import { TimePicker } from "../../base/inputs/time-picker";
+import { TimePicker, type TimeValue } from "../../base/inputs/time-picker";
 
 afterEach(cleanup);
 
@@ -56,6 +57,63 @@ describe("TimePicker", () => {
       target: { value: "14" },
     });
     expect(onChange).toHaveBeenCalledWith({ hours: 14, minutes: 30 });
+  });
+
+  describe("the hour typed on a 12-hour clock", () => {
+    /** A control that keeps what it commits, as a form does. */
+    function Held({ start, onChange }: { start: TimeValue | null; onChange: (value: TimeValue) => void }) {
+      const [value, setValue] = useState(start);
+      return <TimePicker value={value} onChange={(next) => { setValue(next); onChange(next); }} />;
+    }
+    const hourBox = () => screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement;
+    /** Types digit by digit, since the first one commits an hour of its own on the way. */
+    const typeHour = (start: TimeValue | null, digits: string) => {
+      const onChange = vi.fn();
+      render(<Held start={start} onChange={onChange} />);
+      fireEvent.focus(hourBox());
+      fireEvent.change(hourBox(), { target: { value: digits[0] } });
+      if (digits[1] !== undefined) fireEvent.change(hourBox(), { target: { value: hourBox().value + digits[1] } });
+      return onChange;
+    };
+    const pressed = () => screen.getByRole("button", { name: "date.pm" }).getAttribute("aria-pressed") === "true";
+
+    it("reads 13 to 23 as that hour of the afternoon, whatever half stands beside it", () => {
+      expect(typeHour(null, "14")).toHaveBeenLastCalledWith({ hours: 14, minutes: 0 });
+      expect([hourBox().value, pressed()]).toEqual(["02", true]);
+      cleanup();
+      expect(typeHour({ hours: 9, minutes: 30 }, "23")).toHaveBeenLastCalledWith({ hours: 23, minutes: 30 });
+    });
+
+    it("reads 12 as noon while nobody chose a half, and by the half once one was", () => {
+      expect(typeHour(null, "12")).toHaveBeenLastCalledWith({ hours: 12, minutes: 0 });
+      cleanup();
+      expect(typeHour({ hours: 9, minutes: 0 }, "12")).toHaveBeenLastCalledWith({ hours: 0, minutes: 0 });
+      cleanup();
+      expect(typeHour({ hours: 15, minutes: 0 }, "12")).toHaveBeenLastCalledWith({ hours: 12, minutes: 0 });
+    });
+
+    it("reads 0 as midnight once the box is left, and 09 as nine", () => {
+      const midnight = typeHour({ hours: 15, minutes: 0 }, "0");
+      expect(midnight).not.toHaveBeenCalled();
+      fireEvent.blur(hourBox());
+      expect(midnight).toHaveBeenLastCalledWith({ hours: 0, minutes: 0 });
+      cleanup();
+      expect(typeHour(null, "09")).toHaveBeenLastCalledWith({ hours: 9, minutes: 0 });
+    });
+
+    it("takes no number a clock does not show, and says so until the next one it reads", () => {
+      const onChange = typeHour(null, "27");
+      expect(onChange).toHaveBeenLastCalledWith({ hours: 2, minutes: 0 });
+      expect(hourBox().value).toBe("2");
+      expect(screen.getByRole("status").textContent).toBe("date.hourUnreadable");
+      expect(hourBox().getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+      fireEvent.change(hourBox(), { target: { value: "21" } });
+      expect(screen.getByRole("status").textContent).toBe("");
+
+      fireEvent.change(screen.getByRole("textbox", { name: "date.minute" }), { target: { value: "75" } });
+      expect(screen.getByRole("status").textContent).toBe("date.minuteUnreadable");
+      expect(onChange).toHaveBeenLastCalledWith({ hours: 21, minutes: 0 });
+    });
   });
 
   it("settles an empty control on the zero-filled time at the first step, then steps", () => {

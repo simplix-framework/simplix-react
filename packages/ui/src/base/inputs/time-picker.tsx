@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,9 @@ import {
   wrapValue,
   type TimeValue,
 } from "../../utils/time-select";
+import { fieldMessageStyle } from "../../fields/shared/field-message.style";
+import { asciiDigits } from "../../utils/ascii-digits";
+import { readTypedHour } from "../../utils/typed-hour";
 import { useMediaQuery } from "../../hooks/use-media-query";
 
 export type { TimeValue };
@@ -47,6 +51,8 @@ function TimeSpinnerInput({
   min,
   max,
   onCommit,
+  onType,
+  refusedId,
   ariaLabel,
   disabled,
   onActivate,
@@ -60,7 +66,16 @@ function TimeSpinnerInput({
   emptyBase: number;
   min: number;
   max: number;
+  /** Called with the display value a step reaches. */
   onCommit: (value: number) => void;
+  /**
+   * Called with the digits typed. The owner reads them and commits what they mean; `"unreadable"`
+   * keeps them out of the box, which then holds what it held, and `"partial"` leaves them standing
+   * until another digit comes or the box is left.
+   */
+  onType: (digits: string) => "read" | "partial" | "unreadable";
+  /** Id of the sentence that says the last digits were not taken, while it stands. */
+  refusedId?: string;
   ariaLabel: string;
   disabled?: boolean;
   /** Called when the field takes focus, so the owner can open its option list. */
@@ -68,6 +83,8 @@ function TimeSpinnerInput({
 }) {
   const [text, setText] = useState(() => (value == null ? "" : padTimeUnit(value)));
   const [editing, setEditing] = useState(false);
+  // Digits left standing uncommitted (a lone 0), read as they are once the box is left.
+  const partial = useRef<string | undefined>(undefined);
 
   // While typing, keep the raw digits ("1" must stay "1", not become "01",
   // or a second digit could never be entered). Overwrite only when the value
@@ -83,17 +100,14 @@ function TimeSpinnerInput({
 
   const handleTextChange = useCallback(
     (raw: string) => {
-      const digits = raw.replace(/\D/g, "").slice(0, 2);
+      const digits = asciiDigits(raw).replace(/\D/g, "").slice(0, 2);
+      partial.current = undefined;
+      const read = digits === "" ? "read" : onType(digits);
+      if (read === "unreadable") return;
+      if (read === "partial") partial.current = digits;
       setText(digits);
-      if (digits === "") return;
-      const num = parseInt(digits, 10);
-      if (num > max) {
-        onCommit(max);
-      } else if (num >= min) {
-        onCommit(num);
-      }
     },
-    [min, max, onCommit],
+    [onType],
   );
 
   const step = useCallback(
@@ -117,6 +131,7 @@ function TimeSpinnerInput({
         size={2}
         value={text}
         aria-label={ariaLabel}
+        aria-describedby={refusedId}
         disabled={disabled}
         onChange={(e) => handleTextChange(e.target.value)}
         onFocus={(e) => {
@@ -126,6 +141,8 @@ function TimeSpinnerInput({
         }}
         onBlur={() => {
           setEditing(false);
+          if (partial.current !== undefined) onType(partial.current.padStart(2, "0"));
+          partial.current = undefined;
           setText(value == null ? "" : padTimeUnit(value));
         }}
         onKeyDown={(e) => {
@@ -496,25 +513,67 @@ export function TimeSelectControl({
     return items;
   }, [step, baseHours, minutes, isMinuteDisabled]);
 
+  // The box whose last digits name no hour or minute, which the line under the row says.
+  const [refused, setRefused] = useState<"hour" | "minute" | null>(null);
+  const refusedId = useId();
+  // Whether the half of the day beside the hour is only what an empty control reads as: typing "12"
+  // commits "1" on the way, and that 1 AM is nobody's choice of the morning.
+  const halfUnchosen = useRef(false);
+
+  const commit = useCallback(
+    (hours24: number, m: number) => {
+      setRefused(null);
+      onCommit(hours24, m);
+    },
+    [onCommit],
+  );
+
   const handleHourCommit = useCallback(
     (displayHour: number) => {
-      onCommit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, baseMinutes);
+      halfUnchosen.current = false;
+      commit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, baseMinutes);
     },
-    [onCommit, hour12, meridiem.pm, baseMinutes],
+    [commit, hour12, meridiem.pm, baseMinutes],
   );
+
+  const handleHourType = (digits: string) => {
+    if (hours == null) halfUnchosen.current = true;
+    const read = readTypedHour(digits, { hour12, pm: meridiem.pm, halfChosen: !halfUnchosen.current });
+    if (read === "partial") {
+      setRefused(null);
+      return "partial";
+    }
+    if (read === "unreadable") {
+      setRefused("hour");
+      return "unreadable";
+    }
+    commit(read, baseMinutes);
+    return "read";
+  };
+
+  const handleMinuteType = (digits: string) => {
+    const typed = parseInt(digits, 10);
+    if (typed > 59) {
+      setRefused("minute");
+      return "unreadable";
+    }
+    commit(baseHours, typed);
+    return "read";
+  };
 
   const handleMinuteCommit = useCallback(
     (m: number) => {
-      onCommit(baseHours, m);
+      commit(baseHours, m);
     },
-    [onCommit, baseHours],
+    [commit, baseHours],
   );
 
   const handleMeridiemChange = useCallback(
     (pm: boolean) => {
-      onCommit(to24Hour(meridiem.hour12, pm), baseMinutes);
+      halfUnchosen.current = false;
+      commit(to24Hour(meridiem.hour12, pm), baseMinutes);
     },
-    [onCommit, meridiem.hour12, baseMinutes],
+    [commit, meridiem.hour12, baseMinutes],
   );
 
   const listPositionClass = dropDirection === "up" ? "bottom-full" : "top-full";
@@ -535,6 +594,8 @@ export function TimeSelectControl({
         pointerInsideRef.current = true;
       }}
       onBlur={(e) => {
+        // What was not taken is the box's to say while the reader is at the control.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRefused(null);
         // Ignore blurs caused by pointer interactions inside the wrapper
         // (option click, scrollbar drag) — outside clicks close via the
         // document pointerdown listener, keyboard tab-out closes here.
@@ -564,6 +625,8 @@ export function TimeSelectControl({
             min={hour12 ? 1 : 0}
             max={hour12 ? 12 : 23}
             onCommit={handleHourCommit}
+            onType={handleHourType}
+            refusedId={refused === "hour" ? refusedId : undefined}
             ariaLabel={t("date.hour")}
             disabled={disabled}
             onActivate={() => activateField("hour")}
@@ -582,17 +645,26 @@ export function TimeSelectControl({
             min={0}
             max={59}
             onCommit={handleMinuteCommit}
+            onType={handleMinuteType}
+            refusedId={refused === "minute" ? refusedId : undefined}
             ariaLabel={t("date.minute")}
             disabled={disabled}
             onActivate={() => activateField("minute")}
           />
         </div>
       </div>
+      {/* The digits a box did not take leave it as it was, so the control says that they were not taken. */}
+      <p id={refusedId} role="status" className="empty:hidden" {...slotAttributes(fieldMessageStyle, { variant: "error" })}>
+        {refused ? t(refused === "hour" ? "date.hourUnreadable" : "date.minuteUnreadable") : null}
+      </p>
       {activeTimeField === "hour" && (
         <TimeScrollColumn
           items={hourItems}
           selected={hours}
-          onSelect={(h) => onCommit(h, baseMinutes)}
+          onSelect={(h) => {
+            halfUnchosen.current = false;
+            commit(h, baseMinutes);
+          }}
           ariaLabel={t("date.hour")}
           width={columnWidths.hour}
           drop={dropDirection}
@@ -603,7 +675,7 @@ export function TimeSelectControl({
         <TimeScrollColumn
           items={minuteItems}
           selected={minutes}
-          onSelect={(m) => onCommit(baseHours, m)}
+          onSelect={(m) => commit(baseHours, m)}
           ariaLabel={t("date.minute")}
           width={columnWidths.minute}
           drop={dropDirection}
@@ -647,6 +719,10 @@ export interface TimePickerProps {
  * Without a value the boxes are empty and neither half of the day is marked: a number is drawn
  * only when a time is held. The first action (a typed digit, a step, AM or PM) commits a whole
  * time, the half that was not chosen filled with zero.
+ *
+ * On the 12-hour clock a typed 13 to 23 is that hour of the afternoon and 0 is midnight; 12 typed
+ * while nobody has chosen AM or PM is noon. A number no clock shows is not taken, and a line under
+ * the boxes says so.
  *
  * @example
  * ```tsx

@@ -66,6 +66,15 @@ describe("usePhoneNumber", () => {
     expect(result.current.phone.national).toBe("010-9999-8888");
   });
 
+  it("reads the full-width digits of a Japanese input method", async () => {
+    await loadLibphonenumber();
+    const { result, sent } = held("", "JP");
+    await waitFor(() => expect(result.current.phone.country).toBe("JP"));
+    act(() => result.current.phone.setNational("０９０１２３４５６７８"));
+    expect(sent).toHaveBeenLastCalledWith("+819012345678");
+    expect(result.current.phone.national).toBe("090-1234-5678");
+  });
+
   it("writes the digits held under a country picked afterwards", async () => {
     await loadLibphonenumber();
     const { result, sent } = held("", "KR");

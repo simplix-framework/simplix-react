@@ -1,9 +1,12 @@
 // Presentational subcomponents for the time range selector. These are pure of
 // interaction logic; the parent wires handlers and passes computed geometry.
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactApexChart from "react-apexcharts";
 
+import { useTranslation } from "@simplix-react/i18n/react";
+
+import { asciiDigits } from "../../../utils/ascii-digits";
 import { cn } from "../../../utils/cn";
 import { slotAttributes } from "../../../design/slot-style";
 import { DatePicker } from "../date-picker";
@@ -49,9 +52,39 @@ interface HeatmapCanvasProps {
   series: { name: string; data: { x: string; y: number }[] }[];
 }
 
+/**
+ * The width of a box as it is drawn: measured before the first paint, then followed. It is 0 while
+ * nothing can be measured (a hidden box, no layout).
+ */
+function useDrawnWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/**
+ * The bars of the strip.
+ *
+ * <p>The chart is told its width rather than left to measure itself: it listens to the window
+ * alone, so a width that changed while the page was in the background was missed, the bars ran past
+ * the card and no longer stood over their ticks. The box keeps whatever it draws inside itself, but
+ * for the hairline of the outer cells, so the page never scrolls sideways over it.
+ */
 export const HeatmapCanvas = memo(function HeatmapCanvas({ chartKey, options, series }: HeatmapCanvasProps) {
+  const [ref, width] = useDrawnWidth();
   return (
-    <ReactApexChart key={chartKey} type="heatmap" options={options} series={series} height={CHART_HEIGHT} />
+    <div ref={ref} className="min-w-0 overflow-clip [overflow-clip-margin:2px]">
+      <ReactApexChart key={chartKey} type="heatmap" options={options} series={series} height={CHART_HEIGHT} width={width > 0 ? width : "100%"} />
+    </div>
   );
 });
 
@@ -354,9 +387,36 @@ export function TimeLabels({ labels }: { labels: { pct: number; text: string }[]
 
 // ── Date + time input (calendar popover body) ──
 
+/**
+ * One two-digit box of a clock. What is typed stands as it is while the box is edited ("1" is not
+ * padded to "01", or the 4 of 14 could never follow), and a number the clock does not show is not
+ * taken.
+ */
+function ClockBox({ value, max, ariaLabel, onCommit }: { value: number; max: number; ariaLabel: string; onCommit: (value: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={ariaLabel}
+      value={typed ?? value.toString().padStart(2, "0")}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => setTyped(null)}
+      onChange={(e) => {
+        const digits = asciiDigits(e.target.value).replace(/\D/g, "").slice(0, 2);
+        const next = parseInt(digits, 10);
+        if (next > max) return;
+        setTyped(digits);
+        if (!Number.isNaN(next)) onCommit(next);
+      }}
+      className="w-10 h-8"
+      {...slotAttributes(timeRangeFieldInputStyle, {})}
+    />
+  );
+}
+
 export function DateTimeInput({ label, value, onChange }: { label: string; value: Date; onChange: (d: Date) => void }) {
-  const hours = value.getHours().toString().padStart(2, "0");
-  const minutes = value.getMinutes().toString().padStart(2, "0");
+  const { t } = useTranslation("simplix/ui");
 
   return (
     <div className="flex flex-col" {...slotAttributes(timeRangeFieldStyle, {})}>
@@ -377,34 +437,26 @@ export function DateTimeInput({ label, value, onChange }: { label: string; value
           className="h-8"
         />
         <div className="flex items-center" {...slotAttributes(timeRangeFieldTimeStyle, {})}>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={hours}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "").slice(0, 2);
-              const h = Math.min(23, Math.max(0, parseInt(v) || 0));
+          <ClockBox
+            value={value.getHours()}
+            max={23}
+            ariaLabel={`${label} ${t("date.hour")}`}
+            onCommit={(hours) => {
               const next = new Date(value);
-              next.setHours(h);
+              next.setHours(hours);
               onChange(next);
             }}
-            className="w-10 h-8"
-            {...slotAttributes(timeRangeFieldInputStyle, {})}
           />
           <span {...slotAttributes(timeRangeFieldColonStyle, {})}>:</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={minutes}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "").slice(0, 2);
-              const m = Math.min(59, Math.max(0, parseInt(v) || 0));
+          <ClockBox
+            value={value.getMinutes()}
+            max={59}
+            ariaLabel={`${label} ${t("date.minute")}`}
+            onCommit={(minutes) => {
               const next = new Date(value);
-              next.setMinutes(m);
+              next.setMinutes(minutes);
               onChange(next);
             }}
-            className="w-10 h-8"
-            {...slotAttributes(timeRangeFieldInputStyle, {})}
           />
         </div>
       </div>

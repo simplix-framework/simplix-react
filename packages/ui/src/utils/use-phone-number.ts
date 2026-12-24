@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { CountryCode } from "libphonenumber-js";
 
+import { asciiDigits } from "./ascii-digits";
 import { useCountryOptions } from "./use-country-options";
 import type { CountryOption } from "./use-country-options";
 import { useLibphonenumber, type LibphonenumberModule } from "./use-libphonenumber";
@@ -113,7 +114,9 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
     onChange(next);
   };
 
-  const setNational = (text: string) => {
+  const setNational = (typed: string) => {
+    // A Japanese input method types full-width digits, which the number is not written in.
+    const text = asciiDigits(typed);
     if (!country || !lib) {
       setNationalState(text);
       emit(text.replace(/[^\d+]/g, ""));

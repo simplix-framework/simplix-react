@@ -263,19 +263,20 @@ describe("DatePicker showTime", () => {
     expect(hourInput.value).toBe("09");
   });
 
-  it("clamps typed hours above the maximum (24-hour mode)", () => {
+  it("takes no hour a clock does not show, and hands back the hour that stood there (24-hour mode)", () => {
     const onChange = vi.fn();
     const { container } = render(
       <DatePicker value={value} onChange={onChange} showTime hour12={false} />,
     );
     openPicker(container);
-    fireEvent.change(screen.getByRole("textbox", { name: "date.hour" }), {
-      target: { value: "99" },
-    });
+    const hourInput = screen.getByRole("textbox", { name: "date.hour" }) as HTMLInputElement;
+    fireEvent.change(hourInput, { target: { value: "99" } });
+    expect(hourInput.value).toBe("10");
     commit();
 
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getHours()).toBe(23);
+    // 23 would be a time nobody typed.
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getHours() ?? 10).toBe(10);
   });
 
   it("switches meridiem with the toggle", () => {

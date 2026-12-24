@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React, { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-apexcharts", () => ({
-  default: () => <div data-testid="apex-chart" />,
+  default: ({ width }: { width?: number | string }) => <div data-testid="apex-chart" data-width={width} />,
 }));
 
 vi.mock("../../base/charts/apexcharts/use-chart-theme", () => ({
@@ -33,7 +33,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
 }));
 
 import { TimeRangeSelector } from "../../base/inputs/time-range-selector";
-import { TimeLabels } from "../../base/inputs/time-range-selector/components";
+import { DateTimeInput, TimeLabels } from "../../base/inputs/time-range-selector/components";
 import type { TimeRange } from "../../base/inputs/time-range-selector/types";
 
 afterEach(cleanup);
@@ -321,5 +321,61 @@ describe("TimeRangeSelector custom window", () => {
     expect(view.container.querySelector('[data-slot="time-range-custom-chip"]')).toBeNull();
     fireEvent.click(view.container.querySelector('[data-slot="time-range-clear"]')!);
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the strip's bars", () => {
+  it("take the width of their box and follow it, whatever the page missed while it was hidden", () => {
+    let grow: (width: number) => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly cb: ResizeObserverCallback;
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb;
+        }
+        observe(target: Element) {
+          if (!target.querySelector('[data-testid="apex-chart"]')) return;
+          grow = (width) => this.cb([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={fetchCounts} />);
+      const bars = () => screen.getByTestId("apex-chart");
+      // Nothing is laid out here, so the first width is the chart's own.
+      expect(bars().dataset.width).toBe("100%");
+      act(() => grow(1125));
+      act(() => grow(885.4));
+      expect(bars().dataset.width).toBe("885");
+      expect(bars().parentElement?.className).toContain("overflow-clip");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("the clock boxes of the calendar", () => {
+  it("take 14 digit by digit, and take no hour or minute a clock does not show", () => {
+    const changed = vi.fn();
+    function Held() {
+      const [value, setValue] = useState(new Date(2026, 11, 24, 9, 30));
+      return <DateTimeInput label="From" value={value} onChange={(next) => { setValue(next); changed(next); }} />;
+    }
+    render(<Held />);
+    const hour = screen.getByRole("textbox", { name: "From date.hour" }) as HTMLInputElement;
+    fireEvent.change(hour, { target: { value: "1" } });
+    expect(hour.value).toBe("1");
+    fireEvent.change(hour, { target: { value: `${hour.value}4` } });
+    expect(changed.mock.lastCall?.[0].getHours()).toBe(14);
+    fireEvent.change(hour, { target: { value: "27" } });
+    expect(hour.value).toBe("14");
+    fireEvent.blur(hour);
+    const minute = screen.getByRole("textbox", { name: "From date.minute" }) as HTMLInputElement;
+    fireEvent.change(minute, { target: { value: "75" } });
+    expect(minute.value).toBe("30");
+    expect(changed.mock.lastCall?.[0].getMinutes()).toBe(30);
   });
 });

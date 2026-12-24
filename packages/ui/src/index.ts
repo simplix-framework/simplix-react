@@ -757,6 +757,7 @@ export { buildSearchableParams } from "@simplix-react/headless";
 // wanting the same helper has no other door — `@simplix-react/headless` is not a dependency an
 // application declares. Three of them were written, used internally, and never reached this line,
 // so a screen that needed one either hand-rolled it or reached past the package.
+export { asciiDigits } from "./utils/ascii-digits";
 export { formatBytes } from "./utils/format-bytes";
 export { isApplePlatform, keyHint } from "./utils/key-hint";
 export { generateLocalId } from "./utils/local-id";

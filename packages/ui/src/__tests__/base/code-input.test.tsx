@@ -23,6 +23,12 @@ describe("code input editing rules", () => {
     expect(codeType("", 0, "48-29 13", 6)).toEqual({ value: "482913", focus: 5 });
   });
 
+  it("reads the full-width digits of a Japanese input method, typed, filled in and pasted", () => {
+    expect(codeType("12", 2, "３", 6)).toEqual({ value: "123", focus: 3 });
+    expect(codeType("", 0, "４８２９１３", 6)).toEqual({ value: "482913", focus: 5 });
+    expect(codePaste("認証コード：４８２　９１３", 6)).toEqual({ value: "482913", focus: 5 });
+  });
+
   it("keeps the code and the focus when what was typed holds no digit", () => {
     expect(codeType("12", 1, "x", 6)).toEqual({ value: "12", focus: 1 });
   });
@@ -49,6 +55,14 @@ function Controlled({ onComplete, invalid }: { onComplete?: (code: string) => vo
 }
 
 describe("CodeInput", () => {
+  it("shows a full-width digit as the digit it stands for and moves on", () => {
+    render(<Controlled />);
+    const cells = screen.getAllByRole("textbox") as HTMLInputElement[];
+    fireEvent.change(cells[0]!, { target: { value: "１" } });
+    expect(cells[0]!.value).toBe("1");
+    expect(document.activeElement).toBe(cells[1]);
+  });
+
   it("draws one named cell per digit inside a named group", () => {
     render(<Controlled />);
     expect(screen.getByRole("group", { name: "Verification code" })).toBeDefined();
