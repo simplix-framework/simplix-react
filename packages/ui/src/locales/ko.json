@@ -112,7 +112,7 @@
     "window": "기간",
     "zoomOut": "프리셋 기간으로 축소",
     "roleDescription": "기간 히트맵",
-    "loadError": "불러오기 실패",
+    "loadError": "건수를 불러오지 못했습니다",
     "retry": "다시 시도",
     "units": {
       "m": "분",

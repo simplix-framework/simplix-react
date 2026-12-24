@@ -319,8 +319,13 @@ export function HoverTooltip({ hoverIdx, bucketCount, viewFrom, bucketMinutes, c
         </svg>
         <div className="whitespace-nowrap" {...slotAttributes(timeRangeTooltipStyle, {})}>
           {formatBucketLabel(new Date(viewFrom.getTime() + hoverIdx * bucketMinutes * 60 * 1000), bucketMinutes, locale, hour12, timeZone)}
-          {" — "}
-          <span {...slotAttributes(timeRangeTooltipCountStyle, {})}>{counts[hoverIdx] ?? 0}</span>
+          {/* A slice whose count was not answered is named by its time alone: a zero would be a claim. */}
+          {counts[hoverIdx] !== undefined && (
+            <>
+              {" — "}
+              <span {...slotAttributes(timeRangeTooltipCountStyle, {})}>{counts[hoverIdx]}</span>
+            </>
+          )}
         </div>
       </div>
     </div>

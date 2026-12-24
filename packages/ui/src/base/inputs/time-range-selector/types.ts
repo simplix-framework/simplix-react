@@ -48,7 +48,15 @@ export interface TimeRangeSelectorProps {
    * unnarrowed. Left out, those controls select the visible window as they always did.
    */
   onClear?: () => void;
-  /** Fetch counts for the visible window. Called when view range changes. */
+  /**
+   * Reads the counts of the visible window, one a slice. Called when the window changes and when the
+   * function itself does (the host's filters), so the host memoizes it.
+   *
+   * <p>The strip draws an answer under the window it was read for alone: another window draws a
+   * placeholder until it is answered, a second read of the same one keeps its bars, dimmed. A rejected
+   * promise is told over the strip with a retry. An empty array says that nobody counted, and the strip
+   * then writes no number.
+   */
   fetchCounts: (from: Date, to: Date, bucketCount: number) => Promise<number[]>;
   /** Fixed max value for heatmap scale. Auto-calculated if omitted. */
   maxCount?: number;

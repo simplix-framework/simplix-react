@@ -113,7 +113,7 @@
     "window": "Range",
     "zoomOut": "Zoom out to preset window",
     "roleDescription": "Time range heatmap",
-    "loadError": "Failed to load",
+    "loadError": "Counts could not be loaded",
     "retry": "Retry",
     "units": {
       "m": "m",

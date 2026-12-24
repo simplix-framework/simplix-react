@@ -44,6 +44,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `TimeRangeSelector` draws a count under the window it was read for alone. After another window was picked the bars of the one before stood under the new axis until the answer, where a press picked an empty slice: the strip draws a placeholder now, and only a second read of the same window keeps its bars. A failed read says that the counts could not be loaded, a count nobody answered is no longer written as 0, and the retry leaves the focus on the strip.
 - `IconPicker` opens at the category of the chosen icon with the icon marked and in view, and at the first category where none is chosen, in place of a random hundred that changed at each opening. Its search also finds the icons of a category by its name in the reader's language, always looks through every category, and the box says that names are English. A custom `iconsList` is read by its own categories.
 - A file whose only address is a public one of another origin is saved under its own name instead of opening in a tab: it is read first (up to 50 MB) and saved from the page. Where the storage lets nobody read it, the file is larger or no answer begins in three seconds, it opens in a tab as before.
 - An open form keeps its place in `ListDetail` when the window crosses 768px (a phone turned, a window narrowed), and an open date picker keeps its overlay: another place mounted the form anew, and what was typed was gone without a question. The next view is placed by the width of its moment.

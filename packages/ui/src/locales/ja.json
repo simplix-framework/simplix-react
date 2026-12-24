@@ -112,7 +112,7 @@
     "window": "期間",
     "zoomOut": "プリセット範囲に戻す",
     "roleDescription": "期間ヒートマップ",
-    "loadError": "読み込みに失敗しました",
+    "loadError": "件数を読み込めませんでした",
     "retry": "再試行",
     "units": {
       "m": "分",
