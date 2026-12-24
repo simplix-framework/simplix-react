@@ -610,6 +610,7 @@ export type { ConfirmDialogProps } from "./crud/shared";
 
 // Query fallback
 export { QueryFallback } from "./crud/shared";
+export { createdRecordId } from "./crud/shared";
 export type { QueryFallbackProps } from "./crud/shared";
 
 // Table card frame

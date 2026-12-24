@@ -25,6 +25,7 @@ export type {
 export { PanelRightCloseIcon } from "./icons";
 export { CrudErrorBoundary } from "./error-boundary";
 export type { CrudErrorBoundaryProps, ErrorBoundaryState } from "./error-boundary";
+export { createdRecordId } from "./created-record-id";
 export { QueryFallback } from "./query-fallback";
 export type { QueryFallbackProps } from "./query-fallback";
 

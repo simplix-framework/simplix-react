@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import type { CrudSearch } from "@simplix-react/ui";
-import { {{#if hasCreate}}Button, {{/if}}Container, ListDetail, Stack{{#if hasTreeMove}}, TreeMoveDialog{{/if}}{{#if hasTreeReorder}}, TreeReorderDialog{{/if}}{{#if hasDelete}}, adaptOrvalDelete{{/if}}{{#if hasTreeReorder}}, getSiblings{{/if}}{{#if hasDelete}}, useCrudDeleteWired{{/if}}, useCrudNavigation, useCrudPageState{{#if hasDelete}}, useInvalidateEntity{{/if}}, usePageHeader } from "@simplix-react/ui";
+import { {{#if hasCreate}}Button, {{/if}}Container, ListDetail, Stack{{#if hasTreeMove}}, TreeMoveDialog{{/if}}{{#if hasTreeReorder}}, TreeReorderDialog{{/if}}{{#if hasDelete}}, adaptOrvalDelete{{/if}}{{#if hasCreate}}{{#if hasDetail}}, createdRecordId{{/if}}{{/if}}{{#if hasTreeReorder}}, getSiblings{{/if}}{{#if hasDelete}}, useCrudDeleteWired{{/if}}, useCrudNavigation, useCrudPageState{{#if hasDelete}}, useInvalidateEntity{{/if}}, usePageHeader } from "@simplix-react/ui";
 import { useTranslation } from "@simplix-react/i18n/react";
 {{#if hasCreate}}
 import { useCan } from "@simplix-react/access/react";
@@ -55,6 +55,18 @@ export function {{EntityPascal}}CrudPage({ variant = "panel", search, onNavigate
 {{/unless}}
   const nav = useCrudNavigation(search, onNavigate{{#unless hasCreate}}, { forms: { new: false{{#unless hasUpdate}}, edit: false{{/unless}} } }{{else}}{{#unless hasUpdate}}, { forms: { edit: false } }{{/unless}}{{/unless}});
   const { view, selectedId, showList, showDetail{{#if hasCreate}}, showNew{{/if}}{{#if hasUpdate}}, showEdit{{/if}} } = nav;
+{{#if hasCreate}}
+{{#if hasDetail}}
+
+  // A created record opens as the record it became, as a saved edit does. A create that answered
+  // with no id returns to the list.
+  const openCreated = (created: unknown) => {
+    const id = createdRecordId(created, "{{rowIdField}}");
+    if (id) showDetail(id);
+    else showList();
+  };
+{{/if}}
+{{/if}}
 
 {{#if hasDelete}}
 {{#if hookDelete}}
@@ -194,7 +206,11 @@ export function {{EntityPascal}}CrudPage({ variant = "panel", search, onNavigate
           <{{EntityPascal}}Form
             key={newParentId ?? "new"}
             defaultParentId={newParentId}
+{{#if hasDetail}}
+            onSuccess={(created) => { setNewParentId(null); openCreated(created); }}
+{{else}}
             onSuccess={() => { setNewParentId(null); showList(); }}
+{{/if}}
             onBack={() => { setNewParentId(null); showList(); }}
           />
         </Container>
@@ -341,7 +357,11 @@ export function {{EntityPascal}}CrudPage({ variant = "panel", search, onNavigate
                 key={newParentId ?? "new"}
                 defaultParentId={newParentId}
                 onClose={() => { setNewParentId(null); closePanel?.(); }}
+{{#if hasDetail}}
+                onSuccess={(created) => { setNewParentId(null); openCreated(created); }}
+{{else}}
                 onSuccess={() => { setNewParentId(null); showList(); }}
+{{/if}}
                 onCancel={() => { setNewParentId(null); showList(); }}
               />
             )}

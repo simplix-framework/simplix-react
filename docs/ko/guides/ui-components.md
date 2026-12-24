@@ -369,12 +369,19 @@ import {
 import { projectHooks } from "./hooks.js";
 
 function UserDetailPage({ userId }: { userId: string }) {
-  const { data: user, isLoading } = projectHooks.user.useGet(userId);
+  const { data: user, isLoading, isError, refetch } = projectHooks.user.useGet(userId);
   const deleteMutation = projectHooks.user.useDelete();
   const del = useCrudDeleteDetail();
 
   if (isLoading || !user) {
-    return <QueryFallback isLoading={isLoading} notFoundMessage="User not found." />;
+    return (
+      <QueryFallback
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
+        notFoundMessage="User not found."
+      />
+    );
   }
 
   return (
@@ -413,6 +420,8 @@ function UserDetailPage({ userId }: { userId: string }) {
   );
 }
 ```
+
+`QueryFallback`은 읽는 중인 상태, 레코드가 없는 상태, 읽기에 실패한 상태를 구분합니다. 읽는 중이면 스피너를 그리고, 읽었는데 레코드가 없으면 `notFoundMessage`나 `onNotFound`가 여는 대화상자로 알리고, 읽기에 실패하면(`isError`) 불러오지 못했다고 알립니다. 실패한 읽기는 없는 레코드로 알리지 않으며, `onRetry`를 넘기면 「다시 시도」 버튼을 함께 그립니다. 방금 만든 레코드를 여는 페이지는 `createdRecordId(created, "userId")`로 ID를 읽습니다. 생성 응답에 레코드가 없으면 `undefined`를 돌려주므로 페이지는 목록으로 돌아갑니다. `simplix-react scaffold`가 생성하는 화면에는 실패 안내와 생성한 레코드 열기가 들어 있습니다.
 
 사용할 수 있는 상세 필드 컴포넌트:
 

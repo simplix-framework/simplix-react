@@ -380,12 +380,19 @@ import {
 import { projectHooks } from "./hooks.js";
 
 function UserDetailPage({ userId }: { userId: string }) {
-  const { data: user, isLoading } = projectHooks.user.useGet(userId);
+  const { data: user, isLoading, isError, refetch } = projectHooks.user.useGet(userId);
   const deleteMutation = projectHooks.user.useDelete();
   const del = useCrudDeleteDetail();
 
   if (isLoading || !user) {
-    return <QueryFallback isLoading={isLoading} notFoundMessage="User not found." />;
+    return (
+      <QueryFallback
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
+        notFoundMessage="User not found."
+      />
+    );
   }
 
   return (
@@ -424,6 +431,8 @@ function UserDetailPage({ userId }: { userId: string }) {
   );
 }
 ```
+
+`QueryFallback` tells three states apart: the read is running (a spinner), the read answered with no record (`notFoundMessage`, or the dialog `onNotFound` opens), and the read failed (`isError`). A failed read says that the data could not be loaded and, where `onRetry` is given, offers "Try again"; it is never told as a record that does not exist. A page that opens the record a create answered with reads its id with `createdRecordId(created, "userId")`, which answers `undefined` when the create named no record, so the page falls back to its list. The screens `simplix-react scaffold` generates do both.
 
 Available detail field components:
 

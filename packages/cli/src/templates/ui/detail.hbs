@@ -28,12 +28,14 @@ export function {{EntityPascal}}Detail({ {{entity}}Id, onClose, onBack{{#if hasU
 {{/if}}
 {{#if hookGet}}
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, isLoading } = {{hookGet}}({{entity}}Id as any) as any;
+  const { data, isLoading, isError, refetch } = {{hookGet}}({{entity}}Id as any) as any;
 {{else}}
   // TODO: Wire up useGet hook from your domain package
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data = null as any;
   const isLoading = false;
+  const isError = false;
+  const refetch = () => {};
 {{/if}}
 {{#if hasDelete}}
 {{#if hookDelete}}
@@ -54,7 +56,8 @@ export function {{EntityPascal}}Detail({ {{entity}}Id, onClose, onBack{{#if hasU
   const { fieldLabel, enumLabel } = useEntityTranslation("{{entity}}");
   const displayData = usePreviousData(data);
 
-  if (!displayData) return <QueryFallback isLoading={isLoading} notFoundMessage="{{EntityPascal}} not found." />;
+  // A read that failed says so and offers to read again; it is not told as a record that does not exist.
+  if (!displayData) return <QueryFallback isLoading={isLoading} isError={isError} onRetry={() => void refetch()} notFoundMessage="{{EntityPascal}} not found." />;
 
 {{#if displayNameField}}
   const header = onClose ? <Heading level={4} tone="muted">{ {{recordName "displayData" displayNameFields}} }</Heading> : undefined;

@@ -95,4 +95,33 @@ describe("QueryFallback", () => {
     expect(url.searchParams.get("id")).toBeNull();
     expect(url.searchParams.get("mode")).toBeNull();
   });
+
+  it("says that a read failed, and never that the record does not exist", () => {
+    render(<QueryFallback isLoading={false} isError notFoundMessage="Pet not found." />);
+    expect(screen.getByRole("alert").textContent).toContain("common.loadFailedTitle");
+    expect(screen.getByText("common.loadFailedDescription")).toBeTruthy();
+    expect(screen.queryByText("Pet not found.")).toBeNull();
+    // No way to read again was given, so no button promises one.
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers to read again where the caller gives the read", () => {
+    const onRetry = vi.fn();
+    render(<QueryFallback isLoading={false} isError onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens no not-found dialog for a failed read", () => {
+    const onNotFound = vi.fn();
+    render(<QueryFallback isLoading={false} isError onNotFound={onNotFound} onRetry={() => {}} />);
+    expect(screen.queryByText("common.notFoundTitle")).toBeNull();
+    expect(screen.getByRole("button", { name: "common.retry" })).toBeTruthy();
+  });
+
+  it("draws the spinner while a failed read is read again from nothing", () => {
+    const { container } = render(<QueryFallback isLoading isError onRetry={() => {}} />);
+    expect(container.querySelector("[data-slot='query-fallback-spinner']")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

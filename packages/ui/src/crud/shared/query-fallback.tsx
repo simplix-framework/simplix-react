@@ -1,7 +1,9 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useState, useEffect, type ReactNode } from "react";
 
+import { Button } from "../../base/controls/button";
 import { ConfirmDialog } from "./confirm-dialog";
+import { EmptyState } from "./empty-state";
 import { slotAttributes } from "../../design/slot-style";
 import {
   queryFallbackLoadingStyle,
@@ -13,6 +15,13 @@ import {
 export interface QueryFallbackProps {
   /** Whether the query is currently loading. */
   isLoading: boolean;
+  /**
+   * Whether the read failed. A failed read says that it failed, and is never reported as a record
+   * that does not exist: the not-found text and the not-found dialog are for a read that answered.
+   */
+  isError?: boolean;
+  /** Reads again. Given with `isError`, the failure offers "Try again" (`common.retry`). */
+  onRetry?: () => void;
   /** Message to display when data is not found. Defaults to `"Not found."`. */
   notFoundMessage?: string;
   /** Callback invoked when data is confirmed not found (loading complete, no data). */
@@ -26,14 +35,22 @@ export interface QueryFallbackProps {
  * the data was not found. Clicking confirm triggers `onNotFound` (typically
  * closing the detail panel and returning to the list).
  *
+ * A read that failed (`isError`) is a third state: it says that the data could not be loaded and,
+ * where `onRetry` is given, offers to read again, so a lost connection is not told as a deleted
+ * record and the reader is not left to reload the page.
+ *
  * @example
  * ```tsx
- * const { data, isLoading } = useGet(id);
- * if (isLoading || !data) return <QueryFallback isLoading={isLoading} notFoundMessage="Pet not found." onNotFound={onClose} />;
+ * const { data, isLoading, isError, refetch } = useGet(id);
+ * if (isLoading || !data) {
+ *   return <QueryFallback isLoading={isLoading} isError={isError} onRetry={() => void refetch()} notFoundMessage="Pet not found." onNotFound={onClose} />;
+ * }
  * ```
  */
 export function QueryFallback({
   isLoading,
+  isError = false,
+  onRetry,
   notFoundMessage,
   onNotFound,
 }: QueryFallbackProps): ReactNode {
@@ -41,8 +58,8 @@ export function QueryFallback({
   const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && onNotFound) setDialogOpen(true);
-  }, [isLoading, onNotFound]);
+    if (!isLoading && !isError && onNotFound) setDialogOpen(true);
+  }, [isLoading, isError, onNotFound]);
 
   const handleNotFoundConfirm = useCallback(() => {
     const url = new URL(window.location.href);
@@ -56,6 +73,26 @@ export function QueryFallback({
     return (
       <div className="flex flex-1 items-center justify-center" {...slotAttributes(queryFallbackLoadingStyle, {})}>
         <span className="h-6 w-6" {...slotAttributes(queryFallbackSpinnerStyle, {})} />
+      </div>
+    );
+  }
+
+  // A failed read is told as a failure, with the way to read again, before any not-found answer.
+  if (isError) {
+    return (
+      <div role="alert">
+        <EmptyState
+          size="sm"
+          title={t("common.loadFailedTitle")}
+          description={t("common.loadFailedDescription")}
+          action={
+            onRetry ? (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                {t("common.retry")}
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
     );
   }
