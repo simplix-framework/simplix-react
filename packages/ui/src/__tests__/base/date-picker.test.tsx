@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
@@ -161,5 +162,41 @@ describe("DatePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("is closed by the caller that holds it, and tells every opening and closing of its own", () => {
+    const told: boolean[] = [];
+    const onChange = vi.fn();
+    function Held() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(false)}>
+            back
+          </button>
+          <DatePicker
+            value={new Date(2024, 0, 15)}
+            onChange={onChange}
+            clearable={false}
+            open={open}
+            onOpenChange={(next) => {
+              told.push(next);
+              setOpen(next);
+            }}
+          />
+        </>
+      );
+    }
+    const { container } = render(<Held />);
+    const press = () => fireEvent.click(container.querySelector("[data-empty='false']") as HTMLElement);
+    press();
+    expect(screen.getByText("common.select")).toBeDefined();
+    fireEvent.click(screen.getByText("back"));
+    expect(screen.queryByText("common.select")).toBeNull();
+    press();
+    fireEvent.click(screen.getByText("common.select"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("common.select")).toBeNull();
+    expect(told).toEqual([true, true, false]);
   });
 });

@@ -124,6 +124,14 @@ export interface DatePickerProps {
    * as a dialog. For a field that stands inside a popover of its own (the time range's from and to).
    */
   popoverOnPhone?: boolean;
+  /**
+   * Whether the calendar is open, for a caller that closes it itself: a screen whose back closes the
+   * calendar. The caller keeps what {@link DatePickerProps.onOpenChange} says, since the press that opens
+   * the calendar is what begins its draft. Left out, the picker holds it.
+   */
+  open?: boolean;
+  /** Called with every opening and closing the reader asks for, whoever holds {@link DatePickerProps.open}. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -164,6 +172,8 @@ export function DatePicker({
   displayZone,
   displayZoneLabel,
   popoverOnPhone = false,
+  open: openGiven,
+  onOpenChange,
 }: DatePickerProps) {
   const { t, locale: currentLocale } = useTranslation("simplix/ui");
   const locale = localeProp ?? currentLocale;
@@ -189,7 +199,15 @@ export function DatePicker({
     return isClosed(day) ? undefined : day;
   }, [defaultView, minDate, maxDate, isClosed]);
 
-  const [open, setOpen] = useState(false);
+  const [openHeld, setOpenHeld] = useState(false);
+  const open = openGiven ?? openHeld;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setOpenHeld(next);
+      onOpenChange?.(next);
+    },
+    [onOpenChange],
+  );
   // Draft holds the pending selection inside the popover. It is copied to the
   // field (via onChange) only when the user presses Select; closing via Close
   // or an outside click discards it.
@@ -213,7 +231,7 @@ export function DatePicker({
       }
       setOpen(next);
     },
-    [value, defaultDraft, defaultView, minDate, maxDate],
+    [value, defaultDraft, defaultView, minDate, maxDate, setOpen],
   );
 
   const years = useMemo(() => generateYears(startYear, endYear, reverseYears), [startYear, endYear, reverseYears]);
@@ -276,7 +294,7 @@ export function DatePicker({
       : draft;
     onChange(next);
     setOpen(false);
-  }, [draft, showTime, hours, minutes, minDate, maxDate, onChange]);
+  }, [draft, showTime, hours, minutes, minDate, maxDate, onChange, setOpen]);
 
   const handleClear = useCallback(
     (e: React.MouseEvent) => {

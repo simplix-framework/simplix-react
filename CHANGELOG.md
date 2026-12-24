@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `DatePicker` takes `open` and `onOpenChange`, for a caller that closes the calendar itself: a phone's back closed the screen under it.
 - `TreeSelectField` and `TreeMultiSelectField` take `unread` and `onRetry`, as `ComboboxField` does: nodes that could not be read are told so in the open list with the way to read again, where the list said that nothing was found, and an account that may not read them finds the field closed with the reason under it. A stored value whose node is not there is told as loading or unread, not as its id.
 - `useZoneToday` takes `now`, which reads the present moment in epoch milliseconds, for an application that knows its server's time: a device whose clock is wrong started the day on its own. The day and the turn at midnight are judged by it, and a clock learned after the first draw corrects the day on the next render.
 - `ActionBar` takes `confirmAlso`, a second way to commit drawn plain directly before `confirm`. In a standard group wider than the bar it goes into the 「⋯」 menu, and `exit` follows it where the two left are still too wide. A verb of the menu that moves the focus keeps it: the menu no longer takes it back to its button.
