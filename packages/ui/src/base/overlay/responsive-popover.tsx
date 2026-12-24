@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { useMediaQuery } from "../../hooks/use-media-query";
+import { useHeldMediaQuery } from "../../hooks/use-held-media-query";
 import { cn } from "../../utils/cn";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -51,7 +51,9 @@ export function ResponsivePopover({
   contentClassName,
   popoverOnPhone = false,
 }: ResponsivePopoverProps) {
-  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+  // An open picker stays what it was opened as when the window changes its width: the other overlay
+  // would mount it anew, without the focus or an hour half typed.
+  const { held: isMobile } = useHeldMediaQuery(MOBILE_MEDIA_QUERY, open ? "open" : undefined);
 
   if (isMobile && !popoverOnPhone) {
     return (

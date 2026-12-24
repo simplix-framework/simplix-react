@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `useRecordOnPhone(openForm)` and `openFormOf(view, id)`: whether a record is drawn as the page because the window is a phone's, held while a form is open. `ListDetail` and the console kit's `CrudPage` read this one rule.
 - `getErrorKey(error)` and `isServerBreakdown(error)` (`@simplix-react/api`): the key a server names its refusal by (`errorDetail.key`), and whether a failure is a server that broke, which is a 5xx that names no key and no field.
 - `Calendar`, `DatePicker`, `DateRangePicker` and `FormFields.DateField`, `DateTimeField` and `DateRangeField` take `dayState(date)`, which closes a day (`{ disabled: true, reason }`) or marks one (`{ reason }`). A closed day takes no press and starts or ends no range, but it keeps the keyboard focus, so its reason is read; each reason stands once under the month with the days it speaks of, since a touch screen shows no tooltip. A stored day that was closed since stays chosen. The picker answers no question of the server's: the date that is sent is judged there.
 - `createEntitySearch` and `createEntityFacet` answer `unread` (`"denied"` for an account that may not read the list, `"failed"` for a read that failed) and `retry`. `FormFields.ComboboxField` (`unread`, `onRetry`) and a faceted filter of `FilterBar` (`unread`, `onRetry`) say so to the reader, where both were drawn as 「No results」 and told them the record did not exist. `optionsUnread` and `OptionsUnread` are exported for a picker of an app's own. The reads carry `LIST_READ_META`, so the global error dialog leaves them alone.
@@ -40,6 +41,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- An open form keeps its place in `ListDetail` when the window crosses 768px (a phone turned, a window narrowed), and an open date picker keeps its overlay: another place mounted the form anew, and what was typed was gone without a question. The next view is placed by the width of its moment.
+- An open record of `ListDetail` is at least 18rem high, and the page scrolls to it: in a window as low as a phone's on its side, a form had no room between its head and its footer.
 - An hour typed into the time box of `DatePicker` and `TimePicker` is read as the reader means it: on a 12-hour clock 14 is two in the afternoon, 0 is midnight and 12 typed with no half of the day chosen is noon. A number no clock shows (99) is not taken and a sentence says so, where it was rounded to the nearest hour the box had (14 became 12) and a time nobody typed was saved.
 - `CodeInput`, the phone field, the time boxes and the clock of `TimeRangeSelector` take the full-width digits a Japanese input method types, where they dropped them.
 - The clock boxes of `TimeRangeSelector` keep what is typed while they are edited and are named by their hour and minute, and its strip follows the width of its card: a width that changed while the page was in the background was missed, and the bars ran past the card and off their ticks.

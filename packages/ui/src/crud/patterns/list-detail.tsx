@@ -1,6 +1,5 @@
 import {
   type ReactNode,
-  createContext,
   forwardRef,
   useCallback,
   useLayoutEffect,
@@ -16,10 +15,11 @@ import { useTranslation } from "@simplix-react/i18n/react";
 
 import { DialogContent } from "../../base/overlay/dialog";
 import { SheetContent } from "../../base/overlay/sheet";
-import { useMediaQuery } from "../../hooks/use-media-query";
 import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { ListDetailContext, type ListDetailContextValue, type ListDetailVariant } from "./list-detail-context";
+import { useRecordOnPhone } from "./use-record-on-phone";
 import { type DetailResizeControl, DetailResizeHandle, clampWidth, useViewportWidth } from "./detail-resize";
 import {
   crudListDetailDrawerStyle,
@@ -31,34 +31,7 @@ import {
 
 // ── Context ──
 
-/**
- * How the detail appears.
- *
- * <p>`"panel"` beside the list, `"drawer"` slid in from the right edge over the full height,
- * `"dialog"` as a centred modal. An installation picks one through `UIProvider`'s
- * `detailPresentation`, and a screen can set its own on `variant`.
- */
-export type ListDetailVariant = "panel" | "dialog" | "drawer";
-
-/** Below the `md` breakpoint, where the panel layout stacks the detail over the list. */
-const PHONE_WIDTH = "(max-width: 767px)";
-
-export interface ListDetailContextValue {
-  variant: ListDetailVariant;
-  activePanel: "list" | "detail";
-  setActivePanel: (panel: "list" | "detail") => void;
-  dialogHeight?: string;
-  /** The detail's width in px, which the drawer and the dialog cap themselves at as the panel does. */
-  detailWidth?: number;
-  /** What the detail's resize handle reads and moves, in every variant. */
-  resize?: DetailResizeControl;
-}
-
-const ListDetailContext = createContext<ListDetailContextValue>({
-  variant: "panel",
-  activePanel: "list",
-  setActivePanel: () => {},
-});
+export type { ListDetailContextValue, ListDetailVariant } from "./list-detail-context";
 
 function useListDetail() {
   return useContext(ListDetailContext);
@@ -264,9 +237,11 @@ export function ListDetailRoot({
   const uiDefaults = useUIDefaults();
   // On a phone the detail is the page, whatever was asked for: a drawer covers the whole width
   // anyway and a dialog leaves a margin nothing can use, and both hide the way back behind a
-  // backdrop. The panel variant's narrow layout already opens the detail in place of the list.
-  const onAPhone = useMediaQuery(PHONE_WIDTH);
-  const variant = onAPhone ? "panel" : (variantProp ?? uiDefaults.detailPresentation);
+  // backdrop. The panel variant's narrow layout already opens the detail in place of the list. An
+  // open form stays where it was opened, since another variant is another tree.
+  const [openForm, setOpenForm] = useState<string | undefined>(undefined);
+  const { narrow, asPage } = useRecordOnPhone(openForm);
+  const variant = asPage ? "panel" : (variantProp ?? uiDefaults.detailPresentation);
   const designDetailWidth = useDesignDetailWidth();
   const detailWidth = detailWidthProp ?? designDetailWidth ?? DETAIL_PANEL_WIDTH;
 
@@ -298,13 +273,13 @@ export function ListDetailRoot({
 
   // The widest the detail can be drawn: what the product allows, and no more than the variant has
   // room for. A panel leaves the list its minimum; a drawer and a dialog leave a margin of the
-  // window. The room wins over the product's narrowest, so a narrow window keeps the list usable
+  // window, and a drawer a form keeps on a phone's window takes all of it. The room wins over the product's narrowest, so a narrow window keeps the list usable
   // and draws the detail narrower than the product would like; only the framework's own floor
   // stops it, and a bound that contradicts itself draws at the widest.
   const minList = minListWidth ?? MIN_PANEL_WIDTH;
   const room =
     variant === "drawer"
-      ? viewportWidth - DRAWER_GUTTER
+      ? viewportWidth - (narrow ? 0 : DRAWER_GUTTER)
       : variant === "dialog"
         ? viewportWidth - DIALOG_GUTTER
         : sectionWidth != null
@@ -355,7 +330,7 @@ export function ListDetailRoot({
     onResizeEnd: handleResizeEnd,
     onReset: handleResizeReset,
   };
-  const contextValue: ListDetailContextValue = { variant, activePanel, setActivePanel, dialogHeight, detailWidth: effectiveDetailWidth, resize };
+  const contextValue: ListDetailContextValue = { variant, activePanel, setActivePanel, dialogHeight, detailWidth: effectiveDetailWidth, resize, setOpenForm };
 
   const isDetailOpen = activePanel === "detail";
   // The columns animate only while the detail opens or closes. Any other change of width (the
@@ -442,9 +417,11 @@ export function ListDetailRoot({
 
   // Structure of the section, by state.
   //
-  // - Capped only while a detail stands beside it. `min-h-0` belongs to that state alone - it is
-  //   the permission for a flex item to shrink below its own content, which is the whole mechanism
-  //   being switched off when the list is on its own.
+  // - Capped only while a detail stands beside it. The minimum height belongs to that state alone -
+  //   it is the permission for a flex item to shrink below its own content, which is the whole
+  //   mechanism being switched off when the list is on its own. It is 18rem and not 0: in a window as
+  //   low as a phone's on its side, the header of the page would leave a form no room between its
+  //   head and its footer, so the page scrolls there instead.
   // - `grid-rows-1` is `minmax(0, 1fr)`, which sizes to the track rather than to the row's content
   //   and collapses in a section with no height of its own.
   // - A drag that crosses the list and the panel selects every word it passes over, and the
@@ -454,7 +431,7 @@ export function ListDetailRoot({
   //   itself.
   const sectionClassName = cn(
     "flex-1",
-    isDetailOpen && "h-full min-h-0 overflow-hidden",
+    isDetailOpen && "h-full min-h-[18rem] overflow-hidden",
     "md:grid",
     isDetailOpen ? "md:grid-rows-1" : "md:grid-rows-[auto]",
     isDragging && "select-none",
@@ -669,8 +646,8 @@ const DetailPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }
         // narrowest of the three presentations - the one the reader was most likely looking at
         // fitted the least. The inline `maxWidth` below replaces it; an inline style outranks any
         // class, so nothing has to be unset here.
-        // The sheet's `w-3/4` is a phone's answer, and a phone never reaches a drawer (the detail is
-        // the page there), so the width is the detail's own, set inline: the same width the panel
+        // The sheet's `w-3/4` is a phone's answer, and a phone reaches a drawer only with a form that
+        // was open as the window narrowed, which takes the window's width, so the width is the detail's own, set inline: the same width the panel
         // gives the detail, which a reader can drag.
         style={{ width: detailWidth, maxWidth: detailWidth }}
       >

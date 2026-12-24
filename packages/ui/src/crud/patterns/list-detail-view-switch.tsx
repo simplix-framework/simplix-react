@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext, useLayoutEffect } from "react";
 
+import { ListDetailContext } from "./list-detail-context";
+import { openFormOf } from "./use-record-on-phone";
 import type { UseFadeTransitionResult } from "./use-fade-transition";
 import type { UseListDetailStateResult } from "./use-list-detail-state";
 
@@ -21,6 +23,9 @@ export interface ListDetailViewSwitchProps {
  * empty. A page without a new or an edit form states it to `useCrudNavigation` (`forms`), which
  * then never opens that view and corrects an address that names it.
  *
+ * <p>While it draws a form it tells the {@link ListDetail} around it, which then keeps the form in
+ * the place it was opened in when the window crosses a phone's width.
+ *
  * @example
  * ```tsx
  * <ListDetail.Detail>
@@ -41,6 +46,14 @@ export function ListDetailViewSwitch({
   renderNew,
   renderEdit,
 }: ListDetailViewSwitchProps) {
+  const { setOpenForm } = useContext(ListDetailContext);
+  const drawsForm = state.view === "new" ? renderNew !== undefined : state.view === "edit" && Boolean(state.selectedId) && renderEdit !== undefined;
+  const openForm = drawsForm ? openFormOf(state.view, state.selectedId) : undefined;
+  useLayoutEffect(() => {
+    setOpenForm?.(openForm);
+    return () => setOpenForm?.(undefined);
+  }, [setOpenForm, openForm]);
+
   if (state.view === "detail" && fade.displayedId) {
     return <div key={`detail-${fade.displayedId}`} style={fade.style} className="flex flex-col flex-1 min-h-0">{renderDetail(fade.displayedId)}</div>;
   }
