@@ -58,7 +58,7 @@ describe("IconPicker", () => {
     );
     const trigger = screen.getByRole("button");
     fireEvent.click(trigger);
-    // Category buttons appear (at least the "Random" button + one category)
+    // Category buttons appear (at least one beside the trigger)
     const buttons = screen.getAllByRole("button");
     expect(buttons.length).toBeGreaterThan(1);
   });
@@ -121,7 +121,7 @@ describe("IconPicker", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("TC-IP-6: categorized=false renders random 100 grid (async)", async () => {
+  it("TC-IP-6: categorized=false renders the first icons with no category to press", async () => {
     render(
       <IconPicker
         onChange={vi.fn()}
@@ -164,6 +164,84 @@ describe("IconPicker", () => {
   });
 });
 
+describe("where the window opens and what a search reads", () => {
+  const list: IconData[] = [
+    { name: "alarm-clock", categories: ["time"], tags: ["morning"] },
+    { name: "square", categories: ["shapes"], tags: ["box"] },
+    { name: "truck", categories: ["transportation", "shopping"], tags: ["lorry"] },
+    { name: "user", categories: ["people"], tags: ["person"] },
+    { name: "users", categories: ["people"], tags: ["group"] },
+  ];
+  const drawn = () => screen.getAllByTestId("dyn-icon").filter((el) => el.closest("[data-icon-picker-column]")).map((el) => el.getAttribute("data-name"));
+  const pressed = () => screen.queryAllByRole("button", { pressed: true }).map((el) => el.getAttribute("aria-label") ?? el.getAttribute("title"));
+  const type = (term: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value: term } });
+  const opened = (props: Partial<React.ComponentProps<typeof IconPicker>> = {}) => {
+    render(<IconPicker onChange={vi.fn()} iconsList={list} {...props} />);
+    fireEvent.click(screen.getByRole("button"));
+  };
+
+  it("opens at the category of the chosen icon, with both marked", () => {
+    opened({ value: "user" });
+    expect(drawn()).toEqual(["user", "users"]);
+    expect(pressed()).toEqual(["People", "user"]);
+  });
+
+  it("opens at the first category where no icon is chosen, the same at every opening", () => {
+    opened();
+    expect(drawn()).toEqual(["user", "users"]);
+    expect(pressed()).toEqual(["People"]);
+    expect(screen.getByText('2 icons in "People"')).toBeDefined();
+  });
+
+  it("scrolls the chosen icon into view in its own column", () => {
+    // The column is 320px high and the chosen icon stands 900px under its top.
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const at = this.getAttribute("aria-label") === "users" ? { top: 900, height: 36 } : { top: 0, height: 320 };
+      return { ...at, bottom: at.top + at.height, left: 0, right: 0, width: 0, x: 0, y: at.top, toJSON: () => at };
+    });
+    opened({ value: "users" });
+    const column = screen.getByRole("button", { name: "users", pressed: true }).closest<HTMLElement>("[data-icon-picker-column]");
+    expect(column?.scrollTop).toBe(900 - (320 - 36) / 2);
+    // Read on from there: a render that follows (a tooltip under the pointer) leaves the column alone.
+    if (column) column.scrollTop = 40;
+    fireEvent.focus(screen.getByRole("button", { name: "user" }));
+    expect(column?.scrollTop).toBe(40);
+    rect.mockRestore();
+  });
+
+  it("stays at its category when the chosen icon is taken away", () => {
+    const { rerender } = render(<IconPicker onChange={vi.fn()} iconsList={list} value="alarm-clock" open />);
+    fireEvent.click(screen.getByText("Clear"));
+    rerender(<IconPicker onChange={vi.fn()} iconsList={list} value={undefined} open />);
+    expect(pressed()).toEqual(["Time"]);
+  });
+
+  it.each([
+    ["ko", "사람"],
+    ["ja", "人物"],
+    ["en", "peop"],
+  ])("finds the icons of a category by its name in %s", (lang, term) => {
+    opened({ lang });
+    type(term);
+    expect(drawn()).toEqual(["user", "users"]);
+  });
+
+  it("searches every category, whichever is open, and lists a name ahead of a tag and a tag ahead of a category", () => {
+    opened({ value: "square", iconsList: [...list, { name: "clock", categories: ["shopping"], tags: ["time"] }, { name: "time-zone", categories: ["travel"], tags: [] }] });
+    type("time");
+    expect(drawn()).toEqual(["time-zone", "clock", "alarm-clock"]);
+    expect(pressed()).toEqual([]);
+    fireEvent.click(screen.getByTitle("Transportation"));
+    expect(drawn()).toEqual(["truck"]);
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+  });
+
+  it("puts the chosen icon ahead of the others where there are no categories to open", () => {
+    opened({ value: "users", categorized: false });
+    expect(drawn()).toEqual(["users", "alarm-clock", "square", "truck", "user"]);
+  });
+});
+
 describe("locales helpers", () => {
   it("TC-IP-12: the search box filters the icons by name and by tag", async () => {
     const taggedList: IconData[] = [
@@ -174,7 +252,7 @@ describe("locales helpers", () => {
     render(<IconPicker onChange={vi.fn()} iconsList={taggedList} lang="en" />);
     fireEvent.click(screen.getByRole("button"));
     await screen.findAllByTestId("dyn-icon");
-    const search = screen.getByRole("searchbox", { name: "Search by name or tag" });
+    const search = screen.getByRole("searchbox", { name: "Search by name (e.g. truck)" });
 
     fireEvent.change(search, { target: { value: "squ" } });
     expect(screen.getAllByTestId("dyn-icon").map((el) => el.getAttribute("data-name"))).toEqual(["square"]);

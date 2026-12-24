@@ -1,8 +1,7 @@
 {
   "triggerPlaceholder": "アイコンを選択",
-  "searchPlaceholder": "名前またはタグで検索",
+  "searchPlaceholder": "英語の名前で検索（例：truck）",
   "noIconsFound": "アイコンが見つかりません",
-  "randomIcons": "ランダム",
   "iconsCount": "{{count}}個のアイコン",
   "iconsInCategory": "「{{category}}」に{{count}}個",
   "selectCategory": "アイコンを選択してください",

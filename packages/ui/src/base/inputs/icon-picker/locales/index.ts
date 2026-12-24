@@ -7,7 +7,6 @@ export interface IconPickerLocale {
   triggerPlaceholder: string
   searchPlaceholder: string
   noIconsFound: string
-  randomIcons: string
   iconsCount: string
   iconsInCategory: string
   selectCategory: string

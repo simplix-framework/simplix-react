@@ -5,7 +5,9 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useLocale } from "@simplix-react/i18n/react";
@@ -95,13 +97,15 @@ export interface IconPickerProps
   triggerPlaceholder?: string;
 
   /**
-   * Custom icon list to display. When omitted the built-in icons-data is used.
-   * Each entry must conform to `IconData`.
+   * Custom icon list to display, with its own categories. When omitted the built-in icons-data is
+   * used. Each entry must conform to `IconData`.
    */
   iconsList?: IconData[];
 
   /**
-   * Show the category sidebar.
+   * Show the category sidebar. The window opens at the category of the chosen icon, with the icon
+   * marked and in view, and at the first category where none is chosen. Without the sidebar the grid
+   * opens with the first hundred icons, the chosen one ahead of them.
    * @defaultValue true
    */
   categorized?: boolean;
@@ -121,6 +125,52 @@ const IconRenderer = memo(({ name }: { name: IconName }) => {
   return <Icon name={name} />;
 });
 IconRenderer.displayName = "IconRenderer";
+
+/** How many icons the grid opens with where no category narrows them. */
+const UNCATEGORIZED_COUNT = 100;
+
+/**
+ * Stands in a column of the window and, once as the column opens, scrolls it so that its chosen button
+ * is in the middle. A later render moves nothing: the reader may have scrolled on. The page around the
+ * window is left where it is, which `scrollIntoView` would move too.
+ */
+function ChosenInView() {
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const column = mark.current?.closest<HTMLElement>("[data-icon-picker-column]");
+    const chosen = column?.querySelector('[aria-pressed="true"]');
+    if (!column || !chosen) return;
+    const at = chosen.getBoundingClientRect();
+    const frame = column.getBoundingClientRect();
+    if (at.top >= frame.top && at.bottom <= frame.bottom) return;
+    column.scrollTop += at.top - frame.top - (frame.height - at.height) / 2;
+  }, []);
+  return <span ref={mark} hidden />;
+}
+
+/**
+ * The icons a search finds, those named by the term first, then those tagged with it, then those of a
+ * category whose name in the reader's language holds it: names and tags are English alone.
+ */
+function searchIcons(icons: readonly IconData[], term: string, categoryName: (category: string) => string): IconData[] {
+  const named: IconData[] = [];
+  const tagged: IconData[] = [];
+  const kindred: IconData[] = [];
+  const categories = new Map<string, boolean>();
+  const matches = (category: string) => {
+    const known = categories.get(category);
+    if (known !== undefined) return known;
+    const found = categoryName(category).toLowerCase().includes(term);
+    categories.set(category, found);
+    return found;
+  };
+  for (const icon of icons) {
+    if (icon.name.includes(term)) named.push(icon);
+    else if (icon.tags.some((tag) => tag.toLowerCase().includes(term))) tagged.push(icon);
+    else if (icon.categories.some(matches)) kindred.push(icon);
+  }
+  return [...named, ...tagged, ...kindred];
+}
 
 const IconsColumnSkeleton = () => {
   return (
@@ -172,22 +222,7 @@ const useIconsData = () => {
     };
   }, []);
 
-  const { categories, categoryCounts } = useMemo(() => {
-    const categorySet = new Set<string>();
-    const counts: Record<string, number> = {};
-    icons.forEach((icon) => {
-      icon.categories.forEach((cat: string) => {
-        categorySet.add(cat);
-        counts[cat] = (counts[cat] || 0) + 1;
-      });
-    });
-    return {
-      categories: Array.from(categorySet).sort(),
-      categoryCounts: counts,
-    };
-  }, [icons]);
-
-  return { icons, categories, categoryCounts, isLoading };
+  return { icons, isLoading };
 };
 
 const IconPicker = forwardRef<
@@ -220,40 +255,44 @@ const IconPicker = forwardRef<
       undefined
     );
     const [isOpen, setIsOpen] = useState(defaultOpen || false);
-    const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    const chosenIcon = value || selectedIcon;
+    // The category the reader pressed since the window opened; until then it is the chosen icon's.
+    const [pressedCategory, setPressedCategory] = useState<string | null>(
       null
     );
-    const {
-      icons,
-      categories,
-      categoryCounts,
-      isLoading: isLoadingIcons,
-    } = useIconsData();
+    const { icons, isLoading } = useIconsData();
+    const isLoadingIcons = isLoading && !iconsList;
 
     const iconsToUse = useMemo(() => iconsList || icons, [iconsList, icons]);
 
-    const randomIcons = useMemo(() => {
-      const shuffled = [...iconsToUse].sort(() => Math.random() - 0.5);
-      return shuffled.slice(0, 100);
+    const { categories, categoryCounts } = useMemo(() => {
+      const counts: Record<string, number> = {};
+      iconsToUse.forEach((icon) => {
+        icon.categories.forEach((cat) => {
+          counts[cat] = (counts[cat] || 0) + 1;
+        });
+      });
+      return { categories: Object.keys(counts).sort(), categoryCounts: counts };
     }, [iconsToUse]);
+
+    const chosenData = useMemo(
+      () => iconsToUse.find((icon) => icon.name === chosenIcon),
+      [iconsToUse, chosenIcon]
+    );
+    const shownCategory = categorized
+      ? (pressedCategory ?? chosenData?.categories[0] ?? categories[0] ?? null)
+      : null;
 
     const [search, setSearch] = useState("");
     const searchTerm = search.trim().toLowerCase();
 
-    // A search looks through every icon, or through the selected category, by name and tags.
+    // A search looks through every icon, whichever category is open.
     const filteredIcons = useMemo(() => {
-      const inCategory = selectedCategory
-        ? iconsToUse.filter((icon) => icon.categories.includes(selectedCategory))
-        : null;
-      if (searchTerm) {
-        return (inCategory ?? iconsToUse).filter(
-          (icon) =>
-            icon.name.includes(searchTerm) ||
-            icon.tags.some((tag) => tag.toLowerCase().includes(searchTerm))
-        );
-      }
-      return inCategory ?? randomIcons;
-    }, [selectedCategory, searchTerm, iconsToUse, randomIcons]);
+      if (searchTerm) return searchIcons(iconsToUse, searchTerm, (category) => getCategoryName(locale, category));
+      if (shownCategory) return iconsToUse.filter((icon) => icon.categories.includes(shownCategory));
+      const rest = chosenData ? iconsToUse.filter((icon) => icon !== chosenData) : iconsToUse;
+      return [...(chosenData ? [chosenData] : []), ...rest].slice(0, UNCATEGORIZED_COUNT);
+    }, [shownCategory, searchTerm, iconsToUse, chosenData, locale]);
 
     const handleValueChange = useCallback(
       (icon: IconName) => {
@@ -267,7 +306,7 @@ const IconPicker = forwardRef<
 
     const handleOpenChange = useCallback(
       (newOpen: boolean) => {
-        setSelectedCategory(null);
+        setPressedCategory(null);
         setSearch("");
         if (open === undefined) {
           setIsOpen(newOpen);
@@ -281,22 +320,25 @@ const IconPicker = forwardRef<
       (iconName: IconName) => {
         handleValueChange(iconName);
         setIsOpen(false);
-        setSelectedCategory(null);
+        setPressedCategory(null);
         setSearch("");
       },
       [handleValueChange]
     );
 
     const handleCategoryClick = useCallback((category: string) => {
-      setSelectedCategory((prev) => (prev === category ? null : category));
+      setPressedCategory(category);
+      setSearch("");
     }, []);
 
     const handleClear = useCallback(() => {
       if (value === undefined) {
         setSelectedIcon(undefined);
       }
+      // The window stays at the category it shows: it was the taken icon that had opened it.
+      setPressedCategory(shownCategory);
       onChange?.("");
-    }, [value, onChange]);
+    }, [value, onChange, shownCategory]);
 
     const handleWheel = useCallback((e: React.WheelEvent) => {
       e.stopPropagation();
@@ -305,14 +347,13 @@ const IconPicker = forwardRef<
     }, []);
 
     const statusText = useMemo(() => {
-      if (selectedCategory) {
-        return interpolate(locale.iconsInCategory, {
-          count: filteredIcons.length,
-          category: getCategoryName(locale, selectedCategory),
-        });
-      }
-      return interpolate(locale.iconsCount, { count: filteredIcons.length });
-    }, [filteredIcons.length, selectedCategory, locale]);
+      if (searchTerm) return interpolate(locale.iconsCount, { count: filteredIcons.length });
+      if (!shownCategory) return locale.selectCategory;
+      return interpolate(locale.iconsInCategory, {
+        count: filteredIcons.length,
+        category: getCategoryName(locale, shownCategory),
+      });
+    }, [filteredIcons.length, searchTerm, shownCategory, locale]);
 
     return (
       <Popover
@@ -327,10 +368,10 @@ const IconPicker = forwardRef<
               className="flex h-9 items-center disabled:cursor-not-allowed"
               {...slotAttributes(iconPickerTriggerStyle, {})}
             >
-              {value || selectedIcon ? (
+              {chosenIcon ? (
                 <>
-                  <Icon name={(value || selectedIcon)!} />
-                  {value || selectedIcon}
+                  <Icon name={chosenIcon} />
+                  {chosenIcon}
                 </>
               ) : (
                 triggerPlaceholder || locale.triggerPlaceholder
@@ -362,54 +403,47 @@ const IconPicker = forwardRef<
             {categorized && (
               <div
                 className="h-80 w-36 shrink-0 overflow-y-auto overflow-x-hidden"
+                data-icon-picker-column=""
                 onWheel={handleWheel}
                 {...slotAttributes(iconPickerCategoriesStyle, {})}
               >
                 <div {...slotAttributes(iconPickerCategoryListStyle, {})}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between"
-                    // A search looks through every icon, so the random set is not what the grid shows then.
-                    {...slotAttributes(iconPickerCategoryStyle, { selected: !selectedCategory && !searchTerm })}
-                    onClick={() => setSelectedCategory(null)}
-                  >
-                    <span>{locale.randomIcons}</span>
-                    <span
-                      className="flex h-5 min-w-5 items-center justify-center"
-                      {...slotAttributes(iconPickerCategoryCountStyle, {})}
-                    >
-                      100
-                    </span>
-                  </button>
-                  {categories.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      className="flex w-full items-center justify-between"
-                      {...slotAttributes(iconPickerCategoryStyle, {
-                        selected: selectedCategory === category,
-                      })}
-                      onClick={() => handleCategoryClick(category)}
-                      title={getCategoryName(locale, category)}
-                    >
-                      <span className="truncate">
-                        {getCategoryName(locale, category)}
-                      </span>
-                      <span
-                        className="flex h-5 min-w-5 shrink-0 items-center justify-center"
-                        {...slotAttributes(iconPickerCategoryCountStyle, { spaced: true })}
+                  {categories.length > 0 ? <ChosenInView /> : null}
+                  {categories.map((category) => {
+                    // A search looks through every icon, so no category is what the grid shows then.
+                    const shown = shownCategory === category && !searchTerm;
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        aria-pressed={shown}
+                        className="flex w-full items-center justify-between"
+                        {...slotAttributes(iconPickerCategoryStyle, { selected: shown })}
+                        onClick={() => handleCategoryClick(category)}
+                        title={getCategoryName(locale, category)}
                       >
-                        {categoryCounts[category] || 0}
-                      </span>
-                    </button>
-                  ))}
+                        <span className="truncate">
+                          {getCategoryName(locale, category)}
+                        </span>
+                        <span
+                          className="flex h-5 min-w-5 shrink-0 items-center justify-center"
+                          {...slotAttributes(iconPickerCategoryCountStyle, { spaced: true })}
+                        >
+                          {categoryCounts[category] || 0}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
             {/* Icons Grid - Right Side */}
             <div
+              // Another category, or a search, is read from its first row.
+              key={searchTerm ? "search" : `category-${shownCategory}`}
               className="h-80 flex-1 overflow-y-auto overflow-x-hidden"
+              data-icon-picker-column=""
               onWheel={handleWheel}
             >
               {isLoadingIcons ? (
@@ -423,6 +457,7 @@ const IconPicker = forwardRef<
                 </div>
               ) : (
                 <TooltipProvider delayDuration={300}>
+                  <ChosenInView />
                   <div className="grid grid-cols-6" {...slotAttributes(iconPickerGridStyle, {})}>
                     {filteredIcons.map((icon) => (
                       <Tooltip key={icon.name}>
@@ -430,9 +465,10 @@ const IconPicker = forwardRef<
                           <button
                             type="button"
                             aria-label={icon.name}
+                            aria-pressed={chosenIcon === icon.name}
                             className="flex size-9 items-center justify-center"
                             {...slotAttributes(iconPickerIconStyle, {
-                              selected: (value || selectedIcon) === icon.name,
+                              selected: chosenIcon === icon.name,
                             })}
                             onClick={() =>
                               handleIconClick(icon.name as IconName)
@@ -457,9 +493,9 @@ const IconPicker = forwardRef<
           {...slotAttributes(iconPickerFooterStyle, {})}
         >
           <span {...slotAttributes(iconPickerStatusStyle, {})}>
-              {selectedCategory || searchTerm ? statusText : locale.selectCategory}
+              {statusText}
             </span>
-            {(value || selectedIcon) && (
+            {chosenIcon && (
               <button
                 type="button"
                 className="inline-flex h-7 items-center"
