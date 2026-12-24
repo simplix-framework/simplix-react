@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `preloadPlateViewer()` (`@simplix-react/ui/plate-viewer`) loads the renderer of `PlateViewer` ahead of the first document, for a screen that knows one is about to be opened. It never rejects.
 - `FormFields.FileField` takes `onFailedCountChange`, told how many files stand in the field that could not be uploaded (`failedCount` of `useFileAttachment`): such a file is in the row and not in the value, so a form that is told nothing saves without it. A file being sent again is not counted.
 - `createLazyData(source)`: a module or a catalogue loaded by the first component that reads it and shared by every later one. A load that failed is not kept: it is asked for again while a component reads it.
 - `DatePicker` takes `open` and `onOpenChange`, for a caller that closes the calendar itself: a phone's back closed the screen under it.
@@ -31,6 +32,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- `PlateViewer` draws a busy placeholder (`role="status"`, `aria-busy="true"`) until its renderer has been fetched, where it drew nothing. A renderer that could not be fetched is asked for again while the viewer stands, and the words of the value are drawn without their formatting meanwhile; the failure was thrown and took the whole screen down.
 - The reason a node of `TreeSelectField` or `TreeMultiSelectField` cannot be picked (`getDisabledReason`) stands in small text beside its name (slot `field-tree-reason`), where it was a tooltip no touch screen shows; the row is no longer dimmed as a whole, so the words stay legible. The cap and an empty folder keep their tooltip.
 - The reason of a disabled action (`ActionBar`, `CrudDetail.DefaultActions`, `RowActionCell`, `SearchPopover`) is shown by the button itself (`Button`'s `disabledReason`), where a `title` told it to a mouse alone. Such a button is `aria-disabled` and not `disabled`: a style or a test that selects `:disabled` also has to select `[aria-disabled="true"]`.
 - `serverMessage` answers nothing for a server that broke (`isServerBreakdown`): its sentence is one generic line for every breakdown and tells the reader neither what became of their work nor what to do. The caller's own words stand.
