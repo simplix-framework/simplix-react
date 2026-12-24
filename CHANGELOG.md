@@ -13,11 +13,13 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `getErrorKey(error)` and `isServerBreakdown(error)` (`@simplix-react/api`): the key a server names its refusal by (`errorDetail.key`), and whether a failure is a server that broke, which is a 5xx that names no key and no field.
 - `browserStorage(kind)`, `pageStorage(kind)` and `storageRefused(kind)` (`@simplix-react/headless`, `@simplix-react/headless/storage` without React, and `@simplix-react/ui`; `storageRefused` from `@simplix-react/auth` too) hand out the browser's `localStorage` or `sessionStorage` without a throw. `browserStorage` answers undefined where the browser refuses it, for a preference. `pageStorage` holds in memory what the browser refuses to keep, until the page is reloaded, for a sign-in. `storageRefused` says whether the browser refuses, so an app can tell its reader.
 - `@simplix-react/mock/stop-mocking`: `stopMocking` alone, without MSW, which the entry point of an app that does not mock has no use for. The generated `main.tsx` imports it from there.
 
 ### Changed
 
+- `serverMessage` answers nothing for a server that broke (`isServerBreakdown`): its sentence is one generic line for every breakdown and tells the reader neither what became of their work nor what to do. The caller's own words stand.
 - The screens `simplix-react scaffold` lays down open the record a create answered with, as a saved edit already opens its record, where they returned to the list and left the reader to find the new row (`crud-page.hbs`, `tree-crud-page.hbs`). The page reads the id with the new `createdRecordId(created, idField)` of `@simplix-react/ui`, which also reads a record under `data` or `body` of an answer the hook did not open, and returns to the list when the create named no record. The generated form's `onSuccess` is typed `(saved?: unknown) => void`.
 - `QueryFallback` takes `isError` and `onRetry`: a read that failed says 「Could not load」 with 「Try again」 (`common.loadFailedTitle`, `common.loadFailedDescription`, `common.retry`, in English, Korean and Japanese) and is no longer told as a record that does not exist, and no not-found dialog opens for it. The generated `detail.hbs` and `form.hbs` pass the read's `isError` and `refetch`.
 - `TreeSelectField` and `TreeMultiSelectField` read 「Select...」 (`field.selectOption`) while closed with nothing picked, the prompt a closed combobox shows, where they read the search box's 「Search...」 (`tree.searchPlaceholder`) and so told the reader to search a field that is pressed to pick. The search box of the open tree keeps 「Search...」, and a `placeholder` the field is given still wins.

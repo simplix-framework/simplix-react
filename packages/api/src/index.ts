@@ -172,6 +172,8 @@ export {
   getValidationErrors,
   getErrorMessage,
   serverMessage,
+  getErrorKey,
+  isServerBreakdown,
   statusOnlyMessage,
   getErrorCode,
   getHttpStatus,
