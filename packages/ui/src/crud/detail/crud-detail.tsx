@@ -9,6 +9,7 @@ import { slotAttributes, partAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { ArrowLeftIcon, XIcon } from "../shared/icons";
+import { QueryFallbackPaneProvider } from "../shared/query-fallback-pane";
 import { ActionBar, type ActionBarAction } from "../shared/action-bar";
 import type { SectionShellProps } from "../shared/section-shell";
 import { type FieldVariant, FieldVariantContext } from "../shared/types";
@@ -164,6 +165,7 @@ function DetailRoot({ isLoading, onClose, header, footer, variant = "default", a
       )}
       <div ref={bodyRef} data-crud-slot="body" className="flex flex-col flex-1 min-h-0 overflow-auto" {...slotAttributes(crudDetailBodyStyle, { dialog: isDialog })}>
         <DetailPlacementContext.Provider value={true}>
+        <QueryFallbackPaneProvider value={undefined}>
         <Stack gap="sm" className="relative" {...partAttributes(crudDetailContentStyle, {})}>
           {isLoading && (
             <output
@@ -177,6 +179,7 @@ function DetailRoot({ isLoading, onClose, header, footer, variant = "default", a
           )}
           {children}
         </Stack>
+        </QueryFallbackPaneProvider>
         </DetailPlacementContext.Provider>
         {auditData && (
           <div data-crud-slot="audit" {...slotAttributes(crudDetailAuditStyle, {})}>

@@ -29,12 +29,14 @@ pnpm add @simplix-react/api
 | `getValidationErrors` | Function | Extract validation field errors from any error shape |
 | `getErrorMessage` | Function | Extract a human-readable message from any error |
 | `serverMessage` | Function | Return the sentence the server sent with an error, or `undefined` |
+| `getErrorKey` | Function | Return the key a server names its refusal by (`errorDetail.key`), or `undefined` |
+| `isServerBreakdown` | Function | Whether the server broke instead of refusing: a 5xx that names no key and no field |
 | `statusOnlyMessage` | Function | Return `HTTP <status>`, the message of an error whose response stated none |
 | `getErrorCode` | Function | Extract an application error code from any error |
 | `getHttpStatus` | Function | Extract HTTP status code from any error |
 | `classifyError` | Function | Classify an error into a category (`ServerErrorEvent`) |
 | `createMutationErrorHandler` | Function | Create a React Query `onError` handler with per-category callbacks |
-| `recordIsAbsent` | Function | Whether a read failed with 404 (the record is not there) |
+| `recordIsAbsent` | Function | Whether a read failed because the record is not there: a 404, or a SimpliX envelope of type `FAILURE` with no code |
 | `recordIsOutOfScope` | Function | Whether a read failed with 403 (the record is outside the reader's range) |
 
 ### Type Exports
@@ -191,7 +193,7 @@ const status = getHttpStatus(error);     // 404 or null
 
 #### serverMessage / statusOnlyMessage
 
-`serverMessage` returns the error's `message` only when a response stated it: the error has a numeric `status` (or is an envelope with a `type`) and the message is not the `statusOnlyMessage(status)` stand-in. Otherwise it returns `undefined`, so the caller can use its own words:
+`serverMessage` returns the error's `message` only when a response stated it: the error has a numeric `status` (or is an envelope with a `type`) and the message is not the `statusOnlyMessage(status)` stand-in. A server that broke (`isServerBreakdown`) states none either, because its generic sentence names no rule. Otherwise it returns `undefined`, so the caller can use its own words:
 
 ```ts
 import { HttpError, serverMessage, statusOnlyMessage } from "@simplix-react/api";
@@ -204,7 +206,7 @@ throw new HttpError(res.status, statusOnlyMessage(res.status));
 
 #### recordIsAbsent / recordIsOutOfScope
 
-Tell the reasons a read failed apart by status: 404 means the record is not there, 403 that it is outside the reader's granted range, anything else that the read failed:
+Tell the reasons a read failed apart: 404 means the record is not there, 403 that it is outside the reader's granted range, anything else that the read failed. A SimpliX controller answers a record that is not there with 200 and an envelope of type `FAILURE` that names no code, which `recordIsAbsent` reads as not there too:
 
 ```ts
 import { recordIsAbsent, recordIsOutOfScope } from "@simplix-react/api";

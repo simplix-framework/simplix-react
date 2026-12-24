@@ -609,9 +609,9 @@ export { ConfirmDialog } from "./crud/shared";
 export type { ConfirmDialogProps } from "./crud/shared";
 
 // Query fallback
-export { QueryFallback } from "./crud/shared";
+export { QueryFallback, QueryFallbackPaneProvider } from "./crud/shared";
 export { createdRecordId } from "./crud/shared";
-export type { QueryFallbackProps } from "./crud/shared";
+export type { QueryFallbackPane, QueryFallbackProps } from "./crud/shared";
 
 // Table card frame
 export { TableCardFrame, TableCardFrameContext, useTableCardFrame } from "./crud/shared";

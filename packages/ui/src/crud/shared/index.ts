@@ -28,6 +28,8 @@ export type { CrudErrorBoundaryProps, ErrorBoundaryState } from "./error-boundar
 export { createdRecordId } from "./created-record-id";
 export { QueryFallback } from "./query-fallback";
 export type { QueryFallbackProps } from "./query-fallback";
+export { QueryFallbackPaneProvider } from "./query-fallback-pane";
+export type { QueryFallbackPane } from "./query-fallback-pane";
 
 export { ListTotalBadge } from "./list-total-badge";
 export type { ListTotalBadgeProps } from "./list-total-badge";

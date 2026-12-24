@@ -29,12 +29,14 @@ pnpm add @simplix-react/api
 | `getValidationErrors` | 함수 | 어떤 형태의 오류에서든 필드 검증 오류를 추출합니다 |
 | `getErrorMessage` | 함수 | 어떤 오류에서든 사람이 읽을 메시지를 추출합니다 |
 | `serverMessage` | 함수 | 서버가 오류와 함께 보낸 문장을 반환하고, 없으면 `undefined`를 반환합니다 |
+| `getErrorKey` | 함수 | 서버가 거절의 이름으로 보낸 키(`errorDetail.key`)를 반환하고, 없으면 `undefined`를 반환합니다 |
+| `isServerBreakdown` | 함수 | 서버가 거절한 것이 아니라 고장 났는지 판단합니다. 키도 필드도 없는 5xx입니다 |
 | `statusOnlyMessage` | 함수 | 응답에 문장이 없는 오류의 메시지인 `HTTP <status>`를 반환합니다 |
 | `getErrorCode` | 함수 | 어떤 오류에서든 애플리케이션 오류 코드를 추출합니다 |
 | `getHttpStatus` | 함수 | 어떤 오류에서든 HTTP 상태 코드를 추출합니다 |
 | `classifyError` | 함수 | 오류를 범주로 분류합니다(`ServerErrorEvent`) |
 | `createMutationErrorHandler` | 함수 | 범주별 콜백을 받는 React Query `onError` 핸들러를 만듭니다 |
-| `recordIsAbsent` | 함수 | 조회가 404로 실패했는지(레코드가 없음) 판별합니다 |
+| `recordIsAbsent` | 함수 | 레코드가 없어서 조회가 실패했는지 판별합니다(404, 또는 오류 코드 없이 `FAILURE`로 온 SimpliX 응답) |
 | `recordIsOutOfScope` | 함수 | 조회가 403으로 실패했는지(조회 권한 범위 밖) 판별합니다 |
 
 ### 타입
@@ -191,7 +193,7 @@ const status = getHttpStatus(error);     // 404 or null
 
 #### serverMessage / statusOnlyMessage
 
-`serverMessage`는 응답이 직접 보낸 문장일 때만 오류의 `message`를 반환합니다. 오류에 숫자 `status`가 있고(또는 `type`이 있는 응답 봉투 자체이고) 메시지가 `statusOnlyMessage(status)`로 만든 대체 문구가 아니어야 합니다. 그 밖에는 `undefined`를 반환하므로, 호출하는 쪽에서 자체 문구로 대신할 수 있습니다.
+`serverMessage`는 응답이 직접 보낸 문장일 때만 오류의 `message`를 반환합니다. 오류에 숫자 `status`가 있고(또는 `type`이 있는 응답 봉투 자체이고) 메시지가 `statusOnlyMessage(status)`로 만든 대체 문구가 아니어야 합니다. 서버가 고장 난 응답(`isServerBreakdown`)의 문장은 어떤 규칙도 알려 주지 않으므로 반환하지 않습니다. 그 밖에는 `undefined`를 반환하므로, 호출하는 쪽에서 자체 문구로 대신할 수 있습니다.
 
 ```ts
 import { HttpError, serverMessage, statusOnlyMessage } from "@simplix-react/api";
@@ -204,7 +206,7 @@ throw new HttpError(res.status, statusOnlyMessage(res.status));
 
 #### recordIsAbsent / recordIsOutOfScope
 
-조회가 실패한 이유를 상태 코드로 구분합니다. 404는 레코드가 없다는 뜻이고, 403은 조회 권한 범위 밖이라는 뜻이며, 그 밖의 상태 코드는 조회 자체가 실패했다는 뜻입니다.
+조회가 실패한 이유를 구분합니다. 404는 레코드가 없다는 뜻이고, 403은 조회 권한 범위 밖이라는 뜻이며, 그 밖의 상태 코드는 조회 자체가 실패했다는 뜻입니다. SimpliX 컨트롤러는 레코드가 없으면 404 대신 200과 함께 오류 코드가 없는 `FAILURE` 응답을 보내며, `recordIsAbsent`는 이 응답도 레코드가 없는 것으로 봅니다.
 
 ```ts
 import { recordIsAbsent, recordIsOutOfScope } from "@simplix-react/api";

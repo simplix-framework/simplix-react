@@ -1,13 +1,13 @@
 import { useTranslation } from "@simplix-react/i18n/react";
-import { useCallback, useState, useEffect, type ReactNode } from "react";
+import { useCallback, useContext, useState, useEffect, type ReactNode } from "react";
 
 import { Button } from "../../base/controls/button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { EmptyState } from "./empty-state";
+import { QueryFallbackPaneContext } from "./query-fallback-pane";
 import { slotAttributes } from "../../design/slot-style";
 import {
   queryFallbackLoadingStyle,
-  queryFallbackNotFoundStyle,
   queryFallbackSpinnerStyle,
 } from "./query-fallback.style";
 
@@ -22,7 +22,7 @@ export interface QueryFallbackProps {
   isError?: boolean;
   /** Reads again. Given with `isError`, the failure offers "Try again" (`common.retry`). */
   onRetry?: () => void;
-  /** Message to display when data is not found. Defaults to `"Not found."`. */
+  /** Message to display when data is not found. Without it the state says that the data is gone and may have been deleted. */
   notFoundMessage?: string;
   /** Callback invoked when data is confirmed not found (loading complete, no data). */
   onNotFound?: () => void;
@@ -38,6 +38,9 @@ export interface QueryFallbackProps {
  * A read that failed (`isError`) is a third state: it says that the data could not be loaded and,
  * where `onRetry` is given, offers to read again, so a lost connection is not told as a deleted
  * record and the reader is not left to reload the page.
+ *
+ * A fallback that stands in the place of a whole pane is drawn by the pane's own component where the
+ * host named one ({@link QueryFallbackPaneProvider}), so the pane keeps its title and its way out.
  *
  * @example
  * ```tsx
@@ -55,6 +58,7 @@ export function QueryFallback({
   onNotFound,
 }: QueryFallbackProps): ReactNode {
   const { t } = useTranslation("simplix/ui");
+  const Pane = useContext(QueryFallbackPaneContext);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -68,6 +72,9 @@ export function QueryFallback({
     window.history.replaceState(null, "", url.pathname + url.search);
     onNotFound?.();
   }, [onNotFound]);
+
+  // A caller that names what to do about a missing record (`onNotFound`) is asked in the dialog below.
+  if (Pane && !onNotFound) return <Pane isLoading={isLoading} isError={isError} onRetry={onRetry} notFoundMessage={notFoundMessage} />;
 
   if (isLoading) {
     return (
@@ -110,9 +117,5 @@ export function QueryFallback({
     );
   }
 
-  return (
-    <div {...slotAttributes(queryFallbackNotFoundStyle, {})}>
-      {notFoundMessage ?? t("common.notFound")}
-    </div>
-  );
+  return <EmptyState size="sm" title={notFoundMessage ?? t("common.notFound")} description={notFoundMessage ? undefined : t("common.notFoundDescription")} />;
 }

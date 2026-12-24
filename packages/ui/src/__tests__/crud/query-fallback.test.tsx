@@ -12,7 +12,10 @@ vi.mock("@simplix-react/i18n/react", () => ({
   }),
 }));
 
-import { QueryFallback } from "../../crud/shared/query-fallback";
+import { CrudDetail } from "../../crud/detail";
+import { CrudForm } from "../../crud/form";
+import { QueryFallback, type QueryFallbackProps } from "../../crud/shared/query-fallback";
+import { QueryFallbackPaneProvider } from "../../crud/shared/query-fallback-pane";
 
 describe("QueryFallback", () => {
   beforeEach(() => {
@@ -31,6 +34,19 @@ describe("QueryFallback", () => {
   it("renders not found text when not loading and no onNotFound", () => {
     render(<QueryFallback isLoading={false} />);
     expect(screen.getByText("common.notFound")).toBeTruthy();
+    expect(screen.getByText("common.notFoundDescription")).toBeTruthy();
+  });
+
+  it("is drawn by the pane it would leave empty, and by itself inside a frame", () => {
+    const Pane = ({ isLoading, isError }: QueryFallbackProps) => <p>{`pane ${String(isLoading)} ${String(isError)}`}</p>;
+    const { rerender } = render(<QueryFallbackPaneProvider value={Pane}><QueryFallback isLoading={false} isError /></QueryFallbackPaneProvider>);
+    expect(screen.getByText("pane false true")).toBeTruthy();
+    // A detail or a form is a frame: what is still being read inside it is no whole pane.
+    rerender(<QueryFallbackPaneProvider value={Pane}><CrudDetail><QueryFallback isLoading={false} /></CrudDetail></QueryFallbackPaneProvider>);
+    expect(screen.queryByText(/^pane/)).toBeNull();
+    expect(screen.getByText("common.notFound")).toBeTruthy();
+    rerender(<QueryFallbackPaneProvider value={Pane}><CrudForm onSubmit={() => undefined}><QueryFallback isLoading={false} /></CrudForm></QueryFallbackPaneProvider>);
+    expect(screen.queryByText(/^pane/)).toBeNull();
   });
 
   it("renders custom notFoundMessage when not loading and no onNotFound", () => {
