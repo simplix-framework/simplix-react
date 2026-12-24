@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
 
@@ -18,7 +18,13 @@ interface Row {
 
 const row: Row = { id: "r1" };
 
-function cell(variant: "icon" | "outline") {
+const onAct = vi.fn();
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+});
+
+function cell(variant: "icon" | "outline", reason: string | null = "이 화면은 아직 만들지 않았습니다") {
   return render(
     <UIProvider>
       <RowActionCell<Row>
@@ -28,9 +34,9 @@ function cell(variant: "icon" | "outline") {
           {
             type: "delete",
             label: "취소",
-            onClick: () => {},
+            onClick: onAct,
             disabled: () => true,
-            disabledReason: () => "이 화면은 아직 만들지 않았습니다",
+            disabledReason: () => reason ?? undefined,
           },
         ]}
       />
@@ -39,24 +45,27 @@ function cell(variant: "icon" | "outline") {
 }
 
 describe("a disabled row action says why", () => {
-  /**
-   * The tooltip content is rendered lazily by Radix, so what is asserted here is the half that
-   * decides whether it can EVER be reached: a disabled button swallows pointer events, so the
-   * trigger has to be something else. Hung straight off the button, the tooltip never opens and
-   * the reason is on the screen nowhere — which is what the icon strip did while its own prop
-   * documented the opposite.
-   */
-  it("wraps the disabled control so the tooltip has something to hang off — icon strip", () => {
-    cell("icon");
-    const button = screen.getByRole("button", { name: "취소" });
-    expect(button.hasAttribute("disabled")).toBe(true);
-    expect(button.parentElement?.tagName).toBe("SPAN");
+  /** A disabled button takes no focus and hears no press, so its reason was a mouse's alone. */
+  it.each([
+    ["icon", "취소: 이 화면은 아직 만들지 않았습니다"],
+    ["outline", "이 화면은 아직 만들지 않았습니다"],
+  ] as const)("on the focus and on a press, and does nothing (%s)", async (variant, reason) => {
+    cell(variant);
+    const button = screen.getByRole("button", { name: "취소" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    act(() => button.focus());
+    expect(document.activeElement).toBe(button);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(reason);
+    act(() => button.blur());
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.click(button);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(reason);
+    expect(onAct).not.toHaveBeenCalled();
   });
 
-  it("wraps it in the labelled variant too, which is where the wrapper started", () => {
-    cell("outline");
-    const button = screen.getByRole("button", { name: /취소/ });
-    expect(button.hasAttribute("disabled")).toBe(true);
-    expect(button.closest("span")).not.toBeNull();
+  it("stays a disabled button where it has no reason", () => {
+    cell("outline", null);
+    expect((screen.getByRole("button", { name: "취소" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

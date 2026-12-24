@@ -149,7 +149,7 @@ export function SearchPopover<T>({
           size="sm"
           variant="outline"
           disabled={disabled}
-          title={disabled ? disabledReason : undefined}
+          disabledReason={disabledReason}
         >
           <PlusIcon />
           {triggerText}

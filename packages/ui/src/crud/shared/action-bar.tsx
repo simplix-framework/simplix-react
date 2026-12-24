@@ -31,7 +31,7 @@ export interface ActionBarAction {
   readonly onClick?: () => void;
   readonly tone?: ActionBarTone;
   readonly disabled?: boolean;
-  /** Why it cannot be pressed now; shown as the button's title and under its name in the menu. */
+  /** Why it cannot be pressed now; shown by the button on a hover, on the focus and on a press, and under its name in the menu. */
   readonly disabledReason?: string;
   readonly loading?: boolean;
   readonly loadingText?: ReactNode;
@@ -257,9 +257,9 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
         loading={action.loading}
         loadingText={action.loadingText}
         aria-label={iconOnly ? action.label : undefined}
-        title={action.disabled ? action.disabledReason : iconOnly ? action.label : undefined}
-        // A held button still says why, to a screen reader as to a pointer.
-        aria-description={action.disabled ? action.disabledReason : undefined}
+        title={iconOnly ? action.label : undefined}
+        // Its title is dropped with its press, so a button of a glyph alone names itself before its reason.
+        disabledReason={iconOnly && action.disabledReason ? `${action.label}: ${action.disabledReason}` : action.disabledReason}
         data-action-bar-key={action.key}
         {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
       >
@@ -280,8 +280,7 @@ export function ActionBar({ actions = [], leading, remove, confirm, exit, classN
       disabled={one.action.disabled}
       loading={one.action.loading}
       loadingText={one.action.loadingText}
-      title={one.action.disabled ? one.action.disabledReason : undefined}
-      aria-description={one.action.disabled ? one.action.disabledReason : undefined}
+      disabledReason={one.action.disabledReason}
       {...(one.action.attributes ?? {})}
       {...partAttributes(actionBarButtonStyle, { tone: one.tone })}
     >

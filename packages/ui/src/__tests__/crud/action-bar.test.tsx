@@ -116,3 +116,26 @@ describe("CrudDetail.DefaultActions on the bar", () => {
     expect([...edit.parentElement!.children]).toEqual([edit, close]);
   });
 });
+
+describe("a verb of the bar that cannot be pressed", () => {
+  it("stands in the tab order with its reason, and a glyph alone names itself first", () => {
+    render(
+      <ActionBar
+        actions={[
+          { key: "restore", label: "Restore", disabled: true, disabledReason: "The card is in use." },
+          { key: "print", label: "Print", icon: <i />, iconOnly: true, disabled: true, disabledReason: "No printer." },
+          { key: "retire", label: "Retire", disabled: true },
+        ]}
+        confirm={{ label: "Edit", disabled: true, disabledReason: "The card is retired." }}
+      />,
+    );
+    const read = (name: string) => {
+      const one = screen.getAllByRole("button", { name })[0] as HTMLButtonElement;
+      return [one.disabled, one.getAttribute("aria-description")];
+    };
+    expect(read("Restore")).toEqual([false, "The card is in use."]);
+    expect(read("Print")).toEqual([false, "Print: No printer."]);
+    expect(read("Retire")).toEqual([true, null]);
+    expect(read("Edit")).toEqual([false, "The card is retired."]);
+  });
+});

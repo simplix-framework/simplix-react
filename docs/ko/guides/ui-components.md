@@ -323,6 +323,18 @@ import { Button } from "@simplix-react/ui";
 
 `loading=true`이면 스피너를 표시하고, 문구를 `loadingText`로 바꾸고(없으면 원래 문구 유지), 버튼을 자동으로 비활성화하고, `aria-busy`를 지정합니다.
 
+### 버튼을 누를 수 없는 이유
+
+사용자가 풀 수 있는 이유로 버튼을 막을 때는 `disabled`와 함께 `disabledReason`을 전달하세요.
+
+```tsx
+<Button disabled={!approved} disabledReason="승인된 방문만 체크인할 수 있습니다">
+  체크인
+</Button>
+```
+
+이유가 있는 버튼은 `disabled` 속성 대신 `aria-disabled`로 막습니다. Tab 키로 이동할 수 있고, 포인터를 올리거나 포커스를 두거나 누르면 이유를 툴팁으로 보여 줍니다. 눌러도 폼을 제출하거나 버튼이 놓인 행을 열지 않습니다. 이유를 전달하지 않으면 전처럼 `disabled` 속성을 씁니다. CSS와 테스트에서는 `:is(:disabled, [aria-disabled="true"])`로 두 경우를 함께 선택하세요.
+
 사용할 수 있는 폼 필드 컴포넌트:
 
 | 컴포넌트 | 값 타입 | 주요 props |

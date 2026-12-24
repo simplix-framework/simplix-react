@@ -54,7 +54,7 @@ export const actionBarRuleStyle = defineSlotStyle({
 export const actionBarButtonStyle = defineSlotStyle({
   slot: "action-bar-button",
   as: "part",
-  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground",
+  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
   variants: {
     tone: {
       remove:

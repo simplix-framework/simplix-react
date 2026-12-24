@@ -334,6 +334,18 @@ import { Button } from "@simplix-react/ui";
 
 When `loading=true`: shows spinner, replaces text with `loadingText` (or keeps original), auto-disables, sets `aria-busy`.
 
+### Why a Button Cannot Be Pressed
+
+Pass `disabledReason` beside `disabled` when the reader can do something about it:
+
+```tsx
+<Button disabled={!approved} disabledReason="Only an approved visit can be checked in">
+  Check in
+</Button>
+```
+
+A button with a reason is `aria-disabled` rather than natively disabled: it stays in the tab order, shows the reason in a tooltip on hover, focus and press, and a press does nothing (no form is submitted and the row it stands on does not open). Without a reason, `disabled` is the native attribute as before. In CSS and in tests, select both with `:is(:disabled, [aria-disabled="true"])`.
+
 Available form field components:
 
 | Component | Value Type | Key Props |

@@ -1442,7 +1442,7 @@
     @apply rounded-[var(--radius-2xs)] bg-[var(--popover-strong)] fill-[var(--popover-strong)];
   }
   [data-slot="tooltip-content"][data-slot][data-s-tooltip-content] {
-    @apply text-balance duration-[var(--dur-base)] ease-[var(--ease-spring)] rounded-[var(--radius-control)] bg-[var(--popover-strong)] px-2 py-[5px] text-(length:--fs-badge) leading-(--lh-badge) text-[var(--popover-strong-foreground)] shadow-[var(--shadow-2)];
+    @apply max-w-[min(24rem,calc(100vw-1rem))] text-balance duration-[var(--dur-base)] ease-[var(--ease-spring)] rounded-[var(--radius-control)] bg-[var(--popover-strong)] px-2 py-[5px] text-(length:--fs-badge) leading-(--lh-badge) text-[var(--popover-strong-foreground)] shadow-[var(--shadow-2)];
   }
   [data-slot="crud-assignment-panel-chip-remove"][data-slot][data-s-crud-assignment-panel-chip-remove] {
     @apply ml-1 rounded-[calc(var(--radius-control)-2px)] text-muted-foreground;
@@ -4048,7 +4048,7 @@
     @apply opacity-50;
   }
   :where([data-part="action-bar-button"])[data-part][data-p-action-bar-button] {
-    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground;
+    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground;
   }
   :where([data-part="action-bar-button"][data-part-tone="remove"])[data-part][data-p-action-bar-button] {
     @apply z-[1] border-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-line),var(--background))] bg-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-fill),var(--background))] text-[var(--action-remove-ink)] hover:bg-[color-mix(in_oklab,var(--action-remove)_calc(var(--action-soft-fill)_+_6%),var(--background))] hover:text-[var(--action-remove-ink)];
@@ -4267,7 +4267,7 @@
     @apply [&>svg]:opacity-70;
   }
   :where([data-slot="button"])[data-s-button] {
-    @apply focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 focus-visible:shadow-[var(--focus-halo)] enabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none;
+    @apply focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 focus-visible:shadow-[var(--focus-halo)] enabled:not-aria-disabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none aria-disabled:!opacity-100 aria-disabled:!border-transparent aria-disabled:!bg-[var(--control-disabled)] aria-disabled:!text-[var(--ink-disabled)] aria-disabled:!shadow-none;
   }
   :where([data-slot="button"][data-variant="default"])[data-s-button] {
     @apply hover:bg-[var(--primary-hover)];

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
   useTranslation: () => ({
@@ -19,6 +19,9 @@ vi.mock("@simplix-react/i18n/react", () => ({
 import { SearchPopover } from "../../base/inputs/search-popover";
 import { drawnClasses } from "../helpers/drawn-classes";
 
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+});
 afterEach(cleanup);
 
 describe("SearchPopover", () => {
@@ -87,7 +90,7 @@ describe("SearchPopover", () => {
     expect(btn.disabled).toBe(true);
   });
 
-  it("shows disabled reason as title when disabled", () => {
+  it("says why it is disabled on the focus and on a press, and opens no list", async () => {
     render(
       <SearchPopover
         triggerText="Add"
@@ -100,7 +103,12 @@ describe("SearchPopover", () => {
       />,
     );
     const btn = screen.getByText("Add").closest("button") as HTMLButtonElement;
-    expect(btn.getAttribute("title")).toBe("Max reached");
+    act(() => btn.focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Max reached");
+    fireEvent.pointerDown(btn);
+    fireEvent.click(btn);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Max reached");
+    expect(document.querySelector("[data-slot=popover-content], [cmdk-root]")).toBeNull();
   });
 
   it("opens popover and shows items on click (pointer)", () => {

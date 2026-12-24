@@ -75,7 +75,8 @@ export interface RowActionDef<T> {
    * <p><b>A disabled control that does not say why is a dead end.</b> The reader presses, nothing
    * happens, and they have no way to tell whether the record is in the wrong state, whether they
    * lack the permission, or whether the product is broken — and the three call for three different
-   * next moves. Returning a sentence puts it in the tooltip, on the same control they pressed.
+   * next moves. Returning a sentence puts it in the tooltip of the control itself, which opens on a
+   * hover, on the focus and on a press.
    *
    * <p>Read only when `disabled` says so, so a row that can act carries no tooltip it does not
    * need. Where the reason is the same for every row, a constant string is what the function
@@ -287,6 +288,7 @@ export function RowActionCell<T>({
               const reason = isDisabled ? action.disabledReason?.(row) : undefined;
               const button = (
                 <Button
+                  key={`${action.type}-${i}`}
                   size="icon-xs"
                   variant="ghost"
                   // The button's only content is a mark, so without this it has no accessible
@@ -297,17 +299,19 @@ export function RowActionCell<T>({
                   {...partAttributes(rowActionsStripButtonStyle, { ruled: i > 0, large })}
                   onClick={(e) => handleClick(e, action)}
                   disabled={isDisabled}
+                  // The label leads the reason: a bare sentence explains a control of a glyph alone
+                  // that the reader cannot name.
+                  disabledReason={reason ? `${label}: ${reason}` : undefined}
                 >
                   {icon}
                 </Button>
               );
+              // A button with a reason shows it itself, and to a keyboard and a touch screen too.
+              if (reason) return button;
               return (
                 <Tooltip key={`${action.type}-${i}`}>
-                  {/* A disabled button swallows pointer events, so a disabled action hung
-                      straight off the trigger has no tooltip at all — and this is the strip where
-                      the tooltip IS the label, so the reader is left with a greyed glyph and no
-                      way to learn either what it does or why it will not. The labelled variant
-                      wrapped for this reason and this one did not. */}
+                  {/* A disabled button swallows pointer events, so its tooltip hangs off a span
+                      around it: this is the strip where the tooltip IS the label. */}
                   <TooltipTrigger asChild>
                     {isDisabled ? (
                       <span className="inline-flex cursor-default">{button}</span>
@@ -315,11 +319,7 @@ export function RowActionCell<T>({
                       button
                     )}
                   </TooltipTrigger>
-                  {/* `disabledReason` was documented as reaching the tooltip and reached only the
-                      labelled variant's, so every reason written for an icon strip — which is the
-                      default variant — was on the screen nowhere. The label still leads it: a bare
-                      sentence explains a control the reader cannot name. */}
-                  <TooltipContent>{reason ? `${label}: ${reason}` : label}</TooltipContent>
+                  <TooltipContent>{label}</TooltipContent>
                 </Tooltip>
               );
             })}
@@ -332,44 +332,31 @@ export function RowActionCell<T>({
 
   // outline / ghost variant
   return (
-    <TooltipProvider>
-      <Flex gap="xs" justify="end" wrap>
-        {visible.map((action, i) => {
-          const label = actionLabel(action, row, t(ACTION_LABEL_KEYS[action.type]));
-          const resolvedIcon = typeof action.icon === "function" ? action.icon(row) : action.icon;
-          const icon = resolvedIcon ?? ACTION_ICONS[action.type];
-          const isDisabled = action.disabled?.(row) ?? false;
-          const reason = isDisabled ? action.disabledReason?.(row) : undefined;
-          const button = (
-            <Button
-              key={`${action.type}-${i}`}
-              size={size}
-              variant={variant}
-              onClick={(e) => handleClick(e, action)}
-              disabled={isDisabled}
-            >
-              {icon}
-              {label}
-            </Button>
-          );
-          // A destination is a link wearing the action's shape, so the reader keeps middle-click
-          // and the address on hover — which a button that navigates takes from them.
-          const href = isDisabled ? undefined : action.href?.(row);
-          const control = href ? <MenuLink href={href}>{button}</MenuLink> : button;
-          if (!reason) return control;
-          // The disabled button swallows pointer events, so the tooltip hangs off a span around it
-          // rather than off the button — without that wrapper the reason is unreachable, which is
-          // the whole failure it exists to avoid.
-          return (
-            <Tooltip key={`${action.type}-${i}`}>
-              <TooltipTrigger asChild>
-                <span className="inline-flex cursor-default">{control}</span>
-              </TooltipTrigger>
-              <TooltipContent>{reason}</TooltipContent>
-            </Tooltip>
-          );
-        })}
-      </Flex>
-    </TooltipProvider>
+    <Flex gap="xs" justify="end" wrap>
+      {visible.map((action, i) => {
+        const label = actionLabel(action, row, t(ACTION_LABEL_KEYS[action.type]));
+        const resolvedIcon = typeof action.icon === "function" ? action.icon(row) : action.icon;
+        const icon = resolvedIcon ?? ACTION_ICONS[action.type];
+        const isDisabled = action.disabled?.(row) ?? false;
+        const reason = isDisabled ? action.disabledReason?.(row) : undefined;
+        const button = (
+          <Button
+            key={`${action.type}-${i}`}
+            size={size}
+            variant={variant}
+            onClick={(e) => handleClick(e, action)}
+            disabled={isDisabled}
+            disabledReason={reason}
+          >
+            {icon}
+            {label}
+          </Button>
+        );
+        // A destination is a link wearing the action's shape, so the reader keeps middle-click
+        // and the address on hover — which a button that navigates takes from them.
+        const href = isDisabled ? undefined : action.href?.(row);
+        return href ? <MenuLink key={`${action.type}-${i}`} href={href}>{button}</MenuLink> : button;
+      })}
+    </Flex>
   );
 }

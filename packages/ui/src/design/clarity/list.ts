@@ -10,7 +10,7 @@ export const DANGER_TINT = "bg-[var(--danger-soft)] text-[var(--destructive-text
 export const listSlots: Record<string, string> = {
     // Buttons: squarer than badges, --h-btn at rest, the primary one lifted by a hairline highlight.
     button:
-      "font-(--fw-strong) enabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none",
+      "font-(--fw-strong) enabled:not-aria-disabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none aria-disabled:!opacity-100 aria-disabled:!border-transparent aria-disabled:!bg-[var(--control-disabled)] aria-disabled:!text-[var(--ink-disabled)] aria-disabled:!shadow-none",
     "button variant=default": "shadow-[var(--shadow-btn)] hover:bg-[var(--primary-hover)]",
     "button variant=primary": "min-w-0 shadow-[var(--shadow-btn)] hover:bg-[var(--primary-hover)]",
     "button variant=destructive": "bg-[var(--destructive)] text-white hover:bg-[color-mix(in_oklch,var(--destructive),black_8%)]",
