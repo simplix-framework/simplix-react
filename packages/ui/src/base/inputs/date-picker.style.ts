@@ -106,7 +106,7 @@ export const datePickerActionStyle = defineSlotStyle({
   base: "rounded-md text-xs",
   variants: {
     kind: {
-      now: "px-2 hover:bg-accent hover:text-accent-foreground",
+      now: "px-2 hover:bg-accent hover:text-accent-foreground disabled:opacity-50",
       close: "border border-input px-2.5 hover:bg-accent hover:text-accent-foreground",
       select: "bg-primary px-2.5 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50",
     },

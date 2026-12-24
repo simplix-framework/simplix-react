@@ -4,9 +4,12 @@ import { useTranslation } from "@simplix-react/i18n/react";
 import { slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import {
+  calendarDayMarkStyle,
   calendarDayStyle,
   calendarGridStyle,
   calendarHeaderStyle,
+  calendarLegendDaysStyle,
+  calendarLegendStyle,
   calendarMonthGridStyle,
   calendarMonthPanelStyle,
   calendarMonthStyle,
@@ -31,12 +34,27 @@ export interface DateRange {
   to: Date | undefined;
 }
 
+/** What a caller says of one day of a calendar. */
+export interface CalendarDayState {
+  /** The day cannot be picked. Without it the day is only marked, and is picked as any other. */
+  readonly disabled?: boolean;
+  /** Why the day is closed, or what it is marked for, in the reader's language ("Holiday"). */
+  readonly reason: string;
+}
+
 export interface CalendarProps
   extends Omit<ComponentPropsWithRef<"div">, "onSelect"> {
   selected?: Date;
   onSelect?: (date: Date) => void;
   minDate?: Date;
   maxDate?: Date;
+  /**
+   * The state of a day, asked for every day shown (at its local midnight): `undefined` for an
+   * ordinary day. A closed day (`disabled`) is drawn dim and takes no press by pointer or keyboard,
+   * a marked one carries a dot, and either tells its reason to assistive technology and in a line
+   * under the month, since a touch screen shows no tooltip. Not read in `month` mode.
+   */
+  dayState?: (date: Date) => CalendarDayState | undefined;
   mode?: "single" | "range" | "week" | "month";
   selectedRange?: DateRange;
   onSelectRange?: (range: DateRange) => void;
@@ -110,6 +128,26 @@ function buildMonthDays(year: number, month: number): Array<Date | null> {
   return cells;
 }
 
+/** The most days a line of the legend names before it is cut. */
+const LEGEND_DAYS = 3;
+
+/** One line of a month's legend per reason, in the order of the days: the days it speaks of and the reason. */
+function legendOf(
+  days: readonly (Date | null)[],
+  dayState: CalendarProps["dayState"],
+): { readonly reason: string; readonly days: string }[] {
+  if (!dayState) return [];
+  const byReason = new Map<string, number[]>();
+  for (const day of days) {
+    const reason = day ? dayState(day)?.reason : undefined;
+    if (day && reason) byReason.set(reason, [...(byReason.get(reason) ?? []), day.getDate()]);
+  }
+  return [...byReason].map(([reason, dates]) => ({
+    reason,
+    days: dates.slice(0, LEGEND_DAYS).join(", ") + (dates.length > LEGEND_DAYS ? " …" : ""),
+  }));
+}
+
 // ── Chevron icons (shared across modes) ──
 
 function ChevronLeft({ className }: { className?: string }) {
@@ -167,6 +205,7 @@ function MonthGrid({
             key={i}
             type="button"
             disabled={disabled}
+            aria-pressed={isSelected || undefined}
             onClick={() => onSelectMonth({ from: mStart, to: mEnd })}
             className="flex h-8 items-center justify-center disabled:pointer-events-none"
             {...slotAttributes(calendarMonthStyle, {
@@ -182,6 +221,25 @@ function MonthGrid({
   );
 }
 
+/**
+ * The reasons under one month. It takes the width of the grid and wraps in it (`w-0 min-w-full`): a
+ * long reason must not widen the calendar.
+ */
+function CalendarLegend({ days, dayState }: { days: readonly (Date | null)[]; dayState: CalendarProps["dayState"] }) {
+  const lines = legendOf(days, dayState);
+  if (lines.length === 0) return null;
+  return (
+    // Every day tells its own reason to assistive technology already.
+    <ul aria-hidden="true" className="flex w-0 min-w-full flex-wrap" {...slotAttributes(calendarLegendStyle, {})}>
+      {lines.map((line) => (
+        <li key={line.reason} className="min-w-0 max-w-full break-words">
+          <span {...slotAttributes(calendarLegendDaysStyle, {})}>{line.days}</span> {line.reason}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ── Main Calendar ──
 
 export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
@@ -192,6 +250,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       onSelect,
       minDate,
       maxDate,
+      dayState,
       mode = "single",
       selectedRange,
       onSelectRange,
@@ -227,6 +286,8 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const [hoveredDate, setHoveredDate] = useState<Date | undefined>(undefined);
 
     const weekdayNames = useMemo(() => getWeekdayNames(locale), [locale]);
+    // The accessible name of a day that carries a reason: its number alone would read as "25, holiday".
+    const longDay = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full" }), [locale]);
 
     const baseYear = viewDate.getFullYear();
     const baseMonth = viewDate.getMonth();
@@ -420,6 +481,8 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                     const isSelected = mode === "single" && selected ? isSameDay(date, selected) : false;
                     const isToday = isSameDay(date, new Date());
                     const disabled = isDateDisabled(date, minDate, maxDate);
+                    const state = dayState?.(date);
+                    const closed = state?.disabled === true;
 
                     // Range/week highlighting
                     const useRange = mode === "range" || mode === "week";
@@ -447,11 +510,19 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         key={date.toISOString()}
                         type="button"
                         disabled={disabled}
-                        onClick={() => handleDayClick(date)}
+                        // Not `disabled`: the focus has to reach a closed day for its reason to be read.
+                        aria-disabled={closed || undefined}
+                        // The chosen days are coloured alone otherwise, which neither a screen reader nor forced colors tells.
+                        aria-pressed={isSelected || inRange || isStart || isEnd || inSelectedWeek || undefined}
+                        aria-label={state ? `${longDay.format(date)}, ${state.reason}` : undefined}
+                        title={state?.reason}
+                        onClick={closed ? undefined : () => handleDayClick(date)}
                         onMouseEnter={mode === "week" ? () => setHoveredDate(date) : undefined}
                         onMouseLeave={mode === "week" ? () => setHoveredDate(undefined) : undefined}
-                        className="flex h-11 w-full items-center justify-center disabled:pointer-events-none md:h-9"
+                        className="relative flex h-11 w-full items-center justify-center disabled:pointer-events-none md:h-9"
                         {...slotAttributes(calendarDayStyle, {
+                          // A stored day that has been closed since still reads as the chosen one.
+                          closed: closed && !isSelected && !isStart && !isEnd,
                           today: isToday,
                           selected: isSelected,
                           inrange: inRange,
@@ -462,10 +533,18 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         })}
                       >
                         {date.getDate()}
+                        {state && !closed ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2"
+                            {...slotAttributes(calendarDayMarkStyle, {})}
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
                 </div>
+                <CalendarLegend days={days} dayState={dayState} />
               </div>
             ))}
           </div>

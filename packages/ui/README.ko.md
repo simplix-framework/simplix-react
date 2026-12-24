@@ -270,8 +270,8 @@ import { FormFields } from "@simplix-react/ui";
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `string` | `options`(label/value/description), `direction` |
-| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `format`, `placeholder` |
-| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `hideTime`, `hour12`, `minuteStep` |
+| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `dayState`, `placeholder` |
+| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `dayState`, `hideTime`, `hour12`, `minuteStep` |
 | `FormFields.TimeField` | `TimeValue \| null`(`{ hours, minutes }`) | `minTime`, `maxTime`, `hour12`, `minuteStep` |
 | `FormFields.ComboboxField` | `string \| null` | `options`, `onSearch`, `loading`, `emptyMessage` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength`(표시 전환 포함) |

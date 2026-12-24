@@ -46,6 +46,20 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
+describe("the year and month boxes over a calendar", () => {
+  it("are named by what they pick, in a single picker and over both months of a range", () => {
+    setMobile(false);
+    const single = render(<DatePicker value={new Date(2026, 11, 24)} onChange={vi.fn()} />);
+    openTrigger(single.container);
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label")).sort()).toEqual(["date.selectMonth", "date.selectYear"]);
+    single.unmount();
+    const range = render(<DateRangePicker value={{ from: new Date(2026, 11, 1), to: new Date(2026, 11, 24) }} onChange={vi.fn()} />);
+    openTrigger(range.container);
+    expect(screen.getAllByRole("combobox", { name: "date.selectYear" })).toHaveLength(2);
+    expect(screen.getAllByRole("combobox", { name: "date.selectMonth" })).toHaveLength(2);
+  });
+});
+
 describe("date pickers — responsive overlay", () => {
   it("DatePicker opens a centered dialog on mobile", () => {
     setMobile(true);

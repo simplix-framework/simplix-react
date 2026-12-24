@@ -1,16 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
-import { Calendar } from "../controls";
+import { Calendar, type CalendarDayState } from "../controls";
 import { CalendarDotIcon, XIcon } from "../../crud/shared/icons";
 import { ResponsivePopover } from "../overlay/responsive-popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
+import { MonthYearSelect } from "./month-year-select";
 import { TimeSelectControl } from "./time-picker";
 import { cn } from "../../utils/cn";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
@@ -44,36 +38,8 @@ import {
   isMinuteDisabled,
   withTime,
 } from "../../utils/time-select";
+import { isSameDay, startOfDay } from "../../utils/date-math";
 import { decodeInstant } from "../../utils/rfc3339-date";
-
-// ── MonthYearSelect (internal) ──
-
-function MonthYearSelect({
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger compact className={cn("h-8", className)}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 // ── DatePicker ──
 
@@ -102,6 +68,11 @@ export interface DatePickerProps {
   minDate?: Date;
   /** Latest selectable date. When it carries a time of day, hour/minute options outside the range are disabled. */
   maxDate?: Date;
+  /**
+   * The days that cannot be picked and the days to mark, each with its reason (see `dayState` of
+   * `Calendar`). Asked with the day at its local midnight, in the display zone when one is set.
+   */
+  dayState?: (date: Date) => CalendarDayState | undefined;
   /** Show clear button when a value is selected. @defaultValue true */
   clearable?: boolean;
   /** Disable the picker. */
@@ -182,6 +153,7 @@ export function DatePicker({
   reverseYears = false,
   minDate,
   maxDate,
+  dayState,
   clearable = true,
   disabled = false,
   className,
@@ -205,13 +177,17 @@ export function DatePicker({
     [displayZone],
   );
 
+  const isClosed = useCallback((date: Date) => dayState?.(startOfDay(date))?.disabled === true, [dayState]);
+
   // Draft pre-selected when the field has no value: today, floored to the start
-  // of the day and clamped into [minDate, maxDate]. Display-zone aware.
+  // of the day and clamped into [minDate, maxDate]. Display-zone aware. A closed day is offered as no
+  // draft: Select would hand over a day the reader cannot press.
   const defaultDraft = useCallback(() => {
     const today = defaultView();
     today.setHours(0, 0, 0, 0);
-    return clampToRange(today, minDate, maxDate);
-  }, [defaultView, minDate, maxDate]);
+    const day = clampToRange(today, minDate, maxDate);
+    return isClosed(day) ? undefined : day;
+  }, [defaultView, minDate, maxDate, isClosed]);
 
   const [open, setOpen] = useState(false);
   // Draft holds the pending selection inside the popover. It is copied to the
@@ -233,11 +209,11 @@ export function DatePicker({
         setDraft(initialDraft);
         setHours(value?.getHours() ?? 0);
         setMinutes(value?.getMinutes() ?? 0);
-        setViewMonth(initialDraft);
+        setViewMonth(initialDraft ?? clampToRange(defaultView(), minDate, maxDate));
       }
       setOpen(next);
     },
-    [value, defaultDraft],
+    [value, defaultDraft, defaultView, minDate, maxDate],
   );
 
   const years = useMemo(() => generateYears(startYear, endYear, reverseYears), [startYear, endYear, reverseYears]);
@@ -333,6 +309,7 @@ export function DatePicker({
   const YearSelect = (
     <MonthYearSelect
       value={viewMonth.getFullYear().toString()}
+      label={t("date.selectYear")}
       options={yearOptions}
       onChange={handleYearChange}
       className="w-auto min-w-19"
@@ -342,6 +319,7 @@ export function DatePicker({
   const MonthSelect = (
     <MonthYearSelect
       value={viewMonth.getMonth().toString()}
+      label={t("date.selectMonth")}
       options={monthOptions}
       onChange={handleMonthChange}
       className="w-auto min-w-17"
@@ -435,6 +413,7 @@ export function DatePicker({
             onMonthChange={setViewMonth}
             minDate={calendarMinDate}
             maxDate={maxDate}
+            dayState={dayState}
             locale={bcp47}
             hideHeader
             {...partAttributes(datePickerCalendarStyle, {})}
@@ -467,7 +446,8 @@ export function DatePicker({
                 <button
                   type="button"
                   onClick={handleNow}
-                  className="inline-flex h-7 items-center"
+                  disabled={isClosed(clampToRange(defaultView(), minDate, maxDate))}
+                  className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                   {...slotAttributes(datePickerActionStyle, { kind: "now" })}
                 >
                   {t("date.now")}
@@ -486,7 +466,8 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={handleCommit}
-                disabled={!draft}
+                // The day already stored is kept even where it was closed since: the reader may be changing its time alone.
+                disabled={!draft || (isClosed(draft) && !(value && isSameDay(draft, value)))}
                 className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                 {...slotAttributes(datePickerActionStyle, { kind: "select" })}
               >

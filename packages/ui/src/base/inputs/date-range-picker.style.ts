@@ -69,7 +69,7 @@ export const dateRangePickerPresetsGridStyle = defineSlotStyle({
 /** One preset button. */
 export const dateRangePickerPresetStyle = defineSlotStyle({
   slot: "date-range-picker-preset",
-  base: "rounded-md px-2 py-1 text-xs text-start transition-colors",
+  base: "rounded-md px-2 py-1 text-xs text-start transition-colors disabled:opacity-50",
   variants: {
     selected: {
       true: "bg-primary text-primary-foreground font-medium",

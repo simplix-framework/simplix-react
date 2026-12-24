@@ -3,7 +3,7 @@ import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
-import { DatePicker } from "../../base/inputs/date-picker";
+import { DatePicker, type DatePickerProps } from "../../base/inputs/date-picker";
 import type { DateLike } from "../../utils/parse-date";
 import { parseDate } from "../../utils/parse-date";
 import { asZonedInstant, decodeInstant } from "../../utils/rfc3339-date";
@@ -19,6 +19,8 @@ export interface DateTimeFieldProps extends CommonFieldProps {
   minDate?: Date;
   /** Latest selectable date. */
   maxDate?: Date;
+  /** The days that cannot be picked and the days to mark, each with its reason (see `dayState` of `Calendar`). */
+  dayState?: DatePickerProps["dayState"];
   /** Short locale code (e.g. `"ko"`, `"en"`, `"ja"`). */
   locale?: string;
   /** Placeholder text when no date is selected. */
@@ -64,6 +66,7 @@ export function DateTimeField({
   onChange,
   minDate,
   maxDate,
+  dayState,
   locale,
   placeholder,
   startYear,
@@ -119,6 +122,7 @@ export function DateTimeField({
           onChange={handleChange}
           minDate={minDate}
           maxDate={maxDate}
+          dayState={dayState}
           locale={locale}
           placeholder={placeholder}
           startYear={startYear}

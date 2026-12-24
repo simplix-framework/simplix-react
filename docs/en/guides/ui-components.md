@@ -345,7 +345,7 @@ Available form field components:
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `T` (a string type) | `options`, `direction` |
-| `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `locale`, `placeholder` |
+| `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `dayState`, `locale`, `placeholder` |
 | `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |
 | `FormFields.ColorField` | `string` (hex) | `presetColors`, `showCustomPicker`, `clearable` |
@@ -354,6 +354,8 @@ Available form field components:
 | `FormFields.Field` | `ReactNode` | Generic wrapper for custom content |
 
 All fields share common props: `label`, `error`, `description`, `required`, `disabled`, `className`.
+
+`dayState` of a date field answers, for one day, why it cannot be picked (`{ disabled: true, reason }`) or what it is marked for (`{ reason }`). A closed day is drawn dim and takes no press, a marked one carries a dot, and the reasons stand under the month. `Calendar`, `DatePicker`, `DateRangePicker`, `DateTimeField` and `DateRangeField` take the same property. The server still judges the date it is sent.
 
 `NumberField` never changes a typed value. A value outside `min` and `max` stays in the box and reaches `onChange` as typed, and the field states the limit as its error (「Enter a value from 1 to 500」) until the value is inside the bounds again; an `error` the form gives is shown in its place. The spinner buttons still stop at the bounds. `outOfRange="clamp"` brings a typed value back inside the bounds without a word, which suits a box that has nowhere to say what is wrong; the bare `NumberInput` clamps unless it is given `outOfRange="keep"`.
 

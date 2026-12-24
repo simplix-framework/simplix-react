@@ -1,17 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
-import { Calendar, type DateRange } from "../controls/calendar";
+import { Calendar, type CalendarDayState, type DateRange } from "../controls/calendar";
 import { CalendarDotsIcon, XIcon } from "../../crud/shared/icons";
 import { MOBILE_MEDIA_QUERY, ResponsivePopover } from "../overlay/responsive-popover";
 import { useMediaQuery } from "../../hooks/use-media-query";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
+import { MonthYearSelect } from "./month-year-select";
 import { cn } from "../../utils/cn";
 import { slotAttributes } from "../../design/slot-style";
 import {
@@ -56,35 +50,6 @@ import {
   toBcp47,
 } from "../../utils/format-date";
 
-// ── MonthYearSelect (internal) ──
-
-function MonthYearSelect({
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger compact className={cn("h-8", className)}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 // ── DateRangePicker ──
 
 /** Props for the {@link DateRangePicker} component. */
@@ -106,6 +71,11 @@ export interface DateRangePickerProps {
   numberOfMonths?: 1 | 2;
   /** Years range around current year for dropdowns. @defaultValue 10 */
   yearsRange?: number;
+  /**
+   * The days that cannot be picked and the days to mark, each with its reason (see `dayState` of
+   * `Calendar`). A closed day is no start and no end; a range may pass over one.
+   */
+  dayState?: (date: Date) => CalendarDayState | undefined;
   /** Called when the field is cleared via the trigger's clear button. If not provided, onChange is called with an empty range. */
   onReset?: () => void;
   /** Disable the picker. */
@@ -135,6 +105,7 @@ export function DateRangePicker({
   locale: localeProp,
   numberOfMonths = 2,
   yearsRange = 10,
+  dayState,
   onReset,
   disabled = false,
   className,
@@ -225,6 +196,13 @@ export function DateRangePicker({
     [],
   );
 
+  // Why a ready-made range cannot be taken: its first or its last day is closed.
+  const closedReason = (from: Date, to: Date): string | undefined => {
+    const closed = [from, to].map((day) => dayState?.(startOfDay(day))).find((state) => state?.disabled);
+    return closed?.reason;
+  };
+  const todayClosed = closedReason(today, today);
+
   const handleRangeSelect = useCallback((range: DateRange) => {
     setDraft(range);
     setSelectedPreset(null);
@@ -296,6 +274,7 @@ export function DateRangePicker({
     const yearSelect = (
       <MonthYearSelect
         value={month.getFullYear().toString()}
+        label={t("date.selectYear")}
         options={yearOptions}
         onChange={onYearChange}
         className="w-20"
@@ -304,6 +283,7 @@ export function DateRangePicker({
     const monthSelect = (
       <MonthYearSelect
         value={month.getMonth().toString()}
+        label={t("date.selectMonth")}
         options={monthOptions}
         onChange={onMonthChange}
         className="w-18"
@@ -360,19 +340,24 @@ export function DateRangePicker({
                       className="grid grid-cols-2"
                       {...slotAttributes(dateRangePickerPresetsGridStyle, {})}
                     >
-                      {group.map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          className="whitespace-nowrap shrink-0"
-                          {...slotAttributes(dateRangePickerPresetStyle, {
-                            selected: selectedPreset === preset.label,
-                          })}
-                          onClick={() => handlePresetSelect(preset)}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
+                      {group.map((preset) => {
+                        const closed = closedReason(preset.from, preset.to);
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            disabled={closed !== undefined}
+                            title={closed}
+                            className="whitespace-nowrap shrink-0 disabled:cursor-not-allowed"
+                            {...slotAttributes(dateRangePickerPresetStyle, {
+                              selected: selectedPreset === preset.label,
+                            })}
+                            onClick={() => handlePresetSelect(preset)}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -439,6 +424,7 @@ export function DateRangePicker({
               month={viewMonth}
               onMonthChange={setViewMonth}
               numberOfMonths={visibleMonths}
+              dayState={dayState}
               locale={bcp47}
               hideHeader
             />
@@ -471,7 +457,9 @@ export function DateRangePicker({
             >
               <button
                 type="button"
-                className="inline-flex h-7 items-center"
+                disabled={todayClosed !== undefined}
+                title={todayClosed}
+                className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                 {...slotAttributes(dateRangePickerActionStyle, { kind: "outline" })}
                 onClick={() => handlePresetSelect({ label: t("date.today"), from: startOfDay(today), to: endOfDay(today) })}
               >

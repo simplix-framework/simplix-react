@@ -1,5 +1,5 @@
 import type { CommonFieldProps } from "../../crud/shared/types";
-import { DateRangePicker } from "../../base/inputs/date-range-picker";
+import { DateRangePicker, type DateRangePickerProps } from "../../base/inputs/date-range-picker";
 import type { DateRange } from "../../base/controls/calendar";
 import { FieldWrapper } from "../shared/field-wrapper";
 
@@ -15,6 +15,8 @@ export interface DateRangeFieldProps extends CommonFieldProps {
   placeholder?: string;
   /** Number of calendar months to display. @defaultValue 2 */
   numberOfMonths?: 1 | 2;
+  /** The days that cannot be picked and the days to mark, each with its reason (see `dayState` of `Calendar`). */
+  dayState?: DateRangePickerProps["dayState"];
 }
 
 /**
@@ -36,6 +38,7 @@ export function DateRangeField({
   locale,
   placeholder,
   numberOfMonths,
+  dayState,
   label,
   labelKey,
   error,
@@ -64,6 +67,7 @@ export function DateRangeField({
           locale={locale}
           placeholder={placeholder}
           numberOfMonths={numberOfMonths}
+          dayState={dayState}
           disabled={disabled}
         />
       )}

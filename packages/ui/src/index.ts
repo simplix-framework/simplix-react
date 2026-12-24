@@ -224,6 +224,7 @@ export type {
   BooleanBadgeProps,
   ButtonProps,
   ButtonVariants,
+  CalendarDayState,
   CalendarProps,
   DateRange,
   CheckboxProps,

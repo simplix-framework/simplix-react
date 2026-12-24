@@ -227,3 +227,76 @@ describe("Calendar", () => {
     expect(secondCall.to).toBeUndefined();
   });
 });
+
+describe("the chosen days", () => {
+  const pressed = (container: HTMLElement) => [...container.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent);
+
+  it("are told by more than their colour, in every mode", () => {
+    const { container, rerender } = render(<Calendar month={new Date(2024, 0, 1)} selected={new Date(2024, 0, 9)} />);
+    expect(pressed(container)).toEqual(["9"]);
+    rerender(<Calendar mode="range" month={new Date(2024, 0, 1)} selectedRange={{ from: new Date(2024, 0, 9), to: new Date(2024, 0, 11) }} />);
+    expect(pressed(container)).toEqual(["9", "10", "11"]);
+    rerender(<Calendar mode="month" month={new Date(2024, 0, 1)} selectedRange={{ from: new Date(2024, 2, 1), to: new Date(2024, 2, 31) }} />);
+    expect(pressed(container)).toHaveLength(1);
+  });
+});
+
+describe("the days a caller closes or marks", () => {
+  const JANUARY = new Date(2024, 0, 1);
+  /** The 1st is a holiday, Sundays are off, and the 10th is worth a mark. */
+  const dayState = (date: Date) => {
+    if (date.getMonth() !== 0) return undefined;
+    if (date.getDate() === 1) return { disabled: true, reason: "New Year's Day" };
+    if (date.getDate() === 10) return { reason: "Site tour" };
+    return date.getDay() === 0 ? { disabled: true, reason: "Closed on Sundays" } : undefined;
+  };
+  const day = (number: string) => screen.getAllByText(number).map((el) => el.closest("button")).find((el) => el !== null) as HTMLButtonElement;
+
+  it("takes no press of a closed day, which keeps the focus and tells its reason", () => {
+    const onSelect = vi.fn();
+    render(<Calendar month={JANUARY} onSelect={onSelect} dayState={dayState} />);
+    const closed = day("7");
+    fireEvent.click(closed);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(closed.disabled).toBe(false);
+    expect(closed.getAttribute("aria-disabled")).toBe("true");
+    expect(closed.getAttribute("aria-label")).toBe("Sunday, January 7, 2024, Closed on Sundays");
+    expect(closed.title).toBe("Closed on Sundays");
+    expect(drawnClasses(closed)).toContain("opacity-50");
+  });
+
+  it("picks a marked day as any other, and draws its dot", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<Calendar month={JANUARY} onSelect={onSelect} dayState={dayState} />);
+    const marked = day("10");
+    expect(container.querySelectorAll('[data-slot="calendar-day-mark"]')).toHaveLength(1);
+    expect(marked.querySelector('[data-slot="calendar-day-mark"]')).not.toBeNull();
+    expect(marked.getAttribute("aria-label")).toBe("Wednesday, January 10, 2024, Site tour");
+    fireEvent.click(marked);
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("leaves an ordinary day as it was", () => {
+    render(<Calendar month={JANUARY} dayState={dayState} />);
+    expect(day("9").getAttribute("aria-label")).toBeNull();
+    expect(day("9").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("says each reason once under the month, with the days it speaks of", () => {
+    const { container, rerender } = render(<Calendar month={JANUARY} dayState={dayState} />);
+    const lines = () => [...container.querySelectorAll('[data-slot="calendar-legend"] li')].map((li) => li.textContent);
+    expect(lines()).toEqual(["1 New Year's Day", "7, 14, 21 … Closed on Sundays", "10 Site tour"]);
+    rerender(<Calendar month={new Date(2024, 1, 1)} dayState={dayState} />);
+    expect(lines()).toEqual([]);
+  });
+
+  it("starts and ends no range on a closed day, and lets a range pass over one", () => {
+    const onSelectRange = vi.fn();
+    render(<Calendar mode="range" month={JANUARY} onSelectRange={onSelectRange} dayState={dayState} />);
+    fireEvent.click(day("7"));
+    expect(onSelectRange).not.toHaveBeenCalled();
+    fireEvent.click(day("5"));
+    fireEvent.click(day("9"));
+    expect(onSelectRange).toHaveBeenLastCalledWith({ from: new Date(2024, 0, 5), to: new Date(2024, 0, 9) });
+  });
+});
