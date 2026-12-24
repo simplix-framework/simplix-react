@@ -5,6 +5,7 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { scrollWithin } from "../../utils/scroll-within";
 import {
   languageChevronStyle,
   languageDotStyle,
@@ -243,19 +244,25 @@ function LanguageSegment({ languages, value, onChange, filledLanguages = [], dis
 /**
  * The textarea's inline-end column: a radio group with one row per language. Arrow keys move the
  * choice (Up / Down, and Left / Right in the writing direction), Home and End go to either end, and
- * only the current row is in the tab order.
+ * only the current row is in the tab order. The column keeps the current row in view by scrolling
+ * itself; it never scrolls the page or the form it stands in, on its first draw or later.
  */
 function LanguageRadioColumn({ languages, value, onChange, filledLanguages = [], disabled, className }: InnerProps) {
   const { t } = useTranslation("simplix/ui");
   const rowRefs = useRef(new Map<LocaleCode, HTMLButtonElement>());
+  const listRef = useRef<HTMLDivElement>(null);
   const rawIndex = languages.findIndex((lang) => lang.code === value);
   const currentIndex = rawIndex === -1 ? 0 : rawIndex;
   const currentCode = languages[currentIndex]?.code;
 
-  // Keeps the current row in view when the choice moves past the column's visible rows.
+  // Keeps the current row in view when the choice moves past the column's visible rows. The column
+  // scrolls itself alone (`scrollWithin`): `scrollIntoView` scrolls every scrolling ancestor too, and
+  // a form that mounted a multi-line field then opened scrolled down to it.
   useEffect(() => {
     if (currentCode === undefined) return;
-    rowRefs.current.get(currentCode)?.scrollIntoView?.({ block: "nearest" });
+    const list = listRef.current;
+    const row = rowRefs.current.get(currentCode);
+    if (list && row) scrollWithin(list, row);
   }, [currentCode]);
 
   if (languages.length <= 1) return null;
@@ -283,6 +290,7 @@ function LanguageRadioColumn({ languages, value, onChange, filledLanguages = [],
   return (
     <div className="h-full" {...slotAttributes(languageSelectorStyle, { placement: "inset" })}>
     <div
+      ref={listRef}
       role="radiogroup"
       aria-label={t("field.selectLanguage")}
       aria-orientation="vertical"
