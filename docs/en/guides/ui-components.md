@@ -745,6 +745,20 @@ filter over a field a tab forces. Where a tile means a tab's own set ("Suspended
 tabs are statuses), link to `?tab=` instead of a filter. See `packages/ui/README.md`, "CRUD search
 params", for the full contract.
 
+### A List Page Without a Form
+
+A page that draws no new form or no edit form tells the navigation, so an address that names one
+never opens an empty pane:
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+`?mode=new` then opens the list and `?id=7&mode=edit` the record's detail, from the first render, and
+the address is rewritten to match with `replace`, so Back does not return to it. A key left out of
+`forms` reads as `true`. Pages laid down by `simplix-react scaffold` state it for an entity that has
+no create or no update operation.
+
 ### Router Adapter
 
 The package is router-agnostic. Inject a router via `CrudProvider`:

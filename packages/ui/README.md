@@ -850,6 +850,19 @@ The framework knows no entity's filter keys. A page narrows `search.filters` to 
 declares before applying them, so a stale link never sends a parameter the server refuses, and it
 leaves out a filter over a field a tab already forces.
 
+**A page without a form.** A page that draws no new form or no edit form says so to the navigation:
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+An address that names such a form (`?mode=new`, `?id=7&mode=edit`: a stale bookmark, a link typed by
+hand) then opens what the page can draw, the list for `new` and the record's detail for `edit`, from
+the first render, where it used to open an empty pane. The address is rewritten to match with
+`replace`, so Back does not return to it, and every other key of the address stays. A key left out of
+`forms` reads as `true`. `drawnCrudView(view, forms)` is the judgement, and `ListDetail.ViewSwitch`
+draws the record for an edit view it was given no `renderEdit` for.
+
 ![A filter the reader commits is written to the address with replace, and an address that changes under the list is adopted by it](../../docs/assets/figures/pkg-ui-addressed-filters.en.svg)
 
 **Applying and writing back.** `useCrudList` takes `addressedFilters` to keep its committed filters

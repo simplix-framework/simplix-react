@@ -825,6 +825,14 @@ Props:
 
 프레임워크는 엔티티의 필터 키를 알지 못합니다. 페이지는 `search.filters`를 적용하기 전에 자기 목록이 선언한 키로 좁힙니다. 그래서 오래된 링크가 서버가 거부하는 매개변수를 보내지 않고, 탭이 이미 고정한 필드의 필터는 빠집니다.
 
+**폼이 없는 페이지.** 등록 폼이나 수정 폼이 없는 페이지는 그 사실을 `useCrudNavigation`에 전달합니다.
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+주소가 그 폼을 지정하면(`?mode=new`, `?id=7&mode=edit`: 오래된 북마크나 직접 입력한 링크) 페이지는 첫 렌더링부터 `new`에는 목록을, `edit`에는 레코드 상세를 표시합니다. 이전에는 빈 패널을 열었습니다. 주소는 표시한 보기에 맞게 `replace`로 수정하므로 뒤로 가기를 눌러도 그 주소로 돌아가지 않고, 주소의 나머지 키는 유지합니다. `forms`에서 생략한 키는 `true`로 읽습니다. 판정 함수는 `drawnCrudView(view, forms)`이며, `ListDetail.ViewSwitch`는 `renderEdit`을 받지 못한 수정 보기에 레코드 상세를 표시합니다.
+
 ![사용자가 확정한 필터는 replace로 주소에 기록하고, 목록 밖에서 바뀐 주소는 목록이 받아들입니다](../../docs/assets/figures/pkg-ui-addressed-filters.ko.svg)
 
 **적용과 기록.** `useCrudList`는 `addressedFilters`를 받아 확정한 필터를 주소에 유지합니다.

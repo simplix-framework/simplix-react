@@ -1,12 +1,12 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import type { CrudNavigateOptions, CrudSearch, CrudSearchFilters, CrudView } from "./crud-search";
+import type { CrudForms, CrudNavigateOptions, CrudSearch, CrudSearchFilters, CrudView } from "./crud-search";
 import type { ListDetailVariant } from "./list-detail";
 import type { UseFadeTransitionResult } from "./use-fade-transition";
 import type { UseListDetailStateResult } from "./use-list-detail-state";
 
 import { addressedFiltersKey } from "../list/addressed-filters";
-import { buildCrudSearch, parseCrudSearch } from "./crud-search";
+import { buildCrudSearch, drawnCrudView, parseCrudSearch } from "./crud-search";
 import { useFadeTransition } from "./use-fade-transition";
 
 // ── useCrudNavigation ──
@@ -29,12 +29,28 @@ export interface UseCrudNavigationResult {
   setFilters: (filters: CrudSearchFilters | undefined) => void;
 }
 
+/** Options for {@link useCrudNavigation}. */
+export interface CrudNavigationOptions {
+  /**
+   * The forms the page draws; left out, the page draws both.
+   *
+   * <p>A page that draws no form for a view never opens it. An address that names such a view is
+   * read as the view the page can draw (`new` as the list, `edit` as the record's detail), from
+   * the first render on, and the address is corrected to match. The correction replaces the
+   * history entry, so Back does not return to the address that could not be drawn.
+   */
+  forms?: CrudForms;
+}
+
 /**
  * Parses CRUD search params and returns memoized navigation callbacks.
  *
+ * <p>A page that has no new form or no edit form says so in `options.forms`, so an address naming
+ * that form opens the list or the record instead of an empty pane:
+ *
  * @example
  * ```tsx
- * const nav = useCrudNavigation(search, onNavigate);
+ * const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
  * const { view, selectedId, showList, showDetail } = nav;
  * ```
  */
@@ -51,8 +67,26 @@ export function useCrudNavigation<S extends CrudSearch>(
    * argument still fits: it pushes, as it always did.
    */
   onNavigate: (search: S, options?: CrudNavigateOptions) => void,
+  options?: CrudNavigationOptions,
 ): UseCrudNavigationResult {
-  const { view, selectedId } = parseCrudSearch(search);
+  const addressed = parseCrudSearch(search);
+  // What the page draws, which is what the address names unless the page has no form for it.
+  const view = drawnCrudView(addressed.view, options?.forms);
+  const selectedId = view === "list" ? undefined : addressed.selectedId;
+
+  // The address still names the form the page cannot draw: it is rewritten to the view drawn, once
+  // for each such address, in place of the history entry. Everything else in it stays.
+  const corrected = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (view === addressed.view) {
+      corrected.current = undefined;
+      return;
+    }
+    const dead = `${addressed.view}:${addressed.selectedId ?? ""}`;
+    if (corrected.current === dead) return;
+    corrected.current = dead;
+    onNavigate({ ...search, id: selectedId, mode: undefined }, { replace: true });
+  }, [view, addressed.view, addressed.selectedId, selectedId, onNavigate, search]);
 
   const tab = search.tab;
   // Held by content, so a router that hands over a new object with the same filters does not

@@ -117,6 +117,33 @@ export function parseCrudSearch(search: CrudSearch): {
 }
 
 /**
+ * The forms a page draws. A key left out reads as `true`, so a page that says nothing draws both.
+ *
+ * <p>A page with no form for a view cannot open that view: an address that names it (a stale
+ * bookmark, a link typed by hand, an address another screen built) would open an empty pane.
+ * {@link drawnCrudView} says what such an address opens.
+ */
+export interface CrudForms {
+  /** Whether the page draws a form for a new record (`?mode=new`). */
+  new?: boolean;
+  /** Whether the page draws a form that edits a record (`?id=…&mode=edit`). */
+  edit?: boolean;
+}
+
+/**
+ * The view a page draws for the view its address names: with no form to draw, `new` opens the list
+ * and `edit` opens the record's detail. Every other view is drawn as addressed.
+ *
+ * @param view the view the address names
+ * @param forms the forms the page draws; left out, the page draws both
+ */
+export function drawnCrudView(view: CrudView, forms?: CrudForms): CrudView {
+  if (view === "new" && forms?.new === false) return "list";
+  if (view === "edit" && forms?.edit === false) return "detail";
+  return view;
+}
+
+/**
  * The search a view is addressed by.
  *
  * <p>`tab` and `filters` survive every transition: opening a record from the third tab and closing

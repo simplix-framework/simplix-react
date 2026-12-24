@@ -672,6 +672,16 @@ describe("create-action permission gate", () => {
     expect(result).toContain("{canCreate && <Button onClick={onCreateProduct }>");
   });
 
+  it("tells the navigation which forms the page lacks, so an address naming one opens no empty pane", () => {
+    for (const template of [crudPageTemplate, treeCrudPageTemplate]) {
+      // A page with both forms is laid down as it always was, line for line.
+      expect(renderTemplate(template, baseCtx)).toContain('const { t: tUi } = useTranslation("simplix/ui");\n\n  const nav = useCrudNavigation(search, onNavigate);\n');
+      expect(renderTemplate(template, { ...baseCtx, hasCreate: false })).toContain("const nav = useCrudNavigation(search, onNavigate, { forms: { new: false } });");
+      expect(renderTemplate(template, { ...baseCtx, hasUpdate: false })).toContain("const nav = useCrudNavigation(search, onNavigate, { forms: { edit: false } });");
+      expect(renderTemplate(template, { ...baseCtx, hasCreate: false, hasUpdate: false })).toContain("const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });");
+    }
+  });
+
   it("leaves no gate behind when the entity has no create operation", () => {
     for (const template of [crudPageTemplate, treeCrudPageTemplate, hubPageTemplate]) {
       const result = renderTemplate(template, { ...baseCtx, hasCreate: false });

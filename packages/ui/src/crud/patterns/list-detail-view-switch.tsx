@@ -17,6 +17,10 @@ export interface ListDetailViewSwitchProps {
  * Replaces the repeated conditional rendering block (~20 lines) in every
  * list-detail page template.
  *
+ * <p>An edit view with no `renderEdit` draws the record, so a pane that names a record is never
+ * empty. A page without a new or an edit form states it to `useCrudNavigation` (`forms`), which
+ * then never opens that view and corrects an address that names it.
+ *
  * @example
  * ```tsx
  * <ListDetail.Detail>
@@ -47,6 +51,11 @@ export function ListDetailViewSwitch({
 
   if (state.view === "edit" && state.selectedId && renderEdit) {
     return <div key={`edit-${state.selectedId}`} className="flex flex-col flex-1 min-h-0">{renderEdit(state.selectedId)}</div>;
+  }
+
+  // No form edits this record here: the record itself is what the pane can show.
+  if (state.view === "edit" && state.selectedId) {
+    return <div key={`detail-${state.selectedId}`} className="flex flex-col flex-1 min-h-0">{renderDetail(state.selectedId)}</div>;
   }
 
   return null;

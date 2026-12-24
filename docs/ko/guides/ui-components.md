@@ -729,6 +729,16 @@ const count = useListCount(useListJobs, filtersToRequestParams(failed)); // useL
 
 라우터를 `...flatSearch`로 생성하면 주소 표시줄에서 필터가 `?filters[status.in]=FAILED` 형태로 표시됩니다. `search.filters`는 전달하기 전에 목록이 선언한 키로 좁히고, 탭이 고정하는 필드의 필터는 빼세요. 타일이 탭 자체의 집합을 뜻하면(상태별 탭이 있는 목록의 "Suspended") 필터 대신 `?tab=`으로 연결하세요. 전체 규약은 `packages/ui/README.md`의 "CRUD search params"를 참고하세요.
 
+### 폼이 없는 목록 페이지
+
+등록 폼이나 수정 폼이 없는 페이지는 그 사실을 `useCrudNavigation`에 전달하세요. 주소가 그 폼을 지정해도 빈 패널을 열지 않습니다.
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+`?mode=new`에는 목록을, `?id=7&mode=edit`에는 레코드 상세를 첫 렌더링부터 표시하고, 주소는 표시한 보기에 맞게 `replace`로 수정하므로 뒤로 가기를 눌러도 그 주소로 돌아가지 않습니다. `forms`에서 생략한 키는 `true`로 읽습니다. `simplix-react scaffold`로 생성한 페이지는 엔티티에 생성이나 수정 작업이 없으면 이 옵션을 지정합니다.
+
 ### 라우터 어댑터
 
 패키지는 특정 라우터에 의존하지 않습니다. `CrudProvider`로 라우터를 주입하세요.
