@@ -51,6 +51,7 @@ export function FileField({
   api,
   onAuthError,
   onUploadingChange,
+  onFailedCountChange,
   initialAttachments,
   config: configProp,
   languages,
@@ -81,6 +82,7 @@ export function FileField({
   const {
     items,
     isUploading,
+    failedCount,
     addFiles,
     removeItem,
     retryUpload,
@@ -111,6 +113,22 @@ export function FileField({
   useEffect(
     () => () => {
       if (told.current) uploadingChange.current?.(false)
+    },
+    [],
+  )
+
+  // Tells the form how many files could not be uploaded, by the same rules.
+  const failedCountChange = useRef(onFailedCountChange)
+  failedCountChange.current = onFailedCountChange
+  const toldFailed = useRef(0)
+  useEffect(() => {
+    if (failedCount === toldFailed.current) return
+    toldFailed.current = failedCount
+    failedCountChange.current?.(failedCount)
+  }, [failedCount])
+  useEffect(
+    () => () => {
+      if (toldFailed.current > 0) failedCountChange.current?.(0)
     },
     [],
   )
@@ -193,9 +211,10 @@ export function FileField({
       {...variantProps}
     >
       {/* FileAttachmentBody — inline div (DEC-4: no separate component file).
-          @container: children adapt to the FIELD's own width (matches Grid primitive),
-          so dropzone/list switch layout by container width, not viewport. */}
-      <div className="@container flex flex-col" {...slotAttributes(fieldUploadStackStyle, {})}>
+          No container of its own, and none is needed: neither the dropzone nor the rows query a width.
+          Chrome leaves a container inside a fieldset without a layout box when its content changes in the
+          frame that adds a sibling, and a failed upload does both: the row fails and the form says so. */}
+      <div className="flex flex-col" {...slotAttributes(fieldUploadStackStyle, {})}>
         {/* §J: validation errors as Dialog popup (§C dropzone props per brief) */}
         <Dialog
           open={validationDialogOpen && validationErrors.length > 0}

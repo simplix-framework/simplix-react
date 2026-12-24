@@ -137,8 +137,9 @@ export function FileListItem({
         )}
       </div>
 
-      {/* Error expansion: per-item error body (UD-6) */}
-      {failed && errorMessage && (
+      {/* Error expansion: per-item error body (UD-6). Where the server gave no reason, the message is
+          the caption's own words, which the row already says. */}
+      {failed && errorMessage && errorMessage !== caption && (
         <div className="flex items-center" {...slotAttributes(fileListItemErrorStyle, {})}>
           <TriangleAlert size={12} className="shrink-0" aria-hidden="true" {...slotAttributes(fileListItemErrorIconStyle, {})} />
           <span {...slotAttributes(fileListItemErrorMessageStyle, {})}>{errorMessage}</span>

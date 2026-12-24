@@ -12,6 +12,9 @@ import { UploadProgressBar } from "../../fields/file-attachment/atoms/upload-pro
 import { FileActionButton } from "../../fields/file-attachment/components/file-action-button";
 import { FileListItem } from "../../fields/file-attachment/components/file-list-item";
 import { FileSection } from "../../fields/file-attachment/components/file-section";
+import en from "../../locales/en.json";
+import ja from "../../locales/ja.json";
+import ko from "../../locales/ko.json";
 
 describe("FileListItem", () => {
   it("draws a stored file as its name over its size, with no upload mark", () => {
@@ -38,6 +41,13 @@ describe("FileListItem", () => {
     expect(caption?.getAttribute("data-tone")).toBe("failed");
     expect(container.querySelector('[data-slot="file-list-item"]')?.getAttribute("data-tone")).toBe("error");
     expect(screen.getByText("storage is down")).toBeTruthy();
+  });
+
+  it("says it once where the server gave no reason, since the message is then the caption's own words", () => {
+    const { container } = render(<FileListItem name="policy.pdf" status="error" errorMessage="file.status.failed" iconSlot={<i />} hideHandle />);
+    expect(screen.getAllByText("file.status.failed")).toHaveLength(1);
+    expect(container.querySelector('[data-slot="file-list-item-error"]')).toBeNull();
+    for (const words of [en, ja, ko]) expect(words.file.uploadFailed).toBe(words.file.status.failed);
   });
 });
 

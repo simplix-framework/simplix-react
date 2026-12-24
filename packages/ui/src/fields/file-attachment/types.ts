@@ -267,6 +267,13 @@ export interface FileFieldProps extends CommonFieldProps {
    */
   onUploadingChange?: (uploading: boolean) => void
   /**
+   * Called with the number of files that stand in the field and could not be uploaded, each time the
+   * number changes: such a file is not in the value, so a form uses it to hold its save until the reader
+   * sent the file again or removed it. A file being sent again is not counted. When the field unmounts
+   * over a failed file it is called with `0`. It is not called for a field no upload failed in.
+   */
+  onFailedCountChange?: (count: number) => void
+  /**
    * Seed for the hook's internal items state (DEC-1/UD-8).
    * Pass the pre-fetched attachment list from the server here.
    * The hook will NOT call api.list() on mount.
@@ -299,6 +306,8 @@ export interface UseFileAttachmentReturn {
   isUploading: boolean
   /** Count of items with status === 'completed'. */
   completedCount: number
+  /** Count of items whose upload failed and that still stand in the field. */
+  failedCount: number
   /** Validation errors from the last addFiles() call. */
   validationErrors: string[]
   addFiles: (files: File[]) => Promise<void>

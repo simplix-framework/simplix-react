@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `FormFields.FileField` takes `onFailedCountChange`, told how many files stand in the field that could not be uploaded (`failedCount` of `useFileAttachment`): such a file is in the row and not in the value, so a form that is told nothing saves without it. A file being sent again is not counted.
 - `createLazyData(source)`: a module or a catalogue loaded by the first component that reads it and shared by every later one. A load that failed is not kept: it is asked for again while a component reads it.
 - `DatePicker` takes `open` and `onOpenChange`, for a caller that closes the calendar itself: a phone's back closed the screen under it.
 - `TreeSelectField` and `TreeMultiSelectField` take `unread` and `onRetry`, as `ComboboxField` does: nodes that could not be read are told so in the open list with the way to read again, where the list said that nothing was found, and an account that may not read them finds the field closed with the reason under it. A stored value whose node is not there is told as loading or unread, not as its id.
@@ -50,6 +51,8 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `FormFields.FileField` draws its rows while a message arrives beside them. Its rows stood in a CSS container that nothing queried, and Chrome leaves a container inside a `fieldset` undrawn when its content changes in the frame that adds the message: a file that failed was said under the field and its row, with the ways to retry and to delete it, was gone.
+- `FormFields.FileField` says once that a file failed where the server gave no reason: its row repeated the words of its state under it.
 - **`@simplix-react/ui`**: a day of the calendar is read whole (weekday, day, month, year) and today by `aria-current`; it was read as its number alone unless it was closed or marked. `DatePicker` and `DateRangePicker` take `aria-labelledby`, which reads the field's name and then what is chosen, and with a `<label htmlFor>` alone what is chosen is the trigger's description.
 - `createI18nConfig`: a file of texts that did not arrive is asked for again, and `i18nReady` waits for the language on screen alone, with two seconds for the others, which are drawn when they arrive. One English file a connection broke off for kept an application read in Korean from starting.
 - `PhoneField` gets its calling code after a connection that broke off. The load of the phone library and of the countries that failed once was kept as failed until the page was loaded again: the field stood at 「+?」 and a number typed as at home was refused by the server. A number typed before the library arrived is written under the country of the field once it does.

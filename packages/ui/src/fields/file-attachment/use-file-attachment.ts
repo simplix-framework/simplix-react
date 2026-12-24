@@ -139,6 +139,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
 
   const isUploading = useMemo(() => items.some((i) => i.status === 'uploading'), [items])
   const completedCount = useMemo(() => items.filter((i) => i.status === 'completed').length, [items])
+  const failedCount = useMemo(() => items.filter((i) => i.status === 'error').length, [items])
 
   // ── Effects ────────────────────────────────────────────────────────────────
 
@@ -467,6 +468,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
     items,
     isUploading,
     completedCount,
+    failedCount,
     validationErrors,
     addFiles,
     removeItem,
