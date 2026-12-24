@@ -53,6 +53,29 @@ export interface UIProviderProps {
 }
 
 /**
+ * Puts a design's stylesheet on the page after the page's own stylesheets, wherever those stand.
+ *
+ * A page may name its stylesheet in the body, so that its start state paints before the styles
+ * arrive. A style appended to the head would then come before the application's rules: it would
+ * declare its cascade layers first, which reorders them for the whole page, and lose every tie
+ * with a rule of equal weight that it wins when it follows. So the stylesheet follows the last
+ * stylesheet link of the body, and the head's end only when the body names none.
+ *
+ * @param el the design's style element
+ * @param previous the design stylesheet placed before this one, which this one follows
+ */
+function placeDesignStylesheet(el: HTMLStyleElement, previous: HTMLStyleElement | null): void {
+  if (previous) {
+    previous.after(el);
+    return;
+  }
+  const inBody = document.body?.querySelectorAll('link[rel~="stylesheet"]');
+  const last = inBody && inBody.length > 0 ? inBody[inBody.length - 1] : undefined;
+  if (last) last.after(el);
+  else document.head.appendChild(el);
+}
+
+/**
  * Provides overridable base component implementations to the component tree.
  * Supports nesting for scoped overrides.
  *
@@ -90,6 +113,7 @@ export function UIProvider({ overrides, statusTones, defaults, design, children 
   // design in force: rules of a design nobody is looking at still cost every rendering update
   // (Safari re-checks each scoped rule), so they are added on selection and removed on change.
   // The attribute moves only once they are in, so the page never shows a design without its rules.
+  // They go after the page's own stylesheets (placeDesignStylesheet), wherever those stand.
   useLayoutEffect(() => {
     if (!designId) return;
     const root = document.documentElement;
@@ -106,7 +130,7 @@ export function UIProvider({ overrides, statusTones, defaults, design, children 
             const el = document.createElement("style");
             el.dataset.designStylesheet = designId;
             el.textContent = text;
-            document.head.appendChild(el);
+            placeDesignStylesheet(el, elements[elements.length - 1] ?? null);
             elements.push(el);
           }
           apply();
