@@ -188,6 +188,50 @@ describe("FilterBar faceted filter — server search", () => {
     expect(setValue).toHaveBeenCalledWith("customerId.in", ["c1", "c9"]);
   });
 
+  it("puts the reader in the search box as it opens, so what they type straight away narrows the list", () => {
+    render(<FilterBar filters={[serverFacet()]} state={createMockState()} />);
+    openPopover();
+    openDropdown();
+    act(() => void vi.advanceTimersByTime(0));
+    expect(document.activeElement).toBe(screen.getByPlaceholderText("Customer"));
+  });
+
+  describe("Enter pressed ahead of the answer", () => {
+    const searched = (rows: FacetedFilterDef["options"], before?: (input: HTMLElement) => void) => {
+      const setValue = vi.fn();
+      const state = { ...createMockState({ "customerId.in": ["c1"] }), setValue } as CrudListFilters;
+      const def = serverFacet({ options: [{ value: "c2", label: "Globex" }] });
+      const { rerender } = render(<FilterBar filters={[def]} state={state} />);
+      openPopover();
+      openDropdown();
+      act(() => void vi.advanceTimersByTime(300));
+      const input = screen.getByPlaceholderText("Customer");
+      fireEvent.change(input, { target: { value: "ini" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      before?.(input);
+      // The search is sent, and the rows on screen are still those of the search before it.
+      act(() => void vi.advanceTimersByTime(300));
+      expect(setValue).not.toHaveBeenCalled();
+      rerender(<FilterBar filters={[{ ...def, loading: true }]} state={state} />);
+      rerender(<FilterBar filters={[{ ...def, options: rows, loading: false }]} state={state} />);
+      return setValue;
+    };
+
+    it("takes the one row of the answer", () => {
+      expect(searched([{ value: "c9", label: "Initech" }])).toHaveBeenCalledWith("customerId.in", ["c1", "c9"]);
+    });
+
+    it("leaves several rows to the reader, and never takes a picked one off", () => {
+      expect(searched([{ value: "c9", label: "Initech" }, { value: "c8", label: "Inigo" }])).not.toHaveBeenCalled();
+      cleanup();
+      expect(searched([{ value: "c1", label: "Acme" }])).not.toHaveBeenCalled();
+    });
+
+    it("is forgotten once the reader types on", () => {
+      expect(searched([{ value: "c9", label: "Initech" }], (input) => void fireEvent.keyDown(input, { key: "t" }))).not.toHaveBeenCalled();
+    });
+  });
+
   it("shows a pending row while the search is in flight", () => {
     render(
       <FilterBar filters={[serverFacet({ loading: true })]} state={createMockState()} />,

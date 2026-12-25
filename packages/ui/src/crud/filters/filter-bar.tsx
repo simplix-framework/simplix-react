@@ -12,6 +12,7 @@ import { endOfDay, startOfDay } from "../../utils/date-math";
 import { formatDateRange, toLocalDateString } from "../../utils/format-date";
 import { parseDate } from "../../utils/parse-date";
 import { decodeInstant, serializeInstant } from "../../utils/rfc3339-date";
+import { focusSearchUnlessTouch } from "../../fields/form/popover-search-focus";
 import type { OptionsUnread } from "../entity/options-read";
 import { useCrudListColumns } from "../shared/column-context";
 import { ListTotalBadge } from "../shared/list-total-badge";
@@ -1060,6 +1061,13 @@ function FacetedFormField({
   const unanswered = serverSearch && (query !== asked || def.loading === true || def.unread !== undefined);
   const searching = serverSearch && query.trim() !== "";
   const [highlighted, setHighlighted] = useState("");
+  // Enter pressed ahead of the answer, and the rows that stood when the search was sent: they answer an
+  // earlier one, so the press waits for others.
+  const [entered, setEntered] = useState(false);
+  const [sentOver, setSentOver] = useState<FacetedFilterDef["options"] | null>(null);
+  const rows = useRef(def.options);
+  rows.current = def.options;
+  if (sentOver !== null && (def.loading === true || sentOver !== def.options)) setSentOver(null);
 
   // Hold the keystrokes back so a directory search runs once the operator pauses
   // rather than once per character. The input stays uncontrolled-fast; only the
@@ -1068,6 +1076,7 @@ function FacetedFormField({
     if (!onSearch) return undefined;
     const timer = setTimeout(() => {
       setAsked(query);
+      setSentOver(rows.current);
       onSearch(query);
     }, searchDebounceMs);
     return () => clearTimeout(timer);
@@ -1085,6 +1094,14 @@ function FacetedFormField({
     },
     [selectedValues, state, key],
   );
+
+  // The answer picks for a reader who pressed Enter ahead of it, where it is one row; of several they choose.
+  useEffect(() => {
+    if (!entered || unanswered || sentOver !== null) return;
+    setEntered(false);
+    const [only, ...others] = def.options;
+    if (only && others.length === 0 && !selectedValues.has(only.value)) handleSelect(only.value);
+  }, [entered, unanswered, sentOver, def.options, selectedValues, handleSelect]);
 
   // A server-searched page does not contain the values picked from earlier pages,
   // so those are pinned to the head of the list. Without them a selected row would
@@ -1114,8 +1131,11 @@ function FacetedFormField({
       shouldFilter={!serverSearch}
       {...(serverSearch ? { value: highlighted, onValueChange: setHighlighted } : {})}
       onKeyDown={(event: React.KeyboardEvent) => {
+        if (event.key !== "Enter") return setEntered(false);
         // The command list picks nothing on a press that was prevented.
-        if (event.key === "Enter" && unanswered) event.preventDefault();
+        if (!unanswered) return;
+        event.preventDefault();
+        setEntered(def.unread === undefined && query.trim() !== "");
       }}
     >
       <CommandInput
@@ -1210,7 +1230,9 @@ function FacetedFormField({
             setOpen(next);
             // Re-opening starts from the default page, so the input the operator
             // sees and the results behind it agree.
-            if (!next) setQuery("");
+            if (next) return;
+            setQuery("");
+            setEntered(false);
           }}
         >
           <PopoverTrigger asChild>
@@ -1234,7 +1256,9 @@ function FacetedFormField({
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
             aria-label={def.label}
-            onOpenAutoFocus={(e: Event) => e.preventDefault()}
+            // Opening puts the reader in the search box: what they type straight away narrows the list, where
+            // the trigger kept the focus and took their Enter as a press that closes it.
+            onOpenAutoFocus={focusSearchUnlessTouch}
           >
             {optionList}
           </PopoverContent>
