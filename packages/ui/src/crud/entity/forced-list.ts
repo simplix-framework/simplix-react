@@ -2,6 +2,28 @@ import { adaptOrvalList } from "@simplix-react/headless";
 import type { AdaptOrvalListOptions, ListHook, OrvalListHookLike } from "@simplix-react/headless";
 import type { FilterDef } from "../filters/filter-bar";
 
+/** The mark {@link pendingForced} leaves. A symbol, so it is no parameter: no request, scope or filter reads it. */
+const PENDING = Symbol("forced parameters still being read");
+
+/**
+ * Marks forced parameters whose missing value is on its way.
+ *
+ * <p><b>An `undefined` value says that the scope is not there, and not why.</b> A console with no
+ * workplace never gets one, and its list is empty and settled. A workplace that is still being read
+ * arrives a moment later, and until then a settled list says 「0 rows」 of records nobody has asked
+ * for. Only the code that reads the scope can tell the two apart, so it says so here, and
+ * {@link adaptForcedList} answers as a list that is loading until the value is there.
+ *
+ * <p>The mark goes with a spread copy (`{ ...params }`) and is dropped by naming the parameters anew,
+ * which is what the code does once it knows the value, or knows that there is none.
+ *
+ * @param forced the parameters, the ones still being read as `undefined`
+ * @returns the same parameters, marked
+ */
+export function pendingForced<F extends Readonly<Record<string, unknown>>>(forced: F): F {
+  return { ...forced, [PENDING]: true };
+}
+
 /**
  * A list hook whose narrowing the reader cannot type away.
  *
@@ -37,9 +59,11 @@ export function adaptForcedList<T>(
   // 불러오지 못했습니다」 over a register that is there. There is no value in this position meaning
   // 「everything」 — a scope the reader has not got is not a scope of all records — so the query is
   // gated instead, and what comes back is an empty settled result rather than a spinner nothing
-  // will ever end. A console with no workplace is a documented state, not a transient one.
+  // will ever end: a console with no workplace is a documented state, not a transient one. The
+  // transient one is marked by the code that reads the scope (`pendingForced`) and is loading.
   const known = Object.entries(forced).filter(([, value]) => value !== undefined);
   const ready = known.length === Object.keys(forced).length;
+  const pending = PENDING in forced;
   const useWithForced: OrvalListHookLike = (params, hookOptions) =>
     useApiHook({ ...(params as object), ...Object.fromEntries(known) }, hookOptions);
   const inner = adaptOrvalList<T>(useWithForced, {
@@ -48,7 +72,7 @@ export function adaptForcedList<T>(
   });
   return (params?: Record<string, unknown>) => {
     const result = inner(params);
-    return ready ? result : { ...result, data: [], total: 0, isLoading: false, error: null };
+    return ready ? result : { ...result, data: [], total: 0, isLoading: pending, error: null };
   };
 }
 
