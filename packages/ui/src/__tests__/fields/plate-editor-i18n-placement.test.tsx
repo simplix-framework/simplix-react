@@ -11,7 +11,8 @@ vi.mock(import("@simplix-react/i18n/react"), async (importOriginal) => ({
 // The editor itself is not what is judged here: a box that keeps the frame's style stands for it.
 vi.mock("../../fields/shared/plate-editor-presets", () => {
   const Editor = ({ style }: { style?: CSSProperties }) => <div data-testid="editor" style={style} />;
-  return { LAZY_PRESET_BY_VARIANT: { basic: Editor, standard: Editor, advanced: Editor } };
+  const part = { current: () => Editor, again: () => undefined };
+  return { PLATE_EDITOR_PRESETS: { basic: part, standard: part, advanced: part } };
 });
 
 import { PlateEditorI18nField } from "../../fields/form/plate-editor-i18n-field";

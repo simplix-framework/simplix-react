@@ -63,6 +63,7 @@ export function DateRangeField({
         <DateRangePicker
           id={id}
           aria-describedby={describedBy}
+          aria-invalid={!!error}
           value={value}
           onChange={onChange}
           locale={locale}

@@ -61,6 +61,8 @@ export interface DatePickerProps {
   "aria-labelledby"?: string;
   /** Ids of what the field says of itself (an error, a help text), read after what is chosen. */
   "aria-describedby"?: string;
+  /** Whether what the field holds was refused, which the trigger states beside the sentence that says why. */
+  "aria-invalid"?: boolean;
   /** Currently selected date. */
   value: Date | undefined;
   /** Called when the date changes. */
@@ -170,6 +172,7 @@ export function DatePicker({
   id,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
   value,
   onChange,
   placeholder,
@@ -396,6 +399,7 @@ export function DatePicker({
           type="button"
           aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
           aria-describedby={describedByIds(id && !ariaLabelledBy && value ? valueId : undefined, ariaDescribedBy)}
+          aria-invalid={invalid || undefined}
           disabled={disabled}
           data-empty={!value}
           className={cn(

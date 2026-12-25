@@ -69,6 +69,8 @@ export interface DateRangePickerProps {
   "aria-labelledby"?: string;
   /** Ids of what the field says of itself (an error, a help text), read after what is chosen. */
   "aria-describedby"?: string;
+  /** Whether what the field holds was refused, which the trigger states beside the sentence that says why. */
+  "aria-invalid"?: boolean;
   /** Currently selected date range. */
   value: DateRange;
   /** Called when the range changes. */
@@ -111,6 +113,7 @@ export function DateRangePicker({
   id,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
   value,
   onChange,
   placeholder,
@@ -323,6 +326,7 @@ export function DateRangePicker({
           type="button"
           aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
           aria-describedby={describedByIds(id && !ariaLabelledBy && value.from ? valueId : undefined, ariaDescribedBy)}
+          aria-invalid={invalid || undefined}
           disabled={disabled}
           data-empty={!value.from}
           className="inline-flex h-9 w-full items-center justify-start disabled:cursor-not-allowed"

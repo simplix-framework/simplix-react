@@ -283,6 +283,7 @@
     "nextDay": "Next day"
   },
   "plateEditor": {
+    "loadFailed": "The editor could not be loaded. What is saved in this field and what you typed in the others is kept.",
     "toolbar": {
       "bold": "Bold",
       "italic": "Italic",

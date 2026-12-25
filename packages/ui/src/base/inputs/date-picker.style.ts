@@ -21,7 +21,7 @@ export const datePickerStyle = defineSlotStyle({
 /** The button that opens the calendar. Drawn by `theme/designs/classic.css`; see {@link defineSlotStyle}. */
 export const datePickerTriggerStyle = defineSlotStyle({
   slot: "date-picker-trigger",
-  base: "gap-2 rounded-md border border-input bg-background pl-3 text-sm font-normal focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground [&>svg:first-child]:opacity-50 focus-visible:shadow-[var(--focus-halo)]",
+  base: "gap-2 rounded-md border border-input bg-background pl-3 text-sm font-normal focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground [&>svg:first-child]:opacity-50 aria-[invalid=true]:border-destructive focus-visible:shadow-[var(--focus-halo)]",
   variants: {
     clearable: { true: "pr-9", false: "pr-3" },
   },

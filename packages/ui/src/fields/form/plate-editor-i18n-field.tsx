@@ -1,15 +1,15 @@
 import type { LocaleCode, LocaleConfig } from "@simplix-react/i18n";
 import type { Value } from "platejs";
-import { type CSSProperties, Suspense, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { EMPTY_EDITOR_VALUE } from "../plate-editor/types";
-import { LAZY_PRESET_BY_VARIANT } from "../shared/plate-editor-presets";
+import type { PlateEditorVariant } from "../shared/plate-editor-presets";
+import { PlateEditorSlot } from "../shared/plate-editor-slot";
 import { isPlateEditorEmpty, parsePlateI18nFromJson } from "../shared/plate-editor-helpers";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { LanguageInset } from "../shared/language-inset";
 import { LanguageFillBar, LanguageSelector, type LanguageSelectorPlacement } from "../shared/language-selector";
-import type { PlateEditorVariant } from "./plate-editor-field";
 
 export interface PlateEditorI18nFieldProps extends CommonFieldProps {
   value: Record<LocaleCode, string>;
@@ -98,8 +98,6 @@ export function PlateEditorI18nField({
   ) : undefined;
   const insetSelector = placement === "inset" ? languageSelector : undefined;
 
-  const PresetComponent = LAZY_PRESET_BY_VARIANT[variant];
-
   return (
     <FieldWrapper
       label={label}
@@ -117,23 +115,25 @@ export function PlateEditorI18nField({
         // `reserve` keeps the toolbar and the text clear of the column: it is a padding of the
         // editor's frame, so the column stands inside the frame's border, beside both.
         const renderEditor = (reserve?: CSSProperties) => (
-          <Suspense fallback={null}>
-            <PresetComponent
-              key={currentLang}
-              aria-labelledby={labelId}
-              aria-describedby={describedBy}
-              value={currentPlateValue}
-              onChange={handleChange}
-              placeholder={placeholder}
-              readOnly={disabled}
-              disabled={disabled}
-              defaultHeight={defaultHeight}
-              minHeight={minHeight}
-              maxHeight={maxHeight}
-              resizable={resizable}
-              style={reserve}
-            />
-          </Suspense>
+          <PlateEditorSlot variant={variant} defaultHeight={defaultHeight} style={reserve}>
+            {(Preset) => (
+              <Preset
+                key={currentLang}
+                aria-labelledby={labelId}
+                aria-describedby={describedBy}
+                value={currentPlateValue}
+                onChange={handleChange}
+                placeholder={placeholder}
+                readOnly={disabled}
+                disabled={disabled}
+                defaultHeight={defaultHeight}
+                minHeight={minHeight}
+                maxHeight={maxHeight}
+                resizable={resizable}
+                style={reserve}
+              />
+            )}
+          </PlateEditorSlot>
         );
         return insetSelector ? (
           <LanguageInset

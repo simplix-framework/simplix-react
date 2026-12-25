@@ -64,6 +64,7 @@ export function TimeField({
         <TimePicker
           aria-labelledby={labelId}
           aria-describedby={describedBy}
+          aria-invalid={!!error}
           value={value}
           onChange={onChange}
           hour12={hour12}

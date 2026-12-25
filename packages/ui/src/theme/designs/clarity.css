@@ -3601,6 +3601,12 @@
   [data-slot="field-pill-dot"][data-slot][data-s-field-pill-dot] {
     @apply rounded-full bg-border;
   }
+  [data-slot="plate-editor-slot-spinner"][data-slot][data-s-plate-editor-slot-spinner] {
+    @apply animate-spin rounded-full border-2 border-current border-t-transparent;
+  }
+  [data-slot="plate-editor-slot"][data-slot][data-s-plate-editor-slot] {
+    @apply rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-background p-4 text-center text-sm text-muted-foreground;
+  }
   [data-slot="field-select-trigger-actions"][data-slot][data-s-field-select-trigger-actions] {
     @apply z-2 gap-1;
   }
@@ -4549,7 +4555,7 @@
     @apply [&>[data-slot=time-select-control]]:mt-2;
   }
   :where([data-slot="date-picker-trigger"])[data-s-date-picker-trigger] {
-    @apply focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground enabled:hover:border-[var(--muted-2)] focus-visible:ring-0 focus-visible:border-[var(--ring)]! focus-visible:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)]! data-[state=open]:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100;
+    @apply focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground enabled:hover:border-[var(--muted-2)] focus-visible:ring-0 focus-visible:border-[var(--ring)]! focus-visible:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)]! data-[state=open]:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100 aria-[invalid=true]:border-[var(--destructive)];
   }
   :where([data-slot="date-range-picker-action"][data-kind="outline"])[data-s-date-range-picker-action] {
     @apply hover:bg-[var(--hover-bg-strong)];
@@ -4570,7 +4576,7 @@
     @apply hover:bg-[var(--hover-bg-strong)];
   }
   :where([data-slot="date-range-picker-trigger"])[data-s-date-range-picker-trigger] {
-    @apply focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground focus-visible:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100;
+    @apply focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground aria-[invalid=true]:border-destructive focus-visible:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100;
   }
   :where([data-slot="icon-picker-category"])[data-s-icon-picker-category] {
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground;
@@ -4642,7 +4648,7 @@
     @apply hover:bg-primary hover:text-primary-foreground;
   }
   :where([data-slot="time-select-row"])[data-s-time-select-row] {
-    @apply focus-within:border-foreground;
+    @apply focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive;
   }
   :where([data-slot="time-spinner-step"])[data-s-time-spinner-step] {
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground;

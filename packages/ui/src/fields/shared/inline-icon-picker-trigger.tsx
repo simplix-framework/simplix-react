@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
 import { Plus } from "lucide-react";
 
+import { latePart, LatePartSlot } from "../../base/display/late-part";
 import { slotAttributes } from "../../design/slot-style";
 import {
   inlineIconPickerGlyphStyle,
@@ -27,16 +27,13 @@ export interface InlineIconPickerTriggerProps {
   "aria-label"?: string;
 }
 
-const LazyTrigger = lazy(() =>
-  import("./inline-icon-picker-trigger-impl").then((m) => ({
-    default: m.InlineIconPickerTriggerImpl,
-  })),
-);
+const trigger = latePart(() => import("./inline-icon-picker-trigger-impl").then((m) => m.InlineIconPickerTriggerImpl));
 
-function TriggerPlaceholder({ disabled, ariaLabel }: { disabled?: boolean; ariaLabel?: string }) {
+function TriggerPlaceholder({ disabled, ariaLabel, onClick }: { disabled?: boolean; ariaLabel?: string; onClick?: () => void }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
       className="flex h-9 w-9 shrink-0 items-center justify-center"
@@ -48,9 +45,15 @@ function TriggerPlaceholder({ disabled, ariaLabel }: { disabled?: boolean; ariaL
 }
 
 export function InlineIconPickerTrigger(props: InlineIconPickerTriggerProps) {
+  const placeholder = { disabled: props.disabled, ariaLabel: props["aria-label"] };
   return (
-    <Suspense fallback={<TriggerPlaceholder disabled={props.disabled} ariaLabel={props["aria-label"]} />}>
-      <LazyTrigger {...props} />
-    </Suspense>
+    // A picker that could not be fetched keeps the button, whose press fetches it again.
+    <LatePartSlot
+      part={trigger}
+      pending={<TriggerPlaceholder {...placeholder} />}
+      failed={(retry) => <TriggerPlaceholder {...placeholder} onClick={retry} />}
+    >
+      {(Trigger) => <Trigger {...props} />}
+    </LatePartSlot>
   );
 }

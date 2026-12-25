@@ -119,6 +119,7 @@ export function DateTimeField({
         <DatePicker
           id={id}
           aria-describedby={describedBy}
+          aria-invalid={!!error}
           value={parsed}
           onChange={handleChange}
           minDate={minDate}

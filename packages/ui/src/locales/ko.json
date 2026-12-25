@@ -281,6 +281,7 @@
     "nextDay": "다음 날"
   },
   "plateEditor": {
+    "loadFailed": "편집기를 불러오지 못했습니다. 이 항목에 저장된 내용과 다른 항목에 입력한 내용은 그대로 있습니다.",
     "toolbar": {
       "bold": "굵게",
       "italic": "기울임",

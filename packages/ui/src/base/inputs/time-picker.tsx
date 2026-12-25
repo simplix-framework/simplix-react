@@ -53,6 +53,7 @@ function TimeSpinnerInput({
   onCommit,
   onType,
   refusedId,
+  invalid,
   ariaLabel,
   disabled,
   onArrive,
@@ -77,6 +78,8 @@ function TimeSpinnerInput({
   onType: (digits: string) => "read" | "partial" | "unreadable";
   /** Id of the sentence that says the last digits were not taken, while it stands. */
   refusedId?: string;
+  /** Whether the field's time was refused. */
+  invalid?: boolean;
   ariaLabel: string;
   disabled?: boolean;
   /** Called when the box takes the focus, whichever way it came. */
@@ -139,6 +142,7 @@ function TimeSpinnerInput({
         value={text}
         aria-label={ariaLabel}
         aria-describedby={refusedId}
+        aria-invalid={invalid || undefined}
         disabled={disabled}
         onChange={(e) => {
           onOpen?.();
@@ -358,6 +362,8 @@ export interface TimeSelectControlProps {
   "aria-labelledby"?: string;
   /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
   "aria-describedby"?: string;
+  /** Whether the time was refused. A group cannot be invalid, so the hour and the minute boxes state it. */
+  "aria-invalid"?: boolean;
 }
 
 /**
@@ -380,6 +386,7 @@ export function TimeSelectControl({
   rowClassName,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
 }: TimeSelectControlProps) {
   const { t } = useTranslation("simplix/ui");
   const step = Math.max(1, Math.floor(minuteStep));
@@ -636,6 +643,7 @@ export function TimeSelectControl({
             onCommit={handleHourCommit}
             onType={handleHourType}
             refusedId={refused === "hour" ? refusedId : undefined}
+            invalid={invalid}
             ariaLabel={t("date.hour")}
             disabled={disabled}
             onArrive={() => arriveAt("hour")}
@@ -657,6 +665,7 @@ export function TimeSelectControl({
             onCommit={handleMinuteCommit}
             onType={handleMinuteType}
             refusedId={refused === "minute" ? refusedId : undefined}
+            invalid={invalid}
             ariaLabel={t("date.minute")}
             disabled={disabled}
             onArrive={() => arriveAt("minute")}
@@ -722,6 +731,8 @@ export interface TimePickerProps {
   "aria-labelledby"?: string;
   /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
   "aria-describedby"?: string;
+  /** Whether the time was refused. A group cannot be invalid, so the hour and the minute boxes state it. */
+  "aria-invalid"?: boolean;
 }
 
 /**
@@ -754,6 +765,7 @@ export function TimePicker({
   className,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
 }: TimePickerProps) {
   const handleCommit = useCallback(
     (hours24: number, minutes: number) => {
@@ -785,6 +797,7 @@ export function TimePicker({
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
+      aria-invalid={invalid}
       // The control fills its column as every other form control does, and shrinks with a
       // narrow column: the hour and minute boxes give up width before the column overflows.
       className={className}
