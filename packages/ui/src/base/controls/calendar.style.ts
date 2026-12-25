@@ -19,7 +19,7 @@ export const calendarHeaderStyle = defineSlotStyle({
 /** The previous and next buttons. */
 export const calendarNavButtonStyle = defineSlotStyle({
   slot: "calendar-nav-button",
-  base: "rounded-md text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]",
+  base: "rounded-md text-sm not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]",
   variants: {},
   defaultVariants: {},
 });

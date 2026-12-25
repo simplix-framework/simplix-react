@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
-import { Calendar, type CalendarDayState } from "../controls";
+import { Calendar, focusCalendarDay, type CalendarDayState } from "../controls";
 import { CalendarDotIcon, XIcon } from "../../crud/shared/icons";
 import { ResponsivePopover } from "../overlay/responsive-popover";
 import { MonthYearSelect } from "./month-year-select";
@@ -38,6 +38,7 @@ import {
   isMinuteDisabled,
   withTime,
 } from "../../utils/time-select";
+import { monthsOut, monthWithin } from "../../utils/calendar-bounds";
 import { isSameDay, startOfDay } from "../../utils/date-math";
 import { decodeInstant } from "../../utils/rfc3339-date";
 
@@ -70,9 +71,9 @@ export interface DatePickerProps {
   endYear?: number;
   /** Reverse year order in dropdown. */
   reverseYears?: boolean;
-  /** Earliest selectable date. When it carries a time of day, hour/minute options outside the range are disabled. */
+  /** Earliest selectable date; the way to the months before it stops at its own. When it carries a time of day, hour/minute options outside the range are disabled. */
   minDate?: Date;
-  /** Latest selectable date. When it carries a time of day, hour/minute options outside the range are disabled. */
+  /** Latest selectable date; the way to the months after it stops at its own. When it carries a time of day, hour/minute options outside the range are disabled. */
   maxDate?: Date;
   /**
    * The days that cannot be picked and the days to mark, each with its reason (see `dayState` of
@@ -145,8 +146,9 @@ export interface DatePickerProps {
  * Standalone date picker with a popover calendar and month/year dropdowns.
  *
  * A day alone is chosen by the press: it reaches {@link DatePickerProps.onChange} and the calendar
- * closes. The day already chosen closes it and calls nothing. The arrow keys move between the days,
- * and Enter or Space chooses. Close, Escape and an outside click leave the field as it is.
+ * closes. The day already chosen closes it and calls nothing. The calendar opens on the chosen day, or
+ * on today: the arrow keys, Home, End, PageUp and PageDown move between the days, and Enter or Space
+ * chooses. Close, Escape and an outside click leave the field as it is.
  *
  * With {@link DatePickerProps.showTime} it also renders an hour/minute spinner input row (with AM/PM
  * toggle) whose boxes drop a scrollable option list open on a press, an arrow key or typing. The
@@ -246,18 +248,31 @@ export function DatePicker({
     [value, defaultDraft, defaultView, minDate, maxDate, setOpen],
   );
 
+  // The calendar compares day cells at midnight, so a minDate carrying a time
+  // of day would disable its own day. Floor it for day-level comparison.
+  const calendarMinDate = useMemo(() => {
+    if (!showTime || !minDate) return minDate;
+    const d = new Date(minDate);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, [showTime, minDate]);
+
   const years = useMemo(() => generateYears(startYear, endYear, reverseYears), [startYear, endYear, reverseYears]);
   const monthNames = useMemo(() => getMonthNames(locale), [locale]);
 
   const yearOptions = useMemo(
-    () => years.map((y) => ({ value: y.toString(), label: y.toString() })),
-    [years],
+    () => years.map((y) => ({ value: y.toString(), label: y.toString(), disabled: monthsOut(y, 0, 12, calendarMinDate, maxDate) !== undefined })),
+    [years, calendarMinDate, maxDate],
   );
 
+  const viewYear = viewMonth.getFullYear();
   const monthOptions = useMemo(
-    () => monthNames.map((name, i) => ({ value: i.toString(), label: name })),
-    [monthNames],
+    () => monthNames.map((name, i) => ({ value: i.toString(), label: name, disabled: monthsOut(viewYear, i, 1, calendarMinDate, maxDate) !== undefined })),
+    [monthNames, viewYear, calendarMinDate, maxDate],
   );
+  // The way stops where no day beyond it can be pressed.
+  const prevStops = monthsOut(viewYear, viewMonth.getMonth() - 1, 1, calendarMinDate, maxDate) === "before";
+  const nextStops = monthsOut(viewYear, viewMonth.getMonth() + 1, 1, calendarMinDate, maxDate) === "after";
 
   const handlePrevMonth = useCallback(() => {
     setViewMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
@@ -267,9 +282,10 @@ export function DatePicker({
     setViewMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   }, []);
 
+  // A year whose bound cuts the month on screen opens on the nearest month that holds a day to press.
   const handleYearChange = useCallback((year: string) => {
-    setViewMonth((prev) => new Date(parseInt(year), prev.getMonth(), 1));
-  }, []);
+    setViewMonth((prev) => monthWithin(parseInt(year), prev.getMonth(), calendarMinDate, maxDate));
+  }, [calendarMinDate, maxDate]);
 
   const handleMonthChange = useCallback((monthIndex: string) => {
     setViewMonth((prev) => new Date(prev.getFullYear(), parseInt(monthIndex), 1));
@@ -321,15 +337,6 @@ export function DatePicker({
     [onChange],
   );
 
-  // The calendar compares day cells at midnight, so a minDate carrying a time
-  // of day would disable its own day. Floor it for day-level comparison.
-  const calendarMinDate = useMemo(() => {
-    if (!showTime || !minDate) return minDate;
-    const d = new Date(minDate);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [showTime, minDate]);
-
   const hourDisabledInDay = useCallback(
     (hour24: number) => (draft ? isHourDisabled(draft, hour24, minDate, maxDate) : false),
     [draft, minDate, maxDate],
@@ -376,6 +383,7 @@ export function DatePicker({
       open={open}
       onOpenChange={handleOpenChange}
       title={defaultPlaceholder}
+      onOpenAutoFocus={focusCalendarDay}
       trigger={
         <button
           id={id}
@@ -414,7 +422,9 @@ export function DatePicker({
                 type="button"
                 className="inline-flex h-8 w-8 items-center justify-center"
                 {...slotAttributes(datePickerNavButtonStyle, {})}
-                onClick={handlePrevMonth}
+                // Not `disabled`: the press that reaches the last month would lose the focus with it.
+                aria-disabled={prevStops || undefined}
+                onClick={prevStops ? undefined : handlePrevMonth}
                 aria-label={t("date.previousMonth")}
               >
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4">
@@ -432,7 +442,8 @@ export function DatePicker({
                 type="button"
                 className="inline-flex h-8 w-8 items-center justify-center"
                 {...slotAttributes(datePickerNavButtonStyle, {})}
-                onClick={handleNextMonth}
+                aria-disabled={nextStops || undefined}
+                onClick={nextStops ? undefined : handleNextMonth}
                 aria-label={t("date.nextMonth")}
               >
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4">

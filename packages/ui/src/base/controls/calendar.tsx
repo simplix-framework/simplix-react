@@ -28,6 +28,7 @@ import {
   isSameWeek,
   startOfWeek as startOfWeekFn,
 } from "../../utils/date-math";
+import { isDayOut, monthsOut } from "../../utils/calendar-bounds";
 import { getMonthNames } from "../../utils/format-date";
 
 export interface DateRange {
@@ -47,7 +48,9 @@ export interface CalendarProps
   extends Omit<ComponentPropsWithRef<"div">, "onSelect"> {
   selected?: Date;
   onSelect?: (date: Date) => void;
+  /** The first day that can be pressed. The way to the months before it stops at its own (the years, in `month` mode). */
   minDate?: Date;
+  /** The last day that can be pressed. The way to the months after it stops at its own (the years, in `month` mode). */
   maxDate?: Date;
   /**
    * The state of a day, asked for every day shown (at its local midnight): `undefined` for an
@@ -74,6 +77,24 @@ export interface CalendarProps
 
 /** How many days each arrow key moves the focus by. */
 const DAYS_OF_ARROW: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+/** How many months a page key moves the focus by. */
+const MONTHS_OF_PAGE: Readonly<Record<string, number>> = { PageUp: -1, PageDown: 1 };
+/** Every key a day answers beside Enter and Space. */
+const DAY_KEYS: ReadonlySet<string> = new Set([...Object.keys(DAYS_OF_ARROW), ...Object.keys(MONTHS_OF_PAGE), "Home", "End"]);
+
+/**
+ * Puts the focus on the calendar's day that stands in the Tab order, for the `onOpenAutoFocus` of an
+ * overlay that opens for a calendar. Left to itself the overlay focuses its first control, which is the
+ * button of the month before. An overlay without a day grid is left to itself.
+ */
+export function focusCalendarDay(event: Event): void {
+  const overlay = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  const day = overlay?.querySelector<HTMLElement>(`[data-slot="${calendarDayStyle.slot}"][tabindex="0"]`);
+  if (!day) return;
+  event.preventDefault();
+  // The overlay may not have its place yet: a scroll to the day would move the page under it.
+  day.focus({ preventScroll: true });
+}
 
 function getWeekdayNames(locale?: string): string[] {
   const formatter = new Intl.DateTimeFormat(locale, { weekday: "short" });
@@ -91,14 +112,25 @@ function getFirstDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-function isDateDisabled(
-  date: Date,
-  minDate?: Date,
-  maxDate?: Date,
-): boolean {
-  if (minDate && date < minDate) return true;
-  if (maxDate && date > maxDate) return true;
-  return false;
+/** The day one of {@link DAY_KEYS} goes to from a day, or undefined where it stays. */
+function dayOfKey(key: string, from: Date, minDate?: Date, maxDate?: Date): Date | undefined {
+  const [year, month, day] = [from.getFullYear(), from.getMonth(), from.getDate()];
+  const step = DAYS_OF_ARROW[key];
+  if (step !== undefined) {
+    const next = new Date(year, month, day + step);
+    return isDayOut(next, minDate, maxDate) ? undefined : next;
+  }
+  const turn = MONTHS_OF_PAGE[key];
+  let to = turn === undefined
+    // The ends of the row the day stands in, which begins on Sunday, whatever week a choice covers.
+    ? new Date(year, month, day - from.getDay() + (key === "Home" ? 0 : 6))
+    // The same day of the other month, or its last one where it is shorter.
+    : new Date(year, month + turn, Math.min(day, getDaysInMonth(year, month + turn)));
+  // A bound on the way there is as far as the key goes.
+  const back = to < from ? 1 : -1;
+  while (!isSameDay(to, from) && isDayOut(to, minDate, maxDate)) to = new Date(to.getFullYear(), to.getMonth(), to.getDate() + back);
+  // A page key turns the month or does nothing.
+  return isSameDay(to, from) || (turn !== undefined && to.getMonth() === month) ? undefined : to;
 }
 
 function isInRange(date: Date, from: Date | undefined, to: Date | undefined): boolean {
@@ -195,9 +227,7 @@ function MonthGrid({
       {monthNames.map((name, i) => {
         const mStart = new Date(year, i, 1);
         const mEnd = new Date(year, i + 1, 0);
-        const disabled =
-          (minDate != null && mEnd < minDate) ||
-          (maxDate != null && mStart > maxDate);
+        const disabled = monthsOut(year, i, 1, minDate, maxDate) !== undefined;
         const isSelected =
           selectedRange?.from != null &&
           selectedRange.from.getFullYear() === year &&
@@ -290,7 +320,10 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const [rangeStart, setRangeStart] = useState<Date | undefined>(undefined);
     const [hoveredDate, setHoveredDate] = useState<Date | undefined>(undefined);
 
-    // The day an arrow key moved to. Its button may stand in a month that is drawn only with the next render.
+    // The day the focus was on last, with the choice that stood then.
+    const [lastDay, setLastDay] = useState<{ readonly day: Date; readonly choice: number | undefined } | undefined>(undefined);
+
+    // The day a key moved to. Its button may stand in a month that is drawn only with the next render.
     const movedTo = useRef<Date | undefined>(undefined);
     const dayButtons = useRef(new Map<number, HTMLButtonElement>());
     useEffect(() => {
@@ -353,20 +386,20 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       }
     }
 
-    // An arrow key moves the focus and chooses nothing: a day is chosen by Enter, Space or a press.
+    // A key moves the focus and chooses nothing: a day is chosen by Enter, Space or a press.
     function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: Date) {
-      const step = DAYS_OF_ARROW[event.key];
-      if (step === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!DAY_KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // Taken at a bound too: the page or the overlay would scroll under the day otherwise.
       event.preventDefault();
-      const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + step);
-      if (isDateDisabled(next, minDate, maxDate)) return;
+      const next = dayOfKey(event.key, date, minDate, maxDate);
+      if (!next) return;
       const shown = dayButtons.current.get(next.getTime());
       if (shown) {
         shown.focus();
         return;
       }
       movedTo.current = next;
-      navigateMonth(Math.sign(step));
+      navigateMonth(next < date ? -1 : 1);
     }
 
     function handleMonthSelect(range: DateRange) {
@@ -385,6 +418,29 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       return undefined;
     })();
 
+    const isChosen = (date: Date): boolean =>
+      mode === "single"
+        ? selected != null && isSameDay(date, selected)
+        : isRangeStart(date, rangeFrom)
+          || isRangeEnd(date, rangeTo)
+          || isInRange(date, rangeFrom, rangeTo)
+          || (mode === "week" && selectedRange?.from != null && isSameWeek(date, selectedRange.from));
+
+    // The one day in the Tab order: the day the focus was on, else the chosen one, today, or the first that can be
+    // pressed. A new choice takes the place back from a day it does not cover ("Now", a ready-made range).
+    const choice = (mode === "single" ? selected : rangeFrom)?.getTime();
+    const tabStop = (() => {
+      if (mode === "month") return undefined;
+      const days = months.flatMap((shown) => shown.days).filter((day): day is Date => day !== null && !isDayOut(day, minDate, maxDate));
+      const stood = lastDay && (lastDay.choice === choice || isChosen(lastDay.day)) ? lastDay.day : undefined;
+      const now = new Date();
+      return (stood && days.find((day) => isSameDay(day, stood)))
+        ?? days.find(isChosen)
+        ?? days.find((day) => isSameDay(day, now))
+        ?? days.find((day) => !dayState?.(day)?.disabled)
+        ?? days[0];
+    })();
+
     // Week mode hover range
     const hoverWeekFrom = mode === "week" && hoveredDate ? startOfWeekFn(hoveredDate) : undefined;
     const hoverWeekTo = mode === "week" && hoveredDate ? endOfWeekFn(hoveredDate) : undefined;
@@ -395,6 +451,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const nextLabel = isMonthMode ? t("date.nextYear") : t("date.nextMonth");
     const handlePrev = isMonthMode ? () => navigateYear(-1) : () => navigateMonth(-1);
     const handleNext = isMonthMode ? () => navigateYear(1) : () => navigateMonth(1);
+    // The way stops where nothing beyond it can be pressed; a view outside the bounds can still come back to them.
+    const prevStops = (isMonthMode ? monthsOut(baseYear - 1, 0, 12, minDate, maxDate) : monthsOut(baseYear, baseMonth - 1, 1, minDate, maxDate)) === "before";
+    const nextStops = (isMonthMode ? monthsOut(baseYear + 1, 0, 12, minDate, maxDate) : monthsOut(baseYear, baseMonth + numberOfMonths, 1, minDate, maxDate)) === "after";
 
     // Header label
     const headerLabel = isMonthMode
@@ -420,7 +479,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               <button
                 type="button"
                 className="inline-flex h-7 w-7 items-center justify-center"
-                onClick={handlePrev}
+                // Not `disabled`: the press that reaches the last month would lose the focus with it.
+                aria-disabled={prevStops || undefined}
+                onClick={prevStops ? undefined : handlePrev}
                 aria-label={prevLabel}
                 {...slotAttributes(calendarNavButtonStyle, {})}
               >
@@ -440,7 +501,8 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               <button
                 type="button"
                 className="inline-flex h-7 w-7 items-center justify-center"
-                onClick={handleNext}
+                aria-disabled={nextStops || undefined}
+                onClick={nextStops ? undefined : handleNext}
                 aria-label={nextLabel}
                 {...slotAttributes(calendarNavButtonStyle, {})}
               >
@@ -510,7 +572,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
 
                     const isSelected = mode === "single" && selected ? isSameDay(date, selected) : false;
                     const isToday = isSameDay(date, new Date());
-                    const disabled = isDateDisabled(date, minDate, maxDate);
+                    const disabled = isDayOut(date, minDate, maxDate);
                     const state = dayState?.(date);
                     const closed = state?.disabled === true;
 
@@ -543,15 +605,17 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         // Not `disabled`: the focus has to reach a closed day for its reason to be read.
                         aria-disabled={closed || undefined}
                         // The chosen days are coloured alone otherwise, which neither a screen reader nor forced colors tells.
-                        aria-pressed={isSelected || inRange || isStart || isEnd || inSelectedWeek || undefined}
+                        aria-pressed={isChosen(date) || undefined}
                         aria-current={isToday ? "date" : undefined}
                         // The bare number says neither the weekday nor the month of the day it stands for.
                         aria-label={state ? `${longDay.format(date)}, ${state.reason}` : longDay.format(date)}
                         title={state?.reason}
+                        tabIndex={tabStop && isSameDay(date, tabStop) ? 0 : -1}
                         ref={(button) => {
                           if (button) dayButtons.current.set(date.getTime(), button);
                           else dayButtons.current.delete(date.getTime());
                         }}
+                        onFocus={() => setLastDay({ day: date, choice })}
                         onClick={closed ? undefined : () => handleDayClick(date)}
                         onKeyDown={(event) => handleDayKeyDown(event, date)}
                         onMouseEnter={mode === "week" ? () => setHoveredDate(date) : undefined}

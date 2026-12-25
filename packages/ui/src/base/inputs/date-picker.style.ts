@@ -63,7 +63,7 @@ export const datePickerNavStyle = defineSlotStyle({
 /** A previous or next month button. */
 export const datePickerNavButtonStyle = defineSlotStyle({
   slot: "date-picker-nav-button",
-  base: "rounded-md border border-input hover:bg-accent hover:text-accent-foreground",
+  base: "rounded-md border border-input not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   variants: {},
   defaultVariants: {},
 });

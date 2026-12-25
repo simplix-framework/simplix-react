@@ -75,6 +75,7 @@ export {
   Stepline,
   buttonVariants,
   Calendar,
+  focusCalendarDay,
   Command,
   CommandEmpty,
   CommandGroup,

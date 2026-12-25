@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
-import { Calendar, type CalendarDayState, type DateRange } from "../controls/calendar";
+import { Calendar, focusCalendarDay, type CalendarDayState, type DateRange } from "../controls/calendar";
 import { CalendarDotsIcon, XIcon } from "../../crud/shared/icons";
 import { MOBILE_MEDIA_QUERY, ResponsivePopover } from "../overlay/responsive-popover";
 import { useMediaQuery } from "../../hooks/use-media-query";
@@ -311,6 +311,7 @@ export function DateRangePicker({
       open={open}
       onOpenChange={handleOpenChange}
       title={defaultPlaceholder}
+      onOpenAutoFocus={focusCalendarDay}
       trigger={
         <button
           id={id}

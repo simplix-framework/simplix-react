@@ -358,7 +358,7 @@ import { Button } from "@simplix-react/ui";
 
 날짜 필드의 `dayState`는 하루를 받아 고를 수 없는 이유(`{ disabled: true, reason }`)나 표시할 이유(`{ reason }`)를 돌려줍니다. 고를 수 없는 날은 흐리게 그리고 눌러도 선택되지 않으며, 표시한 날에는 점이 붙고, 이유는 달력 아래에 나옵니다. `Calendar`, `DatePicker`, `DateRangePicker`, `DateTimeField`, `DateRangeField`도 같은 속성을 받습니다. 보낸 날짜는 서버가 다시 판정합니다.
 
-`DateField`에서는 날짜를 누르면 그 날짜가 `onChange`로 전달되고 달력이 닫힙니다. 이미 선택된 날짜를 누르면 달력만 닫히고 `onChange`는 호출되지 않습니다. 키보드에서는 화살표 키로 날짜 사이를 이동하고 Enter나 Space로 선택합니다. `DateTimeField`와 `DateRangeField`는 「선택」을 눌러야 고른 값을 전달합니다.
+`DateField`에서는 날짜를 누르면 그 날짜가 `onChange`로 전달되고 달력이 닫힙니다. 이미 선택된 날짜를 누르면 달력만 닫히고 `onChange`는 호출되지 않습니다. 달력은 선택된 날짜, 없으면 오늘에 포커스를 둔 채 열립니다. 키보드에서는 화살표 키로 날짜 사이를, Home과 End로 그 줄의 첫 날짜와 마지막 날짜로, PageUp과 PageDown으로 앞뒤 달로 이동하고 Enter나 Space로 선택합니다. 날짜는 하나만 Tab 순서에 들어가므로 Tab을 한 번 누르면 날짜 영역을 벗어납니다. `minDate`나 `maxDate`를 지정하면 고를 수 있는 날짜가 있는 달까지만 이동합니다. `Calendar`를 직접 만든 오버레이에 넣을 때는 `onOpenAutoFocus={focusCalendarDay}`로 같은 날짜에서 시작하게 합니다. `DateTimeField`와 `DateRangeField`는 「선택」을 눌러야 고른 값을 전달합니다.
 
 `NumberField`는 입력한 값을 바꾸지 않습니다. `min`과 `max`를 벗어난 값도 입력한 값 그대로 `onChange`에 전달하고, 값이 범위 안으로 돌아올 때까지 필드의 오류로 허용 범위를 표시합니다(「1~500 범위로 입력해 주세요」). 폼에서 `error`를 전달하면 그 오류를 대신 표시합니다. 증감 버튼은 범위 안에서만 값을 바꿉니다. `outOfRange="clamp"`를 지정하면 범위를 벗어난 값을 안내 없이 범위 안의 값으로 바꾸므로, 오류를 표시할 위치가 없는 입력란에만 사용하세요. `NumberInput`은 `outOfRange="keep"`을 지정하지 않으면 값을 범위 안으로 바꿉니다.
 

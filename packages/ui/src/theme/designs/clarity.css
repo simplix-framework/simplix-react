@@ -4327,7 +4327,7 @@
     @apply hover:bg-primary hover:text-primary-foreground;
   }
   :where([data-slot="calendar-nav-button"])[data-s-calendar-nav-button] {
-    @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
+    @apply not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)];
   }
   :where([data-slot="calendar-weekday"])[data-s-calendar-weekday] {
     @apply md:text-xs;
@@ -4540,7 +4540,7 @@
     @apply focus-visible:outline-none [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)] hover:bg-[color-mix(in_oklch,var(--surface-2),var(--foreground)_7%)] hover:text-foreground [&>svg]:opacity-100;
   }
   :where([data-slot="date-picker-nav-button"])[data-s-date-picker-nav-button] {
-    @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground;
+    @apply not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50;
   }
   :where([data-slot="date-picker-panel"])[data-s-date-picker-panel] {
     @apply [&>[data-slot=time-select-control]]:mt-2;

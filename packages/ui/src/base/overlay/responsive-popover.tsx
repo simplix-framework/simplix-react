@@ -32,6 +32,8 @@ export interface ResponsivePopoverProps {
    * a picker that already stands inside a popover of its own, which a dialog would cover.
    */
   popoverOnPhone?: boolean;
+  /** Decides where the focus goes as the overlay opens; left out, it goes to the first control of the body. */
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -50,6 +52,7 @@ export function ResponsivePopover({
   align = "start",
   contentClassName,
   popoverOnPhone = false,
+  onOpenAutoFocus,
 }: ResponsivePopoverProps) {
   // An open picker stays what it was opened as when the window changes its width: the other overlay
   // would mount it anew, without the focus or an hour half typed.
@@ -65,6 +68,7 @@ export function ResponsivePopover({
           flush
           // Centred and as tall as the picker: the phone's full-height frame is for a page.
           fillPhone={false}
+          onOpenAutoFocus={onOpenAutoFocus}
           className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto", contentClassName)}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
@@ -84,6 +88,7 @@ export function ResponsivePopover({
         flush
         className={cn("w-auto", contentClassName)}
         align={align}
+        onOpenAutoFocus={onOpenAutoFocus}
         // A panel pushed against the viewport keeps a gap from its edge instead of touching it.
         collisionPadding={8}
         style={{ maxHeight: "var(--radix-popover-content-available-height)", overflowY: "auto" }}
