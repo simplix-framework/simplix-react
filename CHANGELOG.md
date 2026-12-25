@@ -73,6 +73,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `ComboboxField` goes on naming the chosen value on its trigger while a search answers without it. It read the name from the rows it was handed, so with `serverSearch` the trigger went blank as soon as a query left the chosen row out.
 - A form field ties its error (or warning) and its help text to its control, the error first, so a reader who comes back to a refused field hears why it is refused: the messages had no id and were spoken once, when they appeared. What a caller describes the control by stays, after the field's own. Content that takes no ids (a file field, an image field, a map) is described through the field's group.
 - The buttons a row draws as a glyph are named by the row (「Kim: Edit」, 「Kim: More actions」), in `CrudList` and `CrudTree`: every row's 「⋯」 carried the same name.
 - A token refresh that ends after a sign-out or after somebody signed in anew stores nothing: it wrote the old session's tokens back over them.

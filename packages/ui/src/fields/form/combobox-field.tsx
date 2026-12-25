@@ -119,10 +119,16 @@ export function ComboboxField<T extends string = string>({
   const searchPlaceholder = t("field.searchOption");
   const noResultsMessage = emptyMessage ?? t("field.noResults");
 
-  const selectedOption = useMemo(
+  const listedOption = useMemo(
     () => options.find((o) => o.value === value),
     [options, value],
   );
+  // A caller that searches hands the rows of the query alone, and the chosen value is seldom among
+  // them: its option is kept by its value, so the trigger goes on naming it. The list's own words
+  // come first, and a value that went, or became another, takes the kept option with it.
+  const [keptOption, setKeptOption] = useState(listedOption);
+  const selectedOption = listedOption ?? (keptOption?.value === value ? keptOption : undefined);
+  if (selectedOption?.value !== keptOption?.value || selectedOption?.label !== keptOption?.label) setKeptOption(selectedOption);
 
   const filtered = useMemo(() => {
     if (serverSearch) return options;

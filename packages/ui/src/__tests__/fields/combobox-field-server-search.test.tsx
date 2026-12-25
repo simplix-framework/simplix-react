@@ -68,6 +68,46 @@ describe("ComboboxField — serverSearch prop", () => {
     expect(onSearch).toHaveBeenCalledWith("");
   });
 
+  describe("the name of the chosen value on the trigger", () => {
+    const field = (value: string | null, rows: { label: string; value: string }[]) => (
+      <ComboboxField label="Test" value={value} onChange={() => {}} options={rows} onSearch={() => {}} serverSearch placeholder="Pick one" />
+    );
+    const trigger = () => screen.getByTestId("form-field-test").querySelector('[role="combobox"]')?.textContent;
+
+    it("stands while a search answers without it", () => {
+      const { rerender } = render(field("alpha", options));
+      rerender(field("alpha", [options[1]!]));
+      expect(trigger()).toBe("Alpha");
+      rerender(field("alpha", []));
+      expect(trigger()).toBe("Alpha");
+    });
+
+    it("takes the list's own words as soon as the list holds the value again", () => {
+      const { rerender } = render(field("alpha", options));
+      rerender(field("alpha", []));
+      rerender(field("alpha", [{ label: "알파", value: "alpha" }]));
+      expect(trigger()).toBe("알파");
+      rerender(field("alpha", []));
+      expect(trigger()).toBe("알파");
+    });
+
+    it("follows a value changed from outside, and never names the one before it", () => {
+      const { rerender } = render(field("alpha", options));
+      rerender(field("beta", [options[1]!]));
+      expect(trigger()).toBe("Beta");
+      rerender(field("alpha", [options[1]!]));
+      expect(trigger()).toBe("");
+    });
+
+    it("goes with the value, and does not come back with it", () => {
+      const { rerender } = render(field("alpha", options));
+      rerender(field(null, []));
+      expect(trigger()).toBe("Pick one");
+      rerender(field("alpha", []));
+      expect(trigger()).toBe("");
+    });
+  });
+
   // C4a: backward compat — local filter still works without serverSearch
   it("still applies local filtering when serverSearch is not set", () => {
     render(
