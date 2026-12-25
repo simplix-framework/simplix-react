@@ -48,8 +48,12 @@ export interface LatePartSlotProps<C> {
   readonly part: LatePart<C>;
   /** Drawn while the part's code is on its way. */
   readonly pending: ReactNode;
-  /** Drawn in the part's place where it could not be fetched or drawn; `retry` fetches it again. */
-  readonly failed: (retry: () => void) => ReactNode;
+  /**
+   * Drawn in the part's place where it could not be fetched or drawn; `retry` fetches it again.
+   * `retried` says that it was fetched again and lost again, as a file that a deploy replaced is
+   * for as long as this page stands.
+   */
+  readonly failed: (retry: () => void, retried: boolean) => ReactNode;
   /** Draws the part. */
   readonly children: (part: LazyExoticComponent<Drawable<C>>) => ReactNode;
 }
@@ -67,12 +71,12 @@ function RetryOnReturn({ retry }: { readonly retry: () => void }) {
  * The place of a part whose code comes on its own. The part's failure stays in its place: without a
  * boundary of its own it took the whole screen with it, and everything typed on the form around it.
  */
-export class LatePartSlot<C> extends Component<LatePartSlotProps<C>, { readonly lost: boolean }> {
+export class LatePartSlot<C> extends Component<LatePartSlotProps<C>, { readonly lost: boolean; readonly retried: boolean }> {
   constructor(props: LatePartSlotProps<C>) {
     super(props);
     // A form opened after another one lost the part asks for it anew.
     props.part.again();
-    this.state = { lost: false };
+    this.state = { lost: false, retried: false };
   }
 
   static getDerivedStateFromError(): { readonly lost: boolean } {
@@ -81,7 +85,7 @@ export class LatePartSlot<C> extends Component<LatePartSlotProps<C>, { readonly 
 
   private readonly retry = (): void => {
     this.props.part.again();
-    this.setState({ lost: false });
+    this.setState({ lost: false, retried: true });
   };
 
   override render(): ReactNode {
@@ -89,7 +93,7 @@ export class LatePartSlot<C> extends Component<LatePartSlotProps<C>, { readonly 
       return (
         <>
           <RetryOnReturn retry={this.retry} />
-          {this.props.failed(this.retry)}
+          {this.props.failed(this.retry, this.state.retried)}
         </>
       );
     }

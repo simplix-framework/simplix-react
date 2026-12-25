@@ -52,7 +52,7 @@ describe("the place of an editor whose code comes after the form", () => {
     fireEvent.change(screen.getByLabelText("title"), { target: { value: "Safety rules" } });
 
     await settle(() => fetches[0]?.lose());
-    expect(screen.getByRole("alert").textContent).toContain("plateEditor.loadFailed");
+    expect(screen.getByRole("alert").textContent).toBe("plateEditor.loadFailedcommon.retry");
     expect((screen.getByLabelText("title") as HTMLInputElement).value).toBe("Safety rules");
     expect(changed).not.toHaveBeenCalled();
 
@@ -60,6 +60,8 @@ describe("the place of an editor whose code comes after the form", () => {
     await settle(() => fireEvent.click(screen.getByRole("button", { name: "common.retry" })));
     expect(fetches).toHaveLength(2);
     await settle(() => fetches[1]?.lose());
+    // Lost again, as a file a deploy replaced is: the page loaded anew is offered, with what it costs.
+    expect(screen.getByRole("alert").textContent).toBe("plateEditor.loadFailedAgaincommon.retryplateEditor.reloadPage");
     await settle(() => void window.dispatchEvent(new Event("online")));
     expect(fetches).toHaveLength(3);
     await settle(() => fetches[2]?.give());

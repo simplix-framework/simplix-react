@@ -25,7 +25,9 @@ interface PlateEditorSlotProps {
  * The place of a rich-text editor, whose code comes after the form. The box stands at the editor's
  * height from the start, so a form does not read as one without the field and does not jump as the
  * editor comes. An editor that could not be fetched says so in the box and is fetched again on a press
- * or as the connection returns; the form around it, and the value of the field, stay as they are.
+ * or as the connection returns; the form around it, and the value of the field, stay as they are. One
+ * lost a second time may be a file a deploy replaced, which only the page loaded anew brings: the box
+ * then offers that too, with what it costs, and leaves it to the reader, who has a form in hand.
  */
 export function PlateEditorSlot({ variant, defaultHeight, style, children }: PlateEditorSlotProps) {
   const { t } = useTranslation("simplix/ui");
@@ -50,13 +52,20 @@ export function PlateEditorSlot({ variant, defaultHeight, style, children }: Pla
         </>,
         "status",
       )}
-      failed={(retry) =>
+      failed={(retry, retried) =>
         box(
           <>
-            {t("plateEditor.loadFailed")}
-            <Button variant="outline" size="sm" onClick={retry}>
-              {t("common.retry")}
-            </Button>
+            {t(retried ? "plateEditor.loadFailedAgain" : "plateEditor.loadFailed")}
+            <span className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={retry}>
+                {t("common.retry")}
+              </Button>
+              {retried ? (
+                <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                  {t("plateEditor.reloadPage")}
+                </Button>
+              ) : null}
+            </span>
           </>,
           "alert",
         )

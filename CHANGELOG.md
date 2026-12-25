@@ -76,6 +76,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- A rich-text field whose editor file was lost a second time also offers the page loaded anew and says what that costs (`plateEditor.loadFailedAgain`, `plateEditor.reloadPage`): a file a deploy replaced never came back on a retry. The `failed` part of `LatePartSlot` is told whether the part was fetched again.
 - A dropdown filter of `FilterBar` opens with the focus in its search box, except on a touch screen, and Enter pressed ahead of the server's answer picks its one row. The focus stayed on the button, so a name typed straight away went nowhere and Enter closed the list.
 - A rich-text field whose editor file did not load says so in its own place, with a button that loads it again (`plateEditor.loadFailed`), and its value stays. The failure took the whole screen with it, and what was typed in the form.
 - `DatePicker`, `DateRangePicker` and `TimePicker` take `aria-invalid`, which `FormFields.DateField`, `DateTimeField`, `TimeField` and `DateRangeField` pass on, so a refused date is marked as every other refused field is.
