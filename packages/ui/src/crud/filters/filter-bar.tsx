@@ -671,6 +671,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
               columnCount === 3 ? "w-200" : twoColumn ? "w-140" : "w-80",
             )}
             align="end"
+            aria-label={t("filter.label")}
             collisionPadding={16}
           >
             <div
@@ -1089,6 +1090,7 @@ function FacetedFormField({
   const optionList = (
     <div {...slotAttributes(crudFilterBarOptionsStyle, { bordered: def.display !== "dropdown" })}>
     <Command
+      label={t("field.searchIn", { label: def.label })}
       // The server already answered the query; filtering that answer again locally
       // would hide rows whose match is on a field the label does not show.
       shouldFilter={!serverSearch}
@@ -1098,7 +1100,7 @@ function FacetedFormField({
         className="h-8"
         {...(serverSearch ? { value: query, onValueChange: setQuery } : {})}
       />
-      <CommandList className="max-h-40">
+      <CommandList className="max-h-40" label={def.label} aria-busy={def.loading || undefined}>
         {def.loading ? (
           <div
             className="flex items-center justify-center"
@@ -1208,6 +1210,7 @@ function FacetedFormField({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={def.label}
             onOpenAutoFocus={(e: Event) => e.preventDefault()}
           >
             {optionList}

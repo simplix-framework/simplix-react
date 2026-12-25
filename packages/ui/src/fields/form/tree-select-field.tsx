@@ -12,6 +12,7 @@ import { cn } from "../../utils/cn";
 import { fieldClearButtonStyle } from "../shared/field-parts.style";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
 import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
 import {
@@ -24,7 +25,7 @@ import {
   treeSelectValueStyle,
 } from "./tree-select-field.style";
 import { TreeNodeName } from "./tree-node-name";
-import { isBranchNode, soleRootId, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, soleRootId, treeNodeCount, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
@@ -343,6 +344,7 @@ export function TreeSelectField<T>({
       { withDescendants: true },
     );
   }, [treeData, search, named, idField, childrenField]);
+  const foundCount = useMemo(() => treeNodeCount(filteredData, childrenField), [filteredData, childrenField]);
 
   // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
   // several roots the tree stands closed and the reader chooses which to open.
@@ -435,6 +437,7 @@ export function TreeSelectField<T>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={label || t("field.optionList")}
             onOpenAutoFocus={focusSearchUnlessTouch}
           >
             <Stack gap="none" onKeyDown={treeKeyDown} {...partAttributes(comboboxPanelStyle, {})}>
@@ -443,6 +446,7 @@ export function TreeSelectField<T>({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("tree.searchPlaceholder")}
+                aria-label={label ? t("field.searchIn", { label }) : t("tree.searchPlaceholder")}
                 {...partAttributes(comboboxSearchStyle, {})}
               />
               <div className="max-h-60 overflow-y-auto">
@@ -479,6 +483,7 @@ export function TreeSelectField<T>({
                   ))
                 )}
               </div>
+              <SearchedListStatus query={search} count={foundCount} none={t("list.noResults")} unanswered={isLoading || unread !== undefined} />
               {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
             </Stack>
           </PopoverContent>

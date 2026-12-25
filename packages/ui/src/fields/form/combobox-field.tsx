@@ -23,6 +23,8 @@ import {
 import { FieldWrapper } from "../shared/field-wrapper";
 import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { usePointerMoved } from "../../utils/use-pointer-moved";
 
 
 /** Props for the {@link ComboboxField} form component. */
@@ -118,6 +120,9 @@ export function ComboboxField<T extends string = string>({
   const selectPlaceholder = placeholder ?? t("field.selectOption");
   const searchPlaceholder = t("field.searchOption");
   const noResultsMessage = emptyMessage ?? t("field.noResults");
+  // The open panel lies outside the field, so it says itself whose list it is.
+  const listName = label || t("field.optionList");
+  const pointerMoved = usePointerMoved();
 
   const listedOption = useMemo(
     () => options.find((o) => o.value === value),
@@ -137,14 +142,26 @@ export function ComboboxField<T extends string = string>({
     return options.filter((o) => o.label.toLowerCase().includes(lower));
   }, [options, query, serverSearch]);
 
+  // The rows a caller's search has not answered yet: those that stood when the last key was typed.
+  // They go on standing until the caller hands others or says that it is loading.
+  const [awaited, setAwaited] = useState<typeof options | null>(null);
+  if (awaited !== null && (loading || awaited !== options)) setAwaited(null);
+  const unanswered = loading || unread !== undefined || awaited === options;
+
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const q = e.target.value;
       setQuery(q);
+      if (serverSearch) setAwaited(options);
       onSearch?.(q);
     },
-    [onSearch],
+    [onSearch, serverSearch, options],
   );
+
+  function emptySearch() {
+    setQuery("");
+    setAwaited(null);
+  }
 
   // A field that collects several values keeps its list open: the reader came to pick more than one.
   const collects = picked !== undefined;
@@ -153,7 +170,7 @@ export function ComboboxField<T extends string = string>({
   function handleSelect(optValue: T) {
     onChange(optValue);
     if (collects) return;
-    setQuery("");
+    emptySearch();
     setOpen(false);
   }
 
@@ -192,7 +209,7 @@ export function ComboboxField<T extends string = string>({
 
   function handleClear() {
     onChange(null);
-    setQuery("");
+    emptySearch();
     if (serverSearch) onSearch?.("");
   }
 
@@ -220,7 +237,7 @@ export function ComboboxField<T extends string = string>({
             if (closed) return;
             setOpen(v);
             if (!v) {
-              setQuery("");
+              emptySearch();
               // Server-search callers hold the query externally — reset it too so a
               // re-open starts from the default result set, matching the empty input.
               if (serverSearch) onSearch?.("");
@@ -303,6 +320,7 @@ export function ComboboxField<T extends string = string>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={listName}
             // Opening puts the reader in the search box, so typing straight after the press narrows
             // the list instead of landing on the trigger.
             onOpenAutoFocus={(e) => {
@@ -313,6 +331,10 @@ export function ComboboxField<T extends string = string>({
             <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
               <Input
                 type="search"
+                role="combobox"
+                aria-label={label ? t("field.searchIn", { label }) : searchPlaceholder}
+                aria-expanded
+                aria-autocomplete="list"
                 value={query}
                 onChange={handleInputChange}
                 onKeyDown={handleInputKeyDown}
@@ -320,9 +342,9 @@ export function ComboboxField<T extends string = string>({
                 {...partAttributes(comboboxSearchStyle, {})}
                 autoFocus
                 aria-controls={listboxId}
-                aria-activedescendant={filtered.length > 0 ? `${listboxId}-${highlighted}` : undefined}
+                aria-activedescendant={!loading && filtered.length > 0 ? `${listboxId}-${highlighted}` : undefined}
               />
-              <ul className="max-h-60 overflow-y-auto" role="listbox" id={listboxId} ref={listRef} aria-multiselectable={collects || undefined}>
+              <ul className="max-h-60 overflow-y-auto" role="listbox" aria-label={listName} id={listboxId} ref={listRef} aria-multiselectable={collects || undefined}>
                 {loading && (
                   <li
                     className="flex items-center justify-center"
@@ -374,7 +396,9 @@ export function ComboboxField<T extends string = string>({
                       // types the next search without pressing the box again.
                       onMouseDown={collects ? (e) => e.preventDefault() : undefined}
                       onClick={() => handleSelect(opt.value)}
-                      onMouseEnter={() => setHighlighted(index)}
+                      onMouseMove={(e) => {
+                        if (pointerMoved(e)) setHighlighted(index);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           handleSelect(opt.value);
@@ -417,6 +441,7 @@ export function ComboboxField<T extends string = string>({
                     </li>
                   ))}
               </ul>
+              <SearchedListStatus query={query} count={filtered.length} none={noResultsMessage} unanswered={unanswered} />
               {!loading && unread === "failed" && <OptionsFailure onRetry={onRetry} />}
               {footer}
             </Stack>

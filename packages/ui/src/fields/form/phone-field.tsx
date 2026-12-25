@@ -101,10 +101,10 @@ export function PhoneField({
                 </svg>
               </button>
             </PopoverTrigger>
-            <PopoverContent flush className="w-72" align="start">
-              <Command filter={filterFn}>
+            <PopoverContent flush className="w-72" align="start" aria-label={t("field.selectCountry")}>
+              <Command filter={filterFn} label={t("field.searchCountry")}>
                 <CommandInput placeholder={t("field.searchCountry")} className="h-8" />
-                <CommandList className="max-h-50">
+                <CommandList className="max-h-50" label={t("field.selectCountry")}>
                   <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                   <CommandGroup>
                     {options.map((option) => (

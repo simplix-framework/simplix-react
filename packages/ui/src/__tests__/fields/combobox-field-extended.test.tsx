@@ -75,7 +75,7 @@ describe("ComboboxField (extended coverage)", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ban" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     fireEvent.click(opts[0]);
@@ -88,7 +88,7 @@ describe("ComboboxField (extended coverage)", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "zzz" } });
     // Should show i18n key "field.noResults" as placeholder
     expect(screen.getByText("field.noResults")).toBeDefined();

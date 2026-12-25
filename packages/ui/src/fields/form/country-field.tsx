@@ -151,10 +151,11 @@ export function CountryField({
               flush
             className="w-[var(--radix-popover-trigger-width)]"
               align="start"
+              aria-label={label || t("field.optionList")}
             >
-              <Command filter={filterFn}>
+              <Command filter={filterFn} label={label ? t("field.searchIn", { label }) : t("field.searchCountry")}>
                 <CommandInput placeholder={placeholder ?? t("field.searchCountry")} className="h-8" />
-                <CommandList className="max-h-50">
+                <CommandList className="max-h-50" label={label || undefined}>
                   <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                   <CommandGroup>
                     {options.map((option) => (

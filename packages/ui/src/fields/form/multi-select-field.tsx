@@ -21,6 +21,8 @@ import {
 } from "./multi-select-field.style";
 
 import { FieldWrapper } from "../shared/field-wrapper";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { usePointerMoved } from "../../utils/use-pointer-moved";
 
 
 /** Props for the {@link MultiSelectField} form component. */
@@ -84,6 +86,9 @@ export function MultiSelectField<T extends string = string>({
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLSpanElement>(null);
   const listboxId = useId();
+  const pointerMoved = usePointerMoved();
+  // The open panel lies outside the field, so it says itself whose list it is.
+  const listName = label || t("field.optionList");
 
   const filtered = useMemo(() => {
     if (!query) return options;
@@ -241,6 +246,7 @@ export function MultiSelectField<T extends string = string>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={listName}
             onOpenAutoFocus={(e) => e.preventDefault()}
             // The box is the anchor, not the trigger, so Radix reads a press on a
             // chip or on the input as an outside press. Keep those from dismissing.
@@ -253,7 +259,7 @@ export function MultiSelectField<T extends string = string>({
               role="listbox"
               ref={listRef}
               aria-multiselectable="true"
-              aria-labelledby={labelId}
+              aria-label={listName}
               id={listboxId}
               {...slotAttributes(multiSelectListStyle, {})}
             >
@@ -269,7 +275,9 @@ export function MultiSelectField<T extends string = string>({
                     key={opt.value}
                     id={`${listboxId}-${index}`}
                     data-highlighted={index === highlighted || undefined}
-                    onMouseEnter={() => setHighlighted(index)}
+                    onMouseMove={(e) => {
+                      if (pointerMoved(e)) setHighlighted(index);
+                    }}
                     role="option"
                     aria-selected={selected}
                     className="relative flex cursor-pointer select-none items-center"
@@ -312,6 +320,7 @@ export function MultiSelectField<T extends string = string>({
                 );
               })}
             </ul>
+            <SearchedListStatus query={query} count={filtered.length} none={noResultsMessage} />
           </PopoverContent>
         </Popover>
       )}

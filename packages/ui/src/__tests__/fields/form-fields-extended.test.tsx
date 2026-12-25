@@ -149,7 +149,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ban" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(1);
@@ -169,7 +169,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ap" } });
     expect(onSearch).toHaveBeenCalledWith("ap");
   });
@@ -201,7 +201,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "zzz" } });
     expect(screen.getByText("Nothing found")).toBeDefined();
   });

@@ -40,7 +40,7 @@ describe("ComboboxField — serverSearch prop", () => {
     );
     const trigger = screen.getByTestId("form-field-test").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     // Type "alp" — normally only "Alpha" would pass local filter
     fireEvent.change(searchInput, { target: { value: "alp" } });
     // All options should still be visible (server mode bypasses local filter)
@@ -120,7 +120,7 @@ describe("ComboboxField — serverSearch prop", () => {
     );
     const trigger = screen.getByTestId("form-field-test").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "alp" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Only "Alpha" should pass local filter

@@ -142,10 +142,11 @@ export function TimezoneField({
               flush
             className="w-[var(--radix-popover-trigger-width)]"
               align="start"
+              aria-label={label || t("field.optionList")}
             >
-              <Command filter={filterFn}>
+              <Command filter={filterFn} label={label ? t("field.searchIn", { label }) : t("field.searchTimezone")}>
                 <CommandInput placeholder={placeholder ?? t("field.searchTimezone")} className="h-8" />
-                <CommandList className="max-h-50">
+                <CommandList className="max-h-50" label={label || undefined}>
                   <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                   {[...groups.entries()].map(([region, opts]) => (
                     <CommandGroup key={region} heading={region}>

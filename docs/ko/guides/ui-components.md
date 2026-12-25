@@ -388,6 +388,8 @@ import { Button } from "@simplix-react/ui";
 
 이름만으로 구별하기 어려운 선택지에는 `description`을 지정합니다. 열린 목록에서 레이블 아래에 한 문장으로 표시되고, 고른 뒤의 필드에는 레이블만 남습니다. `createEntitySearch`에서는 `getDescription`으로 레코드의 설명을 전달하며, 빈 문자열을 반환한 레코드에는 설명을 표시하지 않습니다.
 
+검색하는 필드에서 열린 목록은 필드 바깥에 그려지므로 필드의 `label`을 이름으로 직접 가집니다. 패널과 목록은 `label`, 검색란은 「{{label}} 검색」(`field.searchIn`)이 이름입니다. `label`이 없으면 이름이 「선택 목록」과 「검색...」뿐이므로, 화면에 필드 이름이 이미 있을 때도 `label`을 전달하고 `layout="hidden"`으로 숨기세요. 입력을 멈추면 스크린 리더가 목록에 남은 행의 수(`field.listedCount`)를 읽고, 남은 행이 없으면 목록에 표시된 안내(`emptyMessage`)를 읽습니다. `loading`이 켜져 있는 동안에는 아무것도 읽지 않습니다. 따라서 `serverSearch`로 서버에 묻는 필드는 목록이 입력한 검색어의 결과로 바뀔 때까지 `loading`을 켜 두어야 합니다. `Command`로 만든 목록에서는 `CommandList`가 같은 내용을 읽으며, 아직 결과가 아닌 목록에는 `aria-busy`를 지정합니다.
+
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 
 `FileField`와 `ImageField`의 파일 행은 편집하는 곳이 아니라 읽는 곳이므로 화면 언어를 따릅니다. 파일 설명은 화면 로케일의 설명을 표시합니다. 화면 로케일의 설명이 없으면 폼의 편집 언어(`selectedLanguage`)로 입력한 설명을 표시하므로, 편집 언어로만 입력한 설명도 행에 보입니다. 그 설명도 없으면 `languages` 순서에서 설명이 있는 첫 언어의 설명을 표시합니다. 파일을 업로드하는 동안에는 전송 구현이 진행률을 알리면 진행 막대 옆에 전송 비율과 전송한 크기를 표시합니다(「업로드 중 · 42% · 3.4 / 8 MB」). 업로드를 마칠 때까지 진행률을 알리지 않는 전송 구현에서는 「업로드 중」과 값 없이 움직이는 막대만 표시합니다.

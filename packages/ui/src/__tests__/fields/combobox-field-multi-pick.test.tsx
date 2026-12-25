@@ -84,7 +84,7 @@ describe("ComboboxField collecting several values (`picked`)", () => {
   it("keeps what was typed after a pick, so the same search yields the next pick", () => {
     render(<Collector />);
     open();
-    const search = screen.getByRole("searchbox") as HTMLInputElement;
+    const search = screen.getByRole("combobox") as HTMLInputElement;
     fireEvent.change(search, { target: { value: "b" } });
     expect(rows().map((row) => row.textContent)).toEqual(["Banana", "Blueberry"]);
     fireEvent.click(rows()[0]);
@@ -96,7 +96,7 @@ describe("ComboboxField collecting several values (`picked`)", () => {
     const onPick = vi.fn();
     render(<Collector onPick={onPick} fresh />);
     open();
-    const search = screen.getByRole("searchbox");
+    const search = screen.getByRole("combobox");
     fireEvent.keyDown(search, { key: "ArrowDown" });
     fireEvent.keyDown(search, { key: "ArrowDown" });
     fireEvent.keyDown(search, { key: "Enter" });
@@ -113,7 +113,7 @@ describe("ComboboxField collecting several values (`picked`)", () => {
     render(<Collector />);
     open();
     fireEvent.click(rows()[0]);
-    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 

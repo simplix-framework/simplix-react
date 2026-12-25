@@ -59,3 +59,8 @@ export function pickableItemIds<T>(item: T, idField: string, childrenField: stri
   }
   return childrenOf(item, childrenField).flatMap((child) => pickableItemIds(child, idField, childrenField, rules));
 }
+
+/** How many nodes a tree holds, the branches included: the rows a search leaves, which it draws open. */
+export function treeNodeCount<T>(items: readonly T[], childrenField: string): number {
+  return items.reduce((count, item) => count + 1 + treeNodeCount(childrenOf(item, childrenField), childrenField), 0);
+}

@@ -12,6 +12,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
 import { OptionsFailure } from "./options-failure";
 import { multiSelectChipStyle, multiSelectChipsStyle, multiSelectRemoveStyle } from "./multi-select-field.style";
 import {
@@ -29,7 +30,7 @@ import {
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
 import { TreeNodeName } from "./tree-node-name";
-import { isBranchNode, pickableItemIds, soleRootId, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, pickableItemIds, soleRootId, treeNodeCount, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
@@ -514,6 +515,7 @@ export function TreeMultiSelectField<T>({
       { withDescendants: true },
     );
   }, [treeData, search, named, idField, childrenField]);
+  const foundCount = useMemo(() => treeNodeCount(filteredData, childrenField), [filteredData, childrenField]);
 
   // The branches above the node the reader came for, from the root down; none when it is not in the tree.
   const revealPath = useMemo(() => {
@@ -735,6 +737,7 @@ export function TreeMultiSelectField<T>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={label || t("field.optionList")}
             onOpenAutoFocus={focusSearchUnlessTouch}
             // The box is the anchor, not the trigger, so Radix reads a press on a
             // chip as an outside press. Keep those from dismissing.
@@ -748,6 +751,7 @@ export function TreeMultiSelectField<T>({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("tree.searchPlaceholder")}
+                aria-label={label ? t("field.searchIn", { label }) : t("tree.searchPlaceholder")}
                 {...partAttributes(comboboxSearchStyle, {})}
               />
               <div className="max-h-60 overflow-y-auto">
@@ -784,6 +788,7 @@ export function TreeMultiSelectField<T>({
                   ))
                 )}
               </div>
+              <SearchedListStatus query={search} count={foundCount} none={t("list.noResults")} unanswered={isLoading || unread !== undefined} />
               {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
               {maxCount != null && (
                 <div

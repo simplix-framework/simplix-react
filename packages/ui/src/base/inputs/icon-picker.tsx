@@ -13,6 +13,7 @@ import {
 import { useLocale } from "@simplix-react/i18n/react";
 import { MagnifyingGlassIcon, XIcon } from "../../crud/shared/icons";
 import { Input } from "./input";
+import { SearchedListStatus } from "./searched-list-status";
 import {
   Popover,
   PopoverContent,
@@ -381,6 +382,7 @@ const IconPicker = forwardRef<
         </PopoverTrigger>
         <PopoverContent
           className="w-140 max-w-[calc(100vw-32px)]"
+          aria-label={triggerPlaceholder || locale.triggerPlaceholder}
           {...partAttributes(iconPickerPopoverStyle, {})}
         >
           <div className="relative" {...slotAttributes(iconPickerSearchStyle, {})}>
@@ -487,6 +489,7 @@ const IconPicker = forwardRef<
               )}
             </div>
           </div>
+          <SearchedListStatus query={search} count={filteredIcons.length} none={locale.noIconsFound} unanswered={isLoadingIcons} />
           {/* Footer */}
           <div
           className="flex items-center justify-between"
