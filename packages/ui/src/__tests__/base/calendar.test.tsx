@@ -300,3 +300,39 @@ describe("the days a caller closes or marks", () => {
     expect(onSelectRange).toHaveBeenLastCalledWith({ from: new Date(2024, 0, 5), to: new Date(2024, 0, 9) });
   });
 });
+
+describe("the arrow keys of a calendar", () => {
+  const press = (key: string, init = {}) => fireEvent.keyDown(document.activeElement as Element, { key, ...init });
+  const focused = () => document.activeElement?.getAttribute("aria-label");
+
+  it("move the focus by a day and by a week, into another month too, and choose nothing", () => {
+    const onSelect = vi.fn();
+    render(<Calendar selected={new Date(2024, 0, 3)} onSelect={onSelect} />);
+    screen.getByText("3").focus();
+    press("ArrowRight");
+    expect(focused()).toBe("Thursday, January 4, 2024");
+    press("ArrowUp");
+    expect(focused()).toBe("Thursday, December 28, 2023");
+    press("ArrowDown");
+    press("ArrowLeft");
+    expect(focused()).toBe("Wednesday, January 3, 2024");
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("stop at the bounds, and reach a closed day for its reason to be read", () => {
+    render(<Calendar selected={new Date(2024, 0, 9)} minDate={new Date(2024, 0, 8)} dayState={(date) => (date.getDate() === 8 ? { disabled: true, reason: "Closed" } : undefined)} />);
+    screen.getByText("9").focus();
+    press("ArrowLeft");
+    expect(focused()).toBe("Monday, January 8, 2024, Closed");
+    press("ArrowLeft");
+    press("ArrowUp");
+    expect(focused()).toBe("Monday, January 8, 2024, Closed");
+  });
+
+  it("leave a shortcut of the browser alone", () => {
+    render(<Calendar selected={new Date(2024, 0, 9)} />);
+    screen.getByText("9").focus();
+    expect(press("ArrowLeft", { altKey: true })).toBe(true);
+    expect(focused()).toBe("Tuesday, January 9, 2024");
+  });
+});

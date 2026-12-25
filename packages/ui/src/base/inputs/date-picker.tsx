@@ -133,7 +133,8 @@ export interface DatePickerProps {
   /**
    * Whether the calendar is open, for a caller that closes it itself: a screen whose back closes the
    * calendar. The caller keeps what {@link DatePickerProps.onOpenChange} says, since the press that opens
-   * the calendar is what begins its draft. Left out, the picker holds it.
+   * the calendar is what sets the month it opens on and begins the draft of a time. Left out, the picker
+   * holds it.
    */
   open?: boolean;
   /** Called with every opening and closing the reader asks for, whoever holds {@link DatePickerProps.open}. */
@@ -142,14 +143,17 @@ export interface DatePickerProps {
 
 /**
  * Standalone date picker with a popover calendar and month/year dropdowns.
- * With {@link DatePickerProps.showTime} it also renders an hour/minute
- * spinner input row (with AM/PM toggle) whose fields drop scrollable
- * option lists open on focus.
  *
- * The calendar and time inputs edit a pending draft: a pick reaches
- * {@link DatePickerProps.onChange} only when the user presses Select, and
- * Close (or an outside click) discards it. The trigger's clear button still
- * clears the field immediately.
+ * A day alone is chosen by the press: it reaches {@link DatePickerProps.onChange} and the calendar
+ * closes. The day already chosen closes it and calls nothing. The arrow keys move between the days,
+ * and Enter or Space chooses. Close, Escape and an outside click leave the field as it is.
+ *
+ * With {@link DatePickerProps.showTime} it also renders an hour/minute spinner input row (with AM/PM
+ * toggle) whose boxes drop a scrollable option list open on a press, an arrow key or typing. The
+ * calendar and the time then edit a pending draft: it reaches {@link DatePickerProps.onChange} only
+ * when the user presses Select, and Close, Escape or an outside click discards it.
+ *
+ * The trigger's clear button clears the field immediately.
  *
  * @example
  * ```tsx
@@ -216,9 +220,9 @@ export function DatePicker({
     },
     [onOpenChange],
   );
-  // Draft holds the pending selection inside the popover. It is copied to the
-  // field (via onChange) only when the user presses Select; closing via Close
-  // or an outside click discards it.
+  // With a time, the draft holds the pending selection inside the popover: it is copied to the field
+  // (via onChange) only when the user presses Select, and closing in any other way discards it. A day
+  // alone has no draft, since its press is the choice.
   const [draft, setDraft] = useState<Date | undefined>(value);
   const [viewMonth, setViewMonth] = useState<Date>(() => value ?? defaultView());
   const [hours, setHours] = useState(() => value?.getHours() ?? 0);
@@ -229,8 +233,8 @@ export function DatePicker({
   const handleOpenChange = useCallback(
     (next: boolean) => {
       if (next) {
-        // With no committed value, pre-select today so the calendar opens with
-        // the current date highlighted and Select immediately enabled.
+        // With no committed value, the calendar opens on today's month. With a time today is pre-selected
+        // as well, so Select is enabled at once.
         const initialDraft = value ?? defaultDraft();
         setDraft(initialDraft);
         setHours(value?.getHours() ?? 0);
@@ -271,10 +275,18 @@ export function DatePicker({
     setViewMonth((prev) => new Date(prev.getFullYear(), parseInt(monthIndex), 1));
   }, []);
 
-  const handleSelect = useCallback((date: Date) => {
-    // Stage the pick; it reaches the field only when Select is pressed.
-    setDraft(date);
-  }, []);
+  const handleSelect = useCallback(
+    (date: Date) => {
+      if (showTime) {
+        // Stage the pick: its time is still to be judged, and Select hands both over.
+        setDraft(date);
+        return;
+      }
+      if (!value || !isSameDay(date, value)) onChange(date);
+      setOpen(false);
+    },
+    [showTime, value, onChange, setOpen],
+  );
 
   const commitTime = useCallback((h24: number, m: number) => {
     setHours(h24);
@@ -291,18 +303,15 @@ export function DatePicker({
     setMinutes(now.getMinutes());
   }, [minDate, maxDate, defaultView]);
 
-  // Commit the draft to the field and close.
+  // Commit the draft of a day and a time to the field and close.
   const handleCommit = useCallback(() => {
     if (!draft) {
       setOpen(false);
       return;
     }
-    const next = showTime
-      ? clampToRange(withTime(draft, hours, minutes), minDate, maxDate)
-      : draft;
-    onChange(next);
+    onChange(clampToRange(withTime(draft, hours, minutes), minDate, maxDate));
     setOpen(false);
-  }, [draft, showTime, hours, minutes, minDate, maxDate, onChange, setOpen]);
+  }, [draft, hours, minutes, minDate, maxDate, onChange, setOpen]);
 
   const handleClear = useCallback(
     (e: React.MouseEvent) => {
@@ -435,7 +444,7 @@ export function DatePicker({
           {/* Calendar (header hidden: we provide our own) */}
           <Calendar
             mode="single"
-            selected={draft}
+            selected={showTime ? draft : value}
             onSelect={handleSelect}
             month={viewMonth}
             onMonthChange={setViewMonth}
@@ -464,7 +473,7 @@ export function DatePicker({
           {displayZone && (
             <div {...slotAttributes(datePickerZoneStyle, {})}>{displayZoneLabel ?? displayZone}</div>
           )}
-          {/* Footer: optional Now, plus explicit Close (discard) / Select (commit) */}
+          {/* Footer: Close, and with a time Now and Select (commit) */}
           <div
             className="flex items-center justify-between"
             {...slotAttributes(datePickerFooterStyle, {})}
@@ -491,16 +500,18 @@ export function DatePicker({
               >
                 {t("common.close")}
               </button>
-              <button
-                type="button"
-                onClick={handleCommit}
-                // The day already stored is kept even where it was closed since: the reader may be changing its time alone.
-                disabled={!draft || (isClosed(draft) && !(value && isSameDay(draft, value)))}
-                className="inline-flex h-7 items-center disabled:cursor-not-allowed"
-                {...slotAttributes(datePickerActionStyle, { kind: "select" })}
-              >
-                {t("common.select")}
-              </button>
+              {showTime && (
+                <button
+                  type="button"
+                  onClick={handleCommit}
+                  // The day already stored is kept even where it was closed since: the reader may be changing its time alone.
+                  disabled={!draft || (isClosed(draft) && !(value && isSameDay(draft, value)))}
+                  className="inline-flex h-7 items-center disabled:cursor-not-allowed"
+                  {...slotAttributes(datePickerActionStyle, { kind: "select" })}
+                >
+                  {t("common.select")}
+                </button>
+              )}
             </div>
           </div>
         </div>

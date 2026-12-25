@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, forwardRef, useMemo, useState } from "react";
+import { type ComponentPropsWithRef, forwardRef, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
@@ -70,6 +70,9 @@ export interface CalendarProps
   /** Hide month/year header row. */
   hideHeader?: boolean;
 }
+
+/** How many days each arrow key moves the focus by. */
+const DAYS_OF_ARROW: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 function getWeekdayNames(locale?: string): string[] {
   const formatter = new Intl.DateTimeFormat(locale, { weekday: "short" });
@@ -285,6 +288,15 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const [rangeStart, setRangeStart] = useState<Date | undefined>(undefined);
     const [hoveredDate, setHoveredDate] = useState<Date | undefined>(undefined);
 
+    // The day an arrow key moved to. Its button may stand in a month that is drawn only with the next render.
+    const movedTo = useRef<Date | undefined>(undefined);
+    const dayButtons = useRef(new Map<number, HTMLButtonElement>());
+    useEffect(() => {
+      if (!movedTo.current) return;
+      dayButtons.current.get(movedTo.current.getTime())?.focus();
+      movedTo.current = undefined;
+    });
+
     const weekdayNames = useMemo(() => getWeekdayNames(locale), [locale]);
     // The accessible name of a day that carries a reason: its number alone would read as "25, holiday".
     const longDay = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full" }), [locale]);
@@ -337,6 +349,22 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
           setRangeStart(undefined);
         }
       }
+    }
+
+    // An arrow key moves the focus and chooses nothing: a day is chosen by Enter, Space or a press.
+    function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: Date) {
+      const step = DAYS_OF_ARROW[event.key];
+      if (step === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + step);
+      if (isDateDisabled(next, minDate, maxDate)) return;
+      const shown = dayButtons.current.get(next.getTime());
+      if (shown) {
+        shown.focus();
+        return;
+      }
+      movedTo.current = next;
+      navigateMonth(Math.sign(step));
     }
 
     function handleMonthSelect(range: DateRange) {
@@ -518,7 +546,12 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         // The bare number says neither the weekday nor the month of the day it stands for.
                         aria-label={state ? `${longDay.format(date)}, ${state.reason}` : longDay.format(date)}
                         title={state?.reason}
+                        ref={(button) => {
+                          if (button) dayButtons.current.set(date.getTime(), button);
+                          else dayButtons.current.delete(date.getTime());
+                        }}
                         onClick={closed ? undefined : () => handleDayClick(date)}
+                        onKeyDown={(event) => handleDayKeyDown(event, date)}
                         onMouseEnter={mode === "week" ? () => setHoveredDate(date) : undefined}
                         onMouseLeave={mode === "week" ? () => setHoveredDate(undefined) : undefined}
                         className="relative flex h-11 w-full items-center justify-center disabled:pointer-events-none md:h-9"
