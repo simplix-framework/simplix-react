@@ -163,15 +163,38 @@ describe("SignaturePad, drawn", () => {
     expect(onChange).toHaveBeenLastCalledWith("data:lines-1");
   });
 
-  it("draws one finger at a time, and takes a new touch after one that never ended", () => {
+  it("follows the touch that signs and leaves out the hand that rests, whichever came first", () => {
+    const onChange = vi.fn();
+    render(<SignaturePad mode="drawn" onChange={onChange} />);
+    // The hand first, moving a little, then the finger.
+    pointer("pointerDown", 300, 150);
+    pointer("pointerMove", 304, 152);
+    pointer("pointerDown", 60, 40, 2);
+    pointer("pointerMove", 90, 60, 2);
+    pointer("pointerMove", 330, 158);
+    expect(lines).toEqual([{ from: [60, 40], to: [90, 60] }]);
+    pointer("pointerUp", 90, 60, 2);
+    expect(onChange).toHaveBeenLastCalledWith("data:lines-1");
+    // The hand still rests, and the next stroke of the finger is drawn.
+    pointer("pointerDown", 100, 40, 3);
+    pointer("pointerMove", 140, 60, 3);
+    pointer("pointerUp", 140, 60, 3);
+    expect(lines).toHaveLength(2);
+    // The finger first, then the hand.
+    pointer("pointerDown", 20, 20);
+    pointer("pointerDown", 300, 150, 4);
+    pointer("pointerMove", 302, 150, 4);
+    pointer("pointerMove", 50, 30);
+    pointer("pointerMove", 330, 150, 4);
+    expect(lines.slice(2)).toEqual([{ from: [20, 20], to: [50, 30] }]);
+  });
+
+  it("takes a new touch after one whose end it was not told of", () => {
     render(<SignaturePad mode="drawn" />);
     pointer("pointerDown", 60, 40);
-    pointer("pointerDown", 300, 10, 2);
-    pointer("pointerMove", 310, 20, 2);
-    pointer("pointerMove", 70, 50);
-    expect(lines).toEqual([{ from: [60, 40], to: [70, 50] }]);
-    draw([[200, 40], [210, 50]]);
-    expect(lines.at(-1)).toEqual({ from: [200, 40], to: [210, 50] });
+    pointer("pointerMove", 90, 50);
+    draw([[200, 40], [230, 50]]);
+    expect(lines.at(-1)).toEqual({ from: [200, 40], to: [230, 50] });
   });
 
   it("takes a dot or a finger that slipped for no signature, until the ink reaches far enough", () => {

@@ -69,6 +69,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `SignaturePad` follows the touch that signs when a hand rests on the pad, whichever of the two came first.
 - `SignaturePad` gives no picture for a dot or a finger that slipped: the ink has to reach 16 pixels across or down.
 - `SignaturePad` follows its width. Its canvas was sized once, so a phone turned to the side to sign, or a resized window, drew the strokes away from the finger, and a stroke past the old width drew nothing and still gave a picture. The strokes stay where they were drawn, made smaller only where the new width would cut them.
 - The loading circle of `CrudDetail` is whole and clear of a row of tabs. It stood in the middle of the content, which is as low as its padding or its tabs until the record is read: it was cut above and below, or lay over the words of a tab. The content has a least height while it loads (`min-h-44`), and the circle stands at one distance from its top and in view over a record longer than the panel.

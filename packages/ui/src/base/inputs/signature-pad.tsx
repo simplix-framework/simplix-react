@@ -83,8 +83,13 @@ export function SignaturePad({
   const inkWidthRef = useRef(0);
   const scaleRef = useRef(1);
   const paintedWidthRef = useRef(0);
-  /** The pointer that draws. A second finger draws nothing beside it; a new first one takes over from one that never ended. */
-  const pointerRef = useRef<number | null>(null);
+  /**
+   * The touches on the pad, each with the stroke it draws. A hand rests on a phone while its finger signs, and
+   * either may come first: the touch whose stroke reaches far enough is the one that signs, and until it ends the
+   * others draw nothing.
+   */
+  const touchesRef = useRef(new Map<number, Stroke>());
+  const signingRef = useRef<number | null>(null);
 
   const name = mode === "typed" ? (typedName?.trim() ?? "") : null;
 
@@ -135,7 +140,8 @@ export function SignaturePad({
   const empty = useCallback(() => {
     strokesRef.current = [];
     inkWidthRef.current = 0;
-    pointerRef.current = null;
+    touchesRef.current.clear();
+    signingRef.current = null;
     paint();
     report();
   }, [paint, report]);
@@ -173,36 +179,58 @@ export function SignaturePad({
     inkWidthRef.current = Math.max(inkWidthRef.current, Math.min(point.x + STROKE_WIDTH, canvas.clientWidth / scaleRef.current));
   };
 
+  /** Takes back what every touch but the signing one drew. */
+  const dropOthers = (signing: number) => {
+    const others = [...touchesRef.current].filter(([id]) => id !== signing).map(([, stroke]) => stroke);
+    signingRef.current = signing;
+    touchesRef.current = new Map([...touchesRef.current].filter(([id]) => id === signing));
+    if (others.length === 0) return;
+    strokesRef.current = strokesRef.current.filter((stroke) => !others.includes(stroke));
+    const reach = Math.max(0, ...strokesRef.current.flat().map((point) => point.x + STROKE_WIDTH));
+    inkWidthRef.current = Math.min(inkWidthRef.current, reach);
+    paint();
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (disabled || mode !== "drawn" || (pointerRef.current !== null && !event.isPrimary)) return;
+    if (disabled || mode !== "drawn") return;
+    // A first touch comes when no other is left, whether or not the pad was told of their end.
+    if (event.isPrimary) {
+      touchesRef.current.clear();
+      signingRef.current = null;
+    }
+    if (signingRef.current !== null) return;
     const canvas = event.currentTarget;
     canvas.setPointerCapture(event.pointerId);
-    pointerRef.current = event.pointerId;
     // The width can have changed in the frame the observer has not told of yet.
     if (canvas.clientWidth !== paintedWidthRef.current) paint();
     const stroke: Stroke = [];
     addPoint(stroke, pointOf(event), canvas);
     strokesRef.current.push(stroke);
+    touchesRef.current.set(event.pointerId, stroke);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const stroke = strokesRef.current.at(-1);
-    if (pointerRef.current !== event.pointerId || !stroke) return;
+    const stroke = touchesRef.current.get(event.pointerId);
+    if (!stroke) return;
     const from = stroke[stroke.length - 1]!;
     const to = pointOf(event);
     addPoint(stroke, to, event.currentTarget);
     const context = event.currentTarget.getContext("2d");
-    if (!context) return;
-    context.beginPath();
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
-    context.stroke();
+    if (context) {
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.lineTo(to.x, to.y);
+      context.stroke();
+    }
+    if (signingRef.current === null && reachesFar([stroke])) dropOthers(event.pointerId);
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (pointerRef.current !== event.pointerId) return;
-    pointerRef.current = null;
-    if ((strokesRef.current.at(-1)?.length ?? 0) > 1) report();
+    const stroke = touchesRef.current.get(event.pointerId);
+    if (!stroke) return;
+    touchesRef.current.delete(event.pointerId);
+    if (signingRef.current === event.pointerId) signingRef.current = null;
+    if (stroke.length > 1) report();
   };
 
   return (
