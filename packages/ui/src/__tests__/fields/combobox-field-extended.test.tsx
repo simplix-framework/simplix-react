@@ -44,6 +44,18 @@ describe("ComboboxField (extended coverage)", () => {
     expect(drawnClasses(label as HTMLElement)).toContain("min-w-0");
   });
 
+  it("says what tells an option from the others under its label in the open list, and not on the field", () => {
+    render(
+      <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={[{ label: "Apple", value: "apple", description: "Sweet and crisp" }, { label: "Banana", value: "banana" }]} />,
+    );
+    const field = screen.getByTestId("form-field-fruit");
+    expect(field.textContent).not.toContain("Sweet and crisp");
+    fireEvent.click(field.querySelector("span[class]")!);
+    const opts = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(within(opts[0]!).getByText("Sweet and crisp").getAttribute("data-slot")).toBe("field-option-hint");
+    expect(opts[1]!.querySelector("[data-slot='field-option-hint']")).toBeNull();
+  });
+
   it("shows checkmark on selected option in listbox", () => {
     render(
       <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />,

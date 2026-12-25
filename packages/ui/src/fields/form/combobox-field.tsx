@@ -6,7 +6,7 @@ import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Stack } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
-import { fieldClearButtonStyle } from "../shared/field-parts.style";
+import { fieldClearButtonStyle, fieldOptionHintStyle } from "../shared/field-parts.style";
 import {
   comboboxCheckStyle,
   comboboxLabelStyle,
@@ -38,7 +38,8 @@ export interface ComboboxFieldProps<T extends string = string>
    * own toggle close the list. Omitted, the field holds one value and closes when it is picked.
    */
   picked?: readonly T[];
-  options: Array<{ label: string; value: T; icon?: React.ReactNode }>;
+  /** The choices. `description` is a sentence under the label in the open list, for choices a name alone does not tell apart. */
+  options: Array<{ label: string; value: T; icon?: React.ReactNode; description?: string }>;
   onSearch?: (query: string) => void;
   loading?: boolean;
   placeholder?: string;
@@ -378,7 +379,14 @@ export function ComboboxField<T extends string = string>({
                         {...slotAttributes(comboboxLabelStyle, {})}
                       >
                         {opt.icon}
-                        <span {...slotAttributes(comboboxOptionTextStyle, {})}>{opt.label}</span>
+                        <span {...slotAttributes(comboboxOptionTextStyle, {})}>
+                          {opt.label}
+                          {opt.description ? (
+                            <span className="block" {...slotAttributes(fieldOptionHintStyle, {})}>
+                              {opt.description}
+                            </span>
+                          ) : null}
+                        </span>
                       </span>
                       {/* Trailing check keeps every row's icon/label aligned to the same left edge. */}
                       {isPicked(opt.value) && (

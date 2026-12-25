@@ -385,6 +385,16 @@ function OrderSummary({ total, date }: { total: number; date: Date }) {
 }
 ```
 
+### 한 줄로 나열하는 이름의 구분 기호
+
+`listSeparator(locale)`은 여러 값을 한 줄에 나열할 때 사이에 넣을 구분 기호를 반환합니다. 일본어와 중국어에서는 `、`이고, 다른 언어에서는 쉼표와 공백입니다. 사용자가 읽는 이름, 레이블, 값을 `join`으로 이을 때 사용합니다. 프로그램이 다시 나누어 읽는 문자열에는 언어에 따라 바뀌지 않는 구분 기호를 사용합니다.
+
+```ts
+import { listSeparator } from "@simplix-react/i18n";
+
+const text = names.join(listSeparator(locale));
+```
+
 ### 도메인 번역과 엔티티 레이블
 
 도메인 패키지는 `registerDomainTranslations`로 필드와 열거형 레이블을 등록합니다. JSON의 최상위 키는 각각 `entity/<key>` 네임스페이스가 되고, `enums` 키는 `enums` 네임스페이스가 됩니다.

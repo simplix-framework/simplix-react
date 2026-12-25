@@ -43,6 +43,22 @@ describe("createEntitySearch", () => {
     expect(useList.mock.calls[0]?.[0]).toEqual({ "name.contains": undefined, page: 0, size: 20 });
   });
 
+  it("carries a sentence under the name for the rows that have one", () => {
+    const useSearch = createEntitySearch<Row, Params, ReturnType<typeof page>>({
+      useList: () => page([{ id: "1", name: "One" }, { id: "2", name: "Two" }, { id: "3", name: "Three" }]),
+      searchParams: () => ({ page: 0 }),
+      selectionParams: (value) => ({ "id.equals": value }),
+      getValue: (row) => row.id,
+      getLabel: (row) => row.name,
+      getDescription: (row) => (row.id === "1" ? " For a delivery " : row.id === "2" ? "" : null),
+    });
+    expect(renderHook(() => useSearch("")).result.current.options).toEqual([
+      { label: "One", value: "1", description: "For a delivery" },
+      { label: "Two", value: "2" },
+      { label: "Three", value: "3" },
+    ]);
+  });
+
   it("reads the picked row by its key alone, whatever the arg narrows the offer to", () => {
     const { useList, useSearch } = setup([{ id: "1", name: "One" }]);
     const { result } = renderHook(() => useSearch("9", { activeOnly: true }));

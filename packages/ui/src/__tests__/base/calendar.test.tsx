@@ -286,6 +286,8 @@ describe("the days a caller closes or marks", () => {
     const { container, rerender } = render(<Calendar month={JANUARY} dayState={dayState} />);
     const lines = () => [...container.querySelectorAll('[data-slot="calendar-legend"] li')].map((li) => li.textContent);
     expect(lines()).toEqual(["1 New Year's Day", "7, 14, 21 … Closed on Sundays", "10 Site tour"]);
+    rerender(<Calendar month={JANUARY} dayState={dayState} locale="ja" />);
+    expect(lines()[1]).toBe("7\u300114\u300121 \u2026 Closed on Sundays");
     rerender(<Calendar month={new Date(2024, 1, 1)} dayState={dayState} />);
     expect(lines()).toEqual([]);
   });

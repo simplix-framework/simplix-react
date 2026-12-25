@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, forwardRef, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { listSeparator } from "@simplix-react/i18n";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
@@ -138,6 +139,7 @@ const LEGEND_DAYS = 3;
 function legendOf(
   days: readonly (Date | null)[],
   dayState: CalendarProps["dayState"],
+  locale: string | undefined,
 ): { readonly reason: string; readonly days: string }[] {
   if (!dayState) return [];
   const byReason = new Map<string, number[]>();
@@ -147,7 +149,7 @@ function legendOf(
   }
   return [...byReason].map(([reason, dates]) => ({
     reason,
-    days: dates.slice(0, LEGEND_DAYS).join(", ") + (dates.length > LEGEND_DAYS ? " …" : ""),
+    days: dates.slice(0, LEGEND_DAYS).join(listSeparator(locale)) + (dates.length > LEGEND_DAYS ? " …" : ""),
   }));
 }
 
@@ -228,8 +230,8 @@ function MonthGrid({
  * The reasons under one month. It takes the width of the grid and wraps in it (`w-0 min-w-full`): a
  * long reason must not widen the calendar.
  */
-function CalendarLegend({ days, dayState }: { days: readonly (Date | null)[]; dayState: CalendarProps["dayState"] }) {
-  const lines = legendOf(days, dayState);
+function CalendarLegend({ days, dayState, locale }: { days: readonly (Date | null)[]; dayState: CalendarProps["dayState"]; locale?: string }) {
+  const lines = legendOf(days, dayState, locale);
   if (lines.length === 0) return null;
   return (
     // Every day tells its own reason to assistive technology already.
@@ -579,7 +581,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                     );
                   })}
                 </div>
-                <CalendarLegend days={days} dayState={dayState} />
+                <CalendarLegend days={days} dayState={dayState} locale={locale} />
               </div>
             ))}
           </div>

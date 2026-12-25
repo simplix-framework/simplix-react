@@ -364,6 +364,8 @@ import { Button } from "@simplix-react/ui";
 
 `ComboboxField`는 값 하나를 받고, 값을 고르면 목록을 닫습니다. 값을 여러 개 모으는 필드는 지금까지 고른 값을 `picked`로 전달합니다. 이때 목록은 값을 골라도 닫히지 않고 입력한 검색어도 그대로 두며, 고른 행에 체크 표시를 합니다. 고른 행을 다시 누르면 `onChange`로 그 값을 한 번 더 전달하므로, 호출하는 쪽에서 처음 누를 때 값을 추가하고 다시 누를 때 뺍니다. 목록은 Esc 키, 바깥 클릭, 필드의 여닫기 버튼으로 닫습니다. 이런 필드는 `value`를 `null`로 두고, 고른 값은 호출하는 쪽에서 필드 아래의 칩이나 표로 표시합니다.
 
+이름만으로 구별하기 어려운 선택지에는 `description`을 지정합니다. 열린 목록에서 레이블 아래에 한 문장으로 표시되고, 고른 뒤의 필드에는 레이블만 남습니다. `createEntitySearch`에서는 `getDescription`으로 레코드의 설명을 전달하며, 빈 문자열을 반환한 레코드에는 설명을 표시하지 않습니다.
+
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 
 `FileField`와 `ImageField`의 파일 행은 편집하는 곳이 아니라 읽는 곳이므로 화면 언어를 따릅니다. 파일 설명은 화면 로케일의 설명을 표시합니다. 화면 로케일의 설명이 없으면 폼의 편집 언어(`selectedLanguage`)로 입력한 설명을 표시하므로, 편집 언어로만 입력한 설명도 행에 보입니다. 그 설명도 없으면 `languages` 순서에서 설명이 있는 첫 언어의 설명을 표시합니다. 파일을 업로드하는 동안에는 전송 구현이 진행률을 알리면 진행 막대 옆에 전송 비율과 전송한 크기를 표시합니다(「업로드 중 · 42% · 3.4 / 8 MB」). 업로드를 마칠 때까지 진행률을 알리지 않는 전송 구현에서는 「업로드 중」과 값 없이 움직이는 막대만 표시합니다.

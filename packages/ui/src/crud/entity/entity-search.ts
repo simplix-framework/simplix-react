@@ -70,6 +70,8 @@ export interface EntitySearchConfig<
   getValue: (item: TItem) => string | undefined;
   /** Display label per row; receives the caller arg so it can add discriminators. */
   getLabel: (item: TItem, arg: TArg) => string;
+  /** A sentence under the name in the open list, for records a name alone does not tell apart; empty draws none. */
+  getDescription?: (item: TItem, arg: TArg) => string | null | undefined;
   /** Optional row predicate (exclude-self, active-only). */
   filter?: (item: TItem, arg: TArg) => boolean;
   /**
@@ -154,10 +156,10 @@ export function createEntitySearch<
     const selectedRow = selectionQuery.data?.content?.[0];
 
     const options = useMemo<EntityOption[]>(() => {
-      const base = rows.map((item) => ({
-        label: cfg.getLabel(item, a),
-        value: cfg.getValue(item)!,
-      }));
+      const base = rows.map((item): EntityOption => {
+        const description = cfg.getDescription?.(item, a)?.trim();
+        return { label: cfg.getLabel(item, a), value: cfg.getValue(item)!, ...(description ? { description } : {}) };
+      });
       if (value && !selectedInRows) {
         base.unshift({
           label: selectedRow ? cfg.getLabel(selectedRow, a) : shortEntityId(value),

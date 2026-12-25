@@ -385,6 +385,16 @@ function OrderSummary({ total, date }: { total: number; date: Date }) {
 }
 ```
 
+### Joining Names in One Line
+
+`listSeparator(locale)` answers what stands between the members of a list written in one line: "、" in Japanese and Chinese, a comma and a space elsewhere. Hand it to `join` for names, labels and values a person reads, and keep a fixed separator in a text a program takes apart again:
+
+```ts
+import { listSeparator } from "@simplix-react/i18n";
+
+const text = names.join(listSeparator(locale));
+```
+
 ### Domain Translations and Entity Labels
 
 A domain package registers its field and enum labels with `registerDomainTranslations`. Each top-level key of the JSON becomes the namespace `entity/<key>`, and the key `enums` becomes the namespace `enums`:

@@ -1,4 +1,5 @@
 import { type ComponentType, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { listSeparator } from "@simplix-react/i18n";
 import { useLocale, useTranslation } from "@simplix-react/i18n/react";
 
 import type { DateRange } from "../../base/controls/calendar";
@@ -416,7 +417,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
                   def.options.find((o) => o.value === v)?.label ??
                   v,
               )
-              .join(", ");
+              .join(listSeparator(locale));
           }
           return t("list.selected", { count: val.length });
         }
@@ -424,13 +425,13 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
           const val = vals[getFilterKey(def)] as string[];
           if (val.length <= 2) {
             const displayNames = new Intl.DisplayNames([locale], { type: "region" });
-            return val.map((v) => displayNames.of(v) ?? v).join(", ");
+            return val.map((v) => displayNames.of(v) ?? v).join(listSeparator(locale));
           }
           return t("list.selected", { count: val.length });
         }
         case "timezone": {
           const val = vals[getFilterKey(def)] as string[];
-          if (val.length <= 2) return val.join(", ");
+          if (val.length <= 2) return val.join(listSeparator(locale));
           return t("list.selected", { count: val.length });
         }
         case "toggle": {
@@ -1018,6 +1019,7 @@ function FacetedFormField({
 }) {
   const { Button, Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Label, Popover, PopoverTrigger, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const key = makeFilterKey(def.field, SearchOperator.IN);
   const rawValue = state.values[key];
@@ -1175,7 +1177,7 @@ function FacetedFormField({
                 className="flex-1 truncate"
                 {...slotAttributes(crudFilterBarDropdownValueStyle, { empty: selectedValues.size === 0 })}
               >
-                {selectedValues.size > 0 ? selectedLabels.join(", ") : t("field.selectOption")}
+                {selectedValues.size > 0 ? selectedLabels.join(listSeparator(locale)) : t("field.selectOption")}
               </span>
               <FieldChevron />
             </button>

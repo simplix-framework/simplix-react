@@ -88,6 +88,24 @@ export const WithDescription: Story = {
   },
 };
 
+/** A sentence under each label of the open list, for choices a name alone does not tell apart. */
+export const WithOptionDescriptions: Story = {
+  render: (args) => {
+    const [value, setValue] = React.useState<string | null>(args.value ?? null);
+    return <FormFields.ComboboxField {...args} value={value} onChange={setValue} />;
+  },
+  args: {
+    label: "Visit type",
+    value: null,
+    options: [
+      { label: "General visit", value: "general", description: "A meeting or a tour with a host" },
+      { label: "Contract work", value: "contract", description: "Work on site by a partner company" },
+      { label: "Delivery", value: "delivery" },
+    ],
+    placeholder: "Select a visit type",
+  },
+};
+
 export const Required: Story = {
   render: (args) => {
     const [value, setValue] = React.useState<string | null>(args.value ?? null);

@@ -11,6 +11,8 @@ import { adaptOrvalGet } from "@simplix-react/headless";
 export interface EntityOption {
   label: string;
   value: string;
+  /** What tells the record from the others of the list, in one sentence under its name; the picker draws it in the open list alone. */
+  description?: string;
 }
 
 /** How much of an id a fallback label keeps before it stops being readable. */
