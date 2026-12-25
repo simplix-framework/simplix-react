@@ -169,6 +169,7 @@ export {
   type ValidationFieldError,
   type ErrorCategory,
   type ServerErrorEvent,
+  type UnansweredRequest,
   getValidationErrors,
   getErrorMessage,
   serverMessage,
@@ -177,6 +178,7 @@ export {
   statusOnlyMessage,
   getErrorCode,
   getHttpStatus,
+  unansweredRequest,
   classifyError,
   createMutationErrorHandler,
 } from "./error-utils.js";

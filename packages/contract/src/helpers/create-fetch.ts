@@ -1,5 +1,6 @@
 import type { FetchFn } from "../types.js";
 import { ApiError } from "./api-error.js";
+import { fetchAnswer, sendsFile } from "./fetch-answer.js";
 
 export interface FetchContext {
   path: string;
@@ -49,10 +50,28 @@ export interface CreateFetchOptions {
    * ```
    */
   onError?: (context: FetchErrorContext & { body: unknown }) => void;
+
+  /**
+   * How many milliseconds a request waits for its answer, asked once for each request: first for the
+   * head, then for each further part of the body, so a slow answer that keeps arriving is never ended.
+   * A request that ran out of it is rejected with a {@link NoAnswerError} whose `timedOut` is true.
+   *
+   * <p>Left out, or answering `undefined`, a request waits as long as the browser does, which is one
+   * minute in Safari and several in Chrome: a device that left the network it asked on holds such a
+   * request. A request that sends a file (`FormData`, a `Blob`, a stream) is not asked for and has no limit.
+   *
+   * @example
+   * ```ts
+   * createFetch({
+   *   answerWithin: ({ method, path }) => (path.endsWith("/download") ? undefined : method === "GET" ? 15_000 : 30_000),
+   * });
+   * ```
+   */
+  answerWithin?: (context: FetchContext) => number | undefined;
 }
 
 export function createFetch(options: CreateFetchOptions = {}): FetchFn {
-  const { baseUrl = "", getToken, transformResponse, onError } = options;
+  const { baseUrl = "", getToken, transformResponse, onError, answerWithin } = options;
 
   return async function <T>(path: string, reqOptions?: RequestInit): Promise<T> {
     const fullUrl = path.startsWith("http") ? path : `${baseUrl}${path}`;
@@ -74,7 +93,8 @@ export function createFetch(options: CreateFetchOptions = {}): FetchFn {
       try { headers["X-Timezone"] = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* SSR or unsupported */ }
     }
 
-    const res = await fetch(fullUrl, { ...reqOptions, headers });
+    const waitMs = sendsFile(reqOptions?.body) ? undefined : answerWithin?.({ path, method });
+    const res = await fetchAnswer(fullUrl, { ...reqOptions, headers }, { path, method }, waitMs);
 
     if (!res.ok) {
       const text = await res.text();

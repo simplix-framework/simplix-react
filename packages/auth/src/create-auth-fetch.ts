@@ -37,6 +37,15 @@ function defaultIs401(error: unknown): boolean {
   return false;
 }
 
+/**
+ * The lost connection a refresh failed of, or `undefined` where the issuer answered or no refresh was
+ * possible. It names no request of the caller's: the one it sent was refused with a 401 and changed nothing.
+ */
+function refreshUnanswered(error: unknown): TypeError | undefined {
+  const lost = error instanceof Error && error.cause instanceof TypeError ? error.cause : error;
+  return lost instanceof TypeError ? new TypeError(lost.message, { cause: lost }) : undefined;
+}
+
 export function createAuthFetch(
   config: AuthConfig,
   baseFetchFn: FetchFn = defaultFetch,
@@ -82,6 +91,9 @@ export function createAuthFetch(
     try {
       await refreshManager.refresh();
     } catch (refreshError) {
+      // Nobody refused the session: the refresh token still stands, and the next request asks again.
+      const lost = refreshUnanswered(refreshError);
+      if (lost) throw lost;
       onRefreshFailure?.(
         refreshError instanceof Error
           ? refreshError

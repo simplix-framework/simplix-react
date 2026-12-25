@@ -129,6 +129,8 @@ export interface UseCrudListResult<T> {
   pagination: CrudListPagination;
   selection: CrudListSelection<T>;
   emptyReason: EmptyReason | null;
+  /** Reads the list again, for `onRetry` of `CrudList.Table`; absent where the list hook offers no `refetch`. */
+  retry?: () => void;
 }
 
 /**
@@ -444,6 +446,9 @@ export function useCrudList<T>(
     committedFilterValues,
   ]);
 
+  const { refetch } = queryResult;
+  const retry = useMemo(() => (refetch ? () => void refetch() : undefined), [refetch]);
+
   return {
     data: paginatedData,
     isLoading: queryResult.isLoading,
@@ -487,5 +492,6 @@ export function useCrudList<T>(
       isSelected,
     },
     emptyReason,
+    retry,
   };
 }

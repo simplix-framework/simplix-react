@@ -302,6 +302,30 @@ export function getHttpStatus(error: unknown): number | null {
   return null;
 }
 
+/** A request that met no answer, as the error it was rejected with names it. */
+export interface UnansweredRequest {
+  /** The request's address, as it was asked for. */
+  readonly path: string;
+  /** The request's method in capitals. */
+  readonly method: string;
+  /** The request ran out of its own time; otherwise the connection was lost. */
+  readonly timedOut: boolean;
+}
+
+/**
+ * The request a failure left without an answer, or `null` where the server answered or the failure
+ * names no request. What the reader is told depends on it: a read is simply asked again, a `PUT`, a
+ * `PATCH` or a `DELETE` may have been carried out and can be sent once more, and a `POST` sent once
+ * more may stand twice.
+ *
+ * @param error - Any caught error value; `createFetch` of `@simplix-react/contract` rejects with such a one (`NoAnswerError`).
+ */
+export function unansweredRequest(error: unknown): UnansweredRequest | null {
+  if (!(error instanceof TypeError) || getHttpStatus(error) !== null) return null;
+  const { path, method, timedOut } = error as Partial<UnansweredRequest>;
+  return typeof path === "string" && typeof method === "string" ? { path, method: method.toUpperCase(), timedOut: timedOut === true } : null;
+}
+
 /**
  * Classify an error into a structured {@link ServerErrorEvent}.
  *

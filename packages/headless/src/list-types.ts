@@ -32,6 +32,8 @@ export interface ListHookResult<T> {
    * state rather than an empty result.
    */
   failureCount?: number;
+  /** Reads the list again: React Query's `refetch`, offered beside the sentence of a failed read. */
+  refetch?: () => unknown;
 }
 
 /**

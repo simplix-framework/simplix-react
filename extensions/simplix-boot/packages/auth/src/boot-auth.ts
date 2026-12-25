@@ -35,7 +35,7 @@ export interface BootAuthOptions {
   onRefreshFailure?: (error: Error) => void;
   maxRetries?: number;
   /** Raw fetch options for non-Boot specs (401 retry included, Boot error handling excluded) */
-  rawFetchOptions?: { baseUrl?: string };
+  rawFetchOptions?: Pick<BootFetchOptions, "baseUrl" | "answerWithin">;
   /** Background token auto-refresh. Defaults to true. */
   autoSchedule?: boolean;
   /** Cross-tab logout/token sync and a cross-tab single-flight refresh. Defaults to true. */
@@ -196,6 +196,7 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
   if (options.rawFetchOptions) {
     const rawBaseFetch = createFetch({
       baseUrl: options.rawFetchOptions.baseUrl,
+      answerWithin: options.rawFetchOptions.answerWithin,
       getToken: () => store.get("access_token"),
     });
     rawAuthFetch = createAuthFetch(

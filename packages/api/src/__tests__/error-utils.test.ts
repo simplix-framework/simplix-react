@@ -12,6 +12,7 @@ import {
   isServerBreakdown,
   classifyError,
   createMutationErrorHandler,
+  unansweredRequest,
 } from "../index.js";
 
 describe("getValidationErrors", () => {
@@ -369,5 +370,21 @@ describe("createMutationErrorHandler", () => {
     const handler = createMutationErrorHandler({});
     // Should not throw
     handler(new Error("random"));
+  });
+});
+
+describe("unansweredRequest", () => {
+  const lost = (request: object) => Object.assign(new TypeError("Failed to fetch"), request);
+
+  it("names the request a lost connection or a time limit left without an answer", () => {
+    expect(unansweredRequest(lost({ path: "/items", method: "post", timedOut: true }))).toEqual({ path: "/items", method: "POST", timedOut: true });
+    expect(unansweredRequest(lost({ path: "/items/1", method: "PUT" }))).toEqual({ path: "/items/1", method: "PUT", timedOut: false });
+  });
+
+  it("is null where the server answered or the failure names no request", () => {
+    expect(unansweredRequest(new HttpError(504, "Gateway Timeout"))).toBeNull();
+    expect(unansweredRequest(new TypeError("Failed to fetch"))).toBeNull();
+    expect(unansweredRequest(new DOMException("aborted", "AbortError"))).toBeNull();
+    expect(unansweredRequest(null)).toBeNull();
   });
 });

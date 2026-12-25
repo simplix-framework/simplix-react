@@ -12,6 +12,7 @@ export { buildPath } from "./helpers/path-builder.js";
 export { ApiError, defaultFetch, configureDefaultFetch } from "./helpers/fetch.js";
 export { createFetch } from "./helpers/create-fetch.js";
 export type { CreateFetchOptions, FetchContext, FetchErrorContext } from "./helpers/create-fetch.js";
+export { NoAnswerError, type UnansweredRequest } from "./helpers/fetch-answer.js";
 export { camelToSnake } from "./helpers/case-transform.js";
 export { simpleQueryBuilder } from "./helpers/query-builders.js";
 export { extractPathParams, interpolatePath } from "./helpers/path-params.js";

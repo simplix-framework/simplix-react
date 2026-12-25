@@ -13,6 +13,9 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `createFetch` takes `answerWithin`, how many milliseconds a request waits for its answer, asked once for each request: for the head first and then for each further part of the body, so a slow answer that keeps arriving is never ended. A request nobody answers was held as long as the browser does, a minute in Safari and several in Chrome. A request that sends a file has no limit. `createBootHttpFetch`, and `fetchOptions` and `rawFetchOptions` of `createBootAuth`, pass it on.
+- `CrudList.Table` takes `onRetry`, drawn as a button under the sentence of a list whose read failed, and `useCrudList` answers `retry` for it, the `refetch` of the list's query. The sentence asked to try again later and the only way was to reload the page.
+- `NoAnswerError` (`@simplix-react/contract`), what `createFetch` rejects with where no answer came: the `TypeError` the browser gives for a lost connection, with the request's `path` and `method` and whether it ran out of its own time (`timedOut`). `unansweredRequest(error)` (`@simplix-react/api`) reads it, so a screen can tell a read that is simply asked again from a `POST` that may have been carried out.
 - `preloadPlateViewer()` (`@simplix-react/ui/plate-viewer`) loads the renderer of `PlateViewer` ahead of the first document, for a screen that knows one is about to be opened. It never rejects.
 - `FormFields.FileField` takes `onFailedCountChange`, told how many files stand in the field that could not be uploaded (`failedCount` of `useFileAttachment`): such a file is in the row and not in the value, so a form that is told nothing saves without it. A file being sent again is not counted.
 - `createLazyData(source)`: a module or a catalogue loaded by the first component that reads it and shared by every later one. A load that failed is not kept: it is asked for again while a component reads it.
@@ -33,6 +36,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- `createAuthFetch` ends no session because its token refresh met no answer: `onRefreshFailure` is not called and the request is rejected with a `TypeError`, a lost connection, so the next request asks for the refresh again. A phone that lost its network for a moment was signed out.
 - `PlateViewer` draws a busy placeholder (`role="status"`, `aria-busy="true"`) until its renderer has been fetched, where it drew nothing. A renderer that could not be fetched is asked for again while the viewer stands, and the words of the value are drawn without their formatting meanwhile; the failure was thrown and took the whole screen down.
 - `useCrudNavigation` leaves a new form (`mode=new`), for the record it made or for the list, in place of its history entry (`{ replace: true }`): Back from a record that was just created opens the list the reader came from, where it opened the form again, empty.
 - The reason a node of `TreeSelectField` or `TreeMultiSelectField` cannot be picked (`getDisabledReason`) stands in small text beside its name (slot `field-tree-reason`), where it was a tooltip no touch screen shows; the row is no longer dimmed as a whole, so the words stay legible. The cap and an empty folder keep their tooltip.

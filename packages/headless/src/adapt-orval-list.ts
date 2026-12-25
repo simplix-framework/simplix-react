@@ -16,6 +16,8 @@ export type OrvalListHookLike = (params?: any, options?: any) => {
   isPaused?: boolean;
   /** React Query consecutive failed attempts. Absent on non-React-Query hooks. */
   failureCount?: number;
+  /** React Query `refetch`. Absent on non-React-Query hooks. */
+  refetch?: () => unknown;
 };
 
 /**
@@ -103,6 +105,7 @@ export function adaptOrvalList<T>(
       error: query.error as Error | null,
       isPaused: query.isPaused,
       failureCount: query.failureCount,
+      refetch: query.refetch,
     };
   };
 }

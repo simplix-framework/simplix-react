@@ -149,8 +149,9 @@ const emptyReasonConfig = {
   "no-search": { icon: <MagnifyingGlassIcon />, tone: "muted", titleKey: "list.noSearchTitle", descKey: "list.noSearch" },
 } as const;
 
-function EmptyReasonCard({ reason, bordered = true }: { reason: Exclude<EmptyReason, "no-data">; bordered?: boolean }) {
+function EmptyReasonCard({ reason, bordered = true, onRetry }: { reason: Exclude<EmptyReason, "no-data">; bordered?: boolean; onRetry?: () => void }) {
   const { t } = useTranslation("simplix/ui");
+  const { Button } = useFlatUIComponents();
   const frame = useTableCardFrame();
   const config = emptyReasonConfig[reason];
   return (
@@ -160,6 +161,11 @@ function EmptyReasonCard({ reason, bordered = true }: { reason: Exclude<EmptyRea
       </div>
       <p {...slotAttributes(crudListReasonTitleStyle, {})}>{t(config.titleKey)}</p>
       <p className="max-w-sm" {...slotAttributes(crudListReasonDescriptionStyle, {})}>{t(config.descKey)}</p>
+      {onRetry && (reason === "error" || reason === "unavailable") ? (
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -678,6 +684,11 @@ export interface ListTableProps<T> {
   reorder?: ReorderConfig<T>;
   /** When set, displays an empty-state message inside the table body. */
   emptyReason?: EmptyReason | null;
+  /**
+   * Reads the list again: `retry` of {@link useCrudList}. A list whose read failed (`error`, `unavailable`)
+   * draws it as a button under its sentence; without it the reader is left to reload the page.
+   */
+  onRetry?: () => void;
   /** Rich empty state config for "no-data" reason. Replaces the entire table with a centered illustration. */
   emptyState?: ListEmptyStateConfig;
   /**
@@ -807,6 +818,7 @@ interface ReorderableTableProps<T> {
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
   emptyReason?: EmptyReason | null;
+  onRetry?: () => void;
   emptyState?: ListTableProps<T>["emptyState"];
   filteredEmptyState?: ListTableProps<T>["filteredEmptyState"];
   variant?: TableProps["variant"];
@@ -836,6 +848,7 @@ function ReorderableTable<T>({
   onRowClick,
   isLoading,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   variant,
@@ -955,7 +968,7 @@ function ReorderableTable<T>({
       return <EmptyState className="min-h-70" {...declared} />;
     }
     if (emptyReason !== "no-data") {
-      return <EmptyReasonCard reason={emptyReason} />;
+      return <EmptyReasonCard reason={emptyReason} onRetry={onRetry} />;
     }
     return (
       <div className="flex min-h-70 items-center justify-center" {...slotAttributes(crudListEmptyMessageStyle, {})}>
@@ -1017,6 +1030,7 @@ interface ReorderableCardListProps<T> {
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
   emptyReason?: EmptyReason | null;
+  onRetry?: () => void;
   emptyState?: ListTableProps<T>["emptyState"];
   filteredEmptyState?: ListTableProps<T>["filteredEmptyState"];
   density?: CardDensity;
@@ -1039,6 +1053,7 @@ function ReorderableCardList<T>({
   onRowClick,
   isLoading,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   density = "default",
@@ -1096,7 +1111,7 @@ function ReorderableCardList<T>({
       return <EmptyState className="min-h-70" {...declared} />;
     }
     if (emptyReason !== "no-data") {
-      return <EmptyReasonCard reason={emptyReason} />;
+      return <EmptyReasonCard reason={emptyReason} onRetry={onRetry} />;
     }
     return (
       <div className="flex min-h-70 items-center justify-center" {...slotAttributes(crudListEmptyMessageStyle, {})}>
@@ -1188,6 +1203,7 @@ function ListTable<T>({
   slots,
   reorder,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   rowClassName,
@@ -1694,7 +1710,7 @@ function ListTable<T>({
     if (emptyReason !== "no-data") {
       return (
         <div ref={containerRef} className={emptyBox}>
-          <EmptyReasonCard reason={emptyReason} bordered={!framed} />
+          <EmptyReasonCard reason={emptyReason} bordered={!framed} onRetry={onRetry} />
         </div>
       );
     }
@@ -1741,6 +1757,7 @@ function ListTable<T>({
                 onRowClick={onRowClick}
                 isLoading={isLoading}
                 emptyReason={emptyReason}
+                onRetry={onRetry}
                 emptyState={emptyState}
                 filteredEmptyState={filteredEmptyState}
                 density={density}
@@ -1858,6 +1875,7 @@ function ListTable<T>({
               onRowClick={onRowClick}
               isLoading={isLoading}
               emptyReason={emptyReason}
+              onRetry={onRetry}
               emptyState={emptyState}
               filteredEmptyState={filteredEmptyState}
               variant={variant}
