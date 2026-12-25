@@ -174,6 +174,15 @@ describe("SignaturePad, drawn", () => {
     expect(lines.at(-1)).toEqual({ from: [200, 40], to: [210, 50] });
   });
 
+  it("takes a dot or a finger that slipped for no signature, until the ink reaches far enough", () => {
+    const onChange = vi.fn();
+    render(<SignaturePad mode="drawn" onChange={onChange} />);
+    draw([[60, 40], [70, 45]]);
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    draw([[80, 40], [80, 45]]);
+    expect(onChange).toHaveBeenLastCalledWith("data:lines-2");
+  });
+
   it("gives nothing for a touch that drew no line, and nothing once it is cleared", () => {
     const onChange = vi.fn();
     render(<SignaturePad mode="drawn" onChange={onChange} />);

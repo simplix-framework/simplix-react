@@ -16,7 +16,7 @@ export interface SignaturePadProps {
   typedName?: string;
   /**
    * Fires with the captured signature as a PNG data URL, or `null` while the
-   * pad is empty (nothing drawn / blank typed name).
+   * pad holds none (nothing drawn, a dot alone, or a blank typed name).
    */
   onChange?: (dataUrl: string | null) => void;
   /** Canvas height in CSS pixels; defaults to 160. The width tracks the container. */
@@ -28,9 +28,25 @@ export interface SignaturePadProps {
 const TYPED_FONT = '48px "Segoe Script", "Savoye LET", "Snell Roundhand", cursive';
 const STROKE_STYLE = "#1f2937";
 const STROKE_WIDTH = 2.5;
+/** How far the ink has to reach, across or down, to be a signature and no touch by accident. In CSS pixels. */
+const LEAST_REACH = 16;
 
 /** One stroke: its points in CSS pixels of the pad, at the scale the ink was first drawn. */
 type Stroke = { x: number; y: number }[];
+
+/** Whether the strokes reach far enough to be somebody's signature: a dot, or a finger that slipped, is none. */
+function reachesFar(strokes: Stroke[]): boolean {
+  const points = strokes.filter((stroke) => stroke.length > 1).flat();
+  if (points.length === 0) return false;
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const { x, y } of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  return Math.max(right - left, bottom - top) >= LEAST_REACH;
+}
 
 /**
  * Signature capture surface with two modes: freehand drawing on a canvas and a
@@ -111,7 +127,7 @@ export function SignaturePad({
 
   const report = useCallback(() => {
     const canvas = canvasRef.current;
-    const drawn = name === null ? strokesRef.current.some((stroke) => stroke.length > 1) : name !== "";
+    const drawn = name === null ? reachesFar(strokesRef.current) : name !== "";
     // A pad that is not laid out yet has nothing to give: its canvas is no picture.
     onChangeRef.current?.(canvas && drawn && canvas.width > 0 ? canvas.toDataURL("image/png") : null);
   }, [name]);
