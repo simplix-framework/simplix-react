@@ -72,7 +72,7 @@ export function adaptForcedList<T>(
   });
   return (params?: Record<string, unknown>) => {
     const result = inner(params);
-    return ready ? result : { ...result, data: [], total: 0, isLoading: pending, error: null };
+    return ready ? result : { ...result, data: [], total: 0, isLoading: pending, error: null, isPlaceholderData: false };
   };
 }
 

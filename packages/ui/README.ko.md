@@ -687,7 +687,9 @@ const result = useCrudList(useUserList, {
 });
 ```
 
-반환값: `{ data, isLoading, error, isPaused, failureCount, filters, sort, pagination, selection, emptyReason }`
+반환값: `{ data, isLoading, error, isPaused, failureCount, isReadingAnew, isCountingAnew, filters, sort, pagination, selection, emptyReason }`
+
+`isReadingAnew`는 표시된 행이 아직 이전 조건의 응답인 동안 `true`입니다. 검색어, 필터, 정렬, 페이지를 바꾸었지만 새 요청의 응답이 오지 않은 상태입니다. `isCountingAnew`는 총 건수에 대한 같은 값이며, 페이지나 정렬만 바꾸면 총 건수는 그대로이므로 `false`입니다. 기다림이 느껴질 만큼 길어지면(300ms 정도) `isReadingAnew`를 `CrudList.Table`의 `busy`에 전달하세요.
 
 `emptyReason`은 `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"`, `null` 중 하나입니다. `"unavailable"`은 성공으로도 오류로도 끝나지 않은 쿼리를 가리킵니다. 일시 중지된 쿼리(React Query `fetchStatus === "paused"`, 문서가 숨겨져 있거나 브라우저가 오프라인일 때 발생)나 실패 후 재시도를 기다리는 쿼리입니다. 이런 쿼리는 `isLoading: false`, `error: null`을 보고하므로, 빈 결과가 아니라 "목록을 불러올 수 없음"으로 표시합니다.
 

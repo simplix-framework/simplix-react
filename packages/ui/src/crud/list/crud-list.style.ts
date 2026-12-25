@@ -105,11 +105,17 @@ export const crudListSelectAllStyle = defineSlotStyle({
 export const crudListViewStyle = defineSlotStyle({
   slot: "crud-list-view",
   // A list too narrow for its table draws each row as a card, inset in the list card.
-  base: "duration-[var(--dur-base)] [&:not(:has(table))]:p-2.5",
-  // A view drawn as the grid of cards. A design or a host that flattens the stacked cards into
-  // ruled rows leaves the grid's cards boxed, and tells the two apart by this attribute.
-  variants: { grid: { true: "", false: "" } },
-  defaultVariants: { grid: false },
+  base: "duration-[var(--dur-base)] transition-none [&:not(:has(table))]:p-2.5",
+  variants: {
+    // A view drawn as the grid of cards. A design or a host that flattens the stacked cards into
+    // ruled rows leaves the grid's cards boxed, and tells the two apart by this attribute.
+    grid: { true: "", false: "" },
+    // The rows are the answer to the question before (`busy` of the table). They step back and stay
+    // readable, since a deeper fade takes the muted ink of the shipped themes under 3:1. Only the step
+    // back is a motion: the answer is drawn at once.
+    busy: { true: "opacity-80 transition-opacity", false: "" },
+  },
+  defaultVariants: { grid: false, busy: false },
 });
 
 /** The message shown in a card list that has no cards. */

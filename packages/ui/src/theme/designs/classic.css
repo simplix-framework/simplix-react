@@ -1898,7 +1898,10 @@
     @apply hidden;
   }
   [data-slot="crud-list-view"][data-slot][data-s-crud-list-view] {
-    @apply duration-[var(--dur-base)];
+    @apply duration-[var(--dur-base)] transition-none;
+  }
+  [data-slot="crud-list-view"][data-busy="true"][data-s-crud-list-view] {
+    @apply opacity-80 transition-opacity;
   }
   [data-slot="crud-modal-sidebar-row"][data-slot][data-s-crud-modal-sidebar-row] {
     @apply gap-2 border-b border-dashed py-2;

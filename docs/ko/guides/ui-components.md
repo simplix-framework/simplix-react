@@ -188,6 +188,8 @@ function UserListPage() {
 | `error` | 쿼리가 실패했을 때의 오류 객체 |
 | `isPaused` | 요청이 진행 중이지만 멈춘 상태(React Query `fetchStatus === "paused"`) |
 | `failureCount` | 연속으로 실패한 요청 횟수. `error === null`이면서 `> 0`이면 재시도를 기다리는 중입니다 |
+| `isReadingAnew` | `data`가 아직 이전 조건의 응답인지 여부. 검색어, 필터, 정렬, 페이지를 바꾼 뒤 새 요청의 응답이 올 때까지 `true`입니다 |
+| `isCountingAnew` | `pagination.total`도 이전 조건의 값인지 여부. 페이지나 정렬만 바꾸면 총 건수는 그대로이므로 `false`입니다 |
 | `filters` | `{ search, setSearch, values, setValue, setValues, setAll, clear, apply, isPending, committedValues, commitValue, commitValues }` |
 | `sort` | `{ field, direction, setSort, toggleSort }` |
 | `pagination` | `{ page, pageSize, total, totalPages, setPage, setPageSize }` |
@@ -195,6 +197,8 @@ function UserListPage() {
 | `emptyReason` | `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"` 또는 `null` |
 
 성공으로도 오류로도 끝나지 않은 쿼리(멈춘 쿼리, 실패한 뒤 재시도를 기다리는 쿼리)는 `emptyReason: "unavailable"`을 보고합니다. React Query는 문서가 숨겨져 있거나 브라우저가 오프라인일 때 요청을 멈추고, 이때 쿼리는 `isLoading: false`, `error: null`입니다. 이 상태를 "데이터 없음"으로 표시하면 서버가 응답하지 않았는데도 운영자에게 목록이 비었다고 알리게 됩니다. 그래서 `CrudList`는 이 경우에 "목록을 불러오지 못했다"는 내용을 표시합니다.
+
+조건을 바꾼 요청의 응답을 기다리는 동안에는 목록이 비지 않도록 이전 행을 그대로 표시합니다. 기다림이 느껴질 만큼 길어지면 다시 불러오는 중이라고 알려 주세요. `CrudList.Table`에 `busy`를 지정하면 남아 있는 행을 한 단계 흐리게 그리고 `aria-busy`를 붙이며, 행은 계속 누를 수 있습니다. 응답이 곧바로 오는 경우에는 화면이 바뀌지 않도록 300ms쯤 지난 뒤에 지정하세요. 스크린 리더는 `aria-busy`가 붙은 영역 안의 알림을 미루므로 안내 문장은 표 밖에 두세요. 같은 요청을 다시 보낸 경우, 요청이 실패한 경우, 요청을 꺼 둔 경우에는 두 값이 모두 `false`입니다.
 
 `CrudList.Table`은 화면이 직접 설명할 수 있는 빈 상태에는 화면의 문구를 표시합니다. `emptyState`(`{ icon, title, description, action }`)는 아직 행이 없는 `"no-data"`일 때 표 대신 표시됩니다. 같은 형태의 `filteredEmptyState`는 필터와 일치하는 항목이 없는 `"no-filter"`일 때 프레임워크의 "No matching items" 카드 대신 표시되므로, 화면이 자체 필터나 칩의 뜻을 설명할 수 있습니다. 둘 다 없으면 프레임워크의 문구를 표시합니다. `"no-search"`, `"error"`, `"unavailable"`에는 항상 프레임워크의 카드를 표시합니다. `slots.empty`는 이유와 관계없이 이 모두를 대체합니다.
 
@@ -388,7 +392,7 @@ import { Button } from "@simplix-react/ui";
 
 이름만으로 구별하기 어려운 선택지에는 `description`을 지정합니다. 열린 목록에서 레이블 아래에 한 문장으로 표시되고, 고른 뒤의 필드에는 레이블만 남습니다. `createEntitySearch`에서는 `getDescription`으로 레코드의 설명을 전달하며, 빈 문자열을 반환한 레코드에는 설명을 표시하지 않습니다.
 
-검색하는 필드에서 열린 목록은 필드 바깥에 그려지므로 필드의 `label`을 이름으로 직접 가집니다. 패널과 목록은 `label`, 검색란은 「{{label}} 검색」(`field.searchIn`)이 이름입니다. `label`이 없으면 이름이 「선택 목록」과 「검색...」뿐이므로, 화면에 필드 이름이 이미 있을 때도 `label`을 전달하고 `layout="hidden"`으로 숨기세요. 입력을 멈추면 스크린 리더가 목록에 남은 행의 수(`field.listedCount`)를 읽고, 남은 행이 없으면 목록에 표시된 안내(`emptyMessage`)를 읽습니다. `loading`이 켜져 있는 동안에는 아무것도 읽지 않습니다. 따라서 `serverSearch`로 서버에 묻는 필드는 목록이 입력한 검색어의 결과로 바뀔 때까지 `loading`을 켜 두어야 합니다. `Command`로 만든 목록에서는 `CommandList`가 같은 내용을 읽으며, 아직 결과가 아닌 목록에는 `aria-busy`를 지정합니다.
+검색하는 필드에서 열린 목록은 필드 바깥에 그려지므로 필드의 `label`을 이름으로 직접 가집니다. 패널과 목록은 `label`, 검색란은 「{{label}} 검색」(`field.searchIn`)이 이름입니다. `label`이 없으면 이름이 「선택 목록」과 「검색...」뿐이므로, 화면에 필드 이름이 이미 있을 때도 `label`을 전달하고 `layout="hidden"`으로 숨기세요. 입력을 멈추면 스크린 리더가 목록에 남은 행의 수(`field.listedCount`)를 읽고, 남은 행이 없으면 목록에 표시된 안내(`emptyMessage`)를 읽습니다. `loading`이 켜져 있는 동안에는 아무것도 읽지 않습니다. 따라서 `serverSearch`로 서버에 묻는 필드는 목록이 입력한 검색어의 결과로 바뀔 때까지 `loading`을 켜 두어야 합니다. 그동안 Enter를 눌러도 앞의 목록에서는 선택하지 않고, 결과가 도착했을 때 한 건이면 그 행을 선택합니다. 입력이 멈추기를 기다렸다가 묻는 훅은 `createEntitySearch`처럼 첫 글자부터 `loading`을 켜야 합니다. `Command`로 만든 목록에서는 `CommandList`가 같은 내용을 읽으며, 아직 결과가 아닌 목록에는 `aria-busy`를 지정합니다.
 
 `FormFields`에는 `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField`, `TreeMultiSelectField`도 있습니다.
 

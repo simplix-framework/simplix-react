@@ -699,7 +699,12 @@ const result = useCrudList(useUserList, {
 });
 ```
 
-Returns: `{ data, isLoading, error, isPaused, failureCount, filters, sort, pagination, selection, emptyReason }`
+Returns: `{ data, isLoading, error, isPaused, failureCount, isReadingAnew, isCountingAnew, filters, sort, pagination, selection, emptyReason }`
+
+`isReadingAnew` is `true` while the rows are the answer to the question before: a search, a filter, a
+sort or a page was changed and the new request has not answered. `isCountingAnew` says the same of the
+total, which a turned page or a changed sort leaves as it is. Hand `isReadingAnew` to `busy` of
+`CrudList.Table` once the wait can be noticed (300 ms, say).
 
 `emptyReason` is `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`,
 `"unavailable"`, or `null`. `"unavailable"` covers a query that is neither

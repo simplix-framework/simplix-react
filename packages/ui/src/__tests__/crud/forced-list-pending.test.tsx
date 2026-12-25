@@ -46,6 +46,18 @@ describe("a list held by a forced value it does not have", () => {
     }
   });
 
+  it("keeps no page of the request before, whatever the held query still holds", () => {
+    const kept = vi.fn<OrvalListHookLike>(() => ({
+      data: { content: [{ id: "1" }], totalElements: 1 },
+      isLoading: false,
+      error: null,
+      isPlaceholderData: true,
+    }));
+    const list = listUnder({ "siteId.equals": undefined }, kept);
+    expect(list.data).toEqual([]);
+    expect(list.isReadingAnew).toBe(false);
+  });
+
   it("answers as the server does once the value is there", () => {
     const list = listUnder({ "siteId.equals": "s1" });
     expect(list.data).toEqual([{ id: "1" }]);

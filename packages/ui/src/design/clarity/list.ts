@@ -87,7 +87,8 @@ export const listSlots: Record<string, string> = {
     "row-actions-strip-button ruled=true": "",
     "row-actions-strip-button large=true": "size-10",
     // A list too narrow for its table draws each row as a card (the proposal's rcard), inset in the list card.
-    "crud-list-view": "[&:not(:has(table))]:p-2.5",
+    "crud-list-view": "transition-none [&:not(:has(table))]:p-2.5",
+    "crud-list-view busy=true": "opacity-80 transition-opacity",
     "crud-card": "rounded-[var(--radius-surface)] border-[var(--border)] bg-card hover:bg-card hover:border-[var(--border-strong)] focus-within:border-[var(--border-strong)] hover:shadow-[var(--shadow-2)] hover:-translate-y-px transition-[border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)]",
     "crud-card selected=true": "bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)]",
     "crud-list-card-header": "border-b-0 px-3 pt-3 pb-1",

@@ -124,6 +124,18 @@ export interface UseCrudListResult<T> {
    * with `error === null` means a retry is pending.
    */
   failureCount: number;
+  /**
+   * Whether the rows are still the answer to the question before: a filter, a search, a sort or a page
+   * was changed and the new request has not answered. Reading the same thing again is not that, and
+   * neither is a read that failed or is held back. The rows stay meanwhile, so a list that says nothing
+   * is read as the answer; hand it to `busy` of `CrudList.Table` once the wait can be noticed.
+   */
+  isReadingAnew?: boolean;
+  /**
+   * Whether the total is still the one of the question before as well. A page turned or a column sorted
+   * leaves the total as it is, so this stays `false` for them.
+   */
+  isCountingAnew?: boolean;
   filters: CrudListFilters;
   sort: CrudListSort;
   pagination: CrudListPagination;
@@ -363,6 +375,21 @@ export function useCrudList<T>(
     stateMode === "server" ? listParams : undefined,
   );
 
+  // ── What the kept rows answer ──
+  // A search, a filter or a scope decides which rows there are, and with them the total; a page and a
+  // sort decide only which of them are drawn. A request changed by neither was changed by something
+  // the list does not see, whose total is taken as unknown.
+  const asked = { search, filters: committedFilterValues, scopeKey, drawn: `${page}|${pageSize}|${sortField}|${sortDirection}` };
+  const answered = useRef(asked);
+  const isReadingAnew = queryResult.isPlaceholderData ?? false;
+  if (!isReadingAnew) answered.current = asked;
+  const isCountingAnew =
+    isReadingAnew &&
+    (answered.current.search !== search ||
+      answered.current.filters !== committedFilterValues ||
+      answered.current.scopeKey !== scopeKey ||
+      answered.current.drawn === asked.drawn);
+
   // ── Client-side processing ──
   const processedData = useMemo(() => {
     const raw = queryResult.data ?? [];
@@ -455,6 +482,8 @@ export function useCrudList<T>(
     error: queryResult.error,
     isPaused,
     failureCount,
+    isReadingAnew,
+    isCountingAnew,
     filters: {
       isLoading: queryResult.isLoading,
       search,

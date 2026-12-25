@@ -188,6 +188,8 @@ function UserListPage() {
 | `error` | Error object if query failed |
 | `isPaused` | Query is in flight but stalled (React Query `fetchStatus === "paused"`) |
 | `failureCount` | Consecutive failed fetch attempts; `> 0` with `error === null` means a retry is pending |
+| `isReadingAnew` | `data` still answers the question before: a search, a filter, a sort or a page was changed and the new request has not answered |
+| `isCountingAnew` | `pagination.total` does too. `false` after a turned page or a changed sort, which leave the total as it is |
 | `filters` | `{ search, setSearch, values, setValue, setValues, setAll, clear, apply, isPending, committedValues, commitValue, commitValues }` |
 | `sort` | `{ field, direction, setSort, toggleSort }` |
 | `pagination` | `{ page, pageSize, total, totalPages, setPage, setPageSize }` |
@@ -201,6 +203,14 @@ browser reports offline, and such a query exposes `isLoading: false` with
 `error: null`, so rendering it as "no data" would tell the operator the list is
 empty when the server never answered. `CrudList` renders "the list could not be
 loaded" for that reason instead.
+
+A list keeps its rows while a changed request is in flight, so nothing goes blank.
+Say so once the wait can be noticed: `busy` of `CrudList.Table` sets the kept rows
+one step back and marks them `aria-busy`, and they stay pressable. Wait some 300 ms
+before setting it, so an answer that comes at once changes nothing on the way, and
+announce it outside the table, since a screen reader holds back what a busy region
+says. The same request sent again, one that failed and one that is turned off
+report neither flag.
 
 `CrudList.Table` draws a page's own words for the empty reasons a page can speak to.
 `emptyState` (`{ icon, title, description, action }`) replaces the table for `"no-data"`, a list with
@@ -410,7 +420,7 @@ All fields share common props: `label`, `error`, `description`, `required`, `dis
 
 An option may carry a `description`, a sentence drawn under its label in the open list for choices a name alone does not tell apart. The chosen value keeps the label alone. `createEntitySearch` fills it from `getDescription`, and draws no line for a record that answers an empty text.
 
-The open list of a searched field lies outside the field, so it carries the field's `label` itself: the panel and the list are named by it, and the search box by 「Search {{label}}」 (`field.searchIn`). A field given no `label` has to go by 「Options」 and 「Search...」, so give one and hide it with `layout="hidden"` where the screen already names the field. Once the reader stops typing, a screen reader is told how many rows are left (`field.listedCount`) or the sentence the list draws for none (`emptyMessage`). Nothing is told while `loading` is set, so a caller that asks a server with `serverSearch` sets it for as long as the rows do not answer the typed text. A list built from `Command` tells the same through `CommandList`, and marks such rows with `aria-busy`.
+The open list of a searched field lies outside the field, so it carries the field's `label` itself: the panel and the list are named by it, and the search box by 「Search {{label}}」 (`field.searchIn`). A field given no `label` has to go by 「Options」 and 「Search...」, so give one and hide it with `layout="hidden"` where the screen already names the field. Once the reader stops typing, a screen reader is told how many rows are left (`field.listedCount`) or the sentence the list draws for none (`emptyMessage`). Nothing is told while `loading` is set, so a caller that asks a server with `serverSearch` sets it for as long as the rows do not answer the typed text. Enter picks no row meanwhile: it waits for the answer and picks where that is one row, so a hook with a pause before it asks sets `loading` from the first key on, as `createEntitySearch` does. A list built from `Command` tells the same through `CommandList`, and marks such rows with `aria-busy`.
 
 `FormFields` also has `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField` and `TreeMultiSelectField`.
 

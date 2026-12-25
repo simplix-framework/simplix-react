@@ -629,6 +629,16 @@ export interface ListTableSlots<T> {
 export interface ListTableProps<T> {
   data: T[];
   isLoading?: boolean;
+  /**
+   * The rows are the answer to the question before, and the one asked now has not answered:
+   * `isReadingAnew` of {@link useCrudList}, handed on once the wait can be noticed (300 ms, say), so an
+   * answer that comes at once changes nothing on the way.
+   *
+   * <p>The rows stay and stay pressable, one step back, and are marked `aria-busy`. With no rows to
+   * keep, the list draws its first read again: "nothing matches" would be said of a question nobody
+   * has answered.
+   */
+  busy?: boolean;
   sort?: SortState | null;
   onSortChange?: (sort: SortState) => void;
   selectable?: boolean;
@@ -1220,7 +1230,8 @@ function askedColumnProps(meta: ColumnSizing | undefined): Record<string, string
 
 function ListTable<T>({
   data,
-  isLoading,
+  isLoading: loading,
+  busy = false,
   sort,
   onSortChange,
   selectable,
@@ -1256,6 +1267,10 @@ function ListTable<T>({
   className,
   children,
 }: ListTableProps<T>) {
+  // Rows are kept while the changed question is asked; with none to keep there is nothing true to draw
+  // in their place, so the list waits as it does for its first answer.
+  const isLoading = loading || (busy && data.length === 0);
+  const keptRows = busy && data.length > 0;
   const { t, locale } = useTranslation("simplix/ui");
   // How dense a row action reads is the product's decision, not this table's — a screen that
   // names nothing gets the console's own answer rather than a constant written here.
@@ -1802,8 +1817,8 @@ function ListTable<T>({
       )}
     >
       {isCardMode ? (
-        <div key="card" className={crudListViewMotion}
-{...slotAttributes(crudListViewStyle, { grid: manualGrid })}>
+        <div key="card" className={crudListViewMotion} aria-busy={keptRows || undefined}
+{...slotAttributes(crudListViewStyle, { grid: manualGrid, busy: keptRows })}>
           <Stack gap="sm">
             {selectable && !selectAllInHeader && (
               <Flex align="center" {...partAttributes(crudListSelectAllRowStyle, {})}>
@@ -1932,8 +1947,8 @@ function ListTable<T>({
           </Stack>
         </div>
       ) : (
-        <div key="table" className={crudListViewMotion}
-{...slotAttributes(crudListViewStyle, {})}>
+        <div key="table" className={crudListViewMotion} aria-busy={keptRows || undefined}
+{...slotAttributes(crudListViewStyle, { busy: keptRows })}>
           {reorder ? (
             <ReorderableTable
               reorderConfig={reorder}
