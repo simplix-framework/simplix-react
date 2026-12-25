@@ -34,6 +34,8 @@ export type { Toast, ToastAction } from "./toast-store";
 
 // ── Formatting utilities ──
 export { formatBytes } from "./format-bytes";
+export { nationalDigits, readCallingCode } from "./typed-phone-number";
+export type { NumberWithCallingCode, PhoneNumberReader } from "./typed-phone-number";
 export {
   toBcp47,
   isYearFirstLocale,

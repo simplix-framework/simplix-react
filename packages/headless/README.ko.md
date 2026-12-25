@@ -17,6 +17,7 @@
 | 빈 상태 분류 | `resolveEmptyReason`: 성공하지 못한 쿼리(`"error"`, `"unavailable"`)를 결과가 비어 있는 사유보다 앞에 둡니다 |
 | 인메모리 필터링 | `matchesFilter` |
 | 토스트 스토어 | `addToast`, `removeToast`, `runToastAction`, `useToastStore`(그리는 컴포넌트는 각 플랫폼 키트에 있습니다) |
+| 전화번호 | `readCallingCode`, `nationalDigits` |
 | 서식 | `formatBytes`, `toBcp47`, `formatDateShort` / `formatDateMedium` / `formatDateTime` / `formatRelativeTime` / `formatDateRange`, `getMonthNames`, `generateYears` |
 | 날짜 계산 | `startOfDay` … `endOfYear`, `addDays` / `subDays`, `isSameDay` / `isSameMonth` / `isSameWeek`, `parseDate`, `asPlainDate` |
 | 의미 종류별 날짜·시간 인코딩 | `serializeInstant`, `decodeInstant`, `serializeCalendarDate`, `decodeCalendarDate`, `serializeWallClockTime`, `decodeWallClockTime`, `TimeValue` 도우미 |

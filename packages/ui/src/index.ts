@@ -784,6 +784,9 @@ export { createLazyData } from "./utils/lazy-data";
 export type { LazyData } from "./utils/lazy-data";
 export { useCountryOptions } from "./utils/use-country-options";
 export { usePhoneNumber } from "./utils/use-phone-number";
+// The reading of a typed number `usePhoneNumber` is built on, for a phone field of an app's own.
+export { nationalDigits, readCallingCode } from "@simplix-react/headless";
+export type { NumberWithCallingCode, PhoneNumberReader } from "@simplix-react/headless";
 export { usePhoneText } from "./utils/use-phone-text";
 export type { PhoneCountryOption, PhoneNumberState, UsePhoneNumberOptions } from "./utils/use-phone-number";
 export type { CountryOption } from "./utils/use-country-options";

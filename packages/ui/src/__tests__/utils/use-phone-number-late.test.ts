@@ -63,6 +63,19 @@ describe("usePhoneNumber before the phone library arrived", () => {
     expect(result.current.value).toBe("01055500144");
   });
 
+  it.each(["+1 (415) 555-0132", "001 415 555 0132"])("takes the country of %s, pasted meanwhile, once the library reads it", async (pasted) => {
+    for (const from of ["KR", undefined]) {
+      const { result } = held("", from);
+      act(() => result.current.phone.setNational(pasted));
+      await arrive();
+      await waitFor(() => expect(result.current.phone.country).toBe("US"));
+      expect(result.current.value).toBe("+14155550132");
+      expect(result.current.phone.national).toBe("(415) 555-0132");
+      cleanup();
+      arrival.lib = null;
+    }
+  });
+
   it("goes on with the digits typed after the library arrived", async () => {
     const { result } = held("", "KR");
     act(() => result.current.phone.setNational("010"));

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { nationalDigits, readCallingCode } from "@simplix-react/headless";
 import type { CountryCode } from "libphonenumber-js";
 
 import { asciiDigits } from "./ascii-digits";
@@ -20,6 +21,11 @@ export interface UsePhoneNumberOptions {
   onChange: (value: string) => void;
   /** ISO 3166-1 alpha-2 country preselected when the value carries no country. */
   defaultCountry?: string;
+  /**
+   * ISO 3166-1 alpha-2 countries a number can be written under; every country when left out. A
+   * number of another country is kept as it was written, with its calling code, for the form to refuse.
+   */
+  countries?: readonly string[];
 }
 
 /** The state of a phone number being written: its country, its national text and the ways to change them. */
@@ -30,7 +36,10 @@ export interface PhoneNumberState {
   country: string | undefined;
   /** The option of {@link country}, or undefined. */
   selected: PhoneCountryOption | undefined;
-  /** The number as it is written in the country's own convention. */
+  /**
+   * The number as it is written in the country's own convention; with its calling code while no
+   * country the number can be written under is read from it.
+   */
   national: string;
   /**
    * The number as it is written across countries, for reading (`+82 10 1234 5678`): the calling
@@ -38,7 +47,10 @@ export interface PhoneNumberState {
    * phone library has not loaded or cannot read the value.
    */
   international: string;
-  /** Takes the text of the national field after an edit. */
+  /**
+   * Takes the text of the national field after an edit. A text written with a calling code
+   * (`+1 415 555 0132`, `001 415 …`) takes the country it names once it is a whole number of it.
+   */
   setNational: (text: string) => void;
   /** Takes the country picked, and writes the digits held under it. */
   setCountry: (code: string) => void;
@@ -53,11 +65,22 @@ function callingCodeOf(lib: LibphonenumberModule | null, code: string): string |
   }
 }
 
-/** Formats an E.164 value for display in its national convention. */
-function toNational(lib: LibphonenumberModule | null, value: string, country: CountryCode | undefined): string {
-  const parsed = lib?.parsePhoneNumberFromString(value, country);
-  if (parsed) return parsed.formatNational();
-  return value.replace(/^\+\d*/, "");
+/**
+ * Formats an E.164 value for display: in its national convention, and with its calling code where the
+ * value names no country it can be written under, since the national part alone would read as a number
+ * of the country the field shows.
+ */
+function toWritten(
+  lib: LibphonenumberModule | null,
+  value: string,
+  country: CountryCode | undefined,
+  offers: (code: string) => boolean,
+): string {
+  if (!lib) return value.replace(/^\+\d*/, "");
+  const parsed = lib.parsePhoneNumberFromString(value, country);
+  if (!parsed) return value;
+  if (value.startsWith("+") && !(parsed.country && offers(parsed.country))) return parsed.formatInternational();
+  return parsed.formatNational();
 }
 
 /**
@@ -73,27 +96,28 @@ function toNational(lib: LibphonenumberModule | null, value: string, country: Co
  * @param options the value, where an edit goes and the country to start from
  * @returns the country, the national text and the ways to change them
  */
-export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumberOptions): PhoneNumberState {
+export function usePhoneNumber({ value, onChange, defaultCountry, countries }: UsePhoneNumberOptions): PhoneNumberState {
   const lib = useLibphonenumber();
   const countryOptions = useCountryOptions();
 
   const options = useMemo<PhoneCountryOption[]>(
     () =>
       countryOptions.flatMap((option) => {
-        const callingCode = callingCodeOf(lib, option.code);
+        const callingCode = !countries || countries.includes(option.code) ? callingCodeOf(lib, option.code) : undefined;
         return callingCode ? [{ ...option, callingCode }] : [];
       }),
-    [countryOptions, lib],
+    [countryOptions, countries, lib],
   );
+  const offers = (code: string) => !countries || countries.includes(code);
 
   const deriveCountry = (l: LibphonenumberModule | null): CountryCode | undefined => {
     const parsed = value && l ? l.parsePhoneNumberFromString(value) : undefined;
-    if (parsed?.country) return parsed.country;
+    if (parsed?.country && offers(parsed.country)) return parsed.country;
     if (defaultCountry && callingCodeOf(l, defaultCountry)) return defaultCountry as CountryCode;
     return undefined;
   };
   const [picked, setPicked] = useState<CountryCode | undefined>(() => deriveCountry(lib));
-  const [national, setNationalState] = useState(() => (value ? toNational(lib, value, deriveCountry(lib)) : ""));
+  const [national, setNationalState] = useState(() => (value ? toWritten(lib, value, deriveCountry(lib), offers) : ""));
   // What the state above was derived from. Kept as state and not in a ref: a render React throws
   // away takes its state updates with it, and a ref it wrote would say that the derivation was done.
   const [seenValue, setSeenValue] = useState(value);
@@ -103,14 +127,15 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
 
   if (value !== seenValue) {
     setSeenValue(value);
-    const nextCountry = value ? (lib?.parsePhoneNumberFromString(value)?.country ?? picked) : picked;
+    const named = value ? lib?.parsePhoneNumberFromString(value)?.country : undefined;
+    const nextCountry = named && offers(named) ? named : picked;
     setPicked(nextCountry);
-    setNationalState(value ? toNational(lib, value, nextCountry) : "");
+    setNationalState(value ? toWritten(lib, value, nextCountry, offers) : "");
   } else if (lib !== seenLib) {
     setSeenLib(lib);
     const nextCountry = deriveCountry(lib) ?? picked;
     setPicked(nextCountry);
-    setNationalState(value ? toNational(lib, value, nextCountry) : national);
+    setNationalState(value ? toWritten(lib, value, nextCountry, offers) : national);
   }
   const country = picked ?? deriveCountry(lib);
 
@@ -123,9 +148,24 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
   const setNational = (typed: string) => {
     // A Japanese input method types full-width digits, which the number is not written in.
     const text = asciiDigits(typed);
+    const international = readCallingCode(text, lib);
+    if (international && lib) {
+      const parsed = international.whole;
+      if (parsed?.country && offers(parsed.country)) {
+        setPicked(parsed.country);
+        setNationalState(toWritten(lib, parsed.number, parsed.country, offers));
+        emit(parsed.number);
+        return;
+      }
+      // Not a number of a country yet, or of none the field takes: the text stays as it is typed, so
+      // nothing moves under the caret, and what is sent keeps the calling code that was typed.
+      setNationalState(text);
+      emit(international.typed);
+      return;
+    }
     if (!country || !lib) {
       setNationalState(text);
-      const raw = text.replace(/[^\d+]/g, "");
+      const raw = international ? international.typed : text.replace(/[^\d+]/g, "");
       emit(raw);
       setUnplaced(raw || null);
       return;
@@ -142,15 +182,18 @@ export function usePhoneNumber({ value, onChange, defaultCountry }: UsePhoneNumb
     emit(formatter.getNumber()?.number ?? `+${lib.getCountryCallingCode(country)}${digits}`);
   };
 
-  const setCountry = (code: string) => {
-    const nextCountry = code as CountryCode;
+  const setCountry = (picking: string) => {
+    const nextCountry = picking as CountryCode;
     setPicked(nextCountry);
-    const digits = national.replace(/[^\d]/g, "");
-    if (!digits || !lib) return;
+    if (!lib) return;
+    // The calling code of a number held with one is the country's own, and no digit of the number.
+    const callingCode = lib.getCountryCallingCode(nextCountry);
+    const digits = nationalDigits(national, callingCode);
+    if (!digits) return;
     const formatter = new lib.AsYouType(nextCountry);
     const formatted = formatter.input(digits);
     setNationalState(formatted);
-    emit(formatter.getNumber()?.number ?? `+${lib.getCountryCallingCode(nextCountry)}${digits}`);
+    emit(formatter.getNumber()?.number ?? `+${callingCode}${digits}`);
   };
 
   // A number typed before the library arrived holds no country, and a server refuses it: it is
