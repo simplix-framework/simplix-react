@@ -3,6 +3,7 @@ import { createRef, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Input } from "../../base/inputs/input";
 import { NumberInput } from "../../base/inputs/number-input";
 import { drawnClasses } from "../helpers/drawn-classes";
 
@@ -321,6 +322,35 @@ describe("NumberInput", () => {
     it("keeps a caller's own height over the stretch", () => {
       render(<NumberInput data-testid="num" digits={2} style={{ height: "20px" }} />);
       expect(screen.getByTestId("num").style.height).toBe("20px");
+    });
+  });
+
+  describe("the wheel", () => {
+    it("scrolls the page: the field gives up the focus, so the browser steps no value", () => {
+      const onWheel = vi.fn();
+      const onChange = vi.fn();
+      render(<NumberInput data-testid="num" value={50} onChange={onChange} onWheel={onWheel} />);
+      const field = screen.getByTestId("num");
+      field.focus();
+      fireEvent.wheel(field, { deltaY: 100 });
+      expect(document.activeElement).not.toBe(field);
+      expect(onWheel).toHaveBeenCalledTimes(1);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("does the same in a plain number input, and leaves a text input focused", () => {
+      render(
+        <>
+          <Input data-testid="number" type="number" />
+          <Input data-testid="text" />
+        </>,
+      );
+      for (const [id, stays] of [["number", false], ["text", true]] as const) {
+        const field = screen.getByTestId(id);
+        field.focus();
+        fireEvent.wheel(field, { deltaY: 100 });
+        expect(document.activeElement === field).toBe(stays);
+      }
     });
   });
 });

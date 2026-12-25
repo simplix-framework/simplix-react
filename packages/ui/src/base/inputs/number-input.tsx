@@ -4,6 +4,7 @@ import { type ComponentPropsWithRef, type CSSProperties, forwardRef, useRef } fr
 import { CaretDownIcon } from "../../crud/shared/icons";
 import { cn } from "../../utils/cn";
 import { slotAttributes } from "../../design/slot-style";
+import { leaveOnWheel } from "./leave-on-wheel";
 import {
   numberInputFieldStyle,
   numberInputSpinnerStyle,
@@ -44,7 +45,8 @@ export interface NumberInputProps extends Omit<ComponentPropsWithRef<"input">, "
  * @remarks
  * The native browser spinners (which only appear on hover/focus and differ
  * across browsers) are hidden and replaced with the same spinner buttons the
- * time picker uses. Keyboard stepping (ArrowUp/ArrowDown) still works.
+ * time picker uses. Keyboard stepping (ArrowUp/ArrowDown) still works. The wheel
+ * scrolls the page and never steps the value.
  *
  * <p><b>The bounds apply when a value is settled, not while it is typed.</b> The upper bound is
  * held on every keystroke, since no digit added later brings a value back under it. The lower
@@ -54,7 +56,7 @@ export interface NumberInputProps extends Omit<ComponentPropsWithRef<"input">, "
  * typed value is changed at all.
  */
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
-  ({ className, min, max, step, onChange, onBlur, onKeyDown, disabled, suffix, digits, outOfRange = "clamp", ...rest }, ref) => {
+  ({ className, min, max, step, onChange, onBlur, onKeyDown, onWheel, disabled, suffix, digits, outOfRange = "clamp", ...rest }, ref) => {
     const innerRef = useRef<HTMLInputElement | null>(null);
     const { t } = useTranslation("simplix/ui");
     // A typed value is left as it is: only a spinner press is held to the bounds.
@@ -145,6 +147,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             if (e.key === "Enter") settle(e.currentTarget);
             onKeyDown?.(e);
           }}
+          onWheel={leaveOnWheel(onWheel)}
           className={cn(
             "min-w-0",
             digits === undefined ? "flex-1" : "shrink",
