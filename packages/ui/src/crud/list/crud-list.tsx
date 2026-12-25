@@ -646,6 +646,12 @@ export interface ListTableProps<T> {
    */
   keyboardNav?: boolean;
   rowId?: (row: T) => string;
+  /**
+   * What a row is called where it is spoken of: on the buttons it draws as a glyph (its 「⋯」 menu among
+   * them), on the handle that moves it and in the sentences of its move. Left out, the columns that name
+   * the row (`hideable: false`) answer, and a list that declares none speaks of a row by its place.
+   */
+  rowName?: (row: T) => string | undefined;
   /** Container width threshold (px) below which card mode activates. Disabled when omitted. */
   cardBreakpoint?: number;
   /**
@@ -1180,7 +1186,7 @@ function ReorderableCardList<T>({
                 density={density}
                 onRowClick={onRowClick}
                 onSelectionChange={onSelectionChange}
-                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} fold="all" large /> : undefined}
+                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} name={rowNameOf(row)} actions={actions} variant={resolvedVariant} fold="all" large /> : undefined}
                 cardTitle={createElement(cardTitle, { row, index })}
                 cardContent={createElement(cardContent, { row, index })}
               />
@@ -1225,6 +1231,7 @@ function ListTable<T>({
   onSelectAll,
   keyboardNav = false,
   rowId,
+  rowName,
   cardBreakpoint,
   gridView,
   cardTitle,
@@ -1400,6 +1407,20 @@ function ListTable<T>({
   const selectAllInHeader = (columnCtx?.selectAllHosts ?? 0) > 0;
   const declaredColumnDefs = useMemo(() => extractColumnDefs<T>(children), [children]);
 
+  // A row is spoken of by its name: the screen's own, else the columns that name the row.
+  const rowNameOf = useCallback(
+    (row: T): string | undefined => {
+      const own = rowName?.(row);
+      if (own) return own;
+      for (const def of declaredColumnDefs) {
+        const value = def.hideable === false && def.field ? (row as Record<string, unknown>)[def.field] : undefined;
+        if (typeof value === "string" && value.trim() !== "") return value;
+      }
+      return undefined;
+    },
+    [rowName, declaredColumnDefs],
+  );
+
   // Dropped here rather than at the point each column renders, so the header, the cells and the
   // columns dropdown are all deciding from one list. `containerWidth` is 0 until the observer has
   // measured, and an unmeasured table draws everything — the same rule `responsiveCardMode` uses,
@@ -1464,17 +1485,6 @@ function ListTable<T>({
   useEffect(() => {
     columnCtx?.setColumns(derivedColumns);
   }, [derivedColumns, columnCtx?.setColumns]);
-
-  // A row that is moved is spoken of by its name: the screen's own, else the columns that name the row.
-  const rowNameOf = (row: T): string | undefined => {
-    const own = reorder?.rowName?.(row);
-    if (own) return own;
-    for (const def of declaredColumnDefs) {
-      const value = def.hideable === false && def.field ? (row as Record<string, unknown>)[def.field] : undefined;
-      if (typeof value === "string" && value.trim() !== "") return value;
-    }
-    return undefined;
-  };
 
   const sorting: SortingState = sort?.field
     ? [{ id: sort.field, desc: sort.direction === "desc" }]
@@ -1644,7 +1654,7 @@ function ListTable<T>({
           slots?.rowActions ? (
             slots.rowActions({ row: row.original })
           ) : (
-            <RowActionCell row={row.original} actions={actions!} variant={actionVariant} fold={foldActions} />
+            <RowActionCell row={row.original} name={rowNameOf(row.original)} actions={actions!} variant={actionVariant} fold={foldActions} />
           ),
         size: colWidth,
         // Pinned: a table wider than its list scrolls sideways and the row's actions stay in view.
@@ -1667,6 +1677,7 @@ function ListTable<T>({
     actionVariant,
     foldActions,
     actionColumnWidthOverride,
+    rowNameOf,
     slots,
     defaultDisplayZone,
     columnWidths,
@@ -1881,7 +1892,7 @@ function ListTable<T>({
                             {slots?.rowActions
                               ? slots.rowActions({ row })
                               : actions && actions.length > 0 && (
-                                  <RowActionCell row={row} actions={actions} variant={actionVariant} fold="all" large />
+                                  <RowActionCell row={row} name={rowNameOf(row)} actions={actions} variant={actionVariant} fold="all" large />
                                 )}
                           </Flex>
                         </Flex>

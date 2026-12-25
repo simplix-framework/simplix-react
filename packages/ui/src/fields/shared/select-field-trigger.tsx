@@ -16,6 +16,8 @@ export interface SelectFieldTriggerProps {
   id?: string;
   /** Id of the label element, for `aria-labelledby`. */
   labelId?: string;
+  /** Ids of what the field says under the control, for `aria-describedby`. */
+  describedBy?: string;
   /** Accessible name for a field that renders no visible label. */
   ariaLabel?: string;
   /** Whether the popover is open. */
@@ -54,6 +56,7 @@ export interface SelectFieldTriggerProps {
 export function SelectFieldTrigger({
   id,
   labelId,
+  describedBy,
   ariaLabel,
   open,
   disabled,
@@ -79,6 +82,7 @@ export function SelectFieldTrigger({
           role="combobox"
           aria-expanded={open}
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           aria-label={ariaLabel}
           disabled={disabled}
           className="flex h-8 w-full min-w-0 items-center"

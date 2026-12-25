@@ -73,7 +73,7 @@ export function PhoneField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <Flex gap="xs" className="w-full min-w-0">
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
@@ -126,6 +126,7 @@ export function PhoneField({
           <Input
             type="tel"
             id={id}
+            aria-describedby={describedBy}
             value={national}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNational(e.target.value)}
             placeholder={placeholder}

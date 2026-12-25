@@ -356,6 +356,8 @@ export interface TimeSelectControlProps {
    * as the group's name rather than through `htmlFor`.
    */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
+  "aria-describedby"?: string;
 }
 
 /**
@@ -377,6 +379,7 @@ export function TimeSelectControl({
   className,
   rowClassName,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
 }: TimeSelectControlProps) {
   const { t } = useTranslation("simplix/ui");
   const step = Math.max(1, Math.floor(minuteStep));
@@ -584,6 +587,7 @@ export function TimeSelectControl({
       ref={wrapperRef}
       role="group"
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       className={cn("relative", className)}
       {...slotAttributes(timeSelectControlStyle, {})}
       onPointerDownCapture={() => {
@@ -716,6 +720,8 @@ export interface TimePickerProps {
   className?: string;
   /** Id of the element naming this picker; see {@link TimeSelectControlProps}. */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
+  "aria-describedby"?: string;
 }
 
 /**
@@ -747,6 +753,7 @@ export function TimePicker({
   disabled = false,
   className,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
 }: TimePickerProps) {
   const handleCommit = useCallback(
     (hours24: number, minutes: number) => {
@@ -777,6 +784,7 @@ export function TimePicker({
       isMinuteDisabled={minuteDisabled}
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       // The control fills its column as every other form control does, and shrinks with a
       // narrow column: the hour and minute boxes give up width before the column overflows.
       className={className}

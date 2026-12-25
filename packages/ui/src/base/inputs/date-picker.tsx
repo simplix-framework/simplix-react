@@ -8,6 +8,7 @@ import { ResponsivePopover } from "../overlay/responsive-popover";
 import { MonthYearSelect } from "./month-year-select";
 import { TimeSelectControl } from "./time-picker";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import {
   datePickerActionStyle,
@@ -58,6 +59,8 @@ export interface DatePickerProps {
    * since the label's text stands in place of the trigger's own.
    */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read after what is chosen. */
+  "aria-describedby"?: string;
   /** Currently selected date. */
   value: Date | undefined;
   /** Called when the date changes. */
@@ -166,6 +169,7 @@ export interface DatePickerProps {
 export function DatePicker({
   id,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
   value,
   onChange,
   placeholder,
@@ -391,7 +395,7 @@ export function DatePicker({
           id={id}
           type="button"
           aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
-          aria-describedby={id && !ariaLabelledBy && value ? valueId : undefined}
+          aria-describedby={describedByIds(id && !ariaLabelledBy && value ? valueId : undefined, ariaDescribedBy)}
           disabled={disabled}
           data-empty={!value}
           className={cn(

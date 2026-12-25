@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
@@ -14,6 +15,7 @@ import {
 } from "./select-field.style";
 
 import { FieldMessage } from "../shared/field-message";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 
@@ -167,6 +169,9 @@ export function SelectField<T extends string = string>({
 }: SelectFieldProps<T>) {
   const { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  const messagesId = useId();
+  const descriptionId = `${messagesId}-description`;
+  const errorId = `${messagesId}-error`;
 
   // A required field has no empty state to return to, so the entry is withheld there however the
   // caller asked — offering it would put a value in the list the form then refuses to submit.
@@ -175,7 +180,7 @@ export function SelectField<T extends string = string>({
 
   // `id` lands on the trigger button — the labelable element the wrapper's
   // label points at. Compact mode has no wrapper and so no id.
-  const renderSelect = (id?: string) => (
+  const renderSelect = (id?: string, describedBy?: string) => (
     <Select
       value={value}
       onValueChange={(v) => onChange((v === CLEARED ? "" : v) as T)}
@@ -183,6 +188,7 @@ export function SelectField<T extends string = string>({
     >
       <SelectTrigger
         id={id}
+        aria-describedby={describedBy}
         aria-invalid={!!error}
         aria-required={required || undefined}
         aria-label={compact ? label ?? placeholder : variantProps.layout === "hidden" ? label : undefined}
@@ -224,10 +230,11 @@ export function SelectField<T extends string = string>({
   // otherwise the only trace of the rejection is the save button's error COUNT, and the cell the
   // count is about looks untouched. The messages sit under the control, exactly where
   // FieldWrapper puts them, so a compact field and a labelled one report a failure the same way.
+  const compactDescribedBy = describedByIds(error && errorId, description && descriptionId);
   const compactMessages = (description || error) ? (
     <>
-      {description && <FieldMessage variant="description">{description}</FieldMessage>}
-      {error && <FieldMessage variant="error">{error}</FieldMessage>}
+      {description && <FieldMessage id={descriptionId} variant="description">{description}</FieldMessage>}
+      {error && <FieldMessage id={errorId} variant="error">{error}</FieldMessage>}
     </>
   ) : null;
 
@@ -240,7 +247,7 @@ export function SelectField<T extends string = string>({
     // box it had before, so the trigger stays the outermost element.
     return (
       <div className={cn("flex w-full flex-col", className)} {...slotAttributes(selectFieldStackStyle, {})}>
-        {renderSelect()}
+        {renderSelect(undefined, compactDescribedBy)}
         {compactMessages}
       </div>
     );
@@ -262,7 +269,7 @@ export function SelectField<T extends string = string>({
             <option key={opt.value}>{opt.label}</option>
           ))}
         </select>
-        <span className="col-start-1 row-start-1">{renderSelect()}</span>
+        <span className="col-start-1 row-start-1">{renderSelect(undefined, compactDescribedBy)}</span>
       </span>
     );
     // Wrapped only when there is something to say: without a message the field keeps the exact
@@ -288,7 +295,7 @@ export function SelectField<T extends string = string>({
       suffixControl={suffixControl}
       {...variantProps}
     >
-      {({ id }) => renderSelect(id)}
+      {({ id, describedBy }) => renderSelect(id, describedBy)}
     </FieldWrapper>
   );
 }

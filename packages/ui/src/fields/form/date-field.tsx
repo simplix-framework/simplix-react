@@ -87,9 +87,10 @@ export function DateField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <DatePicker
           id={id}
+          aria-describedby={describedBy}
           value={parsed}
           onChange={handleChange}
           minDate={minDate}

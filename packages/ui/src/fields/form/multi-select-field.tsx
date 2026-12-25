@@ -146,7 +146,7 @@ export function MultiSelectField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); if (!v) setHighlighted(-1); }}>
           {/* The box holds controls of its own — a chip's remove button, the search
               input — so it anchors the popover instead of triggering it. A trigger
@@ -213,6 +213,7 @@ export function MultiSelectField<T extends string = string>({
                 aria-autocomplete="list"
                 aria-activedescendant={open && filtered[highlighted] ? `${listboxId}-${highlighted}` : undefined}
                 aria-labelledby={labelId}
+                aria-describedby={describedBy}
                 aria-label={variantProps.layout === "hidden" ? label : undefined}
                 value={query}
                 // A press, an arrow key, Enter or typing opens the list, and the focus alone does not: a

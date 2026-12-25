@@ -6,6 +6,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { fieldControlStyle } from "../shared/field-parts.style";
 import { colorFieldRowStyle } from "./color-field.style";
 
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 
@@ -62,7 +63,7 @@ export function ColorField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <span className="flex items-center" {...slotAttributes(colorFieldRowStyle, {})}>
           <ColorPicker
             value={value}
@@ -85,6 +86,7 @@ export function ColorField({
             disabled={disabled}
             aria-invalid={!!error}
             {...inputProps}
+            aria-describedby={describedByIds(describedBy, inputProps?.["aria-describedby"])}
             className={inputProps?.className}
             {...partAttributes(fieldControlStyle, { mono: true })}
           />

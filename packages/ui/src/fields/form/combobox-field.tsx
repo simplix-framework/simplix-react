@@ -203,7 +203,7 @@ export function ComboboxField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         // Modal, so the search box holds its own focus scope: a non-modal popover portalled out of a
         // dialog leaves focus to the dialog's trap, which pulls it back to the trigger on every press
         // and closes the list, so a picker inside a dialog could never be searched.
@@ -224,6 +224,7 @@ export function ComboboxField<T extends string = string>({
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
+            describedBy={describedBy}
             open={open}
             disabled={closed}
             error={error}

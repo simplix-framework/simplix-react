@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
-  useTranslation: () => ({ t: (key: string) => key, locale: "en", exists: () => true }),
+  useTranslation: () => ({ t: (key: string, values?: { name: string; action: string }) => (values ? `${values.name} ${values.action}` : key), locale: "en", exists: () => true }),
   useLocale: () => "en",
 }));
 
@@ -86,10 +86,10 @@ describe("a tree too narrow for its table", () => {
       expect(screen.getByText("Kind")).toBeTruthy();
       expect(screen.queryByText("Code")).toBeNull();
       expect(screen.queryByText("HQ")).toBeNull();
-      const more = screen.getByRole("button", { name: "common.moreActions" });
+      const more = screen.getByRole("button", { name: "Head office common.moreActions" });
       // The card's button: a 40px touch target rather than the strip's own size.
       expect(more.getAttribute("data-part-large")).toBe("true");
-      expect(screen.queryByRole("button", { name: "common.delete" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Head office common.delete" })).toBeNull();
     } finally {
       rect.mockRestore();
     }
@@ -115,7 +115,7 @@ describe("a tree too narrow for its table", () => {
     const onDelete = vi.fn();
     try {
       render(tree(actionsOf(onDelete)));
-      fireEvent.keyDown(screen.getByRole("button", { name: "common.moreActions" }), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Head office common.moreActions" }), { key: "Enter" });
       fireEvent.click(screen.getByRole("menuitem", { name: "common.delete" }));
       expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
     } finally {
@@ -131,8 +131,8 @@ describe("a tree whose table fits", () => {
     try {
       render(tree(actionsOf()));
       expect(screen.getByText("Code")).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "common.moreActions" })).toBeNull();
-      expect(screen.getByRole("button", { name: "common.delete" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Head office common.moreActions" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Head office common.delete" })).toBeTruthy();
       expect(tableOf().className).toContain("table-auto");
       expect(tableOf().closest("[data-narrow]")).toBeNull();
     } finally {

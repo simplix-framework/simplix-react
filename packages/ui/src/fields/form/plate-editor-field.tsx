@@ -60,10 +60,11 @@ export function PlateEditorField({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
+      {({ labelId, describedBy }) => (
         <Suspense fallback={null}>
           <PresetComponent
             aria-labelledby={labelId}
+            aria-describedby={describedBy}
             value={plateValue}
             onChange={handleChange}
             placeholder={placeholder}

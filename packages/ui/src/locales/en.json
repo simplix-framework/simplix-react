@@ -35,6 +35,7 @@
     "select": "Select",
     "duplicate": "Duplicate",
     "moreActions": "More actions",
+    "rowAction": "{{action}}: {{name}}",
     "increase": "Increase",
     "decrease": "Decrease",
     "maximize": "Maximize",

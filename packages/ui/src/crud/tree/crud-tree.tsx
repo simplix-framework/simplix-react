@@ -351,6 +351,11 @@ export interface TreeTableProps<T> {
   onSortChange?: (sort: SortState) => void;
   onRowClick?: (row: T) => void;
   activeRowId?: string | null;
+  /**
+   * What a row is called on the buttons it draws as a glyph, its 「⋯」 menu among them. Left out, the
+   * first column's field answers, which is the column that names a node.
+   */
+  rowName?: (row: T) => string | undefined;
   actions?: RowActionDef<T>[];
   actionVariant?: ActionVariant;
   headerActions?: ReactNode;
@@ -380,6 +385,7 @@ function TreeTable<T>({
   onSortChange,
   onRowClick,
   activeRowId,
+  rowName,
   actions,
   actionVariant: actionVariantProp,
   headerActions,
@@ -529,6 +535,17 @@ function TreeTable<T>({
     [sort, onSortChange],
   );
 
+  const nameField = declaredColumnDefs[0]?.field;
+  const rowNameOf = useCallback(
+    (row: T): string | undefined => {
+      const own = rowName?.(row);
+      if (own) return own;
+      const value = nameField ? (row as Record<string, unknown>)[nameField] : undefined;
+      return typeof value === "string" && value.trim() !== "" ? value : undefined;
+    },
+    [rowName, nameField],
+  );
+
   const tanstackColumns = useMemo((): ColumnDef<T & TreeNodeMetadata>[] => {
     const cols: ColumnDef<T & TreeNodeMetadata>[] = [];
 
@@ -619,6 +636,7 @@ function TreeTable<T>({
         cell: ({ row }) => (
           <RowActionCell
             row={row.original}
+            name={rowNameOf(row.original)}
             actions={actions as RowActionDef<T & TreeNodeMetadata>[]}
             variant={actionVariant}
             size="sm"
@@ -638,7 +656,7 @@ function TreeTable<T>({
     }
 
     return stabilizeColumnRenderers(cols);
-  }, [columnDefs, sort, handleSortChange, actions, actionVariant, headerActions, idField, toggleExpand, narrow]);
+  }, [columnDefs, sort, handleSortChange, actions, actionVariant, rowNameOf, headerActions, idField, toggleExpand, narrow]);
 
   const table = useReactTable({
     data: flatRows,

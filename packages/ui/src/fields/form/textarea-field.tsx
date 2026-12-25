@@ -1,6 +1,7 @@
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { resizeClasses } from "../shared/textarea-utils";
 
@@ -58,7 +59,7 @@ export function TextareaField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <Textarea
           id={id}
           value={value}
@@ -71,6 +72,7 @@ export function TextareaField({
           aria-invalid={!!error}
           aria-label={variantProps.layout === "hidden" ? label : undefined}
           {...textareaProps}
+          aria-describedby={describedByIds(describedBy, textareaProps?.["aria-describedby"])}
           className={cn(resizeClasses[resize], textareaProps?.className)}
         />
       )}

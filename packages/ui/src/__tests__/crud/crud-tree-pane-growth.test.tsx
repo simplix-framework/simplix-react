@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
-  useTranslation: () => ({ t: (key: string) => key, locale: "en", exists: () => true }),
+  useTranslation: () => ({ t: (key: string, values?: { name: string; action: string }) => (values ? `${values.name} ${values.action}` : key), locale: "en", exists: () => true }),
   useLocale: () => "en",
 }));
 
@@ -74,15 +74,15 @@ afterEach(() => {
 function expectWholeTree() {
   expect(screen.getByText("Code")).toBeTruthy();
   expect(screen.getByText("HQ")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "common.moreActions" })).toBeNull();
-  expect(screen.getByRole("button", { name: "common.delete" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Head office common.moreActions" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Head office common.delete" })).toBeTruthy();
   expect(screen.getByRole("table").closest("[data-narrow]")).toBeNull();
 }
 
 function expectNarrowTree() {
   expect(screen.queryByText("Code")).toBeNull();
-  expect(screen.getByRole("button", { name: "common.moreActions" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "common.delete" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Head office common.moreActions" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Head office common.delete" })).toBeNull();
 }
 
 describe("a tree whose pane grows when the form beside it closes", () => {

@@ -113,7 +113,7 @@ export function PlateEditorI18nField({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => {
+      {({ labelId, describedBy }) => {
         // `reserve` keeps the toolbar and the text clear of the column: it is a padding of the
         // editor's frame, so the column stands inside the frame's border, beside both.
         const renderEditor = (reserve?: CSSProperties) => (
@@ -121,6 +121,7 @@ export function PlateEditorI18nField({
             <PresetComponent
               key={currentLang}
               aria-labelledby={labelId}
+              aria-describedby={describedBy}
               value={currentPlateValue}
               onChange={handleChange}
               placeholder={placeholder}

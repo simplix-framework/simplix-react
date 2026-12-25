@@ -2,6 +2,7 @@ import { useTranslation } from "@simplix-react/i18n/react";
 
 import { NumberInput } from "../../base/inputs/number-input";
 import type { CommonFieldProps } from "../../crud/shared/types";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 /** Props for the {@link NumberField} form component. */
@@ -151,7 +152,7 @@ export function NumberField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <NumberInput
           id={id}
           value={value === null ? "" : String(value)}
@@ -173,6 +174,7 @@ export function NumberField({
           aria-invalid={!!shownError}
           aria-label={variantProps.layout === "hidden" ? label : undefined}
           {...inputProps}
+          aria-describedby={describedByIds(describedBy, inputProps?.["aria-describedby"])}
           // No height of its own: `Input`, `SelectTrigger` and this control are one row of
           // fields and read as one only if they are the same height. `h-9` here made the
           // number box four pixels taller than the select beside it — enough to see and not

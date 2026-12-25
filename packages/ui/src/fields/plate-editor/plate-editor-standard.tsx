@@ -58,6 +58,7 @@ export function PlateEditorStandard({
   showToolbar = true,
   autoFocus = false,
   'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   onImageUpload,
   maxImageSize = DEFAULT_IMAGE_CONFIG.maxSize,
   acceptedImageFormats = DEFAULT_IMAGE_CONFIG.acceptedFormats,
@@ -236,6 +237,7 @@ export function PlateEditorStandard({
             readOnly={readOnly}
             disabled={disabled}
             aria-labelledby={ariaLabelledBy}
+            aria-describedby={ariaDescribedBy}
             placeholder={placeholder || t('plateEditor.placeholder.default')}
           />
         </EditorContainer>

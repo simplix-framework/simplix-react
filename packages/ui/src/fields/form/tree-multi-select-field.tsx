@@ -655,7 +655,7 @@ export function TreeMultiSelectField<T>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
           {/* The box holds a remove button per selected chip, so it anchors the
               popover and the chevron beside them triggers it. A trigger on the box
@@ -720,6 +720,7 @@ export function TreeMultiSelectField<T>({
                   role="combobox"
                   aria-expanded={open}
                   aria-labelledby={labelId}
+                  aria-describedby={describedBy}
                   aria-label={variantProps.layout === "hidden" ? label : undefined}
                   disabled={disabled}
                   className="flex shrink-0 items-center"

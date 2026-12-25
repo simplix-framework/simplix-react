@@ -73,7 +73,7 @@ export function RadioGroupField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
+      {({ labelId, describedBy }) => (
         <RadioGroup
           value={value}
           onValueChange={(v) => onChange(v as T)}
@@ -81,6 +81,7 @@ export function RadioGroupField<T extends string = string>({
           className={directionClasses[direction]}
           {...partAttributes(radioGroupFieldGroupStyle, { direction })}
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           aria-label={variantProps.layout === "hidden" ? label : undefined}
         >
           {options.map((opt) => (

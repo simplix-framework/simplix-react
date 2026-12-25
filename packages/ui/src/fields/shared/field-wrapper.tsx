@@ -5,6 +5,7 @@ import { type FieldVariant, useFieldVariant } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { slotAttributes, slotClassNames } from "../../design/slot-style";
 import { toTestId } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { FieldMessage } from "./field-message";
 import {
   fieldInputRowStyle,
@@ -29,6 +30,10 @@ export type FieldWrapperVariants = VariantProps<typeof fieldWrapperVariants>;
  * - `labelId` - the id of the rendered label element. Use it with
  *   `aria-labelledby` when the control is a composite with no single labelable
  *   element (radio group, time picker, rich-text editor, tag combobox).
+ * - `describedBy` - the ids of what the field says under the control, its error
+ *   or warning ahead of its help text. Put it on the same element as `id`, with
+ *   `aria-describedby`: a reader who comes back to a refused field hears why it
+ *   is refused, where the message itself is spoken once, when it appears.
  */
 export interface FieldControlProps {
   /** Id for the labelable control the label points at. */
@@ -39,6 +44,8 @@ export interface FieldControlProps {
    * missing id would blank out a name the control derives from its content.
    */
   labelId: string | undefined;
+  /** Ids for `aria-describedby`; `undefined` while the field says nothing. */
+  describedBy: string | undefined;
 }
 
 /**
@@ -84,13 +91,15 @@ export interface FieldWrapperProps extends Partial<FieldVariant> {
 /**
  * Wraps a form input with label, description, and error/warning display.
  * Handles label positioning, accessibility attributes, and field variants.
+ * Children that take the ids tie the messages to their own control; any other
+ * content is described through the group the wrapper draws.
  *
  * Message priority: error > warning > (description is always shown).
  *
  * @example Naming the control
  * ```tsx
  * <FieldWrapper label="Name">
- *   {({ id }) => <Input id={id} value={v} onChange={…} />}
+ *   {({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} value={v} onChange={…} />}
  * </FieldWrapper>
  * ```
  */
@@ -115,11 +124,18 @@ export function FieldWrapper({
   const testId = label ? `form-field-${toTestId(label)}` : undefined;
   const { labelExtra, disabled } = variantOverride;
 
+  // Determine which status message to show (error takes priority over warning)
+  const statusMessage = error ?? warning;
+  const statusVariant = error ? "error" : warning ? "warning" : undefined;
+  const statusId = statusMessage && statusVariant ? `${id}-status` : undefined;
+  const descriptionId = description ? `${id}-description` : undefined;
+  const describedBy = describedByIds(statusId, descriptionId);
+
   // The render-function form is what lets the label reach the control: the ids
   // are generated here, so only the field component knows where to put them.
   const control =
     typeof children === "function"
-      ? children({ id, labelId: label ? labelId : undefined })
+      ? children({ id, labelId: label ? labelId : undefined, describedBy })
       : children;
 
   const inputRow = (prefixControl || suffixControl) ? (
@@ -131,10 +147,6 @@ export function FieldWrapper({
   ) : (
     control
   );
-
-  // Determine which status message to show (error takes priority over warning)
-  const statusMessage = error ?? warning;
-  const statusVariant = error ? "error" : warning ? "warning" : undefined;
 
   const labelText = label ? (
     <Label id={labelId} htmlFor={id}>
@@ -169,6 +181,7 @@ export function FieldWrapper({
       aria-labelledby={
         label && !isHidden && typeof children !== "function" ? labelId : undefined
       }
+      aria-describedby={typeof children !== "function" ? describedBy : undefined}
     >
       {labelElement}
 
@@ -198,10 +211,10 @@ export function FieldWrapper({
             inputRow
           )}
           {description && (
-            <FieldMessage variant="description">{description}</FieldMessage>
+            <FieldMessage id={descriptionId} variant="description">{description}</FieldMessage>
           )}
           {statusMessage && statusVariant && (
-            <FieldMessage variant={statusVariant}>{statusMessage}</FieldMessage>
+            <FieldMessage id={statusId} variant={statusVariant}>{statusMessage}</FieldMessage>
           )}
         </>
       ) : layout === "left" ? (
@@ -211,13 +224,13 @@ export function FieldWrapper({
           {description && (
             <>
               <span />
-              <FieldMessage variant="description">{description}</FieldMessage>
+              <FieldMessage id={descriptionId} variant="description">{description}</FieldMessage>
             </>
           )}
           {statusMessage && statusVariant && (
             <>
               <span />
-              <FieldMessage variant={statusVariant}>{statusMessage}</FieldMessage>
+              <FieldMessage id={statusId} variant={statusVariant}>{statusMessage}</FieldMessage>
             </>
           )}
         </>
@@ -225,17 +238,17 @@ export function FieldWrapper({
         <>
           {inputRow}
           {description && (
-            <FieldMessage variant="description">{description}</FieldMessage>
+            <FieldMessage id={descriptionId} variant="description">{description}</FieldMessage>
           )}
           {layout === "top" ? (
             statusMessage && statusVariant ? (
-              <FieldMessage variant={statusVariant}>
+              <FieldMessage id={statusId} variant={statusVariant}>
                 {statusMessage}
               </FieldMessage>
             ) : null
           ) : (
             statusMessage && statusVariant && (
-              <FieldMessage variant={statusVariant}>
+              <FieldMessage id={statusId} variant={statusVariant}>
                 {statusMessage}
               </FieldMessage>
             )

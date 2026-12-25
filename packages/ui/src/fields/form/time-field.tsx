@@ -60,9 +60,10 @@ export function TimeField({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
+      {({ labelId, describedBy }) => (
         <TimePicker
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           value={value}
           onChange={onChange}
           hour12={hour12}

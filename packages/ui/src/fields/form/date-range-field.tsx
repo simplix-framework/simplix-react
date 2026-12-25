@@ -59,9 +59,10 @@ export function DateRangeField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <DateRangePicker
           id={id}
+          aria-describedby={describedBy}
           value={value}
           onChange={onChange}
           locale={locale}

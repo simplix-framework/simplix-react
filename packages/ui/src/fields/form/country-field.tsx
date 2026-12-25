@@ -107,12 +107,13 @@ export function CountryField({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Flex gap="xs" align="center">
           <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
             <SelectFieldTrigger
               id={id}
               labelId={labelId}
+              describedBy={describedBy}
               open={open}
               disabled={disabled}
               error={error}

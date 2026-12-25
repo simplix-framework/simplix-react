@@ -180,6 +180,7 @@ function actionLabel<T>(action: RowActionDef<T>, row: T, fallback: string): stri
 /** Per-row action cluster shared by the list and tree tables. */
 export function RowActionCell<T>({
   row,
+  name,
   actions,
   variant,
   size = "xs",
@@ -187,6 +188,8 @@ export function RowActionCell<T>({
   large = false,
 }: {
   row: T;
+  /** What the row is called: a button drawn as a glyph is named by it, or every row holds the same names. */
+  name?: string;
   actions: RowActionDef<T>[];
   variant: ActionVariant;
   /** Button size for the outline/ghost variant. Lists render `xs`, trees `sm`. */
@@ -217,6 +220,10 @@ export function RowActionCell<T>({
     action.onClick(row);
   };
 
+  // A glyph says neither what it does nor to which row, and a reader who tabs from row to row hears
+  // it alone. A button that carries its label is named by what it shows.
+  const named = (label: string) => (name ? t("common.rowAction", { name, action: label }) : label);
+
   // Which actions stand as buttons and which go into the 「⋯」 menu.
   const folded = fold === "all" && visible.length > 1;
   const standing = folded ? [] : visible;
@@ -238,7 +245,7 @@ export function RowActionCell<T>({
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={t("common.moreActions")}
+              aria-label={named(t("common.moreActions"))}
               {...partAttributes(rowActionsStripButtonStyle, { ruled: standing.length > 0, large })}
               onClick={(e: MouseEvent) => e.stopPropagation()}
             >
@@ -295,7 +302,7 @@ export function RowActionCell<T>({
                   // name at all: a Radix tooltip describes a control while it is open, it does
                   // not name one, and a control nobody has hovered is never open. Assistive
                   // technology would announce every row's actions as unlabelled buttons.
-                  aria-label={label}
+                  aria-label={named(label)}
                   {...partAttributes(rowActionsStripButtonStyle, { ruled: i > 0, large })}
                   onClick={(e) => handleClick(e, action)}
                   disabled={isDisabled}

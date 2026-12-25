@@ -54,6 +54,8 @@ export interface PlateEditorBaseProps {
   autoFocus?: boolean
   /** Id of the element naming the editable area, such as the field's label */
   'aria-labelledby'?: string
+  /** Ids of what the field says of itself (an error, a help text) */
+  'aria-describedby'?: string
 }
 
 /**

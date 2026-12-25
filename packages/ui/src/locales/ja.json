@@ -35,6 +35,7 @@
     "select": "選択",
     "duplicate": "複製",
     "moreActions": "その他の操作",
+    "rowAction": "{{name}}: {{action}}",
     "increase": "増やす",
     "decrease": "減らす",
     "maximize": "最大化",

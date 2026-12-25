@@ -52,7 +52,7 @@ describe("an order changed from the keyboard", () => {
   const list = (rowName?: (row: Position) => string) =>
     render(
       <CrudList>
-        <CrudList.Table<Position> data={positions} rowId={(row) => row.positionId} sort={{ field: "code", direction: "asc" }} reorder={{ orderField: "code", idField: "positionId", onReorder: noop, rowName }}>
+        <CrudList.Table<Position> data={positions} rowId={(row) => row.positionId} rowName={rowName} sort={{ field: "code", direction: "asc" }} reorder={{ orderField: "code", idField: "positionId", onReorder: noop }}>
           <CrudList.Column<Position> field="code" header="Code" />
           <CrudList.Column<Position> field="positionName" header="Name" hideable={false} />
         </CrudList.Table>

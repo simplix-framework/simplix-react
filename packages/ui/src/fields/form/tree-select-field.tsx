@@ -400,11 +400,12 @@ export function TreeSelectField<T>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
+            describedBy={describedBy}
             open={open}
             disabled={disabled}
             error={error}

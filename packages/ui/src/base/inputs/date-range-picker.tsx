@@ -8,6 +8,7 @@ import { MOBILE_MEDIA_QUERY, ResponsivePopover } from "../overlay/responsive-pop
 import { useMediaQuery } from "../../hooks/use-media-query";
 import { MonthYearSelect } from "./month-year-select";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { slotAttributes } from "../../design/slot-style";
 import {
   dateRangePickerActionStyle,
@@ -66,6 +67,8 @@ export interface DateRangePickerProps {
    * since the label's text stands in place of the trigger's own.
    */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read after what is chosen. */
+  "aria-describedby"?: string;
   /** Currently selected date range. */
   value: DateRange;
   /** Called when the range changes. */
@@ -107,6 +110,7 @@ export interface DateRangePickerProps {
 export function DateRangePicker({
   id,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
   value,
   onChange,
   placeholder,
@@ -318,7 +322,7 @@ export function DateRangePicker({
           id={id}
           type="button"
           aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
-          aria-describedby={id && !ariaLabelledBy && value.from ? valueId : undefined}
+          aria-describedby={describedByIds(id && !ariaLabelledBy && value.from ? valueId : undefined, ariaDescribedBy)}
           disabled={disabled}
           data-empty={!value.from}
           className="inline-flex h-9 w-full items-center justify-start disabled:cursor-not-allowed"

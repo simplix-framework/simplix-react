@@ -3,6 +3,7 @@ import { type CSSProperties, useState } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { getFilledLanguages } from "../shared/filled-languages";
 import { LanguageInset } from "../shared/language-inset";
@@ -96,7 +97,7 @@ export function I18nTextareaField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => {
+      {({ id, describedBy }) => {
         const renderControl = (reserve?: CSSProperties) => (
             <Textarea
               id={id}
@@ -110,6 +111,7 @@ export function I18nTextareaField({
               aria-invalid={!!error}
               aria-label={variantProps.layout === "hidden" ? label : undefined}
               {...textareaProps}
+              aria-describedby={describedByIds(describedBy, textareaProps?.["aria-describedby"])}
               style={reserve ? { ...textareaProps?.style, ...reserve } : textareaProps?.style}
               // The inset column takes the inline-end edge the resize grip sits on, so it keeps none.
               className={cn(resizeClasses[insetSelector ? "none" : resize], textareaProps?.className)}
