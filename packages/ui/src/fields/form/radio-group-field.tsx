@@ -26,7 +26,8 @@ export interface RadioGroupFieldProps<T extends string = string>
 
 const directionClasses = {
   column: "flex flex-col",
-  row: "flex flex-row",
+  // The row breaks where the width ends: an option past the edge is one nobody finds.
+  row: "flex flex-row flex-wrap",
 } as const;
 
 /**

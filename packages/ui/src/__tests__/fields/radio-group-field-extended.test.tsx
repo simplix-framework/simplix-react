@@ -28,6 +28,11 @@ describe("RadioGroupField (extended coverage)", () => {
     expect(onChange).toHaveBeenCalledWith("pro");
   });
 
+  it("breaks a row of options where the width ends", () => {
+    render(<RadioGroupField label="Plan" value="free" onChange={vi.fn()} options={options} direction="row" />);
+    expect(screen.getByRole("radiogroup").classList.contains("flex-wrap")).toBe(true);
+  });
+
   it("renders without descriptions when none provided", () => {
     render(
       <RadioGroupField
