@@ -1145,7 +1145,16 @@ describe("MultiSelectField", () => {
     expect(onChange).toHaveBeenCalledWith(["vue"]);
   });
 
-  it("opens popover and shows options when trigger is focused", () => {
+  it("opens no list for the focus alone, which a form gives a refused field, and opens for typing", () => {
+    render(<MultiSelectField label="Tags" value={[]} onChange={vi.fn()} options={options} error="Pick one" />);
+    const input = screen.getByTestId("form-field-tags").querySelector("input")!;
+    fireEvent.focus(input);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(input, { target: { value: "v" } });
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").length).toBeGreaterThan(0);
+  });
+
+  it("opens popover and shows options when trigger is pressed", () => {
     render(
       <MultiSelectField
         label="Tags"
@@ -1156,7 +1165,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     expect(screen.getByRole("listbox")).toBeDefined();
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(4);
@@ -1174,7 +1183,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Click "Vue" to add it
     fireEvent.click(opts[1]);
@@ -1193,7 +1202,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Click "React" to remove it
     fireEvent.click(opts[0]);
@@ -1213,7 +1222,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Try to add "Angular" — should be blocked
     fireEvent.click(opts[2]);
@@ -1231,7 +1240,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: "rea" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(1);
@@ -1249,7 +1258,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: "zzz" } });
     // The mocked translator echoes the key, so the line is proven to come from i18n.
     expect(screen.getByText("field.noResults")).toBeDefined();
@@ -1280,7 +1289,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts[0].getAttribute("aria-selected")).toBe("true");
     expect(opts[1].getAttribute("aria-selected")).toBe("false");

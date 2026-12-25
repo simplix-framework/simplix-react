@@ -55,7 +55,8 @@ function TimeSpinnerInput({
   refusedId,
   ariaLabel,
   disabled,
-  onActivate,
+  onArrive,
+  onOpen,
 }: {
   /** Displayed value, or `null` while the control holds no time at all. */
   value: number | null;
@@ -78,8 +79,14 @@ function TimeSpinnerInput({
   refusedId?: string;
   ariaLabel: string;
   disabled?: boolean;
-  /** Called when the field takes focus, so the owner can open its option list. */
-  onActivate?: () => void;
+  /** Called when the box takes the focus, whichever way it came. */
+  onArrive?: () => void;
+  /**
+   * Called when the reader asks for the option list: a press on the box, an arrow key or typing. The
+   * focus alone asks for nothing. A form that sends the reader to a refused field focuses its box, and
+   * a list that opened there covered the sentence under the field that says why.
+   */
+  onOpen?: () => void;
 }) {
   const [text, setText] = useState(() => (value == null ? "" : padTimeUnit(value)));
   const [editing, setEditing] = useState(false);
@@ -133,12 +140,16 @@ function TimeSpinnerInput({
         aria-label={ariaLabel}
         aria-describedby={refusedId}
         disabled={disabled}
-        onChange={(e) => handleTextChange(e.target.value)}
+        onChange={(e) => {
+          onOpen?.();
+          handleTextChange(e.target.value);
+        }}
         onFocus={(e) => {
           setEditing(true);
           e.target.select();
-          onActivate?.();
+          onArrive?.();
         }}
+        onClick={() => onOpen?.()}
         onBlur={() => {
           setEditing(false);
           if (partial.current !== undefined) onType(partial.current.padStart(2, "0"));
@@ -146,13 +157,12 @@ function TimeSpinnerInput({
           setText(value == null ? "" : padTimeUnit(value));
         }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
-            e.preventDefault();
-            step(1);
-          } else if (e.key === "ArrowDown") {
-            e.preventDefault();
-            step(-1);
-          }
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          onOpen?.();
+          // Alt+ArrowDown opens the list and leaves the time as it is, as it does on a select.
+          if (e.key === "ArrowUp") step(1);
+          else if (!e.altKey) step(-1);
         }}
         className="min-w-8 flex-1 disabled:cursor-not-allowed"
         {...slotAttributes(timeSpinnerInputStyle, {})}
@@ -350,8 +360,9 @@ export interface TimeSelectControlProps {
 
 /**
  * Hour/minute spinner input row with an AM/PM toggle whose fields drop
- * scrollable option lists open on focus. Building block for
- * {@link TimePicker} and the `showTime` mode of the date picker.
+ * scrollable option lists open on a press, an arrow key or typing, and not on
+ * the focus alone. Building block for {@link TimePicker} and the `showTime`
+ * mode of the date picker.
  */
 export function TimeSelectControl({
   hours,
@@ -394,6 +405,11 @@ export function TimeSelectControl({
   const activateField = useCallback(
     (field: "hour" | "minute") => setActiveTimeField(listSuppressed ? null : field),
     [listSuppressed],
+  );
+  // The focus opens no list, and a box it arrives at closes the list of the other one.
+  const arriveAt = useCallback(
+    (field: "hour" | "minute") => setActiveTimeField((open) => (open === field ? open : null)),
+    [],
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -578,6 +594,11 @@ export function TimeSelectControl({
       onMouseDownCapture={() => {
         pointerInsideRef.current = true;
       }}
+      // A click ends the press it came from. The one that opens a list is over before the listeners
+      // that wait for its end stand, and would keep the list open over a window that lost the focus.
+      onClickCapture={() => {
+        pointerInsideRef.current = false;
+      }}
       onBlur={(e) => {
         // Here the focus goes to no element, as when the window loses it; useFocusLeft hears the rest.
         // A blur of a pointer interaction inside the wrapper (option click, scrollbar drag) keeps the
@@ -613,7 +634,8 @@ export function TimeSelectControl({
             refusedId={refused === "hour" ? refusedId : undefined}
             ariaLabel={t("date.hour")}
             disabled={disabled}
-            onActivate={() => activateField("hour")}
+            onArrive={() => arriveAt("hour")}
+            onOpen={() => activateField("hour")}
           />
         </div>
         <div ref={setMinuteInputEl} className="flex min-w-0 grow items-stretch">
@@ -633,7 +655,8 @@ export function TimeSelectControl({
             refusedId={refused === "minute" ? refusedId : undefined}
             ariaLabel={t("date.minute")}
             disabled={disabled}
-            onActivate={() => activateField("minute")}
+            onArrive={() => arriveAt("minute")}
+            onOpen={() => activateField("minute")}
           />
         </div>
       </div>
@@ -697,7 +720,8 @@ export interface TimePickerProps {
 
 /**
  * Standalone time-of-day input: hour/minute spinner boxes with an AM/PM
- * toggle, where focusing a box drops a scrollable option list open.
+ * toggle, where a press on a box, an arrow key or typing drops a scrollable option list open.
+ * The focus alone opens none, so a field the reader is sent to shows what is said under it.
  * Shares its UI with the date picker's `showTime` mode.
  *
  * Without a value the boxes are empty and neither half of the day is marked: a number is drawn

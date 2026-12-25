@@ -90,6 +90,19 @@ describe("CrudDetail (DetailRoot)", () => {
   it("does not show loading overlay when isLoading is false", () => {
     const { container } = render(<CrudDetail isLoading={false}>Content</CrudDetail>);
     expect(container.querySelector("[aria-busy]")).toBeNull();
+    expect(container.querySelector('[data-crud-slot="body"]')?.firstElementChild?.className).not.toMatch(/\bmin-h-/);
+  });
+
+  // The content is as low as its padding or a row of tabs until the record is read. The circle in its
+  // middle was cut by the scrolling body, or lay over the tabs.
+  it("gives the loading circle room of its own, below what already stands and in view", () => {
+    render(<CrudDetail isLoading />);
+    const veil = screen.getByRole("status");
+    expect(veil.parentElement?.className).toMatch(/(^| )min-h-44( |$)/);
+    expect(veil.className).not.toContain("items-center");
+    const circle = veil.firstElementChild?.className ?? "";
+    expect(circle).toMatch(/(^| )mt-32( |$)/);
+    expect(circle).toMatch(/(^| )sticky top-32( |$)/);
   });
 
   it("sets the close on the head's first line, whatever the head's height", () => {

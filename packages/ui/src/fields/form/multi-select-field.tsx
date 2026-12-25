@@ -215,9 +215,10 @@ export function MultiSelectField<T extends string = string>({
                 aria-labelledby={labelId}
                 aria-label={variantProps.layout === "hidden" ? label : undefined}
                 value={query}
-                onChange={(e) => { setQuery(e.target.value); setHighlighted(-1); }}
+                // A press, an arrow key, Enter or typing opens the list, and the focus alone does not: a
+                // form focuses a refused field, and the list would cover the sentence that says why.
+                onChange={(e) => { setQuery(e.target.value); setHighlighted(-1); setOpen(true); }}
                 onKeyDown={handleInputKeyDown}
-                onFocus={() => setOpen(true)}
                 onClick={() => setOpen(true)}
                 // Tabbing on closes the list. An open popover holds a focus scope that pauses the
                 // enclosing dialog's trap, so leaving it open let Tab walk out of the dialog.

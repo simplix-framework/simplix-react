@@ -92,7 +92,7 @@ export interface DatePickerProps {
   joined?: "sm" | "default";
   /**
    * Show time selection: an hour/minute spinner input row under the calendar.
-   * Focusing the hour or minute box drops a scrollable option list open.
+   * A press on the hour or minute box, an arrow key or typing drops a scrollable option list open.
    * @defaultValue false
    */
   showTime?: boolean;

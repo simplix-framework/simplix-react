@@ -27,9 +27,9 @@ function getColumn(label: string): HTMLElement {
 /** Whether the option list of the field is drawn. */
 const columnStands = (label: string) => screen.getAllByLabelText(label).some((el) => el.tagName === "DIV");
 
-/** Focus a time input so its option list drops open, then return the list. */
+/** Press a time input so its option list drops open, then return the list. */
 function openColumn(label: string): HTMLElement {
-  fireEvent.focus(screen.getByRole("textbox", { name: label }));
+  fireEvent.click(screen.getByRole("textbox", { name: label }));
   return getColumn(label);
 }
 
@@ -172,7 +172,78 @@ describe("TimePicker", () => {
     expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
   });
 
-  it("opens the option list on focus and commits a click", () => {
+  describe("what opens the option list", () => {
+    const hourBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "date.hour" });
+    const minuteBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "date.minute" });
+
+    it("is not the focus alone, which a form gives a refused field", () => {
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} />);
+      act(() => hourBox().focus());
+      expect(columnStands("date.hour")).toBe(false);
+      act(() => minuteBox().focus());
+      expect(columnStands("date.minute")).toBe(false);
+    });
+
+    it("is a press on the box, and again after Escape closed the list", () => {
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} />);
+      act(() => hourBox().focus());
+      fireEvent.click(hourBox());
+      expect(columnStands("date.hour")).toBe(true);
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(columnStands("date.hour")).toBe(false);
+      fireEvent.click(hourBox());
+      expect(columnStands("date.hour")).toBe(true);
+    });
+
+    it("is typing", () => {
+      const onChange = vi.fn();
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={onChange} hour12={false} />);
+      act(() => hourBox().focus());
+      fireEvent.change(hourBox(), { target: { value: "14" } });
+      expect(columnStands("date.hour")).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith({ hours: 14, minutes: 30 });
+    });
+
+    it("is an arrow key, which steps the time as before", () => {
+      const onChange = vi.fn();
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={onChange} hour12={false} />);
+      act(() => hourBox().focus());
+      fireEvent.keyDown(hourBox(), { key: "ArrowDown" });
+      expect(columnStands("date.hour")).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith({ hours: 9, minutes: 30 });
+    });
+
+    it("is Alt+ArrowDown, which leaves the time as it is", () => {
+      const onChange = vi.fn();
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={onChange} />);
+      act(() => minuteBox().focus());
+      fireEvent.keyDown(minuteBox(), { key: "ArrowDown", altKey: true });
+      expect(columnStands("date.minute")).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("closes the hour list as the focus goes on to the minutes, and opens no other", () => {
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} />);
+      act(() => hourBox().focus());
+      fireEvent.click(hourBox());
+      act(() => minuteBox().focus());
+      expect(columnStands("date.hour")).toBe(false);
+      expect(columnStands("date.minute")).toBe(false);
+    });
+
+    it("closes with a window that loses the focus after the press that opened it", () => {
+      render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={vi.fn()} />);
+      fireEvent.pointerDown(hourBox());
+      act(() => hourBox().focus());
+      fireEvent.pointerUp(hourBox());
+      fireEvent.click(hourBox());
+      expect(columnStands("date.hour")).toBe(true);
+      fireEvent.blur(hourBox());
+      expect(columnStands("date.hour")).toBe(false);
+    });
+  });
+
+  it("opens the option list on a press and commits a click", () => {
     const onChange = vi.fn();
     render(<TimePicker value={{ hours: 10, minutes: 30 }} onChange={onChange} />);
 
@@ -284,7 +355,7 @@ describe("TimePicker", () => {
       </div>,
     );
     act(() => screen.getByRole("textbox", { name: "date.hour" }).focus());
-    expect(columnStands("date.hour")).toBe(true);
+    openColumn("date.hour");
     act(() => screen.getByRole("button", { name: "outside" }).focus());
     expect(columnStands("date.hour")).toBe(false);
   });

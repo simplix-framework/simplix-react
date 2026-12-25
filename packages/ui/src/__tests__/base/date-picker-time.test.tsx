@@ -36,16 +36,16 @@ function getColumn(label: string): HTMLElement {
   return column as HTMLElement;
 }
 
-/** Focus a time input so its option list drops open, then return the list. */
+/** Press a time input so its option list drops open, then return the list. */
 function openColumn(label: string): HTMLElement {
-  fireEvent.focus(screen.getByRole("textbox", { name: label }));
+  fireEvent.click(screen.getByRole("textbox", { name: label }));
   return getColumn(label);
 }
 
 describe("DatePicker showTime", () => {
   const value = new Date(2024, 5, 15, 10, 30);
 
-  it("renders time inputs and meridiem toggle; option lists open on focus", () => {
+  it("renders time inputs and meridiem toggle; option lists open on a press", () => {
     const { container } = render(
       <DatePicker value={value} onChange={vi.fn()} showTime />,
     );
@@ -56,10 +56,11 @@ describe("DatePicker showTime", () => {
     expect(screen.getByRole("button", { name: "date.am" })).toBeDefined();
     expect(screen.getByRole("button", { name: "date.pm" })).toBeDefined();
 
-    // Lists are closed until a time input takes focus
+    // Lists are closed until a time input is pressed, the focus alone included
+    fireEvent.focus(screen.getByRole("textbox", { name: "date.hour" }));
     expect(screen.getAllByLabelText("date.hour").every((el) => el.tagName !== "DIV")).toBe(true);
     expect(openColumn("date.hour")).toBeDefined();
-    // Focusing the minute input switches the open list
+    // Pressing the minute input switches the open list
     expect(openColumn("date.minute")).toBeDefined();
     expect(screen.getAllByLabelText("date.hour").every((el) => el.tagName !== "DIV")).toBe(true);
   });

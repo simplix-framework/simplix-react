@@ -166,15 +166,19 @@ function DetailRoot({ isLoading, onClose, header, footer, variant = "default", a
       <div ref={bodyRef} data-crud-slot="body" className="flex flex-col flex-1 min-h-0 overflow-auto" {...slotAttributes(crudDetailBodyStyle, { dialog: isDialog })}>
         <DetailPlacementContext.Provider value={true}>
         <QueryFallbackPaneProvider value={undefined}>
-        <Stack gap="sm" className="relative" {...partAttributes(crudDetailContentStyle, {})}>
+        {/* Until the record is read the content is as low as its padding or a row of tabs: the least
+            height is what the circle under them needs. */}
+        <Stack gap="sm" className={cn("relative", isLoading && "min-h-44")} {...partAttributes(crudDetailContentStyle, {})}>
           {isLoading && (
             <output
               aria-busy="true"
               aria-label={t("common.loading")}
-              className={cn(crudDetailLoadingMotion, "absolute inset-0 z-10 flex items-center justify-center")}
+              className={cn(crudDetailLoadingMotion, "absolute inset-0 z-10 flex items-start justify-center")}
               {...slotAttributes(crudDetailLoadingStyle, {})}
             >
-              <span className="h-6 w-6" {...slotAttributes(crudDetailSpinnerStyle, {})} />
+              {/* At one distance from the top whatever stands already: clear of tabs on two lines, and
+                  in view over a record longer than the panel, whose middle is further down. */}
+              <span className="sticky top-32 mt-32 h-6 w-6" {...slotAttributes(crudDetailSpinnerStyle, {})} />
             </output>
           )}
           {children}
