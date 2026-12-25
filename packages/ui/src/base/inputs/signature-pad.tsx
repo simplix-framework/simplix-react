@@ -29,11 +29,18 @@ const TYPED_FONT = '48px "Segoe Script", "Savoye LET", "Snell Roundhand", cursiv
 const STROKE_STYLE = "#1f2937";
 const STROKE_WIDTH = 2.5;
 
+/** One stroke: its points in CSS pixels of the pad, at the scale the ink was first drawn. */
+type Stroke = { x: number; y: number }[];
+
 /**
  * Signature capture surface with two modes: freehand drawing on a canvas and a
  * typed name rendered in a signature typeface. Either mode reports the result
  * as a PNG data URL through `onChange`, so submit paths upload one format
  * regardless of how the signature was captured.
+ *
+ * The pad follows its width. A phone turned to the side to sign, or a resized
+ * window, leaves the strokes where they were drawn, made smaller only where the
+ * new width would cut them, and the next stroke is drawn under the finger.
  *
  * @example
  * ```tsx
@@ -51,91 +58,135 @@ export function SignaturePad({
 }: SignaturePadProps) {
   const { t } = useTranslation("simplix/ui");
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingRef = useRef(false);
-  const hasStrokesRef = useRef(false);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  const resetCanvas = useCallback(() => {
+  // What the canvas shows is kept beside it: setting a canvas's size empties it, and a stretched canvas draws
+  // away from the finger.
+  const strokesRef = useRef<Stroke[]>([]);
+  const inkWidthRef = useRef(0);
+  const scaleRef = useRef(1);
+  const paintedWidthRef = useRef(0);
+  /** The pointer that draws. A second finger draws nothing beside it; a new first one takes over from one that never ended. */
+  const pointerRef = useRef<number | null>(null);
+
+  const name = mode === "typed" ? (typedName?.trim() ?? "") : null;
+
+  /** Sizes the canvas to the pad as it stands and draws what it holds: the typed name, or the strokes. */
+  const paint = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ratio = window.devicePixelRatio || 1;
     const width = canvas.clientWidth;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
+    paintedWidthRef.current = width;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    scaleRef.current = inkWidthRef.current > width && width > 0 ? width / inkWidthRef.current : 1;
     const context = canvas.getContext("2d");
     if (!context) return;
     context.scale(ratio, ratio);
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
-    hasStrokesRef.current = false;
-  }, [height]);
-
-  const clear = useCallback(() => {
-    resetCanvas();
-    onChangeRef.current?.(null);
-  }, [resetCanvas]);
-
-  // Mode/size changes start from a blank surface; typed mode re-renders the name.
-  useEffect(() => {
-    resetCanvas();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    if (mode === "typed") {
-      const trimmed = typedName?.trim();
-      if (!trimmed) {
-        onChangeRef.current?.(null);
-        return;
-      }
-      const context = canvas.getContext("2d");
-      if (!context) return;
+    if (name) {
       context.font = TYPED_FONT;
       context.fillStyle = STROKE_STYLE;
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.fillText(trimmed, canvas.clientWidth / 2, height / 2);
-      onChangeRef.current?.(canvas.toDataURL("image/png"));
-    } else {
-      onChangeRef.current?.(null);
+      context.fillText(name, width / 2, height / 2, width);
+      return;
     }
-  }, [mode, typedName, height, resetCanvas]);
-
-  const pointerPosition = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  };
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (disabled || mode !== "drawn") return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drawingRef.current = true;
-    const context = event.currentTarget.getContext("2d");
-    if (!context) return;
-    const { x, y } = pointerPosition(event);
+    // The pen stays set for the strokes to come. Its line keeps the width it was drawn with, scaled with the ink.
+    context.scale(scaleRef.current, scaleRef.current);
     context.strokeStyle = STROKE_STYLE;
     context.lineWidth = STROKE_WIDTH;
     context.lineCap = "round";
     context.lineJoin = "round";
-    context.beginPath();
-    context.moveTo(x, y);
+    for (const stroke of strokesRef.current) {
+      if (stroke.length < 2) continue;
+      context.beginPath();
+      stroke.forEach((point, index) => (index === 0 ? context.moveTo(point.x, point.y) : context.lineTo(point.x, point.y)));
+      context.stroke();
+    }
+  }, [name, height]);
+
+  const report = useCallback(() => {
+    const canvas = canvasRef.current;
+    const drawn = name === null ? strokesRef.current.some((stroke) => stroke.length > 1) : name !== "";
+    // A pad that is not laid out yet has nothing to give: its canvas is no picture.
+    onChangeRef.current?.(canvas && drawn && canvas.width > 0 ? canvas.toDataURL("image/png") : null);
+  }, [name]);
+
+  const empty = useCallback(() => {
+    strokesRef.current = [];
+    inkWidthRef.current = 0;
+    pointerRef.current = null;
+    paint();
+    report();
+  }, [paint, report]);
+
+  // Another mode, name or height starts from a blank surface; the typed mode draws its name on it.
+  useEffect(empty, [empty]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (canvas.clientWidth === paintedWidthRef.current) return;
+      paint();
+      // The strokes are the same signature still, so nothing is reported for them. A name is reported again: the
+      // pad it was first drawn on may have had no width.
+      if (name !== null) report();
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [paint, report, name]);
+
+  /** Where the pointer stands on the ink: inside the canvas's border, at the scale the ink is shown. */
+  const pointOf = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = event.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left - canvas.clientLeft) / scaleRef.current,
+      y: (event.clientY - rect.top - canvas.clientTop) / scaleRef.current,
+    };
+  };
+
+  /** Adds a point and remembers how far across the pad the ink reaches. What ran off the pad was never seen. */
+  const addPoint = (stroke: Stroke, point: Stroke[number], canvas: HTMLCanvasElement) => {
+    stroke.push(point);
+    inkWidthRef.current = Math.max(inkWidthRef.current, Math.min(point.x + STROKE_WIDTH, canvas.clientWidth / scaleRef.current));
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (disabled || mode !== "drawn" || (pointerRef.current !== null && !event.isPrimary)) return;
+    const canvas = event.currentTarget;
+    canvas.setPointerCapture(event.pointerId);
+    pointerRef.current = event.pointerId;
+    // The width can have changed in the frame the observer has not told of yet.
+    if (canvas.clientWidth !== paintedWidthRef.current) paint();
+    const stroke: Stroke = [];
+    addPoint(stroke, pointOf(event), canvas);
+    strokesRef.current.push(stroke);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
+    const stroke = strokesRef.current.at(-1);
+    if (pointerRef.current !== event.pointerId || !stroke) return;
+    const from = stroke[stroke.length - 1]!;
+    const to = pointOf(event);
+    addPoint(stroke, to, event.currentTarget);
     const context = event.currentTarget.getContext("2d");
     if (!context) return;
-    const { x, y } = pointerPosition(event);
-    context.lineTo(x, y);
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
     context.stroke();
-    hasStrokesRef.current = true;
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
-    if (hasStrokesRef.current) {
-      onChangeRef.current?.(event.currentTarget.toDataURL("image/png"));
-    }
+    if (pointerRef.current !== event.pointerId) return;
+    pointerRef.current = null;
+    if ((strokesRef.current.at(-1)?.length ?? 0) > 1) report();
   };
 
   return (
@@ -151,12 +202,13 @@ export function SignaturePad({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
       />
       {mode === "drawn" && !disabled ? (
         <button
           type="button"
-          onClick={clear}
+          onClick={empty}
           aria-label={t("field.clearSignature")}
           className="absolute right-2 top-2"
           {...slotAttributes(signaturePadClearStyle, {})}
