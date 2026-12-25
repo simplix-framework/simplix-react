@@ -125,6 +125,16 @@ describe("useCrudNavigation and the list filters", () => {
     expect(onNavigate.mock.calls.at(-1)).toHaveLength(1);
   });
 
+  // Back from a record that was just created opened the form again, empty, as if nothing had been saved.
+  it("leaves a new form in place of its history entry, for the record it made and for the list", () => {
+    const onNavigate = vi.fn();
+    const { result } = renderHook(() => useCrudNavigation({ mode: "new", tab: "t", filters }, onNavigate));
+    act(() => result.current.showDetail("7"));
+    expect(onNavigate).toHaveBeenLastCalledWith({ id: "7", tab: "t", filters }, { replace: true });
+    act(() => result.current.showList());
+    expect(onNavigate).toHaveBeenLastCalledWith({ tab: "t", filters }, { replace: true });
+  });
+
   it("keeps its callbacks while the filters stay the same content", () => {
     const onNavigate = vi.fn();
     const { result, rerender } = renderHook(({ search }) => useCrudNavigation(search, onNavigate), {

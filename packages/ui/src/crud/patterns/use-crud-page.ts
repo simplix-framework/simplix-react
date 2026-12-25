@@ -45,6 +45,9 @@ export interface CrudNavigationOptions {
 /**
  * Parses CRUD search params and returns memoized navigation callbacks.
  *
+ * <p>Leaving the new form, for the record it made or for the list, replaces its history entry: Back
+ * from a record that was just created opens the list the reader came from, not the form, empty, again.
+ *
  * <p>A page that has no new form or no edit form says so in `options.forms`, so an address naming
  * that form opens the list or the record instead of an empty pane:
  *
@@ -95,8 +98,14 @@ export function useCrudNavigation<S extends CrudSearch>(
   // The key stands for the content of `search.filters`.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = useMemo(() => search.filters, [filtersKey]);
-  const showList = useCallback(() => onNavigate(buildCrudSearch("list", undefined, tab, filters) as S), [onNavigate, tab, filters]);
-  const showDetail = useCallback((id: string) => onNavigate(buildCrudSearch("detail", id, tab, filters) as S), [onNavigate, tab, filters]);
+  // A new form that was left is over: its entry holds nothing to go back to.
+  const leavesNewForm = addressed.view === "new";
+  const leave = useCallback(
+    (next: CrudSearch) => (leavesNewForm ? onNavigate(next as S, { replace: true }) : onNavigate(next as S)),
+    [leavesNewForm, onNavigate],
+  );
+  const showList = useCallback(() => leave(buildCrudSearch("list", undefined, tab, filters)), [leave, tab, filters]);
+  const showDetail = useCallback((id: string) => leave(buildCrudSearch("detail", id, tab, filters)), [leave, tab, filters]);
   const showNew = useCallback(() => onNavigate(buildCrudSearch("new", undefined, tab, filters) as S), [onNavigate, tab, filters]);
   const showEdit = useCallback((id: string) => onNavigate(buildCrudSearch("edit", id, tab, filters) as S), [onNavigate, tab, filters]);
   const setFilters = useCallback(
