@@ -11,6 +11,8 @@ vi.mock("@simplix-react/i18n/react", () => ({
 }));
 
 import { Calendar } from "../../base/controls/calendar";
+import { DatePicker } from "../../base/inputs/date-picker";
+import { DisplayZoneProvider } from "../../crud/shared/display-zone-context";
 import { drawnClasses } from "../helpers/drawn-classes";
 
 afterEach(cleanup);
@@ -500,5 +502,42 @@ describe("the way out of the bounds of a calendar", () => {
     fireEvent.click(button("date.nextYear"));
     expect(screen.getByText("2024")).toBeDefined();
     expect(button("date.previousYear").getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("Calendar, the day that is today", () => {
+  const marked = () => [...document.querySelectorAll('[aria-current="date"]')].map((day) => day.getAttribute("aria-label"));
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The same moment is another day in each, so one of them is not the day of this machine.
+  it.each([
+    ["Asia/Seoul", "Friday, December 25, 2026"],
+    ["America/New_York", "Thursday, December 24, 2026"],
+  ])("is the day it is in the application's zone (%s)", (zone, day) => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T20:30:00Z"), toFake: ["Date"] });
+    render(<DisplayZoneProvider zone={zone}><Calendar /></DisplayZoneProvider>);
+    expect(marked()).toEqual([day]);
+  });
+
+  it("is the one it is given", () => {
+    render(<Calendar today={new Date(2024, 0, 31)} />);
+    expect(marked()).toEqual(["Wednesday, January 31, 2024"]);
+  });
+
+  it("is the application's in a field of a day, and the browser's in one that holds a time without a zone", () => {
+    const now = new Date("2026-12-24T20:30:00Z");
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    const named = (day: Date) => new Intl.DateTimeFormat("en", { weekday: "long", year: "numeric", month: "long", day: "numeric" }).format(day);
+    for (const zone of ["Asia/Seoul", "America/New_York"]) {
+      const { unmount } = render(<DisplayZoneProvider zone={zone}><DatePicker value={undefined} onChange={() => {}} open /></DisplayZoneProvider>);
+      expect(marked()).toEqual([zone === "Asia/Seoul" ? "Friday, December 25, 2026" : "Thursday, December 24, 2026"]);
+      unmount();
+      const timed = render(<DisplayZoneProvider zone={zone}><DatePicker value={undefined} onChange={() => {}} open showTime /></DisplayZoneProvider>);
+      expect(marked()).toEqual([named(now)]);
+      timed.unmount();
+    }
   });
 });

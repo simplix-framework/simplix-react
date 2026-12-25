@@ -69,6 +69,9 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The words of a date range in `FilterBar` name the days that were picked. They read a zoned or a date-only bound in the browser's zone, so a reader west of the application's saw a period that began a day early.
+- `Calendar`, `DatePicker`, `DateRangePicker` and `DateNavigator` take the day of `DisplayZoneProvider`'s zone for today, where they took the browser's, and move on at its midnight. `Calendar` takes `today`, for a caller whose days belong to another clock.
+- `ResponsivePopover`, and with it the date pickers, opens as a dialog in a window at most 500px high too: on a phone on its side half of a calendar stood under the edge of the window.
 - `SignaturePad` follows the touch that signs when a hand rests on the pad, whichever of the two came first.
 - `SignaturePad` gives no picture for a dot or a finger that slipped: the ink has to reach 16 pixels across or down.
 - `SignaturePad` follows its width. Its canvas was sized once, so a phone turned to the side to sign, or a resized window, drew the strokes away from the finger, and a stroke past the old width drew nothing and still gave a picture. The strokes stay where they were drawn, made smaller only where the new width would cut them.

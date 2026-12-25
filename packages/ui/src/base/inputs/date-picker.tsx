@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { Calendar, focusCalendarDay, type CalendarDayState } from "../controls";
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { CalendarDotIcon, XIcon } from "../../crud/shared/icons";
 import { ResponsivePopover } from "../overlay/responsive-popover";
 import { MonthYearSelect } from "./month-year-select";
@@ -195,10 +196,14 @@ export function DatePicker({
   const defaultPlaceholder = placeholder ?? t(showTime ? "date.pickDateTime" : "date.pickDate");
   const valueId = useId();
 
-  // Default view month: the display zone's current wall clock when zoned, else now.
-  const defaultView = useCallback(
-    () => (displayZone ? decodeInstant(new Date(), displayZone) ?? new Date() : new Date()),
-    [displayZone],
+  // Whose day is today. A day alone belongs to no zone, so it is the application's; a day with a time
+  // and no zone of its own stands in the browser's clock, as its value does.
+  const defaultZone = useDefaultDisplayZone();
+  const today = useToday(displayZone ?? (showTime ? undefined : defaultZone));
+  // "Now", as the clock of the value shows it: a floating moment in the display zone.
+  const clockNow = useCallback(
+    () => clampToRange((displayZone && decodeInstant(new Date(), displayZone)) || new Date(), minDate, maxDate),
+    [displayZone, minDate, maxDate],
   );
 
   const isClosed = useCallback((date: Date) => dayState?.(startOfDay(date))?.disabled === true, [dayState]);
@@ -207,11 +212,9 @@ export function DatePicker({
   // of the day and clamped into [minDate, maxDate]. Display-zone aware. A closed day is offered as no
   // draft: Select would hand over a day the reader cannot press.
   const defaultDraft = useCallback(() => {
-    const today = defaultView();
-    today.setHours(0, 0, 0, 0);
     const day = clampToRange(today, minDate, maxDate);
     return isClosed(day) ? undefined : day;
-  }, [defaultView, minDate, maxDate, isClosed]);
+  }, [today, minDate, maxDate, isClosed]);
 
   const [openHeld, setOpenHeld] = useState(false);
   const open = openGiven ?? openHeld;
@@ -226,7 +229,7 @@ export function DatePicker({
   // (via onChange) only when the user presses Select, and closing in any other way discards it. A day
   // alone has no draft, since its press is the choice.
   const [draft, setDraft] = useState<Date | undefined>(value);
-  const [viewMonth, setViewMonth] = useState<Date>(() => value ?? defaultView());
+  const [viewMonth, setViewMonth] = useState<Date>(value ?? today);
   const [hours, setHours] = useState(() => value?.getHours() ?? 0);
   const [minutes, setMinutes] = useState(() => value?.getMinutes() ?? 0);
 
@@ -241,11 +244,11 @@ export function DatePicker({
         setDraft(initialDraft);
         setHours(value?.getHours() ?? 0);
         setMinutes(value?.getMinutes() ?? 0);
-        setViewMonth(initialDraft ?? clampToRange(defaultView(), minDate, maxDate));
+        setViewMonth(initialDraft ?? clampToRange(today, minDate, maxDate));
       }
       setOpen(next);
     },
-    [value, defaultDraft, defaultView, minDate, maxDate, setOpen],
+    [value, defaultDraft, today, minDate, maxDate, setOpen],
   );
 
   // The calendar compares day cells at midnight, so a minDate carrying a time
@@ -310,14 +313,13 @@ export function DatePicker({
   }, []);
 
   const handleNow = useCallback(() => {
-    // When zoned, produce a floating now (local fields = display-zone wall clock).
-    const now = clampToRange(defaultView(), minDate, maxDate);
+    const now = clockNow();
     now.setSeconds(0, 0);
     setViewMonth(now);
     setDraft(now);
     setHours(now.getHours());
     setMinutes(now.getMinutes());
-  }, [minDate, maxDate, defaultView]);
+  }, [clockNow]);
 
   // Commit the draft of a day and a time to the field and close.
   const handleCommit = useCallback(() => {
@@ -459,6 +461,7 @@ export function DatePicker({
             onSelect={handleSelect}
             month={viewMonth}
             onMonthChange={setViewMonth}
+            today={today}
             minDate={calendarMinDate}
             maxDate={maxDate}
             dayState={dayState}
@@ -494,7 +497,7 @@ export function DatePicker({
                 <button
                   type="button"
                   onClick={handleNow}
-                  disabled={isClosed(clampToRange(defaultView(), minDate, maxDate))}
+                  disabled={isClosed(clockNow())}
                   className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                   {...slotAttributes(datePickerActionStyle, { kind: "now" })}
                 >

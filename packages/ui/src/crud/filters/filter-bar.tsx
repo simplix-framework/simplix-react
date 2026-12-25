@@ -441,9 +441,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
         case "dateRange": {
           const gteKey = makeFilterKey(def.field, SearchOperator.GREATER_THAN_OR_EQUAL);
           const lteKey = makeFilterKey(def.field, SearchOperator.LESS_THAN_OR_EQUAL);
-          const from = vals[gteKey] ? new Date(vals[gteKey] as string) : undefined;
-          const to = vals[lteKey] ? new Date(vals[lteKey] as string) : undefined;
-          return formatDateRange(from, to, locale) ?? "";
+          return formatDateRange(boundDay(def, vals[gteKey]), boundDay(def, vals[lteKey]), locale) ?? "";
         }
       }
     },
@@ -1276,6 +1274,18 @@ function ToggleFormField({
   );
 }
 
+/**
+ * A committed boundary of a date range as the day it was picked as, for the calendar and for the words
+ * of the chip alike. A site-zone Instant column decodes into the site's wall clock, a date-only column
+ * parses its yyyy-MM-dd, and any other boundary is an instant of the browser's zone.
+ */
+function boundDay(def: DateRangeFilterDef, value: unknown): Date | undefined {
+  if (!value) return undefined;
+  const written = value as string;
+  if (def.displayZone) return decodeInstant(written, def.displayZone);
+  return def.dateOnly ? parseDate(written) : new Date(written);
+}
+
 // ── DateRange Form Field (inline calendar) ──
 
 function DateRangeFormField({
@@ -1291,23 +1301,8 @@ function DateRangeFormField({
   const locale = useLocale();
   const gteKey = makeFilterKey(def.field, SearchOperator.GREATER_THAN_OR_EQUAL);
   const lteKey = makeFilterKey(def.field, SearchOperator.LESS_THAN_OR_EQUAL);
-  // Parse each committed boundary back for the calendar. A site-zone Instant
-  // column decodes into the site's wall clock; a date-only column parses the
-  // local yyyy-MM-dd; otherwise the boundary is a plain UTC ISO instant.
-  const from = state.values[gteKey]
-    ? (def.displayZone
-        ? decodeInstant(state.values[gteKey] as string, def.displayZone)
-        : def.dateOnly
-          ? parseDate(state.values[gteKey] as string)
-          : new Date(state.values[gteKey] as string))
-    : undefined;
-  const to = state.values[lteKey]
-    ? (def.displayZone
-        ? decodeInstant(state.values[lteKey] as string, def.displayZone)
-        : def.dateOnly
-          ? parseDate(state.values[lteKey] as string)
-          : new Date(state.values[lteKey] as string))
-    : undefined;
+  const from = boundDay(def, state.values[gteKey]);
+  const to = boundDay(def, state.values[lteKey]);
   const hasValue = from || to;
 
   const rangeText = useMemo(() => {

@@ -21,6 +21,7 @@ import {
   calendarTitleStyle,
   calendarWeekdayStyle,
 } from "./calendar.style";
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { createSelfResolving } from "../../provider/self-resolving";
 import {
   endOfWeek as endOfWeekFn,
@@ -69,6 +70,11 @@ export interface CalendarProps
   month?: Date;
   /** Callback when the displayed month changes (controlled mode). */
   onMonthChange?: (date: Date) => void;
+  /**
+   * The day marked as today, and the one the calendar opens on where nothing is chosen. By default the
+   * day it is in the zone of `DisplayZoneProvider`, which is not the browser's for a reader abroad.
+   */
+  today?: Date;
   /** Hide built-in prev/next navigation (for parent-controlled navigation). */
   hideNavigation?: boolean;
   /** Hide month/year header row. */
@@ -212,6 +218,7 @@ function MonthGrid({
   locale,
   minDate,
   maxDate,
+  today,
 }: {
   year: number;
   selectedRange?: DateRange;
@@ -219,6 +226,7 @@ function MonthGrid({
   locale?: string;
   minDate?: Date;
   maxDate?: Date;
+  today: Date;
 }) {
   const monthNames = useMemo(() => getMonthNames(locale ?? "en"), [locale]);
 
@@ -233,7 +241,7 @@ function MonthGrid({
           selectedRange.from.getFullYear() === year &&
           selectedRange.from.getMonth() === i;
         const isCurrentMonth =
-          new Date().getFullYear() === year && new Date().getMonth() === i;
+          today.getFullYear() === year && today.getMonth() === i;
 
         return (
           <button
@@ -293,6 +301,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       locale: localeProp,
       month: controlledMonth,
       onMonthChange,
+      today: todayGiven,
       hideNavigation = false,
       hideHeader = false,
       ...rest
@@ -301,10 +310,12 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
   ) => {
     const { t, locale: i18nLocale } = useTranslation("simplix/ui");
     const locale = localeProp ?? i18nLocale;
+    const todayInZone = useToday(useDefaultDisplayZone());
+    const today = todayGiven ?? todayInZone;
 
     const [uncontrolledMonth, setUncontrolledMonth] = useState(() => {
       if ((mode === "range" || mode === "week") && selectedRange?.from) return selectedRange.from;
-      return selected ?? new Date();
+      return selected ?? today;
     });
 
     const viewDate = controlledMonth ?? uncontrolledMonth;
@@ -433,10 +444,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       if (mode === "month") return undefined;
       const days = months.flatMap((shown) => shown.days).filter((day): day is Date => day !== null && !isDayOut(day, minDate, maxDate));
       const stood = lastDay && (lastDay.choice === choice || isChosen(lastDay.day)) ? lastDay.day : undefined;
-      const now = new Date();
       return (stood && days.find((day) => isSameDay(day, stood)))
         ?? days.find(isChosen)
-        ?? days.find((day) => isSameDay(day, now))
+        ?? days.find((day) => isSameDay(day, today))
         ?? days.find((day) => !dayState?.(day)?.disabled)
         ?? days[0];
     })();
@@ -528,6 +538,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               year={baseYear}
               selectedRange={selectedRange}
               onSelectMonth={handleMonthSelect}
+              today={today}
               locale={locale}
               minDate={minDate}
               maxDate={maxDate}
@@ -571,7 +582,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                     }
 
                     const isSelected = mode === "single" && selected ? isSameDay(date, selected) : false;
-                    const isToday = isSameDay(date, new Date());
+                    const isToday = isSameDay(date, today);
                     const disabled = isDayOut(date, minDate, maxDate);
                     const state = dayState?.(date);
                     const closed = state?.disabled === true;

@@ -11,6 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
  */
 export const MOBILE_MEDIA_QUERY = "(max-width: 640px)";
 
+/**
+ * Where an overlay opens as a dialog: a phone, and a window too low for what hangs under a field. A phone
+ * on its side is wider than {@link MOBILE_MEDIA_QUERY}, and half of a calendar stood under its edge there.
+ */
+const DIALOG_MEDIA_QUERY = `${MOBILE_MEDIA_QUERY}, (max-height: 500px)`;
+
 /** Props for the {@link ResponsivePopover} component. */
 export interface ResponsivePopoverProps {
   /** Whether the overlay is open. */
@@ -39,9 +45,10 @@ export interface ResponsivePopoverProps {
 /**
  * Anchored popover on desktop, centered modal dialog on mobile.
  *
- * On viewports at or below {@link MOBILE_MEDIA_QUERY} the body renders inside a
- * centered, scrollable dialog so it can never be clipped by the viewport edge
- * the way an anchored popover can; above it, it renders as a normal popover.
+ * On viewports at or below {@link MOBILE_MEDIA_QUERY}, and in a window at most 500px
+ * high, the body renders inside a centered, scrollable dialog so it can never be clipped
+ * by the viewport edge the way an anchored popover can; elsewhere it renders as a normal
+ * popover.
  */
 export function ResponsivePopover({
   open,
@@ -56,7 +63,7 @@ export function ResponsivePopover({
 }: ResponsivePopoverProps) {
   // An open picker stays what it was opened as when the window changes its width: the other overlay
   // would mount it anew, without the focus or an hour half typed.
-  const { held: isMobile } = useHeldMediaQuery(MOBILE_MEDIA_QUERY, open ? "open" : undefined);
+  const { held: isMobile } = useHeldMediaQuery(DIALOG_MEDIA_QUERY, open ? "open" : undefined);
 
   if (isMobile && !popoverOnPhone) {
     return (
@@ -69,7 +76,7 @@ export function ResponsivePopover({
           // Centred and as tall as the picker: the phone's full-height frame is for a page.
           fillPhone={false}
           onOpenAutoFocus={onOpenAutoFocus}
-          className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto", contentClassName)}
+          className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto [@media(max-height:500px)]:max-h-[calc(100dvh-1rem)]", contentClassName)}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
           {children}

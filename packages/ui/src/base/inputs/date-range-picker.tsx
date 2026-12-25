@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { Calendar, focusCalendarDay, type CalendarDayState, type DateRange } from "../controls/calendar";
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { CalendarDotsIcon, XIcon } from "../../crud/shared/icons";
 import { MOBILE_MEDIA_QUERY, ResponsivePopover } from "../overlay/responsive-popover";
 import { useMediaQuery } from "../../hooks/use-media-query";
@@ -132,7 +133,7 @@ export function DateRangePicker({
   const [open, setOpen] = useState(false);
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
 
-  const today = useMemo(() => new Date(), []);
+  const today = useToday(useDefaultDisplayZone());
 
   // Draft holds the pending range inside the popover. It reaches the field
   // (via onChange) only when the user presses Select; closing via Close or an

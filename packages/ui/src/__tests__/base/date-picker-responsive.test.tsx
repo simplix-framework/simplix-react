@@ -46,6 +46,21 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
+describe("a window too low for a calendar under its field", () => {
+  it("opens it as a dialog, however wide the window is", () => {
+    // 844x390, a phone on its side.
+    window.matchMedia = ((query: string) => ({
+      matches: query.split(",").some((part) => /max-width: (\d+)/.test(part) ? Number(RegExp.$1) >= 844 : /max-height: (\d+)/.test(part) && Number(RegExp.$1) >= 390),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    const { container } = render(<DatePicker value={new Date(2026, 11, 24)} onChange={vi.fn()} />);
+    openTrigger(container);
+    expect(hasDialogOverlay()).toBe(true);
+  });
+});
+
 describe("the year and month boxes over a calendar", () => {
   it("are named by what they pick, in a single picker and over both months of a range", () => {
     setMobile(false);

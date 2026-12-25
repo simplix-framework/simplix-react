@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback } from "react";
 
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { cn } from "../../utils/cn";
 import { slotAttributes } from "../../design/slot-style";
 import { dateNavigatorStepStyle } from "./date-navigator.style";
@@ -41,7 +42,9 @@ export function DateNavigator({
   ...rest
 }: DateNavigatorProps) {
   const { t } = useTranslation("simplix/ui");
-  const current = value ?? new Date();
+  const defaultZone = useDefaultDisplayZone();
+  const today = useToday(rest.displayZone ?? (rest.showTime ? undefined : defaultZone));
+  const current = value ?? today;
 
   const prevDisabled = rest.disabled || (minDate != null && isSameDay(current, minDate));
   const nextDisabled = rest.disabled || (maxDate != null && isSameDay(current, maxDate));
