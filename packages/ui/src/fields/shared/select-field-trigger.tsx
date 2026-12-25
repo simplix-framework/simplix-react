@@ -84,6 +84,7 @@ export function SelectFieldTrigger({
           aria-labelledby={labelId}
           aria-describedby={describedBy}
           aria-label={ariaLabel}
+          aria-invalid={error ? true : undefined}
           disabled={disabled}
           className="flex h-8 w-full min-w-0 items-center"
           {...slotAttributes(selectFieldTriggerStyle, { disabled: !!disabled, invalid: !!error })}

@@ -724,6 +724,7 @@ export function TreeMultiSelectField<T>({
                   aria-labelledby={labelId}
                   aria-describedby={describedBy}
                   aria-label={variantProps.layout === "hidden" ? label : undefined}
+                  aria-invalid={error ? true : undefined}
                   disabled={disabled}
                   className="flex shrink-0 items-center"
                   {...slotAttributes(treeMultiSelectOpenStyle, {})}

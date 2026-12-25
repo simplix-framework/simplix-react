@@ -220,6 +220,7 @@ export function MultiSelectField<T extends string = string>({
                 aria-labelledby={labelId}
                 aria-describedby={describedBy}
                 aria-label={variantProps.layout === "hidden" ? label : undefined}
+                aria-invalid={error ? true : undefined}
                 value={query}
                 // A press, an arrow key, Enter or typing opens the list, and the focus alone does not: a
                 // form focuses a refused field, and the list would cover the sentence that says why.
