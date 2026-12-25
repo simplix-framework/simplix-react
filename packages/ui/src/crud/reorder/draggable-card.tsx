@@ -22,6 +22,8 @@ type CardDensity = "compact" | "default" | "comfortable";
 interface DraggableCardProps<T> {
   row: T;
   rowId: string;
+  /** What the row is called, for its handle. */
+  name?: string;
   index: number;
   isActive?: boolean;
   isSelected?: boolean;
@@ -42,6 +44,7 @@ interface DraggableCardProps<T> {
 export function DraggableCard<T>({
   row,
   rowId,
+  name,
   index,
   isActive,
   isSelected,
@@ -88,6 +91,7 @@ export function DraggableCard<T>({
         <Flex align="center" {...partAttributes(crudCardHeaderStyle, {})}>
           <div className="flex shrink-0" {...rowClickIgnoreProps}>
             <DragHandleCell
+              name={name}
               disabled={!canDrag}
               listeners={listeners}
               attributes={attributes}

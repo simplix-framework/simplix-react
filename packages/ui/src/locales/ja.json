@@ -454,6 +454,7 @@
       "extensionsTitle": "アップロード可能な形式"
     },
     "thumb": {
+      "reorderInstructions": "スペースキーで画像をつかみ、矢印キーで移動して、スペースキーまたはEnterキーで置きます。Escキーでキャンセルします。つかんでいない画像でEnterキーを押すと、その画像を表示します。",
       "uploadFailed": "アップロード失敗"
     },
     "status": {

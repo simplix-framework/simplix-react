@@ -121,10 +121,9 @@ import {
   UnifiedTextFilter,
   ViewModeToggle,
 } from "../filters";
-import { closestCenter, DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ReorderConfig } from "../shared";
-import { useReorder, DragHandleHeader, DraggableRow, DraggableCard } from "../reorder";
+import { useReorder, DragHandleHeader, DraggableRow, DraggableCard, ReorderContext } from "../reorder";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import {useContainerWidth} from "./use-container-width";
 import { ASKED_COLUMN_ATTR, measureTableNeed, tableOverflows } from "./table-need";
@@ -811,6 +810,8 @@ function extractColumnDefs<T>(children: ReactNode): ListColumnProps<T>[] {
 
 interface ReorderableTableProps<T> {
   reorderConfig: ReorderConfig<T>;
+  /** What a row is called where its move is spoken. */
+  rowNameOf: (row: T) => string | undefined;
   data: T[];
   sort: SortState | null;
   onSortChange?: (sort: SortState) => void;
@@ -850,6 +851,7 @@ interface ReorderableTableProps<T> {
 
 function ReorderableTable<T>({
   reorderConfig,
+  rowNameOf,
   data,
   sort,
   onSortChange,
@@ -996,9 +998,13 @@ function ReorderableTable<T>({
   }
 
   return (
-    <DndContext
+    <ReorderContext
+      ids={sortableIds}
+      nameOf={(id) => {
+        const row = optimisticData.find((one) => dndGetRowId(one) === id);
+        return row === undefined ? undefined : rowNameOf(row);
+      }}
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -1015,6 +1021,7 @@ function ReorderableTable<T>({
                   key={row.id}
                   row={row}
                   rowId={dndId}
+                  name={rowNameOf(row.original)}
                   isActive={isActive}
                   isSelected={selectedIndices?.has(row.index)}
                   isDragEnabled={isDragEnabled}
@@ -1027,7 +1034,7 @@ function ReorderableTable<T>({
           </TableBody>
         </SortableContext>
       </Table>
-    </DndContext>
+    </ReorderContext>
   );
 }
 
@@ -1037,6 +1044,8 @@ type CardDensity = "compact" | "default" | "comfortable";
 
 interface ReorderableCardListProps<T> {
   reorderConfig: ReorderConfig<T>;
+  /** What a row is called where its move is spoken. */
+  rowNameOf: (row: T) => string | undefined;
   data: T[];
   sort: SortState | null;
   onSortChange?: (sort: SortState) => void;
@@ -1060,6 +1069,7 @@ interface ReorderableCardListProps<T> {
 
 function ReorderableCardList<T>({
   reorderConfig,
+  rowNameOf,
   data,
   sort,
   onSortChange,
@@ -1139,9 +1149,13 @@ function ReorderableCardList<T>({
   }
 
   return (
-    <DndContext
+    <ReorderContext
+      ids={sortableIds}
+      nameOf={(id) => {
+        const row = optimisticData.find((one) => dndGetRowId(one) === id);
+        return row === undefined ? undefined : rowNameOf(row);
+      }}
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -1156,6 +1170,7 @@ function ReorderableCardList<T>({
                 key={dndId}
                 row={row}
                 rowId={dndId}
+                name={rowNameOf(row)}
                 index={index}
                 isActive={isActive}
                 isSelected={selectedIndices?.has(index)}
@@ -1173,7 +1188,7 @@ function ReorderableCardList<T>({
           })}
         </Stack>
       </SortableContext>
-    </DndContext>
+    </ReorderContext>
   );
 }
 
@@ -1449,6 +1464,17 @@ function ListTable<T>({
   useEffect(() => {
     columnCtx?.setColumns(derivedColumns);
   }, [derivedColumns, columnCtx?.setColumns]);
+
+  // A row that is moved is spoken of by its name: the screen's own, else the columns that name the row.
+  const rowNameOf = (row: T): string | undefined => {
+    const own = reorder?.rowName?.(row);
+    if (own) return own;
+    for (const def of declaredColumnDefs) {
+      const value = def.hideable === false && def.field ? (row as Record<string, unknown>)[def.field] : undefined;
+      if (typeof value === "string" && value.trim() !== "") return value;
+    }
+    return undefined;
+  };
 
   const sorting: SortingState = sort?.field
     ? [{ id: sort.field, desc: sort.direction === "desc" }]
@@ -1785,6 +1811,7 @@ function ListTable<T>({
             {reorder && hasCard ? (
               <ReorderableCardList
                 reorderConfig={reorder}
+                rowNameOf={rowNameOf}
                 data={data}
                 sort={sort ?? null}
                 onSortChange={onSortChange}
@@ -1899,6 +1926,7 @@ function ListTable<T>({
           {reorder ? (
             <ReorderableTable
               reorderConfig={reorder}
+              rowNameOf={rowNameOf}
               data={data}
               sort={sort ?? null}
               onSortChange={onSortChange}

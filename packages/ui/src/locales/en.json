@@ -455,6 +455,7 @@
       "extensionsTitle": "Accepted formats"
     },
     "thumb": {
+      "reorderInstructions": "Press Space to pick an image up, the arrow keys to move it, and Space or Enter to drop it. Press Escape to cancel. Enter on an image that is not picked up shows it.",
       "uploadFailed": "Upload failed"
     },
     "status": {

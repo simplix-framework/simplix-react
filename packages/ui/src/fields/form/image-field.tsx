@@ -273,6 +273,7 @@ export function ImageField({
   // ThumbStrip items derived from imageItems
   const thumbItems: ThumbItem[] = imageItems.map((item) => ({
     localId: item.localId,
+    name: item.attachment?.originalName ?? item.file?.name,
     // Local preview only while uploading; once completed use the small server thumbnail
     // (avoids holding full-size originals — e.g. large GIFs — at 74px in the strip).
     preview: item.status === 'completed' ? undefined : item.preview,

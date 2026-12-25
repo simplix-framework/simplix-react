@@ -78,4 +78,10 @@ export interface ReorderConfig<T> {
   onReorder: (items: T[]) => void | Promise<void>;
   /** Per-row drag gate — return false to disable drag for specific rows. */
   canDrag?: (row: T) => boolean;
+  /**
+   * What a row is called where its move is spoken: on its handle and to a screen reader. Left out, the
+   * columns that name the row (`hideable: false`) answer, and a list that declares none speaks of a
+   * row by its place.
+   */
+  rowName?: (row: T) => string | undefined;
 }

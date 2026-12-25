@@ -95,6 +95,7 @@ export function FileListItem({
       <div className="flex items-center" {...slotAttributes(fileListItemRowStyle, {})}>
         {!hideHandle && (
           <DragHandleCell
+            name={name}
             disabled={status !== 'completed'}
             disabledLabel={t('file.handle.reorderDisabled')}
             listeners={dragListeners}

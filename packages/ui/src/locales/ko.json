@@ -454,6 +454,7 @@
       "extensionsTitle": "업로드 가능 확장자"
     },
     "thumb": {
+      "reorderInstructions": "스페이스 키로 이미지를 집고, 화살표 키로 옮긴 뒤 스페이스나 엔터 키로 놓습니다. Esc 키를 누르면 취소합니다. 집지 않은 이미지에서 엔터 키를 누르면 그 이미지를 봅니다.",
       "uploadFailed": "업로드 실패"
     },
     "status": {

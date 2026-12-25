@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react'
 import { File, Image } from 'lucide-react'
 import {
-  DndContext,
-  closestCenter,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { formatBytes } from '../../../utils/format-bytes'
 import { slotAttributes } from '../../../design/slot-style'
+import { ReorderContext } from '../../../crud/reorder/reorder-context'
 import { FileListItem } from './file-list-item'
 import { FileTypeIcon } from '../atoms/file-type-icon'
 import { FileThumbnail } from '../atoms/file-thumbnail'
@@ -243,7 +243,11 @@ export function FileSection({
   fetchDownloadUrl,
 }: FileSectionProps) {
   const { t } = useTranslation('simplix/ui')
-  const sensors = useSensors(useSensor(PointerSensor))
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    // The handle is a button a keyboard reaches, and it moved nothing there.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   if (items.length === 0) return null
 
@@ -271,7 +275,15 @@ export function FileSection({
       )}
 
       {/* Sortable list */}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <ReorderContext
+        ids={items.map((i) => i.localId)}
+        nameOf={(id) => {
+          const item = items.find((i) => i.localId === id)
+          return item?.attachment?.originalName ?? item?.file?.name
+        }}
+        sensors={sensors}
+        onDragEnd={handleDragEnd}
+      >
         <SortableContext
           items={items.map((i) => i.localId)}
           strategy={verticalListSortingStrategy}
@@ -297,7 +309,7 @@ export function FileSection({
             ))}
           </div>
         </SortableContext>
-      </DndContext>
+      </ReorderContext>
     </div>
   )
 }
