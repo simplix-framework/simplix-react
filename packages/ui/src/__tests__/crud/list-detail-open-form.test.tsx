@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ListDetail, type ListDetailVariant } from "../../crud/patterns/list-detail";
+import { useHoldRecordPlace } from "../../crud/patterns/use-record-on-phone";
 import type { CrudView } from "../../crud/patterns/crud-search";
 
 /** A window that can be narrowed and widened; `phone` answers `(max-width: 767px)`. */
@@ -34,6 +36,15 @@ afterEach(() => {
 
 const nothing = () => {};
 
+/** A record whose command stands open with a note typed in, as a dialog drawn inside the record. */
+let openCommand: (open: boolean) => void = nothing;
+function Record({ id }: { readonly id: string }) {
+  const [open, setOpen] = useState(false);
+  openCommand = setOpen;
+  useHoldRecordPlace(open);
+  return open ? <input aria-label="name" /> : <p>record {id}</p>;
+}
+
 function Screen({ variant, view }: { readonly variant: ListDetailVariant; readonly view: CrudView }) {
   const state = { selectedId: view === "list" || view === "new" ? null : "7", view: view === "list" ? ("empty" as const) : view, showDetail: nothing, showList: nothing, showNew: nothing, showEdit: nothing };
   return (
@@ -43,7 +54,7 @@ function Screen({ variant, view }: { readonly variant: ListDetailVariant; readon
         <ListDetail.ViewSwitch
           state={state}
           fade={{ displayedId: "7", style: {}, fading: false }}
-          renderDetail={(id) => <p>record {id}</p>}
+          renderDetail={(id) => <Record id={id} />}
           renderNew={() => <input aria-label="name" />}
           renderEdit={() => <input aria-label="name" />}
         />
@@ -97,6 +108,22 @@ describe("a form open in a list-detail while the window crosses a phone's width"
     rerender(<Screen variant="dialog" view="detail" />);
     expect(place()).toBe("dialog");
   });
+
+  for (const variant of ["panel", "drawer", "dialog"] as const) {
+    it(`a dialog open over a record holds the record's place until it closes (${variant})`, () => {
+      render(<Screen variant={variant} view="detail" />);
+      act(() => openCommand(true));
+      const opened = field();
+      fireEvent.change(opened, { target: { value: "Hong" } });
+      for (const narrow of [true, false, true]) {
+        resizeTo(narrow);
+        expect(field()).toBe(opened);
+        expect([opened.value, place()]).toEqual(["Hong", variant]);
+      }
+      act(() => openCommand(false));
+      expect([place(), screen.getByText("record 7").tagName]).toEqual(["panel", "P"]);
+    });
+  }
 
   it("moves at once when the reader picks another presentation, and moves a record that is only read", () => {
     const { rerender } = render(<Screen variant="dialog" view="new" />);
