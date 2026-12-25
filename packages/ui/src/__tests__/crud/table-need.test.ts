@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { measureTableNeed, tableOverflows } from "../../crud/list/table-need";
+import { ASKED_COLUMN_ATTR, measureTableNeed, tableOverflows } from "../../crud/list/table-need";
 
 /** jsdom lays nothing out: a container of `clientWidth` holding a table `tableWidth` wide. */
 function containerOf(clientWidth: number, tableWidth: number | null): HTMLElement {
@@ -37,6 +37,23 @@ describe("measureTableNeed", () => {
     expect(measureTableNeed(containerOf(700, 900), 0)).toBeNull();
     expect(measureTableNeed(containerOf(700, null), 700)).toBeNull();
     expect(measureTableNeed(null, 700)).toBeNull();
+  });
+
+  it("leaves out the columns the reader asked for, which the table scrolls sideways for", () => {
+    const withAsked = (tableWidth: number, askedColumn: number) => {
+      const container = containerOf(700, tableWidth);
+      const head = document.createElement("th");
+      head.setAttribute(ASKED_COLUMN_ATTR, "");
+      head.getBoundingClientRect = () => ({ width: askedColumn }) as DOMRect;
+      const row = document.createElement("tr");
+      row.append(document.createElement("th"), head);
+      const section = document.createElement("thead");
+      section.append(row);
+      container.querySelector("table")!.append(section);
+      return container;
+    };
+    expect(measureTableNeed(withAsked(880, 180), 700)).toBeNull();
+    expect(measureTableNeed(withAsked(990.4, 180), 700)).toBe(811);
   });
 });
 

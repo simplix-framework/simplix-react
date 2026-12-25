@@ -601,6 +601,8 @@ export type { ColumnInfo } from "./crud/shared";
 // Column context
 export { CrudListColumnContext, useCrudListColumns } from "./crud/shared";
 export type { CrudListColumnContextValue, CrudListViewMode } from "./crud/shared";
+export { browserColumnChoices, ColumnChoiceProvider } from "./crud/shared";
+export type { ColumnChoice, ColumnChoiceProviderProps, ColumnChoiceStore } from "./crud/shared";
 
 // Section shell
 export { SectionShell } from "./crud/shared";

@@ -81,6 +81,7 @@
     "nextPage": "Next page",
     "pageNumber": "Page {{page, number}}",
     "toggleColumns": "Toggle columns",
+    "resetColumns": "Reset to default columns",
     "sortByDisplayOrder": "Sort by display order",
     "resizeColumn": "Resize column"
   },

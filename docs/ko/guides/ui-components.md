@@ -198,6 +198,28 @@ function UserListPage() {
 
 `CrudList.Table`은 화면이 직접 설명할 수 있는 빈 상태에는 화면의 문구를 표시합니다. `emptyState`(`{ icon, title, description, action }`)는 아직 행이 없는 `"no-data"`일 때 표 대신 표시됩니다. 같은 형태의 `filteredEmptyState`는 필터와 일치하는 항목이 없는 `"no-filter"`일 때 프레임워크의 "No matching items" 카드 대신 표시되므로, 화면이 자체 필터나 칩의 뜻을 설명할 수 있습니다. 둘 다 없으면 프레임워크의 문구를 표시합니다. `"no-search"`, `"error"`, `"unavailable"`에는 항상 프레임워크의 카드를 표시합니다. `slots.empty`는 이유와 관계없이 이 모두를 대체합니다.
 
+목록의 필터 바에는 열을 켜고 끄는 메뉴가 있습니다. 이 메뉴는 열을 누르는 동안 닫히지 않으며, 바꾼 열이 있으면 처음 모습으로 되돌리는 항목이 맨 끝에 나타납니다. `CrudList.Column`에 `hideable={false}`를 지정하면 사용자가 그 열을 끌 수 없습니다. 행의 이름을 보여 주는 열에 사용하세요.
+
+사용자가 바꾼 내용은 목록이 화면에 있는 동안만 유지됩니다. 다음에 열 때도 유지하려면 목록에 이름을 지정하고 애플리케이션에서 저장소를 제공하세요.
+
+```tsx
+import { useMemo } from "react";
+import { browserColumnChoices, ColumnChoiceProvider, CrudList } from "@simplix-react/ui";
+
+function App({ accountId }: { accountId?: string }) {
+  // 사용자마다 저장소 하나. 계정을 아직 모르면 제공하지 않습니다.
+  const store = useMemo(
+    () => (accountId ? browserColumnChoices(`my-app.columns:${accountId}`) : undefined),
+    [accountId],
+  );
+  return <ColumnChoiceProvider store={store}>{/* 목록 */}</ColumnChoiceProvider>;
+}
+
+<CrudList listKey="user">{/* ... */}</CrudList>;
+```
+
+`browserColumnChoices(prefix)`는 브라우저의 로컬 스토리지에 목록마다 항목 하나를 저장합니다. 토큰 저장소는 로그아웃할 때 자신의 접두사로 시작하는 키를 모두 지우므로, `prefix`는 그 접두사와 겹치지 않게 지정하세요. 다른 곳에 저장하는 애플리케이션은 바로 값을 돌려주는 `read(listKey)`와 `write(listKey, choice)`로 `ColumnChoiceStore`를 직접 구현하세요. 저장하는 것은 사용자가 바꾼 내용, 곧 끈 열과 폭이 모자라 빠졌는데 사용자가 켠 열입니다. 그래서 나중에 목록에 추가된 열은 화면이 정한 대로 나타나고, 목록에서 빠진 열은 무시됩니다. 폭이 모자라 빠진 열을 켜면 그때의 목록 폭도 함께 저장합니다. 그 폭에서는 목록이 옆으로 스크롤되더라도 열을 표시하고, 열린 레코드 옆처럼 훨씬 좁아진 목록에서는 원래대로 뺍니다.
+
 ### 3단계: 생성 · 수정 폼 만들기
 
 `CrudForm`과 값 · onChange를 명시적으로 받는 `FormFields` 필드 컴포넌트를 사용하세요.

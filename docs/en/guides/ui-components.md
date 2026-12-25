@@ -209,6 +209,39 @@ card for `"no-filter"`, filters that matched nothing, so a page can say what its
 means. Without either, the framework's text stays; `"no-search"`, `"error"` and `"unavailable"`
 always draw the framework's card. `slots.empty` replaces all of them, whatever the reason.
 
+The filter bar of a list offers a menu of its columns. It stays open while columns are pressed, and
+where something was changed its last entry brings the list's first look back. `hideable={false}` on a
+`CrudList.Column` keeps the reader from switching that column off, which suits the one that names the
+row.
+
+What a reader changes lasts as long as the list is on screen, unless the list has a name and the
+application gives a store:
+
+```tsx
+import { useMemo } from "react";
+import { browserColumnChoices, ColumnChoiceProvider, CrudList } from "@simplix-react/ui";
+
+function App({ accountId }: { accountId?: string }) {
+  // One store for one reader; none while the account is not known yet.
+  const store = useMemo(
+    () => (accountId ? browserColumnChoices(`my-app.columns:${accountId}`) : undefined),
+    [accountId],
+  );
+  return <ColumnChoiceProvider store={store}>{/* the lists */}</ColumnChoiceProvider>;
+}
+
+<CrudList listKey="user">{/* ... */}</CrudList>;
+```
+
+`browserColumnChoices(prefix)` keeps one entry per list in the browser's local storage. Keep the
+prefix outside that of the token store, which clears its keys when the reader signs out. An
+application that keeps them elsewhere hands in its own `ColumnChoiceStore`, with `read(listKey)`,
+which answers at once, and `write(listKey, choice)`. What is kept is the reader's changes, the
+columns switched off and the ones switched on that the width had dropped. A column added to the list
+later is therefore drawn as its screen meant it, and one taken out is passed over. A column switched
+on against the width is kept with the width the list had then: the list scrolls sideways for it, and
+a much narrower list, such as the same one beside an open record, leaves it out as it would by itself.
+
 ### Step 3: Build a Create/Edit Form
 
 Use `CrudForm` with `FormFields` for explicit value/onChange field components:

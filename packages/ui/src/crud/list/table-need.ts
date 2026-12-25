@@ -31,10 +31,23 @@ export function tableOverflows(container: HTMLElement | null): boolean {
   return drawn !== null && width > 0 && drawn > width + SLACK;
 }
 
+/** Marks the header cell of a column that is drawn only because the reader asked for it. */
+export const ASKED_COLUMN_ATTR = "data-column-asked";
+
+/** The width the columns the reader asked for take in the table drawn in `container`. */
+function askedWidth(container: HTMLElement): number {
+  let width = 0;
+  for (const head of container.querySelectorAll(`thead [${ASKED_COLUMN_ATTR}]`)) width += head.getBoundingClientRect().width;
+  return width;
+}
+
 /**
  * The width the table drawn in `container` takes when that is more than the container holds: what
  * a list or a tree remembers as the width its table needs. `null` when the table fits, when none
  * is drawn, and when the reading is not one to remember.
+ *
+ * <p>A column the reader switched on where the width had dropped it is left out of the reading: the
+ * table scrolls sideways for that column alone, and the others are the ones the list draws without it.
  *
  * <p>`reportedWidth` is the width the render being measured decided its columns from, as
  * `useContainerWidth` returned it. A reading is remembered only when the container still has that
@@ -47,5 +60,7 @@ export function measureTableNeed(container: HTMLElement | null, reportedWidth: n
   const width = container.clientWidth;
   if (Math.abs(width - reportedWidth) > SLACK) return null;
   const drawn = drawnTableWidth(container);
-  return drawn !== null && drawn > Math.max(width, reportedWidth) + SLACK ? drawn : null;
+  if (drawn === null) return null;
+  const need = Math.ceil(drawn - askedWidth(container));
+  return need > Math.max(width, reportedWidth) + SLACK ? need : null;
 }

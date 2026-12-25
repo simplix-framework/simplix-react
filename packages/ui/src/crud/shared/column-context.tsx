@@ -5,6 +5,10 @@ export interface ColumnInfo {
   label: string;
   /** The column is declared but not drawn, because the list is narrower than the width it needs. */
   dropped?: boolean;
+  /** The list is narrower than the width the column needs, so it is drawn only where the reader switched it on. */
+  noRoom?: boolean;
+  /** `false` on a column a reader cannot switch off. */
+  hideable?: boolean;
 }
 
 export type CrudListViewMode = "list" | "grid";
@@ -25,6 +29,12 @@ export interface CrudListColumnContextValue {
   /** Columns the reader switched on that the list's width would have dropped; they are drawn anyway. */
   shownColumns: Set<string>;
   setShownColumns: Dispatch<SetStateAction<Set<string>>>;
+  /** How wide the list was where each of {@link shownColumns} was asked for; a much narrower list leaves the column to its width. */
+  shownFrom: ReadonlyMap<string, number>;
+  /** Draws a column the width dropped, from the width the list has now. */
+  showColumn: (field: string) => void;
+  /** The table tells its list how wide it is, which {@link showColumn} keeps with the column. */
+  reportListWidth: (width: number) => void;
   /** Effective card-mode mirror (responsive OR manual grid) — used to hide the column toggle. */
   isCardMode: boolean;
   setIsCardMode: Dispatch<SetStateAction<boolean>>;

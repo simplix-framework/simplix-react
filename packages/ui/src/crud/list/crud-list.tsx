@@ -94,6 +94,8 @@ import {
   rowClickHandler,
   rowClickIgnoreForColumn,
   rowClickIgnoreProps,
+  drawnWhereAsked,
+  useColumnChoice,
   useCrudListColumns,
   useDefaultDisplayZone,
 } from "../shared";
@@ -125,7 +127,7 @@ import type { ReorderConfig } from "../shared";
 import { useReorder, DragHandleHeader, DraggableRow, DraggableCard } from "../reorder";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import {useContainerWidth} from "./use-container-width";
-import { measureTableNeed, tableOverflows } from "./table-need";
+import { ASKED_COLUMN_ATTR, measureTableNeed, tableOverflows } from "./table-need";
 import { useColumnMotion } from "./use-column-motion";
 
 // Entry and exit motion is tw-animate-css, which a design stylesheet cannot @apply; it stays
@@ -247,12 +249,21 @@ export interface ListProps {
    * and hand it back as {@link defaultViewMode} on the next visit.
    */
   onViewModeChange?: (mode: CrudListViewMode) => void;
+  /**
+   * What names this list among the lists of the application. The columns a reader switched on or off
+   * are kept under it, in the store {@link ColumnChoiceProvider} gives, and the list opens with them
+   * on the next visit. Without a name, or where the application gives no store, they last as long as
+   * the list is on screen.
+   *
+   * <p>A constant of the code that does not follow the column set: what is kept is the reader's
+   * changes, so it outlives a column added or taken out.
+   */
+  listKey?: string;
 }
 
-function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange }: ListProps) {
+function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange, listKey }: ListProps) {
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
-  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
-  const [shownColumns, setShownColumns] = useState<Set<string>>(new Set());
+  const { hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth } = useColumnChoice(listKey);
   const [isCardMode, setIsCardMode] = useState(false);
   const [viewMode, setViewModeState] = useState<CrudListViewMode>(defaultViewMode ?? "list");
   const viewModeRef = useRef(viewMode);
@@ -275,11 +286,11 @@ function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange 
 
   const columnCtx = useMemo(
     () => ({
-      columns, setColumns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, isCardMode, setIsCardMode,
+      columns, setColumns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth, isCardMode, setIsCardMode,
       viewMode, setViewMode, canGridView, setCanGridView, responsiveCardMode, setResponsiveCardMode,
       cardSelectAll, setCardSelectAll, selectAllHosts, setSelectAllHosts,
     }),
-    [columns, hiddenColumns, shownColumns, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode, cardSelectAll, selectAllHosts],
+    [columns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode, cardSelectAll, selectAllHosts],
   );
 
   return (
@@ -545,6 +556,12 @@ export interface ListColumnProps<T> {
    * its columns need therefore never draws a table that scrolls sideways.
    */
   minTableWidth?: number;
+  /**
+   * `false` keeps the reader from switching the column off: the columns menu lists it checked and
+   * takes no press on it, and a choice kept from before is passed over. For the column that names
+   * the row, without which nothing tells one row from the next.
+   */
+  hideable?: boolean;
   /**
    * The cells draw their content whole: a badge, a chip, a control. The declared `width` becomes a
    * floor, the cell never truncates, and a value wider than the floor widens the column instead of
@@ -916,6 +933,7 @@ function ReorderableTable<T>({
                 key={header.id}
                 className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                 {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                 style={headerWidthStyle(
                   readerWidth,
                   header.column.getSize(),
@@ -1174,6 +1192,11 @@ function isSizableColumn(columnId: string): boolean {
   return !columnId.startsWith("_");
 }
 
+/** The mark a header cell takes when its column is drawn only because the reader asked for it. */
+function askedColumnProps(meta: ColumnSizing | undefined): Record<string, string> {
+  return meta?.asked ? { [ASKED_COLUMN_ATTR]: "" } : {};
+}
+
 function ListTable<T>({
   data,
   isLoading,
@@ -1288,6 +1311,13 @@ function ListTable<T>({
   // Nothing unlearns a need, so only a table measured against the width its container has at that
   // moment teaches one (`measureTableNeed`).
   const [measuredNeed, setMeasuredNeed] = useState<Readonly<Record<string, number>>>({});
+  // What was learned holds for the columns that were drawn: once the reader hides or shows one it is
+  // learned again, so the list draws at once what it would draw when it is opened with that choice.
+  const [measuredHidden, setMeasuredHidden] = useState(columnCtx?.hiddenColumns);
+  if (columnCtx?.hiddenColumns !== measuredHidden) {
+    setMeasuredHidden(columnCtx?.hiddenColumns);
+    setMeasuredNeed({});
+  }
   const effectiveCardBreakpoint = cardBreakpoint ? Math.max(cardBreakpoint, measuredNeed.card ?? 0) : cardBreakpoint;
 
   // The first thing a table too wide for its list gives up is its row of action buttons: they fold
@@ -1359,20 +1389,23 @@ function ListTable<T>({
   // columns dropdown are all deciding from one list. `containerWidth` is 0 until the observer has
   // measured, and an unmeasured table draws everything — the same rule `responsiveCardMode` uses,
   // and the one that matches a column with no `minTableWidth` at all.
-  // A column the reader switched on in the columns menu is drawn whatever the width: the list then
-  // scrolls sideways, which is what asking for a column it has no room for means.
-  const shownColumns = columnCtx?.shownColumns;
-  const columnDefs = useMemo(
-    () =>
-      declaredColumnDefs.filter(
-        (d) =>
-          d.minTableWidth == null ||
-          containerWidth === 0 ||
-          containerWidth >= Math.max(d.minTableWidth, measuredNeed[String(d.minTableWidth)] ?? 0) ||
-          (columnKey(d) !== undefined && shownColumns?.has(columnKey(d)!) === true),
-      ),
-    [declaredColumnDefs, containerWidth, measuredNeed, shownColumns],
+  // A column the reader switched on in the columns menu is drawn without the room for it: the list
+  // then scrolls sideways, which is what asking for such a column means. It is so in a list as wide as
+  // the one it was asked for in: beside a record the same list has a third of the width, and the asked
+  // columns would be all that is left of it.
+  const shownFrom = columnCtx?.shownFrom;
+  const lacksRoom = useCallback(
+    (d: ListColumnProps<T>) =>
+      d.minTableWidth != null && containerWidth !== 0 && containerWidth < Math.max(d.minTableWidth, measuredNeed[String(d.minTableWidth)] ?? 0),
+    [containerWidth, measuredNeed],
   );
+  const columnDefs = useMemo(
+    () => declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)),
+    [declaredColumnDefs, lacksRoom, shownFrom, containerWidth],
+  );
+  useEffect(() => {
+    columnCtx?.reportListWidth(containerWidth);
+  }, [containerWidth, columnCtx?.reportListWidth]);
 
   // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
   // casts its shadow over what scrolls under it only then. Both widths are read from the layout,
@@ -1388,13 +1421,14 @@ function ListTable<T>({
   // resized a column, because a table they widened on purpose is meant to scroll, and in a pass
   // whose `containerWidth` is not the container's width any more, which measures a table stretched
   // over a pane that has just grown.
+  // A column the reader switched on where it had no room learns nothing and is left out of the
+  // reading, so the rest of the table is the same with it and without it.
   const hasReaderWidths = Object.keys(columnWidths).length > 0;
-  const hasReaderColumns = (shownColumns?.size ?? 0) > 0;
   useLayoutEffect(() => {
-    if (isCardMode || hasReaderWidths || hasReaderColumns) return;
+    if (isCardMode || hasReaderWidths) return;
     const need = measureTableNeed(containerRef.current, containerWidth);
     if (need === null) return;
-    const tiers = columnDefs.map((d) => d.minTableWidth).filter((w): w is number => w != null);
+    const tiers = columnDefs.filter((d) => !lacksRoom(d)).map((d) => d.minTableWidth).filter((w): w is number => w != null);
     const canFold = foldActions === "none" && !slots?.rowActions && (actions?.length ?? 0) > 1;
     const key = canFold
       ? "actions"
@@ -1408,8 +1442,8 @@ function ListTable<T>({
   const derivedColumns = useMemo(
     () => declaredColumnDefs
       .filter((d) => columnKey(d) !== undefined)
-      .map((d) => ({ field: columnKey(d)!, label: d.header ?? columnKey(d)!, dropped: !columnDefs.includes(d) })),
-    [declaredColumnDefs, columnDefs],
+      .map((d) => ({ field: columnKey(d)!, label: d.header ?? columnKey(d)!, dropped: !columnDefs.includes(d), noRoom: lacksRoom(d), hideable: d.hideable !== false })),
+    [declaredColumnDefs, columnDefs, lacksRoom],
   );
 
   useEffect(() => {
@@ -1567,6 +1601,7 @@ function ListTable<T>({
           fixed: colDef.width !== undefined,
           ...(colDef.align ? { align: colDef.align } : {}),
           ...(colDef.fitContent ?? (colDef.display === "badge" || colDef.display === "boolean") ? { fitContent: true } : {}),
+          ...(lacksRoom(colDef) ? { asked: true } : {}),
         } satisfies ColumnSizing,
       });
     }
@@ -1594,6 +1629,7 @@ function ListTable<T>({
     return stabilizeColumnRenderers(cols);
   }, [
     columnDefs,
+    lacksRoom,
     selectable,
     selectedIndices,
     data.length,
@@ -1615,9 +1651,12 @@ function ListTable<T>({
     const hidden = columnCtx?.hiddenColumns;
     if (!hidden?.size) return {};
     const vis: VisibilityState = {};
-    for (const field of hidden) vis[field] = false;
+    for (const def of declaredColumnDefs) {
+      const field = columnKey(def);
+      if (field !== undefined && def.hideable !== false && hidden.has(field)) vis[field] = false;
+    }
     return vis;
-  }, [columnCtx?.hiddenColumns]);
+  }, [columnCtx?.hiddenColumns, declaredColumnDefs]);
 
   const table = useReactTable({
     data,
@@ -1911,6 +1950,7 @@ function ListTable<T>({
                           key={header.id}
                           className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                           {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                          {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                           style={headerWidthStyle(
                             readerWidth,
                             header.column.getSize(),

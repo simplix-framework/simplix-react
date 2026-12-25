@@ -281,7 +281,7 @@ export function splitFilterColumns(filters: FilterDef[], count = 2): FilterDef[]
 // ── FilterBar Component ──
 
 export function FilterBar({ filters, state, leading, trailing, chips, maxBadges, onPreview, previewLabel, count, countLoading, popoverColumns = "auto", className }: FilterBarProps) {
-  const { Badge, Button, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } = useFlatUIComponents();
+  const { Badge, Button, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const locale = useLocale();
   const columnCtx = useCrudListColumns();
@@ -523,6 +523,10 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
   const showCount = count != null || countUnknown;
   const showViewToggle = !!columnCtx?.canGridView && !columnCtx?.responsiveCardMode;
   const showColumnsToggle = !!columnCtx && columnCtx.columns.length > 0 && !columnCtx.isCardMode;
+  // Counted over the columns the list has: a kept choice of one it no longer has changed nothing on screen.
+  const columnsChanged =
+    !!columnCtx &&
+    columnCtx.columns.some((col) => (col.hideable !== false && columnCtx.hiddenColumns.has(col.field)) || columnCtx.shownColumns?.has(col.field));
   const hasLeadingGroup = showCount || !!leading || showViewToggle || !!onPreview;
   const hasApplied = visibleDefs.length > 0 || hiddenCount > 0;
   const hasBadges = !!chips || hasApplied;
@@ -759,19 +763,25 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
               {columnCtx.columns.map((col) => (
                 <DropdownMenuCheckboxItem
                   key={col.field}
-                  checked={!col.dropped && !columnCtx.hiddenColumns.has(col.field)}
+                  checked={!col.dropped && (col.hideable === false || !columnCtx.hiddenColumns.has(col.field))}
+                  // A column that cannot be switched off still comes back where the width dropped it.
+                  disabled={col.hideable === false && !col.noRoom}
+                  // The menu stays open while columns are picked, which takes more than one press; a
+                  // press outside or Escape closes it.
+                  onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(checked) => {
-                    const next = new Set(columnCtx.hiddenColumns);
-                    if (checked) next.delete(col.field);
-                    else next.add(col.field);
-                    columnCtx.setHiddenColumns(next);
-                    // A column the width dropped is brought back by drawing it anyway; switching it
-                    // off again hands it back to the width.
-                    const shown = new Set(columnCtx.shownColumns);
-                    if (checked && col.dropped) {
-                      shown.add(col.field);
-                      columnCtx.setShownColumns(shown);
-                    } else if (!checked && shown.delete(col.field)) {
+                    // A column the width dropped is brought back by drawing it anyway, and switching
+                    // it off again hands it back to the width: hidden, it would be missing from the
+                    // list at every width too.
+                    const hidden = new Set(columnCtx.hiddenColumns);
+                    if (checked || col.noRoom) hidden.delete(col.field);
+                    else hidden.add(col.field);
+                    columnCtx.setHiddenColumns(hidden);
+                    if (checked && col.noRoom) {
+                      columnCtx.showColumn(col.field);
+                    } else if (columnCtx.shownColumns?.has(col.field)) {
+                      const shown = new Set(columnCtx.shownColumns);
+                      shown.delete(col.field);
                       columnCtx.setShownColumns(shown);
                     }
                   }}
@@ -779,6 +789,20 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
                   {col.label}
                 </DropdownMenuCheckboxItem>
               ))}
+              {columnsChanged && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    inset
+                    onSelect={() => {
+                      columnCtx.setHiddenColumns(new Set());
+                      columnCtx.setShownColumns(new Set());
+                    }}
+                  >
+                    {t("list.resetColumns")}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

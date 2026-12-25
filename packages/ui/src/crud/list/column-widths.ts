@@ -163,6 +163,8 @@ export interface ColumnSizing {
    * actions, which a reader needs on every row whatever column they have scrolled to).
    */
   readonly pinned?: "end";
+  /** The list has no room for the column and draws it because the reader switched it on. */
+  readonly asked?: boolean;
 }
 
 /**

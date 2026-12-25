@@ -80,6 +80,7 @@
     "nextPage": "次のページ",
     "pageNumber": "{{page, number}} ページ",
     "toggleColumns": "列の表示切り替え",
+    "resetColumns": "既定の列に戻す",
     "sortByDisplayOrder": "表示順で並べ替え",
     "resizeColumn": "列幅を調整"
   },
