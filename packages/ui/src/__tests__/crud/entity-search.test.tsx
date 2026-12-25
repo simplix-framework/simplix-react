@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { createEntityFacet } from "../../crud/entity/entity-facet";
@@ -66,6 +66,41 @@ describe("createEntitySearch", () => {
     expect(selection?.[0]).toEqual({ "id.equals": "9", page: 0, size: 1 });
     expect(selection?.[1]).toEqual({ query: { enabled: true, meta: { suppressErrorDialog: true } } });
     expect(result.current.options.map((one) => one.value)).toEqual(["9", "1"]);
+  });
+
+  it("holds what is picked before a search, and leaves it out of an answer that does not find it", async () => {
+    vi.useFakeTimers();
+    try {
+      const { useSearch } = setup([{ id: "1", name: "One" }]);
+      const { result } = renderHook(() => useSearch("9"));
+      expect(result.current.options.map((one) => one.value)).toEqual(["9", "1"]);
+      act(() => result.current.onSearch("one"));
+      // Held back until the reader pauses: the rows are those of the search before.
+      expect(result.current.loading).toBe(true);
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(result.current.loading).toBe(false);
+      expect(result.current.options.map((one) => one.value)).toEqual(["1"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes on naming what is picked while its row is asked for by its id", () => {
+    const list = vi.fn((params: Params) => ("id.equals" in params ? { data: { content: [] as Row[], totalElements: 0 }, isLoading: true } : page(rows)));
+    let rows: Row[] = [{ id: "123456789", name: "Nine" }];
+    const useSearch = createEntitySearch<Row, Params, ReturnType<typeof page>>({
+      useList: list,
+      searchParams: () => ({ page: 0 }),
+      selectionParams: (value) => ({ "id.equals": value }),
+      getValue: (row) => row.id,
+      getLabel: (row) => row.name,
+    });
+    const { result, rerender } = renderHook(({ value }) => useSearch(value), { initialProps: { value: "123456789" } });
+    rows = [{ id: "1", name: "One" }];
+    rerender({ value: "123456789" });
+    expect(result.current.options[0]).toEqual({ label: "Nine", value: "123456789" });
+    rerender({ value: "987654321" });
+    expect(result.current.options[0]?.label).not.toBe("Nine");
   });
 });
 

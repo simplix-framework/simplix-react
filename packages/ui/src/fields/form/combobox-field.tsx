@@ -143,24 +143,32 @@ export function ComboboxField<T extends string = string>({
   }, [options, query, serverSearch]);
 
   // The rows a caller's search has not answered yet: those that stood when the last key was typed.
-  // They go on standing until the caller hands others or says that it is loading.
-  const [awaited, setAwaited] = useState<typeof options | null>(null);
-  if (awaited !== null && (loading || awaited !== options)) setAwaited(null);
-  const unanswered = loading || unread !== undefined || awaited === options;
+  // They go on standing until the caller hands others or says that it is loading. `of` is what they
+  // answered: a search typed back to it is asked for nothing new, and no answer comes.
+  const [awaited, setAwaited] = useState<{ readonly rows: typeof options; readonly of: string } | null>(null);
+  if (awaited !== null && (loading || awaited.rows !== options)) setAwaited(null);
+  const unanswered = loading || unread !== undefined || awaited?.rows === options;
+  // Enter pressed ahead of the answer, which decides what it picks.
+  const [entered, setEntered] = useState(false);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const q = e.target.value;
       setQuery(q);
-      if (serverSearch) setAwaited(options);
+      setEntered(false);
+      if (serverSearch) {
+        const of = awaited?.of ?? query;
+        setAwaited(q.trim() === of.trim() ? null : { rows: options, of });
+      }
       onSearch?.(q);
     },
-    [onSearch, serverSearch, options],
+    [onSearch, serverSearch, options, awaited, query],
   );
 
   function emptySearch() {
     setQuery("");
     setAwaited(null);
+    setEntered(false);
   }
 
   // A field that collects several values keeps its list open: the reader came to pick more than one.
@@ -170,6 +178,8 @@ export function ComboboxField<T extends string = string>({
   function handleSelect(optValue: T) {
     onChange(optValue);
     if (collects) return;
+    // The search box stands empty the next time the list opens, so the rows go back to an empty search.
+    if (serverSearch && query !== "") onSearch?.("");
     emptySearch();
     setOpen(false);
   }
@@ -182,6 +192,15 @@ export function ComboboxField<T extends string = string>({
   useEffect(() => {
     setHighlighted(0);
   }, [query, visibleKey, open]);
+
+  // The rows that stood when Enter was pressed answered an earlier search, so none of them is what the
+  // reader named. The answer picks for them where it is one row; of several the reader chooses.
+  useEffect(() => {
+    if (!entered || unanswered) return;
+    setEntered(false);
+    const [only, ...others] = filtered;
+    if (only && others.length === 0 && !(collects && isPicked(only.value))) handleSelect(only.value);
+  });
 
   // Keep the highlighted row visible while arrowing through a long list.
   useEffect(() => {
@@ -196,12 +215,17 @@ export function ComboboxField<T extends string = string>({
   function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      setEntered(false);
       if (filtered.length === 0) return;
       const delta = e.key === "ArrowDown" ? 1 : -1;
       setHighlighted((prev) => (prev + delta + filtered.length) % filtered.length);
     } else if (e.key === "Enter") {
       // Always swallow Enter — the field lives inside forms and must never submit them.
       e.preventDefault();
+      if (unanswered) {
+        setEntered(unread === undefined && query.trim() !== "");
+        return;
+      }
       const option = filtered[highlighted];
       if (option) handleSelect(option.value);
     }

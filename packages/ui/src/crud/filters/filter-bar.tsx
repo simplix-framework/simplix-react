@@ -1054,13 +1054,22 @@ function FacetedFormField({
   const { onSearch, searchDebounceMs = DEFAULT_FACET_SEARCH_DEBOUNCE_MS } = def;
   const serverSearch = onSearch != null;
   const [query, setQuery] = useState("");
+  // The query the rows were last asked for: until it is the typed one, and answered, they are
+  // the rows of an earlier search, and Enter picks none of them.
+  const [asked, setAsked] = useState("");
+  const unanswered = serverSearch && (query !== asked || def.loading === true || def.unread !== undefined);
+  const searching = serverSearch && query.trim() !== "";
+  const [highlighted, setHighlighted] = useState("");
 
   // Hold the keystrokes back so a directory search runs once the operator pauses
   // rather than once per character. The input stays uncontrolled-fast; only the
   // dispatch to the caller is delayed.
   useEffect(() => {
     if (!onSearch) return undefined;
-    const timer = setTimeout(() => onSearch(query), searchDebounceMs);
+    const timer = setTimeout(() => {
+      setAsked(query);
+      onSearch(query);
+    }, searchDebounceMs);
     return () => clearTimeout(timer);
   }, [onSearch, query, searchDebounceMs]);
 
@@ -1079,13 +1088,22 @@ function FacetedFormField({
 
   // A server-searched page does not contain the values picked from earlier pages,
   // so those are pinned to the head of the list. Without them a selected row would
-  // vanish from the list — and lose its label — the moment the query changes.
+  // vanish from the list — and lose its label — the moment the query changes. Under a typed search
+  // they stand after its answer, whose first row is the one Enter takes.
   const visibleOptions = useMemo(() => {
     if (!def.selectedOptions?.length) return def.options;
     const pinned = def.selectedOptions.filter((o) => selectedValues.has(o.value));
+    if (searching) return [...def.options, ...pinned.filter((o) => !def.options.some((row) => row.value === o.value))];
     const pinnedValues = new Set(pinned.map((o) => o.value));
     return [...pinned, ...def.options.filter((o) => !pinnedValues.has(o.value))];
-  }, [def.options, def.selectedOptions, selectedValues]);
+  }, [def.options, def.selectedOptions, selectedValues, searching]);
+
+  // The keyboard starts at the first row of each answer. The command list alone would stay on the row
+  // it stood on, wherever that row went.
+  const firstRow = visibleOptions[0] ? facetedItemSearchValue(visibleOptions[0]) : "";
+  useEffect(() => {
+    if (searching) setHighlighted(firstRow);
+  }, [searching, firstRow, asked, unanswered]);
 
   const optionList = (
     <div {...slotAttributes(crudFilterBarOptionsStyle, { bordered: def.display !== "dropdown" })}>
@@ -1094,13 +1112,18 @@ function FacetedFormField({
       // The server already answered the query; filtering that answer again locally
       // would hide rows whose match is on a field the label does not show.
       shouldFilter={!serverSearch}
+      {...(serverSearch ? { value: highlighted, onValueChange: setHighlighted } : {})}
+      onKeyDown={(event: React.KeyboardEvent) => {
+        // The command list picks nothing on a press that was prevented.
+        if (event.key === "Enter" && unanswered) event.preventDefault();
+      }}
     >
       <CommandInput
         placeholder={def.label}
         className="h-8"
         {...(serverSearch ? { value: query, onValueChange: setQuery } : {})}
       />
-      <CommandList className="max-h-40" label={def.label} aria-busy={def.loading || undefined}>
+      <CommandList className="max-h-40" label={def.label} aria-busy={unanswered || undefined}>
         {def.loading ? (
           <div
             className="flex items-center justify-center"

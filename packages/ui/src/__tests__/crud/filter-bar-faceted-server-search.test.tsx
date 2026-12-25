@@ -163,6 +163,31 @@ describe("FilterBar faceted filter — server search", () => {
     expect(screen.getByText("Globex")).toBeTruthy();
   });
 
+  it("picks no row of an earlier search on Enter, and the first row of the answer after it", () => {
+    const setValue = vi.fn();
+    const state = { ...createMockState({ "customerId.in": ["c1"] }), setValue } as CrudListFilters;
+    const acme = { value: "c1", label: "Acme" };
+    const bar = (overrides: Partial<FacetedFilterDef>) => <FilterBar filters={[{ ...def, selectedOptions: [acme], ...overrides }]} state={state} />;
+    const def = serverFacet({ options: [acme] });
+    const { rerender } = render(bar({}));
+    openPopover();
+    openDropdown();
+    act(() => void vi.advanceTimersByTime(300));
+    const input = screen.getByPlaceholderText("Customer");
+    const enter = () => fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "ini" } });
+    enter();
+    act(() => void vi.advanceTimersByTime(300));
+    rerender(bar({ loading: true }));
+    enter();
+    expect(setValue).not.toHaveBeenCalled();
+    rerender(bar({ options: [{ value: "c9", label: "Initech" }], loading: false }));
+    // What is picked stands after the answer: at its head, Enter took it off.
+    expect(screen.getAllByRole("option").map((row) => row.textContent)).toEqual(["Initech", "Acme"]);
+    enter();
+    expect(setValue).toHaveBeenCalledWith("customerId.in", ["c1", "c9"]);
+  });
+
   it("shows a pending row while the search is in flight", () => {
     render(
       <FilterBar filters={[serverFacet({ loading: true })]} state={createMockState()} />,

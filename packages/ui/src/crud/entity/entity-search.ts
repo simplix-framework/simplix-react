@@ -24,7 +24,7 @@ interface EntityPage<TItem> {
 export interface EntitySearch {
   /** The current result page — not the whole directory — with the pick at its head. */
   options: EntityOption[];
-  /** Whether the search behind `onSearch` is in flight. */
+  /** Whether the typed search is not answered yet: held back until the reader pauses, or in flight. */
   loading: boolean;
   /** True when the server holds more matches than the fetched page. */
   hasMore: boolean;
@@ -145,8 +145,10 @@ export function createEntitySearch<
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [primaryRows, alternateRows, a]);
 
-    // The picked row keeps its name even when the search text has moved past it —
-    // otherwise editing a record blanks the field it was about to leave untouched.
+    // The picked row keeps its name when the first page does not hold it, otherwise editing a record
+    // blanks the field it was about to leave untouched. It is no answer to a typed search that does not
+    // find it: at the head of one, Enter picked it again in place of the record found. The field keeps
+    // the name of what is picked by itself then.
     const selectedInRows = !!value && rows.some((item) => cfg.getValue(item) === value);
     const selectionQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
       cfg.useList(cfg.selectionParams(value || NO_SELECTION), {
@@ -155,20 +157,25 @@ export function createEntitySearch<
     );
     const selectedRow = selectionQuery.data?.content?.[0];
 
+    // The name last read for what is picked. A page that no longer holds the row asks for it by its id,
+    // and the id would stand in place of a name the reader has just seen.
+    const pickedRow = value ? (rows.find((item) => cfg.getValue(item) === value) ?? selectedRow) : undefined;
+    const pickedLabel = pickedRow ? cfg.getLabel(pickedRow, a) : undefined;
+    const [named, setNamed] = useState<{ readonly value: string; readonly label: string } | null>(null);
+    if (pickedLabel !== undefined && (named?.value !== value || named.label !== pickedLabel)) setNamed({ value, label: pickedLabel });
+    const selectedLabel = pickedLabel ?? (named?.value === value ? named.label : shortEntityId(value));
+
     const options = useMemo<EntityOption[]>(() => {
       const base = rows.map((item): EntityOption => {
         const description = cfg.getDescription?.(item, a)?.trim();
         return { label: cfg.getLabel(item, a), value: cfg.getValue(item)!, ...(description ? { description } : {}) };
       });
-      if (value && !selectedInRows) {
-        base.unshift({
-          label: selectedRow ? cfg.getLabel(selectedRow, a) : shortEntityId(value),
-          value,
-        });
+      if (value && !selectedInRows && query === "") {
+        base.unshift({ label: selectedLabel, value });
       }
       return base;
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows, value, selectedInRows, selectedRow, a]);
+    }, [rows, value, selectedInRows, selectedLabel, a, query]);
 
     const hasMore =
       (primaryQuery.data?.totalElements ?? 0) > (primaryRows?.length ?? 0) ||
@@ -182,7 +189,7 @@ export function createEntitySearch<
 
     return {
       options,
-      loading: primaryQuery.isLoading || alternateQuery.isLoading || selectionQuery.isLoading,
+      loading: typed.trim() !== query || primaryQuery.isLoading || alternateQuery.isLoading || selectionQuery.isLoading,
       hasMore,
       onSearch,
       unread: optionsUnread(enabled, reads),

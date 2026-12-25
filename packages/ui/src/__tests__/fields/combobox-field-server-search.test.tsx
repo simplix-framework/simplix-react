@@ -108,6 +108,111 @@ describe("ComboboxField — serverSearch prop", () => {
     });
   });
 
+  // A name typed and entered at once picked the first row of the list that stood before the answer.
+  describe("Enter ahead of the answer", () => {
+    const gamma = { label: "Gamma", value: "gamma" };
+    const onChange = vi.fn();
+    const field = (rows: { label: string; value: string }[], more: { loading?: boolean; value?: string; picked?: string[] } = {}) => (
+      <ComboboxField label="Test" value={more.value ?? null} onChange={onChange} options={rows} onSearch={() => {}} loading={more.loading} picked={more.picked} serverSearch />
+    );
+    const open = () => fireEvent.click(screen.getByTestId("form-field-test").querySelector("span[class]")!);
+    const box = () => screen.getByRole("combobox");
+    const type = (value: string) => fireEvent.change(box(), { target: { value } });
+    const enter = () => fireEvent.keyDown(box(), { key: "Enter" });
+    afterEach(() => onChange.mockClear());
+
+    it("picks nothing of the rows that stand, and the one row the answer holds", () => {
+      const { rerender } = render(field(options));
+      open();
+      type("gam");
+      enter();
+      expect(onChange).not.toHaveBeenCalled();
+      rerender(field(options, { loading: true }));
+      expect(onChange).not.toHaveBeenCalled();
+      rerender(field([gamma]));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith("gamma");
+    });
+
+    it("leaves an answer of several rows, or of none, to the reader", () => {
+      const { rerender } = render(field(options));
+      open();
+      type("a");
+      enter();
+      rerender(field([gamma, options[0]!]));
+      expect(onChange).not.toHaveBeenCalled();
+      enter();
+      expect(onChange).toHaveBeenCalledWith("gamma");
+      cleanup();
+      onChange.mockClear();
+      const none = render(field(options));
+      open();
+      type("zzz");
+      enter();
+      none.rerender(field([]));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("forgets the press once the reader types on, moves in the list or closes it", () => {
+      const { rerender } = render(field(options));
+      open();
+      type("gam");
+      enter();
+      type("gamm");
+      rerender(field([gamma]));
+      expect(onChange).not.toHaveBeenCalled();
+      type("gamma");
+      enter();
+      fireEvent.keyDown(box(), { key: "ArrowDown" });
+      rerender(field([{ ...gamma }]));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("takes a row again once the text is what the rows answered", () => {
+      render(field(options));
+      open();
+      type("x");
+      type(" ");
+      enter();
+      expect(onChange).toHaveBeenCalledWith("alpha");
+    });
+
+    it("waits as long as the caller says that it is asking, whatever array it hands meanwhile", () => {
+      const { rerender } = render(field(options));
+      open();
+      type("gam");
+      rerender(field([...options], { loading: true }));
+      enter();
+      rerender(field([...options], { loading: true }));
+      expect(onChange).not.toHaveBeenCalled();
+      rerender(field([gamma]));
+      expect(onChange).toHaveBeenCalledWith("gamma");
+    });
+
+    it("tells the caller that the search is empty again once a row was picked", () => {
+      const onSearch = vi.fn();
+      render(<ComboboxField label="Test" value={null} onChange={onChange} options={options} onSearch={onSearch} serverSearch />);
+      open();
+      type("be");
+      type("");
+      enter();
+      expect(onSearch.mock.calls).toEqual([["be"], [""]]);
+      open();
+      type("be");
+      fireEvent.click(screen.getByRole("option", { name: "Beta" }));
+      expect(onSearch.mock.calls.slice(2)).toEqual([["be"], [""]]);
+    });
+
+    it("takes nothing off a field that collects several", () => {
+      const { rerender } = render(field(options, { picked: ["gamma"] }));
+      open();
+      type("gam");
+      enter();
+      rerender(field([gamma], { picked: ["gamma"] }));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   // C4a: backward compat — local filter still works without serverSearch
   it("still applies local filtering when serverSearch is not set", () => {
     render(
