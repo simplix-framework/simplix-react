@@ -95,6 +95,7 @@ const tasks = await api.client.task.list();
 | `AutoRefreshScheduler` | 클래스 | 만료 전에 타이머로 토큰을 갱신하는 백그라운드 스케줄러, 최소 간격 보호 포함 |
 | `createActivityTracker` | 함수 | 활동 기반 토큰 갱신을 위해 사용자의 마지막 조작 시각을 추적 |
 | `createCrossTabSync` | 함수 | `storage` 이벤트로 브라우저 탭 사이의 인증 상태를 동기화 |
+| `createSessionAccount` | 함수 | 탭이 토큰을 공유할 때 한 페이지를 한 계정에 묶음. 다른 계정의 토큰을 발견한 페이지는 요청을 더 보내지 않음 |
 | `openOAuth2Popup` | 함수 | 팝업 창에서 OAuth2 인가 흐름을 실행하고 `postMessage`로 결과를 기다림 |
 | `createOidcClient` | 함수 | 인가 코드 흐름과 PKCE(S256)를 사용하는 OIDC 로그인 |
 | `createRememberMe` | 함수 | 앱별 로그인 유지 설정과 그 설정을 따르는 토큰 저장소 |
@@ -116,6 +117,7 @@ const tasks = await api.client.task.list();
 | `SignInFailure` | `SIGN_IN_FAILED` 오류의 원인 |
 | `ActivitySource`, `RefreshLock` | Bearer 토큰 갱신에 쓰는 활동 소스와 탭 간 잠금 |
 | `AutoRefreshSchedulerOptions`, `ActivityTrackerOptions`, `CrossTabSyncOptions`, `OAuth2PopupOptions`, `OAuth2PopupResult` | 도우미의 옵션과 결과 |
+| `SessionAccount`, `SessionAccountOptions` | 페이지가 대표하는 계정과 `createSessionAccount`의 옵션 |
 | `OidcClient`, `OidcClientOptions`, `OidcDiscovery`, `OidcPendingStorage`, `OidcTokens` | `createOidcClient`의 타입 |
 | `RememberMe` | `createRememberMe`의 반환 타입 |
 

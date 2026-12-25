@@ -1,6 +1,6 @@
 import type { AuthConfig, AuthInstance, TokenPair } from "./types.js";
 import { createAuthFetch } from "./create-auth-fetch.js";
-import { storeTokenPair, ACCESS_TOKEN_KEY } from "./helpers/token-storage.js";
+import { storeTokenPair, ACCESS_TOKEN_KEY, ACCOUNT_KEY } from "./helpers/token-storage.js";
 
 /**
  * Creates a reactive {@link AuthInstance} with state management and subscriptions.
@@ -57,8 +57,11 @@ export function createAuth(config: AuthConfig): AuthInstance {
 
     setTokens(tokens: TokenPair) {
       if (store) {
+        // Tokens that do not say whose they are must not stand under the account of the ones before.
+        if (!tokens.accountId) store.remove(ACCOUNT_KEY);
         storeTokenPair(store, tokens);
       }
+      config.account?.hold(tokens.accountId ?? null);
       // The expiry a background refresh was timed against has moved (or did not exist before a
       // sign-in on this page), so each scheme re-arms against the stored tokens.
       for (const scheme of schemes) {
@@ -74,6 +77,7 @@ export function createAuth(config: AuthConfig): AuthInstance {
       }
 
       store?.clear();
+      config.account?.hold(null);
       user = null;
       notify();
     },

@@ -95,6 +95,8 @@ export function bearerScheme(options: BearerSchemeOptions): AuthScheme {
       const current = store.get(REFRESH_TOKEN_KEY);
       if (startedWith !== null && current !== null && current !== startedWith) return;
       const pair: TokenPair = await refresh.refreshFn();
+      // Somebody signed out or in while the issuer answered: this pair belongs to the session before.
+      if (store.get(REFRESH_TOKEN_KEY) !== current) return;
       storeTokenPair(store, pair);
     };
     inflight = (lock && lockName ? lock(lockName, exchange) : exchange())

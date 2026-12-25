@@ -5,6 +5,11 @@ export interface CrossTabSyncOptions {
   onExternalLogout: () => void;
   /** Called when the key is updated in another tab. */
   onExternalTokenUpdate: (data: string) => void;
+  /**
+   * Called when the tab becomes visible again. A browser may freeze a tab that is out of sight, and
+   * the event of what another tab stored meanwhile is then not delivered.
+   */
+  onWake?: () => void;
 }
 
 /**
@@ -18,6 +23,9 @@ export function createCrossTabSync(options: CrossTabSyncOptions): {
   stop: () => void;
 } {
   let handler: ((event: StorageEvent) => void) | null = null;
+  const woken = () => {
+    if (document.visibilityState === "visible") options.onWake?.();
+  };
 
   return {
     start() {
@@ -31,10 +39,12 @@ export function createCrossTabSync(options: CrossTabSyncOptions): {
         }
       };
       window.addEventListener("storage", handler);
+      if (options.onWake) document.addEventListener("visibilitychange", woken);
     },
     stop() {
       if (handler) {
         window.removeEventListener("storage", handler);
+        document.removeEventListener("visibilitychange", woken);
         handler = null;
       }
     },

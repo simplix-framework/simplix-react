@@ -1,12 +1,17 @@
 /**
  * Discriminated error codes for auth-related failures.
+ *
+ * `ACCOUNT_CHANGED`: the request was not sent, because another account signed in on this browser and
+ * the stored tokens are no longer the ones of the account the page was drawn for
+ * ({@link createSessionAccount}).
  */
 export type AuthErrorCode =
   | "TOKEN_EXPIRED"
   | "REFRESH_FAILED"
   | "UNAUTHENTICATED"
   | "SCHEME_ERROR"
-  | "SIGN_IN_FAILED";
+  | "SIGN_IN_FAILED"
+  | "ACCOUNT_CHANGED";
 
 /**
  * Why a sign-in could not be finished, carried by a `SIGN_IN_FAILED` {@link AuthError}.

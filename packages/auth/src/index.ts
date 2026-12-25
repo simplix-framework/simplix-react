@@ -42,6 +42,8 @@ export { createActivityTracker } from "./helpers/activity-tracker.js";
 export type { ActivityTrackerOptions } from "./helpers/activity-tracker.js";
 export { createCrossTabSync } from "./helpers/cross-tab-sync.js";
 export type { CrossTabSyncOptions } from "./helpers/cross-tab-sync.js";
+export { createSessionAccount } from "./helpers/session-account.js";
+export type { SessionAccount, SessionAccountOptions } from "./helpers/session-account.js";
 export { openOAuth2Popup } from "./helpers/oauth2-popup.js";
 export { createOidcClient } from "./helpers/oidc-client.js";
 export type {

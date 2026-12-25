@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `createSessionAccount` (`@simplix-react/auth`) keeps one account to one page where the tabs of an application share their tokens, and `createBootAuth` builds on it where `accountIdOf` reads the account's id out of the current user: the id is stored beside the tokens, and a tab that finds another account's tokens sends nothing more (`AuthError` of code `ACCOUNT_CHANGED`) and calls `onAccountChanged`, which reloads the page unless the application does otherwise. A tab took every changed token for a refresh, so it went on showing the first person's screens and sent each press in the second one's name. `settleAccount` names the account of a session stored without one, `TokenPair` takes `accountId`, and `createCrossTabSync` takes `onWake`, for a tab the browser froze.
 - `CrudList` takes `listKey`, what names the list among the lists of the application, and `ColumnChoiceProvider` the store the columns a reader switched on or off are kept in: the list opens with them on the next visit. `browserColumnChoices(prefix)` is a store in this browser, and an application can hand in its own (`ColumnChoiceStore`). What is kept is the reader's changes, so a column added to the list later is drawn as its screen meant it. Without a name or a store they last as long as the list is on screen, as before.
 - `CrudList.Column` takes `hideable`: `false` keeps the reader from switching the column off, for the one that names the row.
 - `createFetch` takes `answerWithin`, how many milliseconds a request waits for its answer, asked once for each request: for the head first and then for each further part of the body, so a slow answer that keeps arriving is never ended. A request nobody answers was held as long as the browser does, a minute in Safari and several in Chrome. A request that sends a file has no limit. `createBootHttpFetch`, and `fetchOptions` and `rawFetchOptions` of `createBootAuth`, pass it on.
@@ -69,6 +70,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- A token refresh that ends after a sign-out or after somebody signed in anew stores nothing: it wrote the old session's tokens back over them.
 - The words of a date range in `FilterBar` name the days that were picked. They read a zoned or a date-only bound in the browser's zone, so a reader west of the application's saw a period that began a day early.
 - `Calendar`, `DatePicker`, `DateRangePicker` and `DateNavigator` take the day of `DisplayZoneProvider`'s zone for today, where they took the browser's, and move on at its midnight. `Calendar` takes `today`, for a caller whose days belong to another clock.
 - `ResponsivePopover`, and with it the date pickers, opens as a dialog in a window at most 500px high too: on a phone on its side half of a calendar stood under the edge of the window.

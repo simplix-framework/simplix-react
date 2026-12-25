@@ -96,6 +96,11 @@ export interface TokenPair {
   expiresAt?: string | number;
   /** Absolute refresh token expiry as ISO 8601 string or epoch milliseconds. */
   refreshTokenExpiresAt?: string | number;
+  /**
+   * The id of the account the tokens were issued to, stored beside them so that another tab can tell
+   * a sign-in of somebody else from a refresh. See {@link createSessionAccount}.
+   */
+  accountId?: string;
 }
 
 // ── Auth Config ──
@@ -109,6 +114,9 @@ export interface AuthConfig {
 
   /** Token store shared across schemes. */
   store?: TokenStore;
+
+  /** The account this page stands for, told of each sign-in and sign-out. See {@link createSessionAccount}. */
+  account?: { hold(accountId: string | null): void };
 
   /** Called when all refresh attempts fail. */
   onRefreshFailure?: (error: Error) => void;

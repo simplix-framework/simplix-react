@@ -173,6 +173,8 @@ Creates a SimpliX Boot auth setup: a bearer-scheme `AuthInstance`, a token store
 | `rawFetchOptions` | `{ baseUrl?: string }` | - | When set, builds `rawAuthFetch` for non-Boot specs (401 retry, no Boot error handling) |
 | `autoSchedule` | `boolean` | `true` | Background token auto-refresh |
 | `crossTabSync` | `boolean` | `true` | Cross-tab logout/token sync and one shared refresh across tabs |
+| `accountIdOf` | `(userInfo: unknown) => string \| null \| undefined` | - | Reads the account's id out of the answer of `userInfoEndpoint`, which keeps one page to one account (see below) |
+| `onAccountChanged` | `() => boolean \| void` | reload | Called when another account signed in on this browser. Leave the page here, or answer `false` to go on as the new account |
 | `activityAware` | `boolean` | `true` in a browser | Background refresh runs only while the user is active on the page |
 | `onExternalLogout` | `() => void` | - | Called after another tab signed out and this tab's tokens were cleared |
 | `tokenClient` | `ExternalTokenClient` | - | Refreshes and revokes tokens issued by an external issuer; `loginFn` then throws |
@@ -183,6 +185,7 @@ Creates a SimpliX Boot auth setup: a bearer-scheme `AuthInstance`, a token store
 - `onRefreshFailure` is wrapped so that stale tokens are cleared before the user callback runs, preventing an infinite refresh loop on page reload.
 - When `rawFetchOptions` is omitted, `rawAuthFetch` falls back to `baseFetch`.
 - When `crossTabSync` is enabled, an external logout in another tab clears this instance's tokens and then calls `onExternalLogout`.
+- With `accountIdOf`, the account's id is stored beside the tokens. A sign-in asks `userInfoEndpoint` for it with the tokens just issued. A tab that finds another account's tokens, through the `storage` event, when it becomes visible again or before it sends a request, sends nothing more (the request is rejected with an `AuthError` of code `ACCOUNT_CHANGED`) and calls `onAccountChanged`. Without `accountIdOf` every changed token is taken for a refresh.
 - When `tokenClient` is set, `refreshFn` calls `tokenClient.refresh(refreshToken)` and `revokeFn` calls `tokenClient.revoke(refreshToken)` instead of the Boot endpoints.
 
 **Returns (`BootAuthResult`):**
@@ -196,6 +199,7 @@ Creates a SimpliX Boot auth setup: a bearer-scheme `AuthInstance`, a token store
 | `rawAuthFetch` | `FetchFn` | Auth-wrapped fetch without Boot error handling (401 retry + proactive refresh) |
 | `bootMutator` | `FetchFn` | Auth-wrapped fetch with Boot envelope unwrapping (for Boot domain packages) |
 | `getToken` | `() => string \| null` | Reads the current access token from the store |
+| `settleAccount` | `(accountId: string) => void` | Names the account of a session stored before accounts were kept, from the first answer that names it |
 | `uploadWithProgress` | `<T>(url: string, formData: FormData, opts?: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => Promise<T>` | XHR multipart upload with progress, auth headers, 401 refresh-retry and envelope unwrapping |
 | `fetchAttachmentBlob` | `(url: string) => Promise<Blob>` | Authenticated blob download with 401 refresh-retry |
 
@@ -324,7 +328,7 @@ interface BootAuthClient {
 }
 ```
 
-`loginFn` POSTs Basic-auth credentials (with the current request locale as `Accept-Language`) to `${basePath}/auth/token/issue` and returns the parsed `TokenPair`. It does not persist tokens: call `auth.set(...)` to store them. `revokeFn` POSTs to `${basePath}/auth/token/revoke` with the refresh token in `X-Refresh-Token`. `userInfoFn` fetches `${basePath}${userInfoEndpoint}` (`/api/v1/user/me` by default) and returns the unwrapped envelope body.
+`loginFn` POSTs Basic-auth credentials (with the current request locale as `Accept-Language`) to `${basePath}/auth/token/issue` and returns the parsed `TokenPair`, with the `accountId` where `accountIdOf` is given. It does not persist tokens: call `auth.set(...)` to store them. `revokeFn` POSTs to `${basePath}/auth/token/revoke` with the refresh token in `X-Refresh-Token`. `userInfoFn` fetches `${basePath}${userInfoEndpoint}` (`/api/v1/user/me` by default) and returns the unwrapped envelope body.
 
 ### `ExternalTokenClient`
 
