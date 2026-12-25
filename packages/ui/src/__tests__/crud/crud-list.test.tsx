@@ -123,9 +123,9 @@ describe("CrudList.Search", () => {
     expect(input.value).toBe("hello");
   });
 
-  it("calls onChange when user types", () => {
+  it("hands every letter over where it is given no pause", () => {
     const onChange = vi.fn();
-    render(<CrudList.Search value="" onChange={onChange} />);
+    render(<CrudList.Search value="" onChange={onChange} pause={0} />);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
     expect(onChange).toHaveBeenCalledWith("test");
   });

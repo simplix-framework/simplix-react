@@ -76,6 +76,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `CrudList.Search` asks once the typing pauses (`pause`, 300 ms by default), and at once on Enter, when the field is left and when it is emptied. It called `onChange` for every letter, so a word of five letters read the list five times and drew it five times under the typing. A syllable still being composed counts as typed. `usePageSizeChoice`, `PageSizeProvider` and `browserPageSizes(prefix)` keep how many rows a page of a list holds for a reader, by the size the lists start with: every visit started again at the default.
 - `NumberInput`, and `Input` of `type="number"`, give up the focus when the wheel turns over them, so the page scrolls. The browser stepped the value of a focused field instead and held the page still: somebody who typed 50 and scrolled on to the save button saved 47.
 - A rich-text field whose editor file was lost a second time also offers the page loaded anew and says what that costs (`plateEditor.loadFailedAgain`, `plateEditor.reloadPage`): a file a deploy replaced never came back on a retry. The `failed` part of `LatePartSlot` is told whether the part was fetched again.
 - A dropdown filter of `FilterBar` opens with the focus in its search box, except on a touch screen, and Enter pressed ahead of the server's answer picks its one row. The focus stayed on the button, so a name typed straight away went nowhere and Enter closed the list.

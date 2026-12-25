@@ -8,7 +8,7 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import {createElement, Fragment, type Dispatch, type ReactNode, type Ref, type SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,} from "react";
+import {createElement, Fragment, type ChangeEvent, type Dispatch, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref, type SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,} from "react";
 
 import {
   type BadgeVariants,
@@ -366,7 +366,13 @@ function ListTableCard({ maxHeight, fill, className, children }: ListTableCardPr
 /** Props for the List.Search sub-component. */
 export interface ListSearchProps {
   value: string;
+  /** Takes the text once the typing pauses ({@link pause}), and at once on Enter, when the field is left and when it is emptied. */
   onChange: (value: string) => void;
+  /**
+   * How long the typing has to pause before `onChange` is called, in milliseconds. Defaults to `300`,
+   * so a word is asked for once and not letter by letter; `0` hands every letter over.
+   */
+  pause?: number;
   placeholder?: string;
   className?: string;
   /**
@@ -387,10 +393,63 @@ function isOwnedKeyTarget(target: EventTarget | null): boolean {
   return !!target.closest("input, textarea, select, button, a[href], [role=button], [role=menuitem], [role=option], [role=tab], [role=combobox]");
 }
 
-function ListSearch({ value, onChange, placeholder, className, shortcut }: ListSearchProps) {
+/** How long the typing in a list's search box pauses before the list is asked. */
+const SEARCH_PAUSE_MS = 300;
+
+/**
+ * The text of a search box as it is typed, handed over once the typing pauses.
+ *
+ * <p>A syllable still being composed counts as typed: the last one of a Korean word stays in
+ * composition until another key comes, and waiting for its end would leave the word unasked.
+ */
+function useTypedSearch(value: string, onChange: (value: string) => void, pause: number) {
+  const [typed, setTyped] = useState(value);
+  const handed = useRef(value);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seen = useRef(value);
+  let shown = typed;
+  if (seen.current !== value) {
+    seen.current = value;
+    // Changed by somebody else (the filters cleared, a link that opens the list searched): it takes the
+    // place of what was typed. The text handed over a moment ago coming back does not.
+    if (value !== handed.current) {
+      handed.current = value;
+      clearTimeout(timer.current);
+      shown = value;
+      setTyped(value);
+    }
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hand = (text: string) => {
+    clearTimeout(timer.current);
+    if (text === handed.current) return;
+    handed.current = text;
+    onChange(text);
+  };
+  const type = (text: string) => {
+    setTyped(text);
+    clearTimeout(timer.current);
+    if (pause <= 0 || text === "") hand(text);
+    else timer.current = setTimeout(() => latest.current(text), pause);
+  };
+  // The pause ends in a later render, whose `onChange` is the one to call.
+  const latest = useRef(hand);
+  latest.current = hand;
+  return {
+    value: shown,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => type(e.target.value),
+    onBlur: (e: FocusEvent<HTMLInputElement>) => hand(e.target.value),
+    onKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") hand(e.currentTarget.value);
+    },
+  };
+}
+
+function ListSearch({ value, onChange, pause = SEARCH_PAUSE_MS, placeholder, className, shortcut }: ListSearchProps) {
   const { t } = useTranslation("simplix/ui");
   const { Input } = useFlatUIComponents();
   const inputRef = useRef<HTMLInputElement>(null);
+  const typing = useTypedSearch(value, onChange, pause);
 
   useEffect(() => {
     if (!shortcut) return;
@@ -408,8 +467,7 @@ function ListSearch({ value, onChange, placeholder, className, shortcut }: ListS
     return (
       <Input
         type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        {...typing}
         placeholder={placeholder ?? t("list.searchPlaceholder")}
         className={cn("max-w-xs", className)}
       />
@@ -425,8 +483,7 @@ function ListSearch({ value, onChange, placeholder, className, shortcut }: ListS
       <Input
         ref={inputRef}
         type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        {...typing}
         placeholder={placeholder ?? t("list.searchPlaceholder")}
         aria-keyshortcuts={shortcut}
         className="w-full"

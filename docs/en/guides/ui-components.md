@@ -252,6 +252,17 @@ later is therefore drawn as its screen meant it, and one taken out is passed ove
 on against the width is kept with the width the list had then: the list scrolls sideways for it, and
 a much narrower list, such as the same one beside an open record, leaves it out as it would by itself.
 
+#### Rows per page and the search box
+
+`PageSizeProvider` keeps the page size a reader chose in the same way, with `browserPageSizes(prefix)`
+as its store in this browser. It is kept by the size the lists start with and not by the list, so
+fifty rows chosen on one list hold on the next one that starts with the same size, and a short list
+inside a record keeps its own.
+
+`CrudList.Search` calls `onChange` once the typing pauses for 300 ms, and at once on Enter, when the
+field is left and when it is emptied. `pause` sets another length, and `pause={0}` hands every letter
+over.
+
 ### Step 3: Build a Create/Edit Form
 
 Use `CrudForm` with `FormFields` for explicit value/onChange field components:

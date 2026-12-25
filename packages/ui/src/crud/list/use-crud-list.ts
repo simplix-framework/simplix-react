@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { matchesFilter, resolveEmptyReason, type ListHook, type ListHookResult } from "@simplix-react/headless";
 
+import { usePageSizeChoice } from "../shared/page-size-choice";
 import type { EmptyReason, SortState } from "../shared/types";
 import type { AddressedFilters } from "./addressed-filters";
 import { initialAddressedFilters, useAddressedFilters } from "./use-addressed-filters";
@@ -20,7 +21,7 @@ export interface UseCrudListOptions {
   maxRows?: number;
   /** Initial sort field and direction. */
   defaultSort?: SortState;
-  /** Initial page size. Defaults to `10`. */
+  /** Initial page size. Defaults to `10`. Under a `PageSizeProvider` the size the reader last chose for lists of this one stands in its place. */
   defaultPageSize?: number;
   /** Initial filter values. */
   defaultFilters?: Record<string, unknown>;
@@ -286,7 +287,7 @@ export function useCrudList<T>(
 
   // ── Pagination state ──
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(defaultPageSize);
+  const [pageSize, setPageSize] = usePageSizeChoice(defaultPageSize);
 
   // ── Selection state ──
   const [selected, setSelected] = useState<Set<number>>(new Set());
