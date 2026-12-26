@@ -436,6 +436,7 @@
     "crop": {
       "title": "Image Crop",
       "altText": "Image to crop",
+      "unreadable": "This file cannot be opened as an image. Choose another file.",
       "areaLabel": "Crop area",
       "aspectLabel": "Aspect ratio",
       "ratioFree": "Free",

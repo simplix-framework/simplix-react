@@ -32,6 +32,7 @@ import {
   cropModalSaveStyle,
   cropModalStageStyle,
   cropModalTitleStyle,
+  cropModalUnreadableStyle,
 } from './crop-modal.style'
 
 export type { CropArea }
@@ -47,6 +48,11 @@ export interface CropModalProps {
    * 0 = free, > 0 = fixed ratio (e.g. 1 for a square avatar crop).
    */
   initialRatio?: number
+  /**
+   * The ratios offered, by the values of `initialRatio`; every one of them when absent. A picture whose place has one
+   * shape gives that ratio alone (`[1]` for a round avatar), and with one there is nothing to choose, so no choice is drawn.
+   */
+  ratios?: readonly number[]
 }
 
 interface Frame {
@@ -66,7 +72,7 @@ const ASPECTS: { ratio: number; label: string }[] = [
 
 const MIN_SIDE = 40
 
-export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: CropModalProps) {
+export function CropModal({ open, file, onClose, onSave, initialRatio = -1, ratios }: CropModalProps) {
   const { t } = useTranslation('simplix/ui')
   const { Dialog, DialogContent } = useFlatUIComponents()
 
@@ -80,6 +86,8 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
   const [frame, setFrame] = useState<Frame>({ l: 0, t: 0, w: 0, h: 0 })
   // Natural (source) pixel size - shown in the dimensions badge in original mode.
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
+  // The browser could not read the file as a picture: its name says one and its content is none.
+  const [unreadable, setUnreadable] = useState(false)
 
   // Live mirrors so window-level pointer handlers avoid stale closures.
   const geoRef = useRef<Frame>({ l: 0, t: 0, w: 0, h: 0 })
@@ -139,6 +147,7 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
     ratioRef.current = initialRatio
     setRatio(initialRatio)
     setNatural(null)
+    setUnreadable(false)
     return () => {
       if (objUrlRef.current) {
         URL.revokeObjectURL(objUrlRef.current)
@@ -238,6 +247,8 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
       window.addEventListener('pointerup', onUp)
     }
 
+  const offered = ASPECTS.filter((a) => !ratios || ratios.includes(a.ratio))
+
   const handleSave = () => {
     if (ratioRef.current === -1) {
       // Original selected - upload the source file without cropping.
@@ -336,13 +347,19 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
             style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
             {...slotAttributes(cropModalStageStyle, {})}
           >
-            {src ? (
+            {unreadable ? (
+              <p role="alert" {...slotAttributes(cropModalUnreadableStyle, {})}>
+                {t('file.crop.unreadable')}
+              </p>
+            ) : null}
+            {src && !unreadable ? (
               <img
                 ref={imgRef}
                 src={src}
                 alt={t('file.crop.altText')}
                 className="block max-w-full max-h-[60vh] w-auto h-auto pointer-events-none"
                 style={{ WebkitUserDrag: 'none' } as CSSProperties}
+                onError={() => setUnreadable(true)}
                 onLoad={() => {
                   const el = imgRef.current
                   if (el) setNatural({ w: el.naturalWidth, h: el.naturalHeight })
@@ -445,13 +462,13 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
             </span>
 
             {/* Aspect ratio selector */}
-            <span
+            {offered.length > 1 ? <span
               className="inline-flex items-center h-[22px]"
               {...slotAttributes(cropModalRatiosStyle, {})}
               role="group"
               aria-label={t('file.crop.aspectLabel')}
             >
-              {ASPECTS.map((a) => {
+              {offered.map((a) => {
                 const label =
                   a.label === 'free'
                     ? t('file.crop.ratioFree')
@@ -470,7 +487,7 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
                   </button>
                 )
               })}
-            </span>
+            </span> : null}
           </span>
 
           {/* Action buttons */}
@@ -487,6 +504,8 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1 }: Cr
               type="button"
               className="inline-flex items-center h-[34px] cursor-pointer"
               {...slotAttributes(cropModalSaveStyle, {})}
+              // Nothing is saved of a picture that was not read, or not yet.
+              disabled={natural === null}
               onClick={handleSave}
             >
               {t('file.crop.save')}

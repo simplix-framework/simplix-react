@@ -2968,6 +2968,9 @@
   [data-slot="crop-modal-title"][data-slot][data-s-crop-modal-title] {
     @apply text-(length:--fs-body) font-semibold text-foreground leading-[1.3] tracking-[-0.005em] m-0;
   }
+  [data-slot="crop-modal-unreadable"][data-slot][data-s-crop-modal-unreadable] {
+    @apply px-4 text-center text-(length:--fs-body-sm) leading-(--lh-body-sm) text-white;
+  }
   [data-slot="stage-dropzone-body"][data-slot][data-s-stage-dropzone-body] {
     @apply gap-2 text-center px-4 py-4;
   }
@@ -5110,7 +5113,7 @@
     @apply hover:text-foreground;
   }
   :where([data-slot="crop-modal-save"])[data-s-crop-modal-save] {
-    @apply hover:bg-[var(--primary-hover,var(--primary))];
+    @apply hover:bg-[var(--primary-hover,var(--primary))] disabled:opacity-50 disabled:pointer-events-none;
   }
   :where([data-slot="stage-dropzone-body"])[data-s-stage-dropzone-body] {
     @apply @md:gap-[14px] @md:px-6 @md:py-6;

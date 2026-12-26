@@ -434,6 +434,7 @@
     "crop": {
       "title": "画像トリミング",
       "altText": "トリミングする画像",
+      "unreadable": "このファイルは画像として開けません。別のファイルを選択してください。",
       "areaLabel": "トリミング領域",
       "aspectLabel": "アスペクト比",
       "ratioFree": "自由",

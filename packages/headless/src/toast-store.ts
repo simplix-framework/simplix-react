@@ -39,12 +39,17 @@ function generateId(): string {
   return `toast-${generateLocalId()}`;
 }
 
-export function addToast(toast: Omit<Toast, "id">) {
-  // Deduplication: same type + message -> skip
-  const isDuplicate = toasts.some(
+/**
+ * Raises a toast. One that says the same as a toast still on screen is not raised a second time.
+ *
+ * @returns the id of the toast on screen, which {@link removeToast} withdraws: a failure that the next attempt has
+ * overcome is not left standing beside its success
+ */
+export function addToast(toast: Omit<Toast, "id">): string {
+  const standing = toasts.find(
     (t) => t.type === toast.type && t.message === toast.message,
   );
-  if (isDuplicate) return;
+  if (standing) return standing.id;
 
   const id = generateId();
   const newToast: Toast = { ...toast, id };
@@ -72,6 +77,7 @@ export function addToast(toast: Omit<Toast, "id">) {
   }
 
   emit();
+  return id;
 }
 
 export function removeToast(id: string) {

@@ -434,6 +434,7 @@
     "crop": {
       "title": "이미지 자르기",
       "altText": "자를 이미지",
+      "unreadable": "이 파일은 이미지로 열 수 없습니다. 다른 파일을 고르세요.",
       "areaLabel": "자르기 영역",
       "aspectLabel": "비율",
       "ratioFree": "자유",

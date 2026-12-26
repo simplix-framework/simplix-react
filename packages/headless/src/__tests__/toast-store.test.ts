@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { addToast, runToastAction, useToastStore } from "../toast-store";
+import { addToast, removeToast, runToastAction, useToastStore } from "../toast-store";
 import { act, renderHook } from "@testing-library/react";
 
 describe("toast run action", () => {
@@ -22,5 +22,22 @@ describe("toast run action", () => {
     const id = result.current.find((t) => t.message === "보고서를 만들었습니다")!.id;
     act(() => runToastAction(id));
     expect(result.current.some((t) => t.id === id)).toBe(true);
+  });
+});
+
+describe("the id of a raised toast", () => {
+  it("withdraws the toast it names, the one already on screen for a message said twice", () => {
+    const { result } = renderHook(() => useToastStore());
+    const standing = () => result.current.filter((t) => t.message === "저장하지 못했습니다");
+    let first = "";
+    let second = "";
+    act(() => {
+      first = addToast({ type: "error", message: "저장하지 못했습니다" });
+      second = addToast({ type: "error", message: "저장하지 못했습니다" });
+    });
+    expect(second).toBe(first);
+    expect(standing()).toHaveLength(1);
+    act(() => removeToast(second));
+    expect(standing()).toHaveLength(0);
   });
 });
