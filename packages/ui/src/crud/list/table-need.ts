@@ -17,6 +17,9 @@
 /** How far two readings of one width may differ: a rounded integer beside a fractional width. */
 const SLACK = 1;
 
+/** How far the width an observer reports may stand under the rounded width a table was judged by to fit. */
+const ROUNDING = 0.5;
+
 /** The width of the table drawn in `container`, rounded up, or `null` when none is drawn. */
 function drawnTableWidth(container: HTMLElement): number | null {
   const table = container.querySelector("table");
@@ -49,7 +52,8 @@ function askedWidth(container: HTMLElement): number {
  * <p>It is the table's own width less {@link SLACK}, which a table that fits is allowed over its
  * container. Remembered whole, a table one pixel wider than its list was drawn when the list opened
  * and lost a column for good once a record beside it had closed: the first was judged with the
- * slack and the second without it.
+ * slack and the second without it. The {@link ROUNDING} goes with it, since the remembered width is
+ * compared with the one the observer reports: a list of 908.7 is drawn as one of 909.
  *
  * <p>A column the reader switched on where the width had dropped it is left out of the reading: the
  * table scrolls sideways for that column alone, and the others are the ones the list draws without it.
@@ -67,5 +71,5 @@ export function measureTableNeed(container: HTMLElement | null, reportedWidth: n
   const drawn = drawnTableWidth(container);
   if (drawn === null) return null;
   const need = Math.ceil(drawn - askedWidth(container));
-  return need > Math.max(width, reportedWidth) + SLACK ? need - SLACK : null;
+  return need > Math.max(width, reportedWidth) + SLACK ? need - SLACK - ROUNDING : null;
 }

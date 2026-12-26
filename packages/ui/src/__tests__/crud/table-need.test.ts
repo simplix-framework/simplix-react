@@ -17,14 +17,24 @@ function containerOf(clientWidth: number, tableWidth: number | null): HTMLElemen
 
 describe("measureTableNeed", () => {
   it("is the narrowest container the table fits when this one does not hold it", () => {
-    expect(measureTableNeed(containerOf(700, 899.2), 700)).toBe(899);
+    expect(measureTableNeed(containerOf(700, 899.2), 700)).toBe(898.5);
   });
 
   it("remembers no more than the width the table was drawn in without scrolling", () => {
     // A table of 910 is drawn in a list of 909; beside a record the list learns what the table needs,
     // and once the record has closed, 909 has to be enough again.
     expect(tableOverflows(containerOf(909, 910))).toBe(false);
-    expect(measureTableNeed(containerOf(480, 910), 480)).toBe(909);
+    expect(measureTableNeed(containerOf(480, 910), 480)).toBe(908.5);
+  });
+
+  it("holds a list the observer reports under the width the table was judged in", () => {
+    // The list is 908.7 wide: the layout calls it 909, which a table of 910 fits, and the observer 908.7.
+    const reported = 908.7;
+    expect(measureTableNeed(containerOf(909, 910), reported)).toBeNull();
+    expect(measureTableNeed(containerOf(461, 910), 460.5)!).toBeLessThanOrEqual(reported);
+    // A table that does not fit still asks for more than the list it was drawn in.
+    expect(measureTableNeed(containerOf(909, 911), reported)!).toBeGreaterThan(reported);
+    expect(measureTableNeed(containerOf(909, 911), 909.4)!).toBeGreaterThan(909.4);
   });
 
   it("reads a table as wide as its container as fitting, however the two widths are rounded", () => {
@@ -60,7 +70,7 @@ describe("measureTableNeed", () => {
       return container;
     };
     expect(measureTableNeed(withAsked(880, 180), 700)).toBeNull();
-    expect(measureTableNeed(withAsked(990.4, 180), 700)).toBe(810);
+    expect(measureTableNeed(withAsked(990.4, 180), 700)).toBe(809.5);
   });
 });
 
