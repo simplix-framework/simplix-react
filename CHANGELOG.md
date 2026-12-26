@@ -76,6 +76,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `CropModal` tells the size the crop is saved at, in pixels of the picture, where it told the size of the frame on screen.
 - `CropModal` says that a picked file cannot be opened as an image and keeps Save closed until the picture was read, where it drew a broken image and handed the file on. It takes `ratios`, the ratios offered: with one there is no choice to draw. `addToast` (`@simplix-react/headless`) answers the id of the toast, which `removeToast` withdraws.
 - `CrudList.Search` asks once the typing pauses (`pause`, 300 ms by default), and at once on Enter, when the field is left and when it is emptied. It called `onChange` for every letter, so a word of five letters read the list five times and drew it five times under the typing. A syllable still being composed counts as typed. `usePageSizeChoice`, `PageSizeProvider` and `browserPageSizes(prefix)` keep how many rows a page of a list holds for a reader, by the size the lists start with: every visit started again at the default.
 - `NumberInput`, and `Input` of `type="number"`, give up the focus when the wheel turns over them, so the page scrolls. The browser stepped the value of a focused field instead and held the page still: somebody who typed 50 and scrolled on to the save button saved 47.

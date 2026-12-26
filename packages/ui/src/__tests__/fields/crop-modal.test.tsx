@@ -51,4 +51,20 @@ describe("CropModal", () => {
     setup({ ratios: [1], initialRatio: 1 });
     expect(screen.queryByRole("group", { name: "file.crop.aspectLabel" })).toBeNull();
   });
+
+  it("tells the size the crop is saved at, not the one it is drawn at", () => {
+    const sized = (name: string, value: number) => vi.spyOn(HTMLElement.prototype, name as "clientWidth", "get").mockReturnValue(value);
+    sized("clientWidth", 300);
+    sized("clientHeight", 200);
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(1200);
+    vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(800);
+    const { onSave, image, save } = setup({ ratios: [1], initialRatio: 1 });
+    fireEvent.load(image()!);
+
+    // Seven tenths of the shorter side as it is drawn (140 of 200), four times as many pixels of the photo.
+    expect(screen.getByTitle("file.crop.areaLabel").textContent).toBe("560 × 560 px");
+    fireEvent.click(save());
+    expect(onSave).toHaveBeenCalledWith({ x: 320, y: 120, width: 560, height: 560 });
+    vi.restoreAllMocks();
+  });
 });

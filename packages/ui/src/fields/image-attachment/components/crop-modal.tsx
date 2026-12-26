@@ -272,14 +272,17 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1, rati
   }
 
   // px dimensions label - JS template, not translated (plan §6.2 note).
-  // Original mode shows the source image's natural size; crop modes show the crop frame size.
+  // Original mode shows the source image's natural size; crop modes show the size the crop is saved at,
+  // which is not the size it is drawn at: a large photo is drawn small.
+  const drawnWidth = imgRef.current?.clientWidth
+  const savedScale = natural && drawnWidth ? natural.w / drawnWidth : 1
   const dimText =
     ratio === -1
       ? natural
         ? `${natural.w} × ${natural.h} px`
         : EMPTY_VALUE_TEXT
       : frame.w > 0
-        ? `${Math.round(frame.w)} × ${Math.round(frame.h)} px`
+        ? `${Math.round(frame.w * savedScale)} × ${Math.round(frame.h * savedScale)} px`
         : EMPTY_VALUE_TEXT
 
   return (
