@@ -7,7 +7,10 @@ import { createTanstackListPlaces, type TanstackHistoryLike, type TanstackListPl
 import { useCrudList } from "../../crud/list/use-crud-list";
 import { ListPlaceProvider } from "../../crud/shared";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  total = 175;
+});
 
 /** A history that counts its entries and names its moves as TanStack Router's does. */
 function memoryHistory(first: string) {
@@ -42,9 +45,11 @@ function memoryHistory(first: string) {
 }
 
 const asked: unknown[] = [];
-const useRows = (params?: unknown) => {
+let total = 175;
+const useRows = (params?: { pagination?: { page: number; limit: number } }) => {
   asked.push(params);
-  return { data: [], total: 175, isLoading: false, error: null };
+  const { page = 1, limit = 20 } = params?.pagination ?? {};
+  return { data: Array.from({ length: Math.max(0, Math.min(limit, total - (page - 1) * limit)) }, (_, index) => ({ id: index })), total, isLoading: false, error: null };
 };
 const address = { value: undefined, onChange: () => {}, controls: [] };
 
@@ -149,5 +154,25 @@ describe("the place a reader left a list at", () => {
     leaveAt(openList(undefined), "Olivia", 3);
     cleanup();
     expect(stands(openList(undefined))).toEqual(ANEW);
+  });
+
+  it("is the last page there is, where the rows of the page left are gone by the way back", () => {
+    const at = startAt();
+    const people = openList(at.store);
+    leaveAt(people, "Olivia", 9);
+    at.push("/companies");
+    people.unmount();
+    total = 41;
+    at.go(-1);
+    const again = openList(at.store);
+    expect(stands(again)).toMatchObject({ search: "Olivia", page: 3 });
+    expect(again.result.current.data).toHaveLength(1);
+    // The same for a row deleted on the last page, and nothing moves where nothing is left.
+    total = 40;
+    again.rerender();
+    expect(stands(again).page).toBe(2);
+    total = 0;
+    again.rerender();
+    expect(stands(again).page).toBe(2);
   });
 });

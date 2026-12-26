@@ -448,6 +448,11 @@ export function useCrudList<T>(
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  // The rows of the last page can be gone by the time it is read: deleted one by one, or since the reader left the list.
+  // The answer then holds no row and a total that says there are some, which reads as a list with nothing in it.
+  const isSettled = !queryResult.isLoading && !queryResult.error && !isReadingAnew;
+  if (isSettled && paginatedData.length === 0 && total > 0 && page > totalPages) setPage(totalPages);
+
   // ── Selection ──
   const selection = useRowSelection(paginatedData, rowId ?? positionOf);
   // Positions name other records once anything decides anew which rows are drawn, or in what order.
