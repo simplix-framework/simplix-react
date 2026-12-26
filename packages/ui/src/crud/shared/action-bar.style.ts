@@ -31,6 +31,17 @@ export const actionBarGroupStyle = defineSlotStyle({
   defaultVariants: { fill: false },
 });
 
+/**
+ * What a caller draws ahead of the leading group's buttons (a count of changes, a button of its own): no button of the
+ * group, so it stands on their line and, with buttons after it, apart from the first of them.
+ */
+export const actionBarLeadStyle = defineSlotStyle({
+  slot: "action-bar-lead",
+  base: "!flex-none flex items-center gap-2",
+  variants: { apart: { true: "pr-3" } },
+  defaultVariants: {},
+});
+
 /** The rule between the two lines of a stacked bar. */
 export const actionBarRuleStyle = defineSlotStyle({
   slot: "action-bar-rule",
@@ -54,7 +65,7 @@ export const actionBarRuleStyle = defineSlotStyle({
 export const actionBarButtonStyle = defineSlotStyle({
   slot: "action-bar-button",
   as: "part",
-  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
+  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md [[data-slot=action-bar-lead]+&]:ml-0 [[data-slot=action-bar-lead]+&]:rounded-l-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
   variants: {
     tone: {
       remove:

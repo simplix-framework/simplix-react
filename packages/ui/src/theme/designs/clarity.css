@@ -1951,6 +1951,12 @@
   [data-slot="action-bar-group"][data-fill="false"][data-s-action-bar-group] {
     @apply shrink-0;
   }
+  [data-slot="action-bar-lead"][data-slot][data-s-action-bar-lead] {
+    @apply flex items-center gap-2;
+  }
+  [data-slot="action-bar-lead"][data-apart="true"][data-s-action-bar-lead] {
+    @apply pr-3;
+  }
   [data-slot="action-bar-menu-item-reason"][data-slot][data-s-action-bar-menu-item-reason] {
     @apply text-xs text-muted-foreground;
   }
@@ -4069,7 +4075,7 @@
     @apply opacity-50;
   }
   :where([data-part="action-bar-button"])[data-part][data-p-action-bar-button] {
-    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground;
+    @apply relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md [[data-slot=action-bar-lead]+&]:ml-0 [[data-slot=action-bar-lead]+&]:rounded-l-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground;
   }
   :where([data-part="action-bar-button"][data-part-tone="remove"])[data-part][data-p-action-bar-button] {
     @apply z-[1] border-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-line),var(--background))] bg-[color-mix(in_oklab,var(--action-remove)_var(--action-soft-fill),var(--background))] text-[var(--action-remove-ink)] hover:bg-[color-mix(in_oklab,var(--action-remove)_calc(var(--action-soft-fill)_+_6%),var(--background))] hover:text-[var(--action-remove-ink)];
@@ -5003,6 +5009,9 @@
   }
   :where([data-slot="action-bar-group"][data-fill="true"])[data-s-action-bar-group] {
     @apply [&>*]:min-w-fit [&>*]:flex-1;
+  }
+  :where([data-slot="action-bar-lead"])[data-s-action-bar-lead] {
+    @apply !flex-none;
   }
   :where([data-slot="alert-panel-action"])[data-s-alert-panel-action] {
     @apply active:scale-[0.98] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:shadow-[var(--focus-halo)] hover:bg-[var(--primary-hover)];

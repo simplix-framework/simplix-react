@@ -6,6 +6,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import {
   actionBarButtonStyle,
   actionBarGroupStyle,
+  actionBarLeadStyle,
   actionBarMenuItemReasonStyle,
   actionBarMenuItemStyle,
   actionBarRuleStyle,
@@ -387,8 +388,9 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
       {hasLeading ? (
         <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack })}>
           {leading ? (
-            // Measured where it stands: a caller's nodes are not drawn twice.
-            <span ref={leadingRef} className="!flex-none flex gap-2">
+            // Measured where it stands: a caller's nodes are not drawn twice. They are no button of the group, so
+            // the first button keeps a distance from them (a padding, which the measure counts) and its own corners.
+            <span ref={leadingRef} {...slotAttributes(actionBarLeadStyle, { apart: actions.length > 0 })}>
               {leading}
             </span>
           ) : null}

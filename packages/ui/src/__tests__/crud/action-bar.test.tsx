@@ -127,6 +127,14 @@ describe("a second way to commit", () => {
   const also = vi.fn();
   beforeEach(() => also.mockClear());
 
+  it("keeps the caller's own node apart from the buttons after it, and gives it no distance where it stands alone", () => {
+    const { rerender } = render(bar({ leading: <span>1 change</span>, actions: [{ key: "undo", label: "Undo" }] }));
+    const lead = () => document.querySelector("[data-slot=action-bar-lead]");
+    expect(lead()?.getAttribute("data-apart")).toBe("true");
+    rerender(bar({ leading: <span>1 change</span> }));
+    expect(lead()?.getAttribute("data-apart")).not.toBe("true");
+  });
+
   it("stands plain directly before the commit", () => {
     render(bar({ remove: { label: "Delete" } }));
     expect(names()).toEqual(["Delete", "Save only", "Send", "Cancel"]);
