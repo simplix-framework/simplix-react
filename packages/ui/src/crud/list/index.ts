@@ -34,6 +34,9 @@ export type { OrvalOptionsHookLike, UseOrvalOptionsConfig, UseOrvalOptionsResult
 export { useServerSearchOptions } from "./use-server-search-options";
 export type { UseServerSearchOptionsConfig, UseServerSearchOptionsReturn } from "./use-server-search-options";
 
+export { useRowSelection } from "./use-row-selection";
+export type { RowSelection } from "./use-row-selection";
+
 export { useCrudList } from "./use-crud-list";
 export type {
   CrudListFilters,

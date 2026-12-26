@@ -120,6 +120,7 @@ function UserListPage() {
       stateMode: "server",
       defaultSort: { field: "name", direction: "asc" },
       defaultPageSize: 20,
+      rowId: (row) => String(row.id),
     });
 
   return (
@@ -195,6 +196,8 @@ function UserListPage() {
 | `pagination` | `{ page, pageSize, total, totalPages, setPage, setPageSize }` |
 | `selection` | `{ selected, toggle, toggleAll, clear, isSelected }` |
 | `emptyReason` | `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"` 또는 `null` |
+
+`selection.selected`는 화면에 그린 페이지에서 선택한 행의 위치입니다. `rowId`를 주면 선택을 행의 위치가 아니라 레코드로 기억합니다. 위치가 바뀐 행은 선택된 채로 남고 화면에서 사라진 행은 선택이 풀리므로, 선택하지 않은 행에 작업이 실행되지 않습니다. `rowId`가 없으면 위치만 기억하므로 페이지, 정렬, 검색어, 필터가 바뀔 때 선택을 모두 풉니다. 선택한 행에 작업을 실행하는 목록에는 `rowId`를 반드시 지정하세요. 행을 직접 그리는 목록은 `useRowSelection(rows, rowId)`로 같은 선택을 사용합니다.
 
 성공으로도 오류로도 끝나지 않은 쿼리(멈춘 쿼리, 실패한 뒤 재시도를 기다리는 쿼리)는 `emptyReason: "unavailable"`을 보고합니다. React Query는 문서가 숨겨져 있거나 브라우저가 오프라인일 때 요청을 멈추고, 이때 쿼리는 `isLoading: false`, `error: null`입니다. 이 상태를 "데이터 없음"으로 표시하면 서버가 응답하지 않았는데도 운영자에게 목록이 비었다고 알리게 됩니다. 그래서 `CrudList`는 이 경우에 "목록을 불러오지 못했다"는 내용을 표시합니다.
 

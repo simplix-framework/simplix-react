@@ -120,6 +120,7 @@ function UserListPage() {
       stateMode: "server",
       defaultSort: { field: "name", direction: "asc" },
       defaultPageSize: 20,
+      rowId: (row) => String(row.id),
     });
 
   return (
@@ -195,6 +196,13 @@ function UserListPage() {
 | `pagination` | `{ page, pageSize, total, totalPages, setPage, setPageSize }` |
 | `selection` | `{ selected, toggle, toggleAll, clear, isSelected }` |
 | `emptyReason` | `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"`, or `null` |
+
+`selection.selected` holds where the selected rows stand on the page that is drawn. With `rowId` the
+selection is kept by the record: a row that moved stays selected, and one that is drawn no longer is
+let go, so an action never runs on a row nobody selected. Without `rowId` a selection is of positions
+and is let go whenever the page, the sort, the search or a filter changes; give `rowId` to every list
+that acts on its selected rows. A list that draws its own rows takes the same selection from
+`useRowSelection(rows, rowId)`.
 
 A query that is neither settled successfully nor settled with an error (paused,
 or waiting to retry after a failed attempt) reports `emptyReason:

@@ -76,6 +76,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The selection of `useCrudList` named other records once a page was turned, a column sorted or a filter pressed, and after the same list was read again with a new record in it: it was a set of positions, so an action on the selected rows (a delete among them) ran on rows nobody had selected. It takes `rowId` and is then kept by the record: a row that moved stays selected and one that is drawn no longer is let go. Without `rowId` it is let go whenever the page, its size, the sort, the search or a filter changes. `useRowSelection(rows, rowId)` is the same selection for a list that draws its rows itself.
 - `ActionBar` keeps the node of its `leading` apart from the button after it and on its line, and gives that button its own corners: a count of changes ran into the undo button beside it.
 - **ui**: Clearing a combobox, a tree select, a country, a currency or a time zone field moves the focus to the field. The clear button is removed with the value it clears, and a keyboard or a screen reader was left at the top of the page.
 - `MultiSelectField` drops the text typed to find an option once the option is chosen, and when the list closes or the field is left. The text stayed in the box, where it read as one more chosen value, and the next search was typed onto its end and found nothing.

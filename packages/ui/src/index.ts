@@ -348,7 +348,7 @@ export type {
 } from "./crud/shared";
 
 // CRUD layout components
-export { adaptOrvalGet, adaptOrvalList, decodeAddressedFilters, encodeAddressedFilters, filtersToRequestParams, LIST_READ_META, listSearchParams, SEARCHABLE_KEYWORD_PARAM, CardList, CrudList, useCrudList, useKeyboardNav, useMediaQuery, useOrvalOptions, useServerSearchOptions } from "./crud/list";
+export { adaptOrvalGet, adaptOrvalList, decodeAddressedFilters, encodeAddressedFilters, filtersToRequestParams, LIST_READ_META, listSearchParams, SEARCHABLE_KEYWORD_PARAM, CardList, CrudList, useCrudList, useKeyboardNav, useMediaQuery, useOrvalOptions, useRowSelection, useServerSearchOptions } from "./crud/list";
 export type { AddressedFilters, DecodeAddressedFiltersOptions, FilterControl, FiltersToRequestParamsOptions, ListSearchParamsOptions } from "./crud/list";
 export type {
   ActionType,
@@ -370,6 +370,7 @@ export type {
   ListSearchProps,
   ListTableProps,
   ListTableSlots,
+  RowSelection,
   ListToolbarProps,
   OrvalGetResultLike,
   OrvalListHookLike,

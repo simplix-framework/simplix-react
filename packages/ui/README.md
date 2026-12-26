@@ -706,6 +706,11 @@ sort or a page was changed and the new request has not answered. `isCountingAnew
 total, which a turned page or a changed sort leaves as it is. Hand `isReadingAnew` to `busy` of
 `CrudList.Table` once the wait can be noticed (300 ms, say).
 
+`rowId` keeps the selection by the record instead of by the row's position, so a turned page, another
+sort or a new record at the top never moves it onto a row nobody selected. Give it to every list that
+acts on its selected rows. `useRowSelection(rows, rowId)` is the same selection for a list that draws
+its rows itself.
+
 `emptyReason` is `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`,
 `"unavailable"`, or `null`. `"unavailable"` covers a query that is neither
 settled successfully nor settled with an error - paused (React Query
