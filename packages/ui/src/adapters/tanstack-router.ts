@@ -219,18 +219,18 @@ export interface TanstackListPlaces extends ListPlaceStore {
  * @param history - The router's history.
  */
 export function createTanstackListPlaces(history: TanstackHistoryLike): TanstackListPlaces {
-  const places = new Map<number, { readonly path: string; readonly place: ListPlace }>();
+  const places = new Map<number, { readonly path: string; readonly list: unknown; readonly place: ListPlace }>();
   const here = () => ({ path: history.location.pathname, index: (history.location.state as { __TSR_index?: number } | undefined)?.__TSR_index ?? 0 });
   return {
-    open: () => {
+    open: (list) => {
       const { path, index } = here();
       const kept = places.get(index);
       return {
-        left: kept?.path === path ? kept.place : undefined,
+        left: kept?.path === path && kept.list === list ? kept.place : undefined,
         // The address moves on before the screen that is left goes away.
         keep: (place) => {
           const now = here();
-          if (now.path === path) places.set(now.index, { path, place });
+          if (now.path === path) places.set(now.index, { path, list, place });
         },
       };
     },

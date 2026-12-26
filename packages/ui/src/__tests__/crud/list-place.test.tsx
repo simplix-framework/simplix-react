@@ -51,11 +51,12 @@ const useRows = (params?: { pagination?: { page: number; limit: number } }) => {
   const { page = 1, limit = 20 } = params?.pagination ?? {};
   return { data: Array.from({ length: Math.max(0, Math.min(limit, total - (page - 1) * limit)) }, (_, index) => ({ id: index })), total, isLoading: false, error: null };
 };
-const address = { value: undefined, onChange: () => {}, controls: [] };
+const PEOPLE = { value: undefined, onChange: () => {}, controls: [] };
+const COMPANIES = { ...PEOPLE, controls: [] };
 
-function openList(store: TanstackListPlaces | undefined, addressed = true) {
+function openList(store: TanstackListPlaces | undefined, addressed: typeof PEOPLE | undefined = PEOPLE) {
   const wrapper = ({ children }: { children: ReactNode }) => createElement(ListPlaceProvider, { store }, children);
-  return renderHook(() => useCrudList(useRows as never, { defaultPageSize: 20, defaultSort: { field: "createdAt", direction: "desc" }, ...(addressed ? { addressedFilters: address as never } : {}) }), { wrapper });
+  return renderHook(() => useCrudList(useRows as never, { defaultPageSize: 20, defaultSort: { field: "createdAt", direction: "desc" }, addressedFilters: addressed as never }), { wrapper });
 }
 type OpenList = ReturnType<typeof openList>;
 const stands = ({ result }: OpenList) => ({ search: result.current.filters.search, sort: result.current.sort.field, direction: result.current.sort.direction, page: result.current.pagination.page });
@@ -145,9 +146,19 @@ describe("the place a reader left a list at", () => {
     expect(stands(openList(at.store))).toEqual(ANEW);
   });
 
+  it("is found by its own list alone, where a list was drawn after the address had moved on", () => {
+    const at = startAt("/companies");
+    // The people were on their way when the reader pressed back: they are drawn at the address of the companies.
+    leaveAt(openList(at.store), "Olivia", 3);
+    cleanup();
+    expect(stands(openList(at.store, COMPANIES))).toEqual(ANEW);
+  });
+
   it("is kept for the list of a page alone, and by a store alone", () => {
     const at = startAt();
-    leaveAt(openList(at.store, false), "Olivia", 3);
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(ListPlaceProvider, { store: at.store }, children);
+    const inside = renderHook(() => useCrudList(useRows as never, { defaultPageSize: 20 }), { wrapper });
+    act(() => inside.result.current.filters.setSearch("Olivia"));
     cleanup();
     expect(stands(openList(at.store))).toEqual(ANEW);
     cleanup();

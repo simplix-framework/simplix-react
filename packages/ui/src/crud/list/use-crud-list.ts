@@ -219,7 +219,7 @@ export function useCrudList<T>(
   const isImmediate = filterMode === "immediate";
 
   // The list a page keeps in its address opens as the reader left it, where they come back to it.
-  const opened = useOpenedListPlace(addressedFilters !== undefined);
+  const opened = useOpenedListPlace(addressedFilters !== undefined, addressedFilters?.controls);
   const left = opened?.left;
 
   // ── Filter state ──

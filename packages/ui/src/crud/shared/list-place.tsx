@@ -25,8 +25,13 @@ export interface OpenedListPlace {
  * address, the history's state or a storage.
  */
 export interface ListPlaceStore {
-  /** Called while a list renders for the first time, so it answers at once and changes nothing. */
-  readonly open: () => OpenedListPlace;
+  /**
+   * Called while a list renders for the first time, so it answers at once and changes nothing.
+   *
+   * @param list - What tells the list from another one: the controls its address was declared with. The address can have
+   * moved on to another screen by the time a list renders, and a place is found again by its own list alone.
+   */
+  readonly open: (list: unknown) => OpenedListPlace;
 }
 
 const ListPlaceContext = createContext<ListPlaceStore | undefined>(undefined);
@@ -50,9 +55,9 @@ export function ListPlaceProvider({ store, children }: ListPlaceProviderProps) {
  * The store's answer for this opening of the list, or nothing where the list takes no part or no store is given. A store
  * given later (an account read after the list was drawn) keeps the place from then on.
  */
-export function useOpenedListPlace(takesPart: boolean): OpenedListPlace | undefined {
+export function useOpenedListPlace(takesPart: boolean, list: unknown): OpenedListPlace | undefined {
   const store = useContext(ListPlaceContext);
-  const openFrom = (from: ListPlaceStore | undefined) => ({ store: from, opened: takesPart ? from?.open() : undefined });
+  const openFrom = (from: ListPlaceStore | undefined) => ({ store: from, opened: takesPart ? from?.open(list) : undefined });
   const [held, setHeld] = useState(() => openFrom(store));
   if (held.store === store) return held.opened;
   const next = openFrom(store);

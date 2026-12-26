@@ -287,7 +287,7 @@ The place belongs to an entry of the history. Going back or forward to the entry
 was left, and a list opened from the menu or by a link starts anew. The store holds the places in memory
 alone, since a search holds names and phone numbers: a page loaded again has none, and one store per
 signed-in reader leaves none to the next. Another router hands in its own `ListPlaceStore`, whose
-`open()` answers the place the list was left at and the function that keeps the one it stands at.
+`open(list)` answers the place that list was left at and the function that keeps the one it stands at.
 
 ### Step 3: Build a Create/Edit Form
 
