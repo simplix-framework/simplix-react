@@ -84,6 +84,15 @@ export const crudListRequiredMarkStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
+/** The value of a column a narrow list has no room for, under the value of the column that takes it in. */
+export const crudListFoldedStyle = defineSlotStyle({
+  slot: "crud-list-folded",
+  as: "part",
+  base: "mt-0.5 text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The row holding the select-all checkbox above a card list. */
 export const crudListSelectAllRowStyle = defineSlotStyle({
   slot: "crud-list-select-all-row",

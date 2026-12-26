@@ -4023,6 +4023,9 @@
   :where([data-part="crud-list-empty"])[data-part][data-p-crud-list-empty] {
     @apply py-12;
   }
+  :where([data-part="crud-list-folded"])[data-part][data-p-crud-list-folded] {
+    @apply mt-0.5 text-xs text-muted-foreground;
+  }
   :where([data-part="crud-list-group-cell"])[data-part][data-p-crud-list-group-cell] {
     @apply !h-[30px] bg-[var(--surface-2)] py-0 text-(length:--fs-badge) leading-(--lh-badge) font-semibold text-muted-foreground;
   }

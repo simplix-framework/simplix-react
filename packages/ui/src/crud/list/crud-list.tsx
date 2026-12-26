@@ -64,6 +64,7 @@ import {
   crudListReasonIconStyle,
   crudListReasonStyle,
   crudListReasonTitleStyle,
+  crudListFoldedStyle,
   crudListRequiredMarkStyle,
   crudListSelectAllRowStyle,
   crudListSelectAllStyle,
@@ -622,6 +623,13 @@ export interface ListColumnProps<T> {
    * keep their declared order, and the columns menu lists the declared order at every width.
    */
   leadsBelow?: number;
+  /**
+   * The key of the column that takes this one in while {@link minTableWidth} leaves it no room: its
+   * cell states the value on a line of its own under the column's label, so a value the reader needs
+   * at every width stays in the row instead of leaving the list. A column the reader switched off is
+   * stated nowhere.
+   */
+  foldsInto?: string;
   /**
    * `false` keeps the reader from switching the column off: the columns menu lists it checked and
    * takes no press on it, and a choice kept from before is passed over. For the column that names
@@ -1522,6 +1530,17 @@ function ListTable<T>({
     () => leadingFirst(declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)), containerWidth),
     [declaredColumnDefs, lacksRoom, shownFrom, containerWidth],
   );
+  // What a narrow list states inside another column, by that column's key.
+  const switchedOff = columnCtx?.hiddenColumns;
+  const foldedInto = useMemo(() => {
+    const folded = new Map<string, ListColumnProps<T>[]>();
+    for (const d of declaredColumnDefs) {
+      if (d.foldsInto === undefined || columnDefs.includes(d)) continue;
+      if (d.hideable !== false && switchedOff?.has(columnKey(d) ?? "")) continue;
+      folded.set(d.foldsInto, [...(folded.get(d.foldsInto) ?? []), d]);
+    }
+    return folded;
+  }, [declaredColumnDefs, columnDefs, switchedOff]);
   useEffect(() => {
     columnCtx?.reportListWidth(containerWidth);
   }, [containerWidth, columnCtx?.reportListWidth]);
@@ -1708,12 +1727,22 @@ function ListTable<T>({
           }
           return content;
         },
-        cell: ({ getValue, row }) =>
-          renderCellContent(colDef, getValue(), row.original, {
-            Badge,
-            locale,
-            defaultDisplayZone,
-          }),
+        cell: ({ getValue, row }) => {
+          const drawing = { Badge, locale, defaultDisplayZone };
+          const content = renderCellContent(colDef, getValue(), row.original, drawing);
+          const folded = foldedInto.get(columnKey(colDef) ?? "");
+          if (!folded) return content;
+          return (
+            <>
+              {content}
+              {folded.map((one) => (
+                <div key={columnKey(one)} {...partAttributes(crudListFoldedStyle, {})}>
+                  {one.header} {renderCellContent(one, one.field ? (row.original as Record<string, unknown>)[one.field] : null, row.original, drawing)}
+                </div>
+              ))}
+            </>
+          );
+        },
         size: declaredWidth,
         meta: {
           flexible,
@@ -1749,6 +1778,7 @@ function ListTable<T>({
     return stabilizeColumnRenderers(cols);
   }, [
     columnDefs,
+    foldedInto,
     lacksRoom,
     selectable,
     selectedIndices,
