@@ -102,6 +102,7 @@ import {
 } from "../shared";
 import type {CardSelectAll, CrudListViewMode} from "../shared";
 import {EmptyState} from "../shared/empty-state";
+import { leadingFirst } from "./leading-columns";
 import {TableCardFrame, useTableCardFrame} from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import {AlertTriangleIcon, CloudOffIcon, FunnelIcon, MagnifyingGlassIcon} from "../shared/icons";
@@ -613,6 +614,14 @@ export interface ListColumnProps<T> {
    * its columns need therefore never draws a table that scrolls sideways.
    */
   minTableWidth?: number;
+  /**
+   * The table width below which this column is drawn ahead of the others, for the column that names
+   * the row of a list that leads with something else (a state, a time). Beside an open record the
+   * table keeps a third of its width: the leading columns take it whole, and the name stands under
+   * the pinned row actions, where nothing tells one row from the next. Several columns that lead
+   * keep their declared order, and the columns menu lists the declared order at every width.
+   */
+  leadsBelow?: number;
   /**
    * `false` keeps the reader from switching the column off: the columns menu lists it checked and
    * takes no press on it, and a choice kept from before is passed over. For the column that names
@@ -1510,7 +1519,7 @@ function ListTable<T>({
     [containerWidth, measuredNeed],
   );
   const columnDefs = useMemo(
-    () => declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)),
+    () => leadingFirst(declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)), containerWidth),
     [declaredColumnDefs, lacksRoom, shownFrom, containerWidth],
   );
   useEffect(() => {
