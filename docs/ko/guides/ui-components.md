@@ -233,6 +233,18 @@ function App({ accountId }: { accountId?: string }) {
 
 `CrudList.Search`는 입력이 300ms 동안 멈추면 `onChange`를 호출합니다. Enter를 누르거나, 입력란에서 벗어나거나, 입력란을 비우면 바로 호출합니다. 기다리는 시간은 `pause`로 바꿉니다. `pause={0}`이면 글자마다 호출합니다.
 
+#### 목록으로 돌아올 때
+
+필터를 주소에 두는 목록은 사용자가 뒤로 돌아오면 그 필터로 열립니다. `ListPlaceProvider`를 더하면 주소에 없는 검색어, 정렬, 페이지도 그대로 열립니다. TanStack Router의 저장소는 `createTanstackListPlaces(router.history)`입니다.
+
+```tsx
+const places = useMemo(() => createTanstackListPlaces(router.history), [accountId]);
+useEffect(() => places.follow(), [places]);
+<ListPlaceProvider store={places}>{screens}</ListPlaceProvider>
+```
+
+값은 방문 기록의 항목마다 보관합니다. 뒤로 또는 앞으로 이동해 그 항목으로 돌아오면 떠날 때의 목록이 열리고, 메뉴나 링크로 연 목록은 처음 상태로 열립니다. 검색어에는 이름과 전화번호가 들어가므로 값은 메모리에만 둡니다. 페이지를 새로 고치면 지워집니다. 로그인한 사용자마다 저장소를 새로 만들어 다음 사용자에게 남지 않게 하세요. 다른 라우터를 쓰는 애플리케이션은 `ListPlaceStore`를 직접 구현하세요. `open()`은 목록을 떠날 때의 값과, 지금 값을 보관하는 함수를 돌려줍니다.
+
 ### 3단계: 생성 · 수정 폼 만들기
 
 `CrudForm`과 값 · onChange를 명시적으로 받는 `FormFields` 필드 컴포넌트를 사용하세요.

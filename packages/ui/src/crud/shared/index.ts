@@ -12,6 +12,8 @@ export {
 export { CrudListColumnContext, useCrudListColumns } from "./column-context";
 export { browserColumnChoices, ColumnChoiceProvider, drawnWhereAsked, useColumnChoice } from "./column-choice";
 export type { ColumnChoice, ColumnChoiceProviderProps, ColumnChoiceStore } from "./column-choice";
+export { ListPlaceProvider, useKeptListPlace, useOpenedListPlace } from "./list-place";
+export type { ListPlace, ListPlaceProviderProps, ListPlaceStore, OpenedListPlace } from "./list-place";
 export { browserPageSizes, PageSizeProvider, usePageSizeChoice } from "./page-size-choice";
 export type { PageSizeProviderProps, PageSizeStore } from "./page-size-choice";
 export type { CardSelectAll, ColumnInfo, CrudListColumnContextValue, CrudListViewMode } from "./column-context";

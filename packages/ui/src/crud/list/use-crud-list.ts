@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { matchesFilter, resolveEmptyReason, type ListHook, type ListHookResult } from "@simplix-react/headless";
 
+import { useKeptListPlace, useOpenedListPlace } from "../shared/list-place";
 import { usePageSizeChoice } from "../shared/page-size-choice";
 import type { EmptyReason, SortState } from "../shared/types";
 import type { AddressedFilters } from "./addressed-filters";
@@ -217,8 +218,12 @@ export function useCrudList<T>(
 
   const isImmediate = filterMode === "immediate";
 
+  // The list a page keeps in its address opens as the reader left it, where they come back to it.
+  const opened = useOpenedListPlace(addressedFilters !== undefined);
+  const left = opened?.left;
+
   // ── Filter state ──
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(left?.search ?? "");
   const [initialFilters] = useState(() =>
     addressedFilters ? initialAddressedFilters(addressedFilters, defaultFilters) : (defaultFilters ?? EMPTY_FILTERS),
   );
@@ -283,9 +288,10 @@ export function useCrudList<T>(
   }, []);
 
   // ── Sort state ──
-  const [sortField, setSortField] = useState<string | null>(defaultSort?.field ?? null);
+  const startingSort = left ? left.sort : defaultSort;
+  const [sortField, setSortField] = useState<string | null>(startingSort?.field ?? null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(
-    defaultSort?.direction ?? "asc",
+    startingSort?.direction ?? "asc",
   );
 
   const setSort = useCallback((field: string, direction: "asc" | "desc") => {
@@ -306,7 +312,7 @@ export function useCrudList<T>(
   );
 
   // ── Pagination state ──
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(left?.page ?? 1);
   const [pageSize, setPageSize] = usePageSizeChoice(defaultPageSize);
 
   // Whether what this render sees ends the selection, which is about the rows that were there. Told
@@ -337,6 +343,8 @@ export function useCrudList<T>(
       selectionEnds = true;
     },
   });
+
+  useKeptListPlace(opened, { search, sort: sortField === null ? null : { field: sortField, direction: sortDirection }, page });
 
   // ── Build query params ──
   const listParams = useMemo(() => {

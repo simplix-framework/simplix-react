@@ -271,6 +271,24 @@ inside a record keeps its own.
 field is left and when it is emptied. `pause` sets another length, and `pause={0}` hands every letter
 over.
 
+#### The way back to a list
+
+A list that keeps its filters in the address opens with them when the reader goes back to it.
+`ListPlaceProvider` adds what the address does not hold: the search, the order and the page. The store
+for TanStack Router is `createTanstackListPlaces(router.history)`:
+
+```tsx
+const places = useMemo(() => createTanstackListPlaces(router.history), [accountId]);
+useEffect(() => places.follow(), [places]);
+<ListPlaceProvider store={places}>{screens}</ListPlaceProvider>
+```
+
+The place belongs to an entry of the history. Going back or forward to the entry opens the list as it
+was left, and a list opened from the menu or by a link starts anew. The store holds the places in memory
+alone, since a search holds names and phone numbers: a page loaded again has none, and one store per
+signed-in reader leaves none to the next. Another router hands in its own `ListPlaceStore`, whose
+`open()` answers the place the list was left at and the function that keeps the one it stands at.
+
 ### Step 3: Build a Create/Edit Form
 
 Use `CrudForm` with `FormFields` for explicit value/onChange field components:
