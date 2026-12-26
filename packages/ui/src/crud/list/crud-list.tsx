@@ -25,6 +25,7 @@ import {
   sizedCellProps,
   cellFitClass,
   writeColumnWidths,
+  columnOrder,
   type ColumnSizing,
   columnAlignClass,
   columnPinProps,
@@ -1009,6 +1010,7 @@ function ReorderableTable<T>({
                 className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                 {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                 {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                 style={headerWidthStyle(
                   readerWidth,
                   header.column.getSize(),
@@ -1710,6 +1712,7 @@ function ListTable<T>({
           ...(colDef.align ? { align: colDef.align } : {}),
           ...(colDef.fitContent ?? (colDef.display === "badge" || colDef.display === "boolean") ? { fitContent: true } : {}),
           ...(lacksRoom(colDef) ? { asked: true } : {}),
+          ...(colDef.sortable && colDef.field ? { sorted: columnOrder(colDef.field, sort) } : {}),
         } satisfies ColumnSizing,
       });
     }
@@ -2062,6 +2065,7 @@ function ListTable<T>({
                           className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                           {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
                           {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                          aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                           style={headerWidthStyle(
                             readerWidth,
                             header.column.getSize(),

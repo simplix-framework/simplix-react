@@ -42,9 +42,14 @@ function askedWidth(container: HTMLElement): number {
 }
 
 /**
- * The width the table drawn in `container` takes when that is more than the container holds: what
- * a list or a tree remembers as the width its table needs. `null` when the table fits, when none
- * is drawn, and when the reading is not one to remember.
+ * The narrowest container the table drawn in `container` fits, when this one is narrower: what a
+ * list or a tree remembers as the width its table needs. `null` when the table fits, when none is
+ * drawn, and when the reading is not one to remember.
+ *
+ * <p>It is the table's own width less {@link SLACK}, which a table that fits is allowed over its
+ * container. Remembered whole, a table one pixel wider than its list was drawn when the list opened
+ * and lost a column for good once a record beside it had closed: the first was judged with the
+ * slack and the second without it.
  *
  * <p>A column the reader switched on where the width had dropped it is left out of the reading: the
  * table scrolls sideways for that column alone, and the others are the ones the list draws without it.
@@ -62,5 +67,5 @@ export function measureTableNeed(container: HTMLElement | null, reportedWidth: n
   const drawn = drawnTableWidth(container);
   if (drawn === null) return null;
   const need = Math.ceil(drawn - askedWidth(container));
-  return need > Math.max(width, reportedWidth) + SLACK ? need : null;
+  return need > Math.max(width, reportedWidth) + SLACK ? need - SLACK : null;
 }

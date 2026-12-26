@@ -51,6 +51,7 @@ import { useDefaultDisplayZone } from "../shared/display-zone-context";
 import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
+import { columnOrder, type ColumnSizing } from "../list/column-widths";
 import type { ListColumnProps } from "../list/crud-list";
 import { useContainerWidth } from "../list/use-container-width";
 import { measureTableNeed } from "../list/table-need";
@@ -624,6 +625,7 @@ function TreeTable<T>({
           return cellContent;
         },
         size: colDef.width,
+        ...(colDef.sortable && colDef.field ? { meta: { sorted: columnOrder(colDef.field, sort) } satisfies ColumnSizing } : {}),
       });
     }
 
@@ -693,6 +695,7 @@ function TreeTable<T>({
                 <TableHead
                   key={header.id}
                   className="truncate"
+                  aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                   style={header.column.getSize() !== 150 ? { width: header.column.getSize() } : undefined}
                 >
                   {header.isPlaceholder

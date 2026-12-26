@@ -16,8 +16,15 @@ function containerOf(clientWidth: number, tableWidth: number | null): HTMLElemen
 }
 
 describe("measureTableNeed", () => {
-  it("is the table's width, rounded up, when the container does not hold it", () => {
-    expect(measureTableNeed(containerOf(700, 899.2), 700)).toBe(900);
+  it("is the narrowest container the table fits when this one does not hold it", () => {
+    expect(measureTableNeed(containerOf(700, 899.2), 700)).toBe(899);
+  });
+
+  it("remembers no more than the width the table was drawn in without scrolling", () => {
+    // A table of 910 is drawn in a list of 909; beside a record the list learns what the table needs,
+    // and once the record has closed, 909 has to be enough again.
+    expect(tableOverflows(containerOf(909, 910))).toBe(false);
+    expect(measureTableNeed(containerOf(480, 910), 480)).toBe(909);
   });
 
   it("reads a table as wide as its container as fitting, however the two widths are rounded", () => {
@@ -53,7 +60,7 @@ describe("measureTableNeed", () => {
       return container;
     };
     expect(measureTableNeed(withAsked(880, 180), 700)).toBeNull();
-    expect(measureTableNeed(withAsked(990.4, 180), 700)).toBe(811);
+    expect(measureTableNeed(withAsked(990.4, 180), 700)).toBe(810);
   });
 });
 

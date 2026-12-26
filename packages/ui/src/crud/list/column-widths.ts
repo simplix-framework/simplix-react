@@ -165,6 +165,22 @@ export interface ColumnSizing {
   readonly pinned?: "end";
   /** The list has no room for the column and draws it because the reader switched it on. */
   readonly asked?: boolean;
+  /** For a column the reader can sort by: which way its rows stand now. Absent on any other column. */
+  readonly sorted?: ColumnOrder;
+}
+
+/** Which way the rows stand by a column, in the words of `aria-sort`. */
+export type ColumnOrder = "ascending" | "descending" | "none";
+
+/**
+ * Which way the rows of a list stand by one column.
+ *
+ * @param field the column's field, absent for a column that shows none
+ * @param sort the order the list is read in
+ */
+export function columnOrder(field: string | undefined, sort: { readonly field: string; readonly direction: "asc" | "desc" } | null | undefined): ColumnOrder {
+  if (field === undefined || !sort || sort.field !== field) return "none";
+  return sort.direction === "desc" ? "descending" : "ascending";
 }
 
 /**

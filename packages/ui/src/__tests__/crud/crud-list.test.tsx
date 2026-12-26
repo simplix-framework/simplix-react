@@ -297,6 +297,25 @@ describe("CrudList.Table", () => {
     expect(onSortChange).toHaveBeenCalledWith({ field: "name", direction: "asc" });
   });
 
+  it("says on each sortable head which way the rows stand by it, and nothing on another", () => {
+    const list = (sort: { field: string; direction: "asc" | "desc" } | null) => (
+      <CrudList>
+        <CrudList.Table data={testData} sort={sort} onSortChange={vi.fn()}>
+          <CrudList.Column<TestItem> field="name" header="Name" sortable />
+          <CrudList.Column<TestItem> field="id" header="Number" sortable />
+          <CrudList.Column<TestItem> header="Note">{() => "-"}</CrudList.Column>
+        </CrudList.Table>
+      </CrudList>
+    );
+    const orders = () => ["Name", "Number", "Note"].map((name) => screen.getByText(name).closest("th")!.getAttribute("aria-sort"));
+    const { rerender } = render(list(null));
+    expect(orders()).toEqual(["none", "none", null]);
+    rerender(list({ field: "name", direction: "asc" }));
+    expect(orders()).toEqual(["ascending", "none", null]);
+    rerender(list({ field: "id", direction: "desc" }));
+    expect(orders()).toEqual(["none", "descending", null]);
+  });
+
   it("puts the sort button's label at the end of an end-aligned column, over its values", () => {
     render(
       <CrudList>
