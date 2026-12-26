@@ -148,6 +148,9 @@ export function CropModal({ open, file, onClose, onSave, initialRatio = -1, rati
     setRatio(initialRatio)
     setNatural(null)
     setUnreadable(false)
+    // The frame of the file before stood over the sentence of one that cannot be opened.
+    geoRef.current = { l: 0, t: 0, w: 0, h: 0 }
+    setFrame(geoRef.current)
     return () => {
       if (objUrlRef.current) {
         URL.revokeObjectURL(objUrlRef.current)

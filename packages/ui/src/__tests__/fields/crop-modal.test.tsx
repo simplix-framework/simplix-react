@@ -33,6 +33,25 @@ describe("CropModal", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("draws the frame of the picture before over no other file", () => {
+    const sized = (value: number) => ({ configurable: true, get: () => value });
+    Object.defineProperties(HTMLElement.prototype, { clientWidth: sized(400), clientHeight: sized(300), offsetWidth: sized(400), offsetHeight: sized(300) });
+    try {
+      const props = { open: true, onClose: vi.fn(), onSave: vi.fn(), ratios: [1], initialRatio: 1 } satisfies Partial<CropModalProps>;
+      const { rerender } = render(<CropModal {...props} file={picked} />);
+      const frame = () => document.querySelector(".cursor-move");
+      fireEvent.load(document.querySelector("img")!);
+      expect(frame()).not.toBeNull();
+      rerender(<CropModal {...props} file={new File(["no picture"], "next.jpg", { type: "image/jpeg" })} />);
+      expect(frame()).toBeNull();
+      fireEvent.error(document.querySelector("img")!);
+      expect(screen.getByRole("alert").textContent).toBe("file.crop.unreadable");
+      expect(frame()).toBeNull();
+    } finally {
+      for (const key of ["clientWidth", "clientHeight", "offsetWidth", "offsetHeight"]) Reflect.deleteProperty(HTMLElement.prototype, key);
+    }
+  });
+
   it("saves only once the picture was read", () => {
     const { onSave, onClose, image, save } = setup();
     expect(save().disabled).toBe(true);
