@@ -6,6 +6,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import {
   actionBarButtonStyle,
   actionBarGroupStyle,
+  actionBarLabelStyle,
   actionBarLeadStyle,
   actionBarMenuItemReasonStyle,
   actionBarMenuItemStyle,
@@ -40,7 +41,8 @@ export interface ActionBarAction {
   readonly type?: "button" | "submit";
   /**
    * The first to go into the 「⋯」 menu when the bar is short of room. Actions not marked go in
-   * after the marked ones, from the end of the group.
+   * after the marked ones, from the end of the group; the first of those stays, its label cut, while
+   * a readable piece of it fits.
    */
   readonly low?: boolean;
 }
@@ -92,6 +94,8 @@ type ActionBarMenuEntry = Pick<ActionBarAction, "key" | "label" | "icon" | "onCl
 const GAP = 8;
 /** The 「⋯」 button's width: drawn only once something folds, so it is not measured. */
 const MORE_WIDTH = 49;
+/** The least width at which the first action keeps its place with a cut label: its verb and the start of a name are read there. */
+const LEAST_CUT = 112;
 
 const OPEN_LAYOUT: DrawnLayout = { stack: false, folded: [], alsoFolded: false, exitFolded: false };
 
@@ -110,6 +114,8 @@ interface Layout {
   readonly stack: boolean;
   /** Keys of the actions in the 「⋯」 menu. */
   readonly folded: readonly string[];
+  /** The first action where its label is wider than its line: it keeps its place and its label is cut. */
+  readonly cut?: string;
 }
 
 interface DrawnLayout extends Layout {
@@ -150,6 +156,9 @@ export function foldToFit(
  * takes two lines (leading first) only when even the menu alone cannot stand beside the standard
  * group. On a phone (`stacked`) it takes two lines whenever something leads (user decision of
  * 2026-12-18).
+ *
+ * <p>The first action is what the record waits for, so a label too wide for its line (a check-in that
+ * names a visitor of forty letters) does not send it into the menu: it stays with its label cut.
  */
 export function layoutActionBar(input: {
   /** Two lines whenever something leads, whatever the room (a phone). */
@@ -162,16 +171,23 @@ export function layoutActionBar(input: {
   readonly more: number;
 }): Layout {
   const { stacked = false, room, actions, widths, leading, standard, more } = input;
+  const first = actions.find((a) => !a.low)?.key;
+  const foldInto = (line: number): Pick<Layout, "folded" | "cut"> => {
+    const folded = foldToFit(actions, widths, leading, more, line);
+    if (first === undefined || !folded.includes(first)) return { folded };
+    const others = folded.filter((key) => key !== first);
+    return line - leading - (others.length > 0 ? more : 0) >= LEAST_CUT ? { folded: others, cut: first } : { folded };
+  };
   const all = leading + widths.reduce((sum, w) => sum + w, 0);
   const hasLeading = leading > 0 || actions.length > 0;
-  if (!hasLeading || standard === 0) return { stack: false, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
-  if (stacked) return { stack: true, folded: room > 0 ? foldToFit(actions, widths, leading, more, room) : [] };
+  if (!hasLeading || standard === 0) return { stack: false, ...(room > 0 ? foldInto(room) : { folded: [] }) };
+  if (stacked) return { stack: true, ...(room > 0 ? foldInto(room) : { folded: [] }) };
   if (room <= 0 || all + GAP + standard <= room) return { stack: false, folded: [] };
-  const beside = foldToFit(actions, widths, leading, more, room - GAP - standard);
+  const beside = foldInto(room - GAP - standard);
   const besideWidth =
-    leading + actions.reduce((sum, a, i) => (beside.includes(a.key) ? sum : sum + (widths[i] ?? 0)), 0) + (beside.length > 0 ? more : 0);
-  if (besideWidth + GAP + standard <= room) return { stack: false, folded: beside };
-  return { stack: true, folded: foldToFit(actions, widths, leading, more, room) };
+    leading + actions.reduce((sum, a, i) => (beside.folded.includes(a.key) ? sum : sum + (widths[i] ?? 0)), 0) + (beside.folded.length > 0 ? more : 0);
+  if (beside.cut !== undefined || besideWidth + GAP + standard <= room) return { stack: false, ...beside };
+  return { stack: true, ...foldInto(room) };
 }
 
 /**
@@ -179,7 +195,7 @@ export function layoutActionBar(input: {
  * the standard group of delete, commit and close at the end, every group a row of joined buttons.
  *
  * <p>Short of room, the leading group folds its actions into a 「⋯」 menu from the end, the `low`
- * ones first, and the bar keeps one line. Only when the menu alone cannot stand beside the standard
+ * ones first, and the bar keeps one line; the first action stays, with its label cut where it is too wide. Only when the menu alone cannot stand beside the standard
  * group does it take two lines: the leading group on the first, the standard group on the second,
  * each sharing its line evenly. On a phone it takes two lines whenever something leads. In a
  * standard group wider than the bar `confirmAlso` folds first and `exit` after it, never the commit.
@@ -214,7 +230,7 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar || typeof ResizeObserver === "undefined") return;
-    const open = !layout.stack && layout.folded.length === 0 && !layout.alsoFolded && !layout.exitFolded;
+    const open = !layout.stack && layout.folded.length === 0 && layout.cut === undefined && !layout.alsoFolded && !layout.exitFolded;
     if (measuredSignature.current !== signature) {
       // Something new to lay out: draw it on one line first, then read it.
       if (!open) {
@@ -260,7 +276,7 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
         more: n.more,
       });
       setLayout((prev) =>
-        prev.stack === next.stack && prev.folded.join() === next.folded.join() && prev.alsoFolded === alsoFolded && prev.exitFolded === exitFolded ? prev : { ...next, alsoFolded, exitFolded },
+        prev.stack === next.stack && prev.cut === next.cut && prev.folded.join() === next.folded.join() && prev.alsoFolded === alsoFolded && prev.exitFolded === exitFolded ? prev : { ...next, alsoFolded, exitFolded },
       );
     };
     decide();
@@ -289,6 +305,7 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
 
   const actionButton = (action: ActionBarAction) => {
     const iconOnly = Boolean(action.iconOnly && action.icon);
+    const cut = !iconOnly && layout.cut === action.key;
     return (
       <Button
         key={action.key}
@@ -300,14 +317,14 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
         loading={action.loading}
         loadingText={action.loadingText}
         aria-label={iconOnly ? action.label : undefined}
-        title={iconOnly ? action.label : undefined}
+        title={iconOnly || cut ? action.label : undefined}
         // Its title is dropped with its press, so a button of a glyph alone names itself before its reason.
         disabledReason={iconOnly && action.disabledReason ? `${action.label}: ${action.disabledReason}` : action.disabledReason}
         data-action-bar-key={action.key}
-        {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain" })}
+        {...partAttributes(actionBarButtonStyle, { tone: action.tone ?? "plain", cut })}
       >
         {action.icon}
-        {iconOnly ? null : action.label}
+        {iconOnly ? null : cut ? <span {...slotAttributes(actionBarLabelStyle, {})}>{action.label}</span> : action.label}
       </Button>
     );
   };
@@ -386,7 +403,7 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
   return (
     <div ref={barRef} className={className} {...slotAttributes(actionBarStyle, { stack: layout.stack, lone: !hasLeading })}>
       {hasLeading ? (
-        <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack })}>
+        <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack, cut: layout.cut !== undefined })}>
           {leading ? (
             // Measured where it stands: a caller's nodes are not drawn twice. They are no button of the group, so
             // the first button keeps a distance from them (a padding, which the measure counts) and its own corners.

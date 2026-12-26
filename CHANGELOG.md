@@ -78,6 +78,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The first action of an `ActionBar` keeps its place where its label is wider than the line: the label is cut at its end and stands whole in the button's title, and only the actions after it go into the menu. `layoutActionBar` answers the key of the cut action as `cut`.
 - A column a list has room for comes back once the record beside the list has closed, also where the width of the list is no whole number: the width a table needs was remembered up to half a pixel over the one the observer reports.
 - The head of a column a list or a tree can be sorted by carries `aria-sort` (`ascending`, `descending`, `none`): the arrow alone told the order, and no screen reader reads it. A list also keeps a column it has room for within a pixel: the width a table needs was remembered whole and compared without the pixel the first reading allows, so a column left when a record opened beside the list and did not come back when it closed.
 - `useCrudList` turns to the last page there is where the page it asked for holds no row any more, though the total says there are some: the only row of the last page was deleted, or the reader came back to a page whose rows were gone. It said that there was nothing.

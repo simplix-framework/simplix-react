@@ -41,6 +41,16 @@ describe("layoutActionBar", () => {
     expect(layoutActionBar({ stacked: true, room: 1200, actions: [], widths: [], leading: 0, standard: 200, more: 40 })).toEqual({ stack: false, folded: [] });
   });
 
+  it("keeps the first action on its line with its label cut, where the label alone is too wide", () => {
+    const named = keys(["checkIn", "reject"]);
+    // 420 of 358: the menu takes 49 of the line and the first action the rest of it.
+    expect(layoutActionBar({ stacked: true, room: 358, actions: named, widths: [420, 80], leading: 0, standard: 200, more: 49 })).toEqual({ stack: true, folded: ["reject"], cut: "checkIn" });
+    expect(layoutActionBar({ stacked: true, room: 358, actions: keys(["checkIn"]), widths: [420], leading: 0, standard: 200, more: 49 })).toEqual({ stack: true, folded: [], cut: "checkIn" });
+    // Beside the standard group too, while a readable piece of it fits.
+    expect(layoutActionBar({ room: 400, actions: named, widths: [420, 80], leading: 0, standard: 200, more: 49 })).toEqual({ stack: false, folded: ["reject"], cut: "checkIn" });
+    expect(layoutActionBar({ room: 300, actions: named, widths: [420, 80], leading: 0, standard: 200, more: 49 })).toEqual({ stack: false, folded: ["reject", "checkIn"] });
+  });
+
   it("draws one line with nothing leading, whatever the room", () => {
     expect(layoutActionBar({ room: 100, actions: [], widths: [], leading: 0, standard: 300, more: 40 })).toEqual({ stack: false, folded: [] });
   });
@@ -141,6 +151,22 @@ describe("a second way to commit", () => {
     const button = screen.getByRole("button", { name: "Save only" });
     expect(button.getAttribute("data-part-tone")).toBe("plain");
     expect(button.getAttribute("type")).toBe("button");
+  });
+
+  it("leaves the first action in sight with the whole label in its title, and whole again with the room", () => {
+    let room = 300;
+    layOut(() => room);
+    const label = "Check in Bartholomew Cunningham-Hargreaves";
+    render(<ActionBarStackProvider stack><ActionBar actions={[{ key: "in", label, tone: "emphasis" }, { key: "no", label: "Reject" }]} exit={{ label: "Close" }} /></ActionBarStackProvider>);
+    expect(names()).toEqual([label, "common.moreActions", "Close"]);
+    const first = screen.getByRole("button", { name: label });
+    expect(first.getAttribute("title")).toBe(label);
+    expect(first.getAttribute("data-part-cut")).toBe("true");
+    expect(first.querySelector("[data-slot=action-bar-label]")?.textContent).toBe(label);
+    room = 600;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual([label, "Reject", "Close"]);
+    expect(screen.getByRole("button", { name: label }).getAttribute("title")).toBeNull();
   });
 
   it("goes into a menu in its place once the group is wider than the bar, and comes back with the room", () => {

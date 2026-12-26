@@ -27,8 +27,10 @@ export const actionBarGroupStyle = defineSlotStyle({
   base: "flex min-w-0",
   variants: {
     fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "shrink-0" },
+    // A first action with a cut label takes what the menu leaves of the line, so its group gives way.
+    cut: { true: "!shrink", false: "" },
   },
-  defaultVariants: { fill: false },
+  defaultVariants: { fill: false, cut: false },
 });
 
 /**
@@ -77,8 +79,10 @@ export const actionBarButtonStyle = defineSlotStyle({
       caution: "border-input bg-background text-[var(--action-remove-ink)] hover:text-[var(--action-remove-ink)]",
       plain: "border-input bg-background",
     },
+    // Its label is wider than the line: it takes what the menu button leaves of it.
+    cut: { true: "!min-w-0 !shrink !grow-[99]", false: "" },
   },
-  defaultVariants: { tone: "plain" },
+  defaultVariants: { tone: "plain", cut: false },
 });
 
 /** An action folded into the bar's 「⋯」 menu: its glyph, then its name. */
@@ -94,6 +98,14 @@ export const actionBarMenuItemStyle = defineSlotStyle({
 export const actionBarMenuItemReasonStyle = defineSlotStyle({
   slot: "action-bar-menu-item-reason",
   base: "text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The label of an action wider than its line: cut at its end, whole in the button's title. */
+export const actionBarLabelStyle = defineSlotStyle({
+  slot: "action-bar-label",
+  base: "min-w-0 truncate",
   variants: {},
   defaultVariants: {},
 });
