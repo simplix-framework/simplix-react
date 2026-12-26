@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- `foldsInto` of `CrudList.Column` may be a function of the row, `undefined` for one that has nothing to state.
 - `CrudList.Column` takes `foldsInto`, the key of the column whose cell states this one's value under its own, with its header, while `minTableWidth` leaves it no room.
 - `CrudList.Column` takes `leadsBelow`, the table width under which the column is drawn ahead of the others: the name of a row stays in sight where a list that leads with a state or a time is narrowed by an open record. The columns menu keeps the declared order.
 - `ListPlaceProvider` opens the list of a page at the search, the order and the page it was left at, where the reader goes back to it; the filters were in the address already. `createTanstackListPlaces(router.history)` is its store for TanStack Router: it keeps a place by the entry of the history and in memory alone, and an application with another router hands in its own `ListPlaceStore`. A list takes part when it keeps its filters in the address (`addressedFilters`), so a list inside a record does not. Without a store nothing changes.

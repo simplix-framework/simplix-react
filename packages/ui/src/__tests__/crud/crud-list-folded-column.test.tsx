@@ -21,7 +21,7 @@ interface Row {
 const data: Row[] = [{ name: "Alice", sent: "09:00", expires: "18:00" }];
 
 /** A list whose expiry is stated under the time it was sent while the list is narrower than 440px. */
-function drawnAt(at: number, expiry: { readonly foldsInto?: string } = { foldsInto: "sent" }) {
+function drawnAt(at: number, expiry: { readonly foldsInto?: string | ((row: Row) => string | undefined) } = { foldsInto: "sent" }) {
   width = at;
   const { container } = render(
     <CrudList>
@@ -49,6 +49,12 @@ describe("a column a narrow list states inside another", () => {
     expect(drawnAt(440)).toEqual({ heads: ["Name", "Sent", "Expires"], cells: ["Alice", "09:00", "18:00"], folded: [] });
     cleanup();
     expect(drawnAt(0).folded).toEqual([]);
+  });
+
+  it("states nothing for a row that has nothing to state", () => {
+    expect(drawnAt(400, { foldsInto: (row) => (row.expires === "18:00" ? undefined : "sent") }).folded).toEqual([]);
+    cleanup();
+    expect(drawnAt(400, { foldsInto: () => "sent" }).folded).toEqual(["Expires 18:00"]);
   });
 
   it("leaves the narrow list whole where it names no column to stand in", () => {

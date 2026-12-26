@@ -627,9 +627,9 @@ export interface ListColumnProps<T> {
    * The key of the column that takes this one in while {@link minTableWidth} leaves it no room: its
    * cell states the value on a line of its own under the column's label, so a value the reader needs
    * at every width stays in the row instead of leaving the list. A column the reader switched off is
-   * stated nowhere.
+   * stated nowhere. A function answers it row by row, `undefined` for a row with nothing to state.
    */
-  foldsInto?: string;
+  foldsInto?: string | ((row: T) => string | undefined);
   /**
    * `false` keeps the reader from switching the column off: the columns menu lists it checked and
    * takes no press on it, and a choice kept from before is passed over. For the column that names
@@ -1530,17 +1530,12 @@ function ListTable<T>({
     () => leadingFirst(declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)), containerWidth),
     [declaredColumnDefs, lacksRoom, shownFrom, containerWidth],
   );
-  // What a narrow list states inside another column, by that column's key.
+  // The columns a narrow list states inside another one, in their declared order.
   const switchedOff = columnCtx?.hiddenColumns;
-  const foldedInto = useMemo(() => {
-    const folded = new Map<string, ListColumnProps<T>[]>();
-    for (const d of declaredColumnDefs) {
-      if (d.foldsInto === undefined || columnDefs.includes(d)) continue;
-      if (d.hideable !== false && switchedOff?.has(columnKey(d) ?? "")) continue;
-      folded.set(d.foldsInto, [...(folded.get(d.foldsInto) ?? []), d]);
-    }
-    return folded;
-  }, [declaredColumnDefs, columnDefs, switchedOff]);
+  const foldedColumns = useMemo(
+    () => declaredColumnDefs.filter((d) => d.foldsInto !== undefined && !columnDefs.includes(d) && (d.hideable === false || !switchedOff?.has(columnKey(d) ?? ""))),
+    [declaredColumnDefs, columnDefs, switchedOff],
+  );
   useEffect(() => {
     columnCtx?.reportListWidth(containerWidth);
   }, [containerWidth, columnCtx?.reportListWidth]);
@@ -1730,8 +1725,9 @@ function ListTable<T>({
         cell: ({ getValue, row }) => {
           const drawing = { Badge, locale, defaultDisplayZone };
           const content = renderCellContent(colDef, getValue(), row.original, drawing);
-          const folded = foldedInto.get(columnKey(colDef) ?? "");
-          if (!folded) return content;
+          const key = columnKey(colDef);
+          const folded = foldedColumns.filter((d) => key !== undefined && (typeof d.foldsInto === "function" ? d.foldsInto(row.original) : d.foldsInto) === key);
+          if (folded.length === 0) return content;
           return (
             <>
               {content}
@@ -1778,7 +1774,7 @@ function ListTable<T>({
     return stabilizeColumnRenderers(cols);
   }, [
     columnDefs,
-    foldedInto,
+    foldedColumns,
     lacksRoom,
     selectable,
     selectedIndices,
