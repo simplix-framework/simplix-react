@@ -76,6 +76,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `MultiSelectField` drops the text typed to find an option once the option is chosen, and when the list closes or the field is left. The text stayed in the box, where it read as one more chosen value, and the next search was typed onto its end and found nothing.
 - `CropModal` clears its frame when another file is opened. The frame of the picture before stood over the sentence that the new file cannot be opened.
 - `CropModal` tells the size the crop is saved at, in pixels of the picture, where it told the size of the frame on screen.
 - `CropModal` says that a picked file cannot be opened as an image and keeps Save closed until the picture was read, where it drew a broken image and handed the file on. It takes `ratios`, the ratios offered: with one there is no choice to draw. `addToast` (`@simplix-react/headless`) answers the id of the toast, which `removeToast` withdraws.

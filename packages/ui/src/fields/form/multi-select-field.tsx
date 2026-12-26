@@ -101,7 +101,24 @@ export function MultiSelectField<T extends string = string>({
     return options.filter((o) => valueSet.has(o.value));
   }, [options, value]);
 
+  // The typed text finds an option and is no part of the value: left in the box beside the chips it read as one more
+  // chosen value, and the next search was typed onto its end.
+  function endSearch() {
+    if (query) setQuery("");
+  }
+
+  function closeList() {
+    setOpen(false);
+    setHighlighted(-1);
+    endSearch();
+  }
+
   function toggleOption(optValue: T) {
+    if (query) {
+      endSearch();
+      // The whole list is back, and the keys go on from the option just pressed.
+      setHighlighted(options.findIndex((o) => o.value === optValue));
+    }
     if (value.includes(optValue)) {
       onChange(value.filter((v) => v !== optValue));
     } else {
@@ -131,8 +148,7 @@ export function MultiSelectField<T extends string = string>({
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       e.stopPropagation();
-      setOpen(false);
-      setHighlighted(-1);
+      closeList();
     }
   }
 
@@ -152,7 +168,7 @@ export function MultiSelectField<T extends string = string>({
       {...variantProps}
     >
       {({ id, labelId, describedBy }) => (
-        <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); if (!v) setHighlighted(-1); }}>
+        <Popover open={open} onOpenChange={(v) => { if (disabled) return; if (v) setOpen(true); else closeList(); }}>
           {/* The box holds controls of its own — a chip's remove button, the search
               input — so it anchors the popover instead of triggering it. A trigger
               here would nest a control inside a control, and the keyboard and
@@ -232,7 +248,7 @@ export function MultiSelectField<T extends string = string>({
                 onBlur={(e) => {
                   const next = e.relatedTarget as Node | null;
                   if (next && (boxRef.current?.contains(next) || document.getElementById(listboxId)?.contains(next))) return;
-                  setOpen(false);
+                  closeList();
                 }}
                 placeholder={value.length === 0 ? selectPlaceholder : ""}
                 disabled={disabled}
