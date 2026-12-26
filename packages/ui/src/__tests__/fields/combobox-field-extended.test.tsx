@@ -26,6 +26,21 @@ describe("ComboboxField (extended coverage)", () => {
     expect(onChange).toHaveBeenCalledWith("banana");
   });
 
+  it("gives the field the focus the clear button takes with it, and only then", () => {
+    const { rerender } = render(<ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />);
+    const clear = screen.getByLabelText("field.clearSelection");
+    clear.focus();
+    fireEvent.click(clear);
+    rerender(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+
+    // A value emptied by another field leaves the focus where the reader is.
+    (document.activeElement as HTMLElement).blur();
+    rerender(<ComboboxField label="Fruit" value="banana" onChange={vi.fn()} options={options} />);
+    rerender(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("does not open popover when disabled", () => {
     render(
       <ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} disabled />,
