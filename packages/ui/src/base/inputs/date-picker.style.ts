@@ -114,10 +114,10 @@ export const datePickerActionStyle = defineSlotStyle({
   defaultVariants: { kind: "now" },
 });
 
-/** The button that clears the field. */
+/** The button that clears the field. What a press reaches is wider than what is drawn: 26px. */
 export const datePickerClearStyle = defineSlotStyle({
   slot: "date-picker-clear",
-  base: "z-2 rounded-sm p-0.5 transition-colors hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)]",
+  base: "z-2 rounded-sm p-0.5 transition-colors hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)] before:absolute before:-inset-1 before:content-['']",
   variants: {},
   defaultVariants: {},
 });

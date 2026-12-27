@@ -1,9 +1,9 @@
 import { defineSlotStyle } from "../../design/slot-style";
 
-/** The small button that clears a field's value. */
+/** The small button that clears a field's value. What a press reaches is wider than what is drawn: 28px. */
 export const fieldClearButtonStyle = defineSlotStyle({
   slot: "field-clear-button",
-  base: "rounded-sm text-muted-foreground hover:text-foreground",
+  base: "relative rounded-sm text-muted-foreground hover:text-foreground before:absolute before:-inset-1 before:content-['']",
   variants: {},
   defaultVariants: {},
 });

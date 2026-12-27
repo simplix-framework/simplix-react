@@ -3410,7 +3410,7 @@
     @apply gap-1;
   }
   [data-slot="field-clear-button"][data-slot][data-s-field-clear-button] {
-    @apply rounded-sm text-muted-foreground;
+    @apply relative rounded-sm text-muted-foreground;
   }
   [data-slot="field-code"][data-slot][data-s-field-code] {
     @apply font-mono text-xs;
@@ -4489,7 +4489,7 @@
     @apply hover:bg-primary/90 disabled:opacity-50;
   }
   :where([data-slot="date-picker-clear"])[data-s-date-picker-clear] {
-    @apply hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)];
+    @apply hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)] before:absolute before:-inset-1 before:content-[''];
   }
   :where([data-slot="date-picker-nav-button"])[data-s-date-picker-nav-button] {
     @apply not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50;
@@ -4507,7 +4507,7 @@
     @apply hover:bg-primary/90;
   }
   :where([data-slot="date-range-picker-clear"])[data-s-date-range-picker-clear] {
-    @apply hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)];
+    @apply hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)] before:absolute before:-inset-1 before:content-[''];
   }
   :where([data-slot="date-range-picker-nav-button"])[data-s-date-range-picker-nav-button] {
     @apply hover:bg-accent hover:text-accent-foreground;
@@ -5194,7 +5194,7 @@
     @apply [&_.field-label]:text-base [&_.field-value]:text-base;
   }
   :where([data-slot="field-clear-button"])[data-s-field-clear-button] {
-    @apply hover:text-foreground;
+    @apply hover:text-foreground before:absolute before:-inset-1 before:content-[''];
   }
   :where([data-slot="field-detect-button"])[data-s-field-detect-button] {
     @apply hover:bg-accent hover:text-foreground;
