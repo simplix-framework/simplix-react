@@ -29,7 +29,7 @@ export type { DateRange } from "./filter-types";
 export { makeFilterKey, parseFilterKey, getFilterLayout, insertFilterSeparators } from "./filter-utils";
 
 // ── Toast store ──
-export { addToast, removeToast, runToastAction, useToastStore } from "./toast-store";
+export { addToast, removeToast, runToastAction, toastHoldProps, useToastStore } from "./toast-store";
 export type { Toast, ToastAction } from "./toast-store";
 
 // ── Formatting utilities ──

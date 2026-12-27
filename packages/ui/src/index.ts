@@ -178,6 +178,7 @@ export {
   ToastContainer,
   addToast,
   removeToast,
+  toastHoldProps,
   useToastStore,
   Map,
   MapAutoFit,
