@@ -455,7 +455,8 @@
     "scrollNext": "次のタブ"
   },
   "codeInput": {
-    "digit": "{{length}}桁中{{position}}桁目"
+    "digit": "{{length}}桁中{{position}}桁目",
+    "character": "{{length}}文字中{{position}}文字目"
   },
   "map": {
     "zoomIn": "拡大",

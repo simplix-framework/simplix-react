@@ -11,6 +11,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.22] - Unreleased
 
+### Added
+
+- `CodeInput` takes `characters` (default `"digits"`). With `"alphanumeric"` a code holds A to Z and 0 to 9, lower case turned into upper case, and can be typed while an input method such as Korean is on: the letter is read from the key pressed, and what the composition writes into a cell is dropped. Such a code offers no `one-time-code` autofill, and its cells are named by the new key `codeInput.character`. `codeType` and `codePaste` take the same option as their last argument (`CodeCharacters`).
+
 ## [0.3.21] - 2026-12-23
 
 ### Fixed
