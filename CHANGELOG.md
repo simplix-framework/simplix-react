@@ -80,6 +80,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The placeholder of an empty rich text editor is drawn in the muted ink at its full strength, as every other field's is. The editor library writes a third of the opacity on it inline, which read at 2.1:1 on white.
 - A press beside the small button that clears a date, a date range or a picked value reaches it. The button is drawn at 18 to 20 pixels, and a thumb that landed four pixels beside it opened the field's calendar instead. The press reaches four pixels past the drawn button on every side; nothing is drawn larger.
 - A list-detail panel reads the width its design names again when the window's width changes. It was read once, when the panel was drawn, so a window made narrower kept the wide panel and left the list beside it too little room. A width the reader dragged stays. What a folded column states under the name of its row stands centred on its line: a badge there was stretched to the height of the line.
 - The first action of an `ActionBar` keeps its place where its label is wider than the line: the label is cut at its end and stands whole in the button's title, and only the actions after it go into the menu. `layoutActionBar` answers the key of the cut action as `cut`.

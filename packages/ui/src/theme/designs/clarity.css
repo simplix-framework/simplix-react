@@ -5251,7 +5251,7 @@
     @apply hover:scale-110;
   }
   :where([data-slot="plate-editor"])[data-s-plate-editor] {
-    @apply [&_*::selection]:bg-primary/20;
+    @apply [&_*::selection]:bg-primary/20 [&_[data-slate-placeholder=true]]:text-muted-foreground [&_[data-slate-placeholder=true]]:opacity-100!;
   }
   :where([data-slot="plate-editor-wrapper"][data-invalid="true"])[data-s-plate-editor-wrapper] {
     @apply focus-within:shadow-[var(--invalid-halo)];
