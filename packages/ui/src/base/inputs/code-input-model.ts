@@ -128,6 +128,10 @@ export function codeBackspace(value: string, index: number, length: number): Cod
  * Applies pasted text: the characters of it that the code takes replace the whole code, so a pasted
  * full code fills every cell.
  *
+ * @remarks
+ * With `"alphanumeric"` the text must be the code alone, since the letters of a sentence around it
+ * are taken for the code: `Your code: CBX8` gives `YOUR` in four cells.
+ *
  * @param raw - The pasted text.
  * @param length - How many cells the code has.
  * @param characters - Which characters the code takes; digits by default.

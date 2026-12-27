@@ -381,7 +381,7 @@ describe("CodeInput of letters and digits", () => {
  * `beforeinput` stands before every `input` and is left out: the component does not listen to it.
  */
 const KOREAN: Record<string, Step[][]> = {
-  "Chromium on Windows and Linux": [
+  "Chromium on Windows": [
     [down("Process", "KeyC", 229), starts, updates("ㅊ"), text("insertCompositionText", "ㅊ", true), up("Process", "KeyC", 229)],
     [down("Process", "KeyB", 229), starts, updates("ㅠ"), text("insertCompositionText", "ㅠ", true), up("Process", "KeyB", 229)],
     [down("Process", "KeyX", 229), starts, updates("ㅌ"), text("insertCompositionText", "ㅌ", true), up("Process", "KeyX", 229)],
@@ -404,17 +404,32 @@ const KOREAN: Record<string, Step[][]> = {
     [down("ㅌ", "KeyX", 229), text("insertText", "츄", false), starts, updates("ㅌ"), text("insertCompositionText", "ㅌ", true), up("ㅌ", "KeyX", 88)],
     [down("8", "Digit8", 229), text("insertText", "ㅌ8", false), up("8", "Digit8", 56)],
   ],
-  Firefox: [
+  "Firefox on Windows": [
     [down("Process", "KeyC", 229), starts, updates("ㅊ"), text("insertCompositionText", "ㅊ", true), up("Process", "KeyC", 229)],
     [down("Process", "KeyB", 229), ends("ㅊ"), text("insertCompositionText", "ㅊ", false), starts, updates("ㅠ"), text("insertCompositionText", "ㅠ", true), up("Process", "KeyB", 229)],
     [down("Process", "KeyX", 229), ends("ㅠ"), text("insertCompositionText", "ㅠ", false), starts, updates("ㅌ"), text("insertCompositionText", "ㅌ", true), up("Process", "KeyX", 229)],
     [down("Process", "Digit8", 229), ends("ㅌ"), text("insertCompositionText", "ㅌ", false), down("8", "Digit8", 56), up("8", "Digit8", 56)],
   ],
-  // The system's own Korean input method opens no composition: it inserts a jamo and replaces it with the longer syllable.
+  // One keydown for the digit: the input method commits the jamo, then inserts the digit as plain text.
+  "Firefox on macOS": [
+    [down("Process", "KeyC", 229), starts, updates("ㅊ"), text("insertCompositionText", "ㅊ", true), up("Process", "KeyC", 229)],
+    [down("Process", "KeyB", 229), ends("ㅊ"), text("insertCompositionText", "ㅊ", false), starts, updates("ㅠ"), text("insertCompositionText", "ㅠ", true), up("Process", "KeyB", 229)],
+    [down("Process", "KeyX", 229), ends("ㅠ"), text("insertCompositionText", "ㅠ", false), starts, updates("ㅌ"), text("insertCompositionText", "ㅌ", true), up("Process", "KeyX", 229)],
+    [down("Process", "Digit8", 229), ends("ㅌ"), text("insertCompositionText", "ㅌ", false), text("insertText", "8", false), up("8", "Digit8", 56)],
+  ],
+  // The system's own Korean input method opens no composition: it inserts the jamo as plain text,
+  // before the keydown, and leaves the digit to the keyboard.
   "Safari, the input method of the system": [
-    [down("ㅊ", "KeyC", 67), up("ㅊ", "KeyC", 67)],
+    [text("insertText", "ㅊ", false), down("ㅊ", "KeyC", 229), up("ㅊ", "KeyC", 67)],
+    [text("insertText", "ㅠ", false), down("ㅠ", "KeyB", 229), up("ㅠ", "KeyB", 66)],
+    [text("insertText", "ㅌ", false), down("ㅌ", "KeyX", 229), up("ㅌ", "KeyX", 88)],
+    [down("8", "Digit8", 56), up("8", "Digit8", 56)],
+  ],
+  // The same, when it goes on with the syllable it began in the cell before and replaces it.
+  "Safari, the input method of the system within a syllable": [
+    [text("insertText", "ㅊ", false), down("ㅊ", "KeyC", 229), up("ㅊ", "KeyC", 67)],
     [text("insertReplacementText", "츄", false), down("ㅠ", "KeyB", 229), up("ㅠ", "KeyB", 66)],
-    [down("ㅌ", "KeyX", 88), up("ㅌ", "KeyX", 88)],
+    [text("insertReplacementText", "츝", false), down("ㅌ", "KeyX", 229), up("ㅌ", "KeyX", 88)],
     [down("8", "Digit8", 56), up("8", "Digit8", 56)],
   ],
   // Safari sends the composition of a key before its keydown.
@@ -428,7 +443,7 @@ const KOREAN: Record<string, Step[][]> = {
 
 /** The same orders for an input method that composes in Latin letters, such as pinyin: the text of a key is the letter already taken from it. */
 const LATIN: Record<string, (letter: string, code: string, keyCode: number) => Step[]> = {
-  "Chromium on Windows and Linux": (letter, code) => [down("Process", code, 229), starts, updates(letter), text("insertCompositionText", letter, true), up("Process", code, 229)],
+  "Chromium on Windows": (letter, code) => [down("Process", code, 229), starts, updates(letter), text("insertCompositionText", letter, true), up("Process", code, 229)],
   "Chromium on macOS": (letter, code, keyCode) => [down(letter, code, 229), starts, updates(letter), text("insertCompositionText", letter, true), up(letter, code, keyCode)],
   Firefox: (letter, code) => [down("Process", code, 229), starts, updates(letter), ends(letter), text("insertCompositionText", letter, false), up("Process", code, 229)],
   Safari: (letter, code, keyCode) => [starts, updates(letter), text("insertCompositionText", letter, true), down(letter, code, 229), up(letter, code, keyCode)],

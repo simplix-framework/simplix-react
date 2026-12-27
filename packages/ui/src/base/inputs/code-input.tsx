@@ -54,7 +54,9 @@ export interface CodeInputProps extends Omit<ComponentPropsWithoutRef<"div">, "o
  *
  * With `characters="alphanumeric"` the code takes A to Z and 0 to 9 and shows letters in upper case.
  * While an input method is on, the letter comes from the place of the key on the keyboard, and what
- * the composition writes into a cell is dropped.
+ * the composition writes into a cell is dropped. A Korean on-screen keyboard names no key, so letters
+ * need its English layout there. An input method that hides the name of a key over a layout other than
+ * QWERTY gives the letter at the QWERTY position.
  *
  * @example
  * ```tsx
