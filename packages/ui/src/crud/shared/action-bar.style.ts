@@ -35,13 +35,14 @@ export const actionBarGroupStyle = defineSlotStyle({
 
 /**
  * What a caller draws ahead of the leading group's buttons (a count of changes, a button of its own): no button of the
- * group, so it stands on their line and, with buttons after it, apart from the first of them. A lead that draws
- * nothing now (no change to count) keeps no distance, so the first button stands at the bar's edge.
+ * group, so it stands on their line and, with buttons after it, apart from the first of them. A lead whose one
+ * node is empty now (a live region with no change to count) keeps no distance, so the first button stands at the
+ * bar's edge.
  */
 export const actionBarLeadStyle = defineSlotStyle({
   slot: "action-bar-lead",
   base: "!flex-none flex items-center gap-2",
-  variants: { apart: { true: "pr-3 empty:pr-0" } },
+  variants: { apart: { true: "[&:not(:has(>:only-child:empty))]:pr-3" } },
   defaultVariants: {},
 });
 
