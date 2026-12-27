@@ -47,10 +47,7 @@ export type { TimeValue };
 
 function TimeSpinnerInput({
   value,
-  emptyBase,
-  min,
-  max,
-  onCommit,
+  onStep,
   onType,
   refusedId,
   invalid,
@@ -61,15 +58,8 @@ function TimeSpinnerInput({
 }: {
   /** Displayed value, or `null` while the control holds no time at all. */
   value: number | null;
-  /**
-   * Value the spinner steps from while the box is empty: the display value the zero-filled
-   * time would show. A press therefore commits a whole time rather than half of one.
-   */
-  emptyBase: number;
-  min: number;
-  max: number;
-  /** Called with the display value a step reaches. */
-  onCommit: (value: number) => void;
+  /** Called with 1 or -1 by an arrow of the box. The owner knows which time that leads to. */
+  onStep: (delta: 1 | -1) => void;
   /**
    * Called with the digits typed. The owner reads them and commits what they mean; `"unreadable"`
    * keeps them out of the box, which then holds what it held, and `"partial"` leaves them standing
@@ -120,17 +110,6 @@ function TimeSpinnerInput({
     [onType],
   );
 
-  const step = useCallback(
-    (delta: number) => {
-      // From empty, the first press settles the field where it already sits rather than
-      // stepping past it: an empty box reads as the zero-filled time, so stepping would
-      // hand back a number nobody chose (hour up landing on 01, minute up on :01). Once a
-      // value is held the arrows step normally.
-      onCommit(value == null ? emptyBase : wrapValue(value + delta, min, max));
-    },
-    [value, emptyBase, min, max, onCommit],
-  );
-
   return (
     <div className="flex min-w-0 flex-1 items-stretch">
       <input
@@ -165,8 +144,8 @@ function TimeSpinnerInput({
           e.preventDefault();
           onOpen?.();
           // Alt+ArrowDown opens the list and leaves the time as it is, as it does on a select.
-          if (e.key === "ArrowUp") step(1);
-          else if (!e.altKey) step(-1);
+          if (e.key === "ArrowUp") onStep(1);
+          else if (!e.altKey) onStep(-1);
         }}
         className="min-w-8 flex-1 disabled:cursor-not-allowed"
         {...slotAttributes(timeSpinnerInputStyle, {})}
@@ -177,7 +156,7 @@ function TimeSpinnerInput({
           tabIndex={-1}
           aria-label={`${ariaLabel} +`}
           disabled={disabled}
-          onClick={() => step(1)}
+          onClick={() => onStep(1)}
           className="flex flex-1 items-center justify-center disabled:pointer-events-none"
           {...slotAttributes(timeSpinnerStepStyle, { direction: "increase" })}
         >
@@ -188,7 +167,7 @@ function TimeSpinnerInput({
           tabIndex={-1}
           aria-label={`${ariaLabel} -`}
           disabled={disabled}
-          onClick={() => step(-1)}
+          onClick={() => onStep(-1)}
           className="flex flex-1 items-center justify-center disabled:pointer-events-none"
           {...slotAttributes(timeSpinnerStepStyle, { direction: "decrease" })}
         >
@@ -539,13 +518,17 @@ export function TimeSelectControl({
     [onCommit],
   );
 
-  const handleHourCommit = useCallback(
-    (displayHour: number) => {
-      halfUnchosen.current = false;
-      commit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, baseMinutes);
-    },
-    [commit, hour12, meridiem.pm, baseMinutes],
-  );
+  // From empty, the first press settles the control where it already sits rather than stepping past
+  // it: an empty box reads as the zero-filled time, so stepping would hand back a time nobody chose.
+  const handleHourStep = (delta: 1 | -1) => {
+    halfUnchosen.current = false;
+    // By the clock and not by the digits of the box: an hour before 12:15 PM is 11:15 AM.
+    commit(hours == null ? baseHours : wrapValue(hours + delta, 0, 23), baseMinutes);
+  };
+
+  const handleMinuteStep = (delta: 1 | -1) => {
+    commit(baseHours, minutes == null ? baseMinutes : wrapValue(minutes + delta, 0, 59));
+  };
 
   const handleHourType = (digits: string) => {
     if (hours == null) halfUnchosen.current = true;
@@ -571,13 +554,6 @@ export function TimeSelectControl({
     commit(baseHours, typed);
     return "read";
   };
-
-  const handleMinuteCommit = useCallback(
-    (m: number) => {
-      commit(baseHours, m);
-    },
-    [commit, baseHours],
-  );
 
   const handleMeridiemChange = useCallback(
     (pm: boolean) => {
@@ -637,10 +613,7 @@ export function TimeSelectControl({
           )}
           <TimeSpinnerInput
             value={hours == null ? null : hour12 ? meridiem.hour12 : hours}
-            emptyBase={hour12 ? meridiem.hour12 : baseHours}
-            min={hour12 ? 1 : 0}
-            max={hour12 ? 12 : 23}
-            onCommit={handleHourCommit}
+            onStep={handleHourStep}
             onType={handleHourType}
             refusedId={refused === "hour" ? refusedId : undefined}
             invalid={invalid}
@@ -659,10 +632,7 @@ export function TimeSelectControl({
           </span>
           <TimeSpinnerInput
             value={minutes}
-            emptyBase={baseMinutes}
-            min={0}
-            max={59}
-            onCommit={handleMinuteCommit}
+            onStep={handleMinuteStep}
             onType={handleMinuteType}
             refusedId={refused === "minute" ? refusedId : undefined}
             invalid={invalid}

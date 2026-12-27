@@ -130,6 +130,18 @@ describe("TimePicker", () => {
     expect(onChange).toHaveBeenLastCalledWith({ hours: 1, minutes: 0 });
   });
 
+  it.each([
+    ["-", { hours: 12, minutes: 15 }, 11],
+    ["+", { hours: 11, minutes: 15 }, 12],
+    ["+", { hours: 23, minutes: 15 }, 0],
+    ["-", { hours: 0, minutes: 15 }, 23],
+  ] as const)("steps the hour by the clock over noon and midnight: %s from %o", (sign, value, hours) => {
+    const onChange = vi.fn();
+    render(<TimePicker value={value} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: `date.hour ${sign}` }));
+    expect(onChange).toHaveBeenLastCalledWith({ hours, minutes: 15 });
+  });
+
   it("commits a whole time from the first action on an empty control", () => {
     const typed = vi.fn();
     render(<TimePicker value={null} onChange={typed} hour12={false} />);
