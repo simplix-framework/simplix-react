@@ -259,12 +259,11 @@ export function DateRangePicker({
   // Display text
   const displayText = useMemo(() => {
     if (!value.from) return null;
-    if (value.from && value.to) {
-      return numberOfMonths === 2
-        ? joinRange(formatDateMedium(value.from, bcp47), formatDateMedium(value.to, bcp47), bcp47)
-        : formatDateMedium(value.from, bcp47);
-    }
-    return joinRange(formatDateMedium(value.from, bcp47), "", bcp47);
+    const from = formatDateMedium(value.from, bcp47);
+    if (!value.to) return joinRange(from, "", bcp47);
+    const to = formatDateMedium(value.to, bcp47);
+    // A picker of one month is where a single day is picked as often as a range, and reads as that day.
+    return numberOfMonths === 1 && from === to ? from : joinRange(from, to, bcp47);
   }, [value, bcp47, numberOfMonths]);
 
   // Inclusive number of days in the pending (draft) range

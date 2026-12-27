@@ -80,6 +80,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **ui**: `DateRangePicker` with `numberOfMonths={1}` states both days of its range in its field, where it showed the first day alone.
 - **ui**: the line between two rows of `CrudList` runs on under the row's buttons, where their sticky cell covered it.
 - **ui**: the arrows of the hour in `TimePicker`, `TimeSelectControl` and the date picker's time go over noon and midnight by the clock: an hour before 12:15 PM is 11:15 AM, where the half of the day stayed and it became 11:15 PM.
 - **headless, ui**: a range is joined by the mark of the reader's language (`~` in Korean, a wave dash in Japanese, an en dash in any other) through the new `joinRange`; the date filters, the range picker and the time range selector wrote an en dash in every language and three dots for an open end.
