@@ -88,7 +88,7 @@ export const crudListRequiredMarkStyle = defineSlotStyle({
 export const crudListFoldedStyle = defineSlotStyle({
   slot: "crud-list-folded",
   as: "part",
-  base: "mt-0.5 flex flex-wrap gap-x-1 text-xs text-muted-foreground",
+  base: "mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground",
   variants: {},
   defaultVariants: {},
 });

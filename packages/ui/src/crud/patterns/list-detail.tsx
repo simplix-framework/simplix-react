@@ -192,7 +192,8 @@ const DESIGN_DETAIL_WIDTH_PROPERTY = "--detail-panel-width";
 
 /**
  * The detail width the design in force names, read from the document and read again when the
- * design changes. `undefined` when the design names none.
+ * design changes or the window does, since a design may name a width per window. `undefined`
+ * when the design names none.
  */
 function readDesignDetailWidth(): number | undefined {
   if (typeof document === "undefined") return undefined;
@@ -210,7 +211,13 @@ function useDesignDetailWidth(): number | undefined {
     read();
     const observer = new MutationObserver(read);
     observer.observe(root, { attributes: true, attributeFilter: ["data-design", "class", "style"] });
-    return () => observer.disconnect();
+    // A detail opened in a wide window kept that window's width once it was narrowed, and the list
+    // beside it stood at its least width until another screen was opened.
+    window.addEventListener("resize", read);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", read);
+    };
   }, []);
   return width;
 }

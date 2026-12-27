@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, it, expect } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import React from "react";
 
 import { ListDetail } from "../../crud/patterns/list-detail";
@@ -33,6 +33,27 @@ describe("ListDetail width under a design that names one", () => {
 
   it("keeps the list width the screen passes", () => {
     expect(columns({ listWidth: 500 })).toBe("500px 16px 1fr");
+  });
+});
+
+describe("ListDetail in a window that changes", () => {
+  it("takes the width the design names for the new window, and keeps the one a screen passes", () => {
+    const tree = (detailWidth?: number) => (
+      <ListDetail variant="panel" activePanel="detail" detailWidth={detailWidth}>
+        <ListDetail.List>List</ListDetail.List>
+        <ListDetail.Detail>Detail</ListDetail.Detail>
+      </ListDetail>
+    );
+    const { container, rerender } = render(tree());
+    const drawn = () => (container.querySelector("section") as HTMLElement).style.gridTemplateColumns;
+    expect(drawn()).toBe("1fr 16px 440px");
+    // A media query of the design's stylesheet changes what the property reads as, and no attribute.
+    const read = vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => "320px" } as unknown as CSSStyleDeclaration);
+    act(() => void window.dispatchEvent(new Event("resize")));
+    read.mockRestore();
+    expect(drawn()).toBe("1fr 16px 320px");
+    rerender(tree(600));
+    expect(drawn()).toBe("1fr 16px 600px");
   });
 });
 
