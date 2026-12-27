@@ -87,7 +87,7 @@ describe("a file that could not be uploaded", () => {
     const { container, pick } = setup({ upload: async () => { throw answered(status, "not a video"); } });
     await pick("a.pdf");
     const names = [...container.querySelectorAll('[data-status="error"] button')].map((one) => one.getAttribute("aria-label"));
-    expect(names).toEqual(["file.action.preview", "file.action.replace", "file.action.delete"]);
+    expect(names).toEqual(["file.action.replace", "file.action.preview", "file.action.delete"]);
   });
 
   it.each([
@@ -99,7 +99,7 @@ describe("a file that could not be uploaded", () => {
     const { container, pick } = setup({ upload: async () => { throw reason(); } });
     await pick("a.pdf");
     const names = [...container.querySelectorAll('[data-status="error"] button')].map((one) => one.getAttribute("aria-label"));
-    expect(names).toEqual(["file.action.preview", "file.action.retry", "file.action.delete"]);
+    expect(names).toEqual(["file.action.retry", "file.action.preview", "file.action.delete"]);
   });
 
   it("gives its place to the file chosen in its stead, in a field that is full with it", async () => {

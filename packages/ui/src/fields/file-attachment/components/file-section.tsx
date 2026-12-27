@@ -145,7 +145,7 @@ function SortableFileListItem({
   const previewsPicked = type === 'file' && onPreview !== undefined && pickedFileKind(item.file) !== undefined
   const actions = (
     <>
-      {previewsPicked && (
+      {previewsPicked && item.status !== 'error' && (
         <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
       {isInProgress && (
@@ -166,6 +166,10 @@ function SortableFileListItem({
         ) : (
           <FileActionButton kind="retry" onClick={() => onRetry(item.localId)} />
         )
+      )}
+      {/* what a failed file waits for leads its row, and a refused save puts the focus there */}
+      {previewsPicked && item.status === 'error' && (
+        <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
       {/* delete shown for completed and error only - NOT for uploading/pending (brief §E) */}
       {!isInProgress && (

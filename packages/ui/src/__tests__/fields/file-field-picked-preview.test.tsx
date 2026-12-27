@@ -83,6 +83,13 @@ describe("a file picked in a file field and not saved yet", () => {
     expect(dialog()?.querySelector("video")).toBe(player);
   });
 
+  // A refused save puts the focus on the first button of a failed row.
+  it("stands after the way to send the file again while it could not be uploaded", async () => {
+    const { pick } = setup(async () => Promise.reject(new Error("offline")));
+    await pick("manual.pdf", "application/pdf");
+    expect(actions()).toEqual(["file.action.retry", "file.action.preview", "file.action.delete"]);
+  });
+
   it("says that a video this browser cannot play is not shown", async () => {
     const { pick } = setup();
     await pick("course.mov", "video/quicktime");
