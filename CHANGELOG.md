@@ -80,6 +80,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- The lead of an `ActionBar` that draws nothing keeps no distance before the first button.
 - `toastHoldProps(id)` of `@simplix-react/headless` and `@simplix-react/ui`: a toast stays while the pointer or the focus is on it, and one with an action at least 10 seconds.
 - The placeholder of an empty rich text editor is drawn in the muted ink at its full strength, as every other field's is. The editor library writes a third of the opacity on it inline, which read at 2.1:1 on white.
 - A press beside the small button that clears a date, a date range or a picked value reaches it. The button is drawn at 18 to 20 pixels, and a thumb that landed four pixels beside it opened the field's calendar instead. The press reaches four pixels past the drawn button on every side; nothing is drawn larger.

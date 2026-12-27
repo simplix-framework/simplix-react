@@ -5025,6 +5025,9 @@
   :where([data-slot="action-bar-lead"])[data-s-action-bar-lead] {
     @apply !flex-none;
   }
+  :where([data-slot="action-bar-lead"][data-apart="true"])[data-s-action-bar-lead] {
+    @apply empty:pr-0;
+  }
   :where([data-slot="alert-panel-action"])[data-s-alert-panel-action] {
     @apply active:scale-[0.98] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:shadow-[var(--focus-halo)] hover:bg-[var(--primary-hover)];
   }
