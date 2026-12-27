@@ -22,4 +22,19 @@ describe("CalendarBody (month view)", () => {
     // Multi-day item spanning 07-18..07-20 also appears.
     expect(screen.getAllByText(/Release Window/).length).toBeGreaterThan(0);
   });
+
+  it("holds the weekdays and the days in one scroll region, so a scrollbar moves no line of one off the other", () => {
+    const { container } = render(
+      <CalendarProvider items={ITEMS} resources={RESOURCES} defaultView="month" defaultDate={FIXED_DATE}>
+        <CalendarBody />
+      </CalendarProvider>
+    );
+
+    const weekday = [...container.querySelectorAll(".grid-cols-7 span")].find((span) => span.textContent === "Mon");
+    const day = screen.getAllByText("Standup Sync")[0];
+    const region = weekday?.closest(".overflow-y-auto");
+    expect(region).toBeTruthy();
+    expect(day.closest(".overflow-y-auto")).toBe(region);
+    expect(weekday?.closest(".sticky")).toBeTruthy();
+  });
 });
