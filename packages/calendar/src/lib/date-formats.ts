@@ -1,6 +1,8 @@
 import { format as dateFnsFormat } from "date-fns";
 import type { Locale } from "date-fns";
 
+import { joinRange } from "@simplix-react/ui";
+
 // Locale-specific date format patterns
 export const dateFormats = {
   // East Asian languages
@@ -487,29 +489,12 @@ export function formatDateRange(startDate: Date, endDate: Date, language: string
   const startMonth = startDate.getMonth();
   const endMonth = endDate.getMonth();
 
-  // Special handling for specific languages
-  if (language === "ko") {
-    // Korean style: "2025년 9월 1일 - 9월 30일" (if same year)
-    if (startYear === endYear) {
-      if (startMonth === endMonth) {
-        return `${dateFnsFormat(startDate, "yyyy년 M월 d일", { locale })} - ${dateFnsFormat(endDate, "d일", { locale })}`;
-      } else {
-        return `${dateFnsFormat(startDate, "yyyy년 M월 d일", { locale })} - ${dateFnsFormat(endDate, "M월 d일", { locale })}`;
-      }
-    }
-    return `${dateFnsFormat(startDate, formatPattern, { locale })} - ${dateFnsFormat(endDate, formatPattern, { locale })}`;
-  }
-
-  if (language === "ja") {
-    // Japanese style with wave dash (～)
-    if (startYear === endYear) {
-      if (startMonth === endMonth) {
-        return `${dateFnsFormat(startDate, "yyyy年M月d日", { locale })}～${dateFnsFormat(endDate, "d日", { locale })}`;
-      } else {
-        return `${dateFnsFormat(startDate, "yyyy年M月d日", { locale })}～${dateFnsFormat(endDate, "M月d日", { locale })}`;
-      }
-    }
-    return `${dateFnsFormat(startDate, formatPattern, { locale })}～${dateFnsFormat(endDate, formatPattern, { locale })}`;
+  // Korean, Japanese and English join the two days by the mark every other range of that language takes (`joinRange`).
+  if (language === "ko" || language === "ja") {
+    const [day, monthDay, whole] = language === "ko" ? ["d일", "M월 d일", "yyyy년 M월 d일"] : ["d日", "M月d日", "yyyy年M月d日"];
+    const endPattern = startYear !== endYear ? formatPattern : startMonth === endMonth ? day : monthDay;
+    const startPattern = startYear === endYear ? whole : formatPattern;
+    return joinRange(dateFnsFormat(startDate, startPattern, { locale }), dateFnsFormat(endDate, endPattern, { locale }), language);
   }
 
   if (language === "zh" || language === "zh-CN" || language === "zh-TW") {
@@ -580,12 +565,10 @@ export function formatDateRange(startDate: Date, endDate: Date, language: string
 
   // Default English style
   if (startYear === endYear) {
-    if (startMonth === endMonth) {
-      return `${dateFnsFormat(startDate, "MMM d", { locale })} - ${dateFnsFormat(endDate, "d, yyyy", { locale })}`;
-    }
-    return `${dateFnsFormat(startDate, "MMM d", { locale })} - ${dateFnsFormat(endDate, "MMM d, yyyy", { locale })}`;
+    const endPattern = startMonth === endMonth ? "d, yyyy" : "MMM d, yyyy";
+    return joinRange(dateFnsFormat(startDate, "MMM d", { locale }), dateFnsFormat(endDate, endPattern, { locale }), language);
   }
-  return `${dateFnsFormat(startDate, formatPattern, { locale })} - ${dateFnsFormat(endDate, formatPattern, { locale })}`;
+  return joinRange(dateFnsFormat(startDate, formatPattern, { locale }), dateFnsFormat(endDate, formatPattern, { locale }), language);
 }
 
 /**
@@ -615,9 +598,6 @@ export function formatTimeRange(startDate: Date, endDate: Date, language: string
   const langKey = language.split("-")[0];
 
   // Language-specific separators
-  if (langKey === "ja") {
-    return `${startTime}～${endTime}`; // Wave dash
-  }
   if (langKey === "zh") {
     return `${startTime}-${endTime}`; // Hyphen
   }
@@ -634,6 +614,5 @@ export function formatTimeRange(startDate: Date, endDate: Date, language: string
     return `${startTime} às ${endTime}`; // "às" (at/to)
   }
 
-  // Default dash separator
-  return `${startTime} - ${endTime}`;
+  return joinRange(startTime, endTime, language);
 }

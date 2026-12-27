@@ -1,7 +1,8 @@
-import { enUS } from "date-fns/locale";
+import { enUS, ja, ko } from "date-fns/locale";
 import { describe, expect, it } from "vitest";
 
 import { calculateMonthItemPositions, getMonthCellItems, getVisibleHours, groupItems, navigateDate } from "../helpers";
+import { formatDateRange, formatTimeRange } from "../lib/date-formats";
 import { ITEMS } from "./fixtures";
 
 describe("helpers", () => {
@@ -47,5 +48,19 @@ describe("helpers", () => {
   it("respects locale for week-based helpers without throwing", () => {
     expect(() => calculateMonthItemPositions([], ITEMS, new Date(2026, 6, 15))).not.toThrow();
     expect(enUS.code).toBe("en-US");
+  });
+
+  it("joins a range by the mark every other range of that language takes", () => {
+    const [from, to, next, year] = [new Date(2026, 11, 1), new Date(2026, 11, 31), new Date(2026, 10, 1), new Date(2027, 0, 2)];
+    expect(formatDateRange(from, to, "ko", ko)).toBe("2026년 12월 1일 ~ 31일");
+    expect(formatDateRange(next, to, "ko", ko)).toBe("2026년 11월 1일 ~ 12월 31일");
+    expect(formatDateRange(from, year, "ko", ko)).toBe("2026년 12월 1일 ~ 2027년 1월 2일");
+    expect(formatDateRange(from, to, "ja", ja)).toBe("2026年12月1日 \u301c 31日");
+    expect(formatDateRange(from, to, "en", enUS)).toBe("Dec 1 \u2013 31, 2026");
+    expect(formatDateRange(next, to, "en", enUS)).toBe("Nov 1 \u2013 Dec 31, 2026");
+    const [open, close] = [new Date(2026, 11, 1, 9, 0), new Date(2026, 11, 1, 18, 30)];
+    expect(formatTimeRange(open, close, "ko", ko, true)).toBe("09:00 ~ 18:30");
+    expect(formatTimeRange(open, close, "ja", ja, true)).toBe("09:00 \u301c 18:30");
+    expect(formatTimeRange(open, close, "en", enUS, true)).toBe("09:00 \u2013 18:30");
   });
 });

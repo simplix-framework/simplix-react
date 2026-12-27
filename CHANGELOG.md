@@ -80,6 +80,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **calendar**: the header's range and an item's times are joined by `joinRange` in Korean, Japanese and English.
 - **ui**: the strip that fades the columns into the sticky row buttons of `CrudList` takes the row's own colour, where a pale band stood before the buttons of an open row.
 - **ui**: `DateRangePicker` with `numberOfMonths={1}` states both days of its range in its field, where it showed the first day alone.
 - **ui**: the line between two rows of `CrudList` runs on under the row's buttons, where their sticky cell covered it.
