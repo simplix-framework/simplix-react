@@ -199,6 +199,12 @@ export interface FileAttachmentItem {
   status: AttachmentStatus
   /** Human-readable error message when status === 'error'. */
   error?: string
+  /**
+   * With status === 'error': the server answered that it does not take this file (its size, its type
+   * or its content), so sending the same file again ends the same way and the field offers another
+   * one in its place. Left unset where the upload did not arrive.
+   */
+  refused?: boolean
 }
 
 /**
@@ -312,6 +318,20 @@ export interface UseFileAttachmentReturn {
   validationErrors: string[]
   addFiles: (files: File[]) => Promise<void>
   removeItem: (localId: string) => Promise<void>
+  /**
+   * Uploads another file in the place of one that could not be uploaded. The row stands until the
+   * new file passes the field's own check of its size and type.
+   */
+  replaceFile: (localId: string, file: File) => Promise<void>
+  /**
+   * The stored files taken out of a field that defers deletion to the save (`deleteOnSave`), in the
+   * order they were taken out: the save deletes them, and {@link restoreItem} puts one back.
+   */
+  heldRemovals: FileAttachmentItem[]
+  /** Whether a held removal can be put back: the field holds fewer files than it takes. */
+  canRestore: boolean
+  /** Puts a stored file of {@link heldRemovals} back where it stood. */
+  restoreItem: (localId: string) => void
   retryUpload: (localId: string) => Promise<void>
   reorderItems: (fromIndex: number, toIndex: number) => Promise<void>
   updateDescription: (localId: string, dto: AttachmentDescriptionUpdate) => Promise<void>

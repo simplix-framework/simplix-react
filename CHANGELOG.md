@@ -13,6 +13,10 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- **ui**: a PDF or a video picked in a `FileField` is previewed before the form is saved, from the reader's own copy and with nothing read from the server, also while it is being sent and where it could not be. The row offers it in the place of the download, which gave the reader back the file they had just picked; a stored file keeps its download. A type or a codec the browser cannot show says so (`file.viewer.notShown`). A page whose Content-Security-Policy names no `media-src` has to allow `blob:` there for a video, and in `frame-src` for a PDF.
+- **ui**: `MediaEmbed` takes `onError`, for a video that cannot be played, and a `height` in any CSS length. Its `title` names the video for a screen reader too.
+- **ui**: `useFileAttachment` answers `heldRemovals`, `canRestore` and `restoreItem` for a stored file taken out under `deleteOnSave`, and `replaceFile`, which sends another file in the place of one row; a `FileAttachmentItem` carries `refused` when the server refused the file itself (400, 413, 415, 422), where sending it again changes nothing.
+- An option of `FormFields.RadioGroupField` takes `disabled`: it is drawn and cannot be chosen, where the field was closed whole or the option left out.
 - `foldsInto` of `CrudList.Column` may be a function of the row, `undefined` for one that has nothing to state.
 - `CrudList.Column` takes `foldsInto`, the key of the column whose cell states this one's value under its own, with its header, while `minTableWidth` leaves it no room.
 - `CrudList.Column` takes `leadsBelow`, the table width under which the column is drawn ahead of the others: the name of a row stays in sight where a list that leads with a state or a time is narrowed by an open record. The columns menu keeps the declared order.
@@ -52,6 +56,11 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- **ui**: a stored file taken out of a `FileField` or an `ImageField` under `deleteOnSave` leaves the form without a question, and a line in its place says that it is deleted when the form is saved, with 「되돌리기」 ("Undo", 「元に戻す」). The question said that a deletion cannot be undone, of a file that was still stored. A file deleted at once is asked about as before.
+- **ui**: a file that could not be uploaded is taken off a `FileField` or an `ImageField` without a question, since nothing is stored, and one the server refused offers 「다른 파일 선택」 ("Choose another file", 「別のファイルを選択」) in the place of the retry.
+- **ui**: `FileDropzone` and the drop zone of the image stage write the types they take in the zone, where only a tooltip told them. The locale keys `file.dropzone.extensions`, `file.dropzone.extensionsTitle`, `file.stage.extensions` and `file.stage.extensionsTitle` are removed, and so are the slots `file-dropzone-extensions`, `file-dropzone-extensions-title`, `stage-dropzone-extensions` and `stage-dropzone-tooltip` with its title and arrow.
+- **ui**: `DescriptionEditDialog` takes `keptForSave`, which a field under `deleteOnSave` hands it: its button reads 「적용」 ("Apply", 「適用」) and a line says that the description is stored with the form, where 「저장」 read as stored already.
+- `FormFields.CountryField`, `CurrencyField` and `TimezoneField` keep the value when the chosen row is pressed again, as `ComboboxField` and `SelectField` do. The press emptied the field, and a reader who only meant to confirm the value saved the form without it; the clear button is what empties it.
 - The columns menu of `FilterBar` stays open while columns are pressed, where it closed on every press, and its last entry brings the list's first look back once something was changed. A column the width had dropped goes back to the width when it is switched on and off again; it was hidden at every width. Switched on, it is drawn in a list as wide as that one and no longer in a much narrower one, such as the same list beside an open record, where the asked columns took all the room.
 - The way to another month of `Calendar` and `DatePicker` stops at the month of `minDate` and of `maxDate`, and the way to another year in `month` mode at their years: the button is `aria-disabled` and keeps the focus. The year and month boxes over a `DatePicker` offer no year or month without a day to press, and a year that cuts the month on screen opens on the nearest one. They led on through months whose every day was dim.
 - One day of `Calendar` stands in the Tab order: the day the focus was on, else the chosen one, today, or the first that can be pressed. Every day was a stop of its own, thirty presses of Tab from the first to the button under them. `DatePicker`, `DateRangePicker`, the fields built on them and the date filters open with the focus on that day, where they opened on the button of the month before. A test that reaches a day by Tab counts one stop.
@@ -80,6 +89,11 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- A press on a toast no longer closes the dialog or the sheet it is drawn over. The toast stands outside their content, so putting it away was read as a press beside the dialog, and what was typed there went with it.
+- **ui**: a file or image field that takes one file says "One file" in English, where it said "Up to 1 files".
+- **ui**: the value a narrow `CrudList` states under another (`foldsInto`) takes the next line whole where its label leaves it no room, and is broken only where the cell is narrower than the value. It stood on one line with its label and was cut in the middle of a time.
+- **ui**: the bars of `TimeRangeSelector` follow a box that comes back to the width the chart was created with, a menu folded and opened again: they kept the wide drawing and stood over other hours than their own.
+- **ui**: `useChartTheme`, and with it every chart and the time strip, reads the colours again when the document takes its design or another colour theme. A chart drawn before the design's stylesheets had loaded kept the colours of no design until the screen was left.
 - **calendar**: the weekday row of the month view scrolls with the days under a sticky top, so the two keep one set of columns beside a scrollbar.
 - **calendar**: the header's range and an item's times are joined by `joinRange` in Korean, Japanese and English.
 - **ui**: the strip that fades the columns into the sticky row buttons of `CrudList` takes the row's own colour, where a pale band stood before the buttons of an open row.

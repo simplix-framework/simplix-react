@@ -11,12 +11,14 @@ export interface MediaEmbedProps {
   kind: "video" | "frame";
   /** Media/document source URL. */
   src: string;
-  /** Accessible title for the embedded frame. */
+  /** What the media is, as a screen reader names the frame or the player. */
   title?: string;
   /** Fires when a `video` finishes playing (completion tracking). */
   onEnded?: () => void;
-  /** Frame height in CSS pixels; `video`/16:9 frames size themselves. Defaults to 384 for document frames. */
-  height?: number;
+  /** Fires when a `video` cannot be played: a source that did not load, or a codec the browser has none for. */
+  onError?: () => void;
+  /** Frame height, in CSS pixels or as a CSS length (`70vh`); `video`/16:9 frames size themselves. Defaults to 384 for document frames. */
+  height?: number | string;
   /** Render `frame` at a 16:9 aspect (external video embeds); defaults to false. */
   widescreen?: boolean;
   className?: string;
@@ -39,6 +41,7 @@ export function MediaEmbed({
   src,
   title,
   onEnded,
+  onError,
   height,
   widescreen = false,
   className,
@@ -49,7 +52,9 @@ export function MediaEmbed({
         src={src}
         controls
         playsInline
+        aria-label={title}
         onEnded={onEnded}
+        onError={onError}
         className={cn("w-full", className)}
         style={height ? { height } : undefined}
         {...slotAttributes(mediaEmbedStyle, {})}

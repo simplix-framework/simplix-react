@@ -1,7 +1,7 @@
 // Presentational subcomponents for the time range selector. These are pure of
 // interaction logic; the parent wires handlers and passes computed geometry.
 
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactApexChart from "react-apexcharts";
 
 import { useTranslation } from "@simplix-react/i18n/react";
@@ -78,12 +78,20 @@ function useDrawnWidth() {
  * alone, so a width that changed while the page was in the background was missed, the bars ran past
  * the card and no longer stood over their ticks. The box keeps whatever it draws inside itself, but
  * for the hairline of the outer cells, so the page never scrolls sideways over it.
+ *
+ * <p>The width is stated in the options as well as in the `width` of the wrapper. The wrapper
+ * compares its `width` with the one the chart was created under, never with the one it drew last, so
+ * a box that grew and came back to its first width (a menu folded and opened again) handed the
+ * chart nothing: the bars kept the wide drawing and stood over other hours than their own. The
+ * options are compared with those of the render before.
  */
 export const HeatmapCanvas = memo(function HeatmapCanvas({ chartKey, options, series }: HeatmapCanvasProps) {
-  const [ref, width] = useDrawnWidth();
+  const [ref, measured] = useDrawnWidth();
+  const width = measured > 0 ? measured : "100%";
+  const drawn = useMemo(() => ({ ...options, chart: { ...options.chart, width } }), [options, width]);
   return (
     <div ref={ref} className="min-w-0 overflow-clip [overflow-clip-margin:2px]">
-      <ReactApexChart key={chartKey} type="heatmap" options={options} series={series} height={CHART_HEIGHT} width={width > 0 ? width : "100%"} />
+      <ReactApexChart key={chartKey} type="heatmap" options={drawn} series={series} height={CHART_HEIGHT} width={width} />
     </div>
   );
 });

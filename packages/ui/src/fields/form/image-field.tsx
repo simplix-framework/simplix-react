@@ -15,6 +15,8 @@ import { useAttachmentDownload } from '../file-attachment/use-attachment-downloa
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
 import { descriptionLanguageOf, shownDescription } from '../file-attachment/description-language'
+import { HeldRemovals } from '../file-attachment/components/held-removals'
+import { useReplacePick } from '../file-attachment/use-replace-pick'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { FileActionButton } from '../file-attachment/components/file-action-button'
 import { FileThumbnail } from '../file-attachment/atoms/file-thumbnail'
@@ -107,6 +109,10 @@ export function ImageField({
     items,
     addFiles,
     removeItem,
+    replaceFile,
+    heldRemovals,
+    canRestore,
+    restoreItem,
     retryUpload,
     reorderItems,
     updateDescription,
@@ -224,6 +230,16 @@ export function ImageField({
     setCropFile(null)
   }
 
+  // Another image in the place of a refused one: a field of one image crops it first, as every image it takes.
+  const replace = useReplacePick('image/*', (localId, file) => {
+    if (maxCount >= 2) {
+      void replaceFile(localId, file)
+      return
+    }
+    void removeItem(localId)
+    setCropFile(file)
+  })
+
   // Delete flow
   async function removeAndMoveActive(item: FileAttachmentItem) {
     await removeItem(item.localId)
@@ -234,10 +250,11 @@ export function ImageField({
     }
   }
 
-  // A stored image of a field that defers deletion to the save is only dropped from the value, so
-  // the "deleted immediately" confirmation would be false and is skipped.
+  // Only a deletion that happens now is asked about, as on FileField: a stored image of a field that
+  // defers deletion to the save stands in HeldRemovals, and an image that could not be uploaded is
+  // nowhere but in its row.
   function requestDelete(item: FileAttachmentItem) {
-    if (config?.deleteOnSave === true && !item.file) {
+    if (item.status === 'error' || (config?.deleteOnSave === true && !item.file)) {
       void removeAndMoveActive(item)
       return
     }
@@ -316,7 +333,11 @@ export function ImageField({
     if (item.status === 'error') {
       return (
         <>
-          <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
+          {item.refused ? (
+            <FileActionButton kind="replace" onClick={() => replace.open(item.localId)} />
+          ) : (
+            <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
+          )}
           <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
         </>
       )
@@ -513,6 +534,9 @@ export function ImageField({
           />
         )}
 
+        <HeldRemovals items={heldRemovals} canRestore={canRestore} disabled={disabled} onRestore={restoreItem} />
+        {replace.input}
+
         {/* Common dialogs */}
         <ImageViewerModal
           open={!!previewTarget}
@@ -551,6 +575,7 @@ export function ImageField({
           onSave={async (dto) => {
             if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
+          keptForSave={config?.deleteOnSave === true}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}

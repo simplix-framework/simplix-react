@@ -48,22 +48,6 @@ export const fileDropzoneCountStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The allowed extensions pill that opens a tooltip. */
-export const fileDropzoneExtensionsStyle = defineSlotStyle({
-  slot: "file-dropzone-extensions",
-  base: "gap-1 text-muted-foreground transition-colors hover:text-foreground",
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The title line of the extensions tooltip. */
-export const fileDropzoneExtensionsTitleStyle = defineSlotStyle({
-  slot: "file-dropzone-extensions-title",
-  base: "mb-0.5 text-(length:--fs-2xs) leading-(--lh-2xs) font-semibold uppercase tracking-wide opacity-75",
-  variants: {},
-  defaultVariants: {},
-});
-
 /** The title of the zone over the line of what the field takes. */
 export const fileDropzoneBodyStyle = defineSlotStyle({
   slot: "file-dropzone-body",

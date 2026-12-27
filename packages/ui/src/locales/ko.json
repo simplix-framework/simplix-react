@@ -370,9 +370,7 @@
       "maxFiles": "최대 {{max}}개",
       "count": "({{current}}/{{max}})",
       "maxSize": "개당 {{size}}",
-      "extensions": "허용 확장자",
-      "extensionsTitle": "업로드 가능 확장자",
-      "extensionsAll": "전체 허용"
+      "extensionsAll": "모든 확장자 허용"
     },
     "section": {
       "files": "파일",
@@ -384,6 +382,7 @@
       "delete": "삭제",
       "preview": "미리보기",
       "retry": "재업로드",
+      "replace": "다른 파일 선택",
       "cancel": "업로드 취소"
     },
     "handle": {
@@ -400,6 +399,8 @@
       "label": "설명",
       "placeholder": "설명을 입력하세요",
       "save": "저장",
+      "apply": "적용",
+      "keptForSave": "입력한 설명은 이 화면에서 저장할 때 함께 저장됩니다.",
       "cancel": "취소",
       "close": "닫기",
       "saveFailed": "설명을 저장하지 못했습니다."
@@ -409,7 +410,8 @@
       "size": "용량",
       "dimension": "크기",
       "close": "닫기",
-      "download": "다운로드"
+      "download": "다운로드",
+      "notShown": "미리보기를 지원하지 않는 형식입니다. 원본 파일을 직접 열어 확인하세요."
     },
     "remove": {
       "title": "파일 삭제",
@@ -418,6 +420,10 @@
       "confirm": "삭제",
       "cancel": "취소",
       "deleting": "삭제 중..."
+    },
+    "held": {
+      "message": "{{fileName}} 파일은 저장하면 삭제됩니다.",
+      "restore": "되돌리기"
     },
     "validation": {
       "title": "업로드할 수 없는 파일",
@@ -456,9 +462,7 @@
       "emptyTitle": "업로드된 이미지가 없습니다",
       "emptyDesc": "이미지를 추가해 주세요",
       "dropTitle": "이미지를 끌어다 놓거나 클릭하여 선택",
-      "dropCta": "이미지 선택",
-      "extensions": "허용 확장자",
-      "extensionsTitle": "업로드 가능 확장자"
+      "dropCta": "이미지 선택"
     },
     "thumb": {
       "reorderInstructions": "스페이스 키로 이미지를 집고, 화살표 키로 옮긴 뒤 스페이스나 엔터 키로 놓습니다. Esc 키를 누르면 취소합니다. 집지 않은 이미지에서 엔터 키를 누르면 그 이미지를 봅니다.",

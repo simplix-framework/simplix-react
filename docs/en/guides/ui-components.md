@@ -436,7 +436,7 @@ Available form field components:
 | `FormFields.SelectField` | `T` (a string type) | `options`, `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
-| `FormFields.RadioGroupField` | `T` (a string type) | `options`, `direction` |
+| `FormFields.RadioGroupField` | `T` (a string type) | `options` (`label`, `value`, `description`, `disabled`), `direction` |
 | `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `dayState`, `locale`, `placeholder` |
 | `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |

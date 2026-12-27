@@ -369,11 +369,10 @@
     "dropzone": {
       "title": "Upload file",
       "cta": "Choose a file",
-      "maxFiles": "Up to {{max}} files",
+      "maxFiles_one": "One file",
+      "maxFiles_other": "Up to {{max}} files",
       "count": "({{current}}/{{max}})",
       "maxSize": "Up to {{size}} each",
-      "extensions": "Allowed types",
-      "extensionsTitle": "Accepted formats",
       "extensionsAll": "All types allowed"
     },
     "section": {
@@ -386,6 +385,7 @@
       "delete": "Delete",
       "preview": "Preview",
       "retry": "Retry upload",
+      "replace": "Choose another file",
       "cancel": "Cancel upload"
     },
     "handle": {
@@ -402,6 +402,8 @@
       "label": "Description",
       "placeholder": "Enter a description",
       "save": "Save",
+      "apply": "Apply",
+      "keptForSave": "The description is saved when you save the form.",
       "cancel": "Cancel",
       "close": "Close",
       "saveFailed": "The description was not saved."
@@ -411,7 +413,8 @@
       "size": "Size",
       "dimension": "Dimensions",
       "close": "Close",
-      "download": "Download"
+      "download": "Download",
+      "notShown": "This file cannot be previewed here. Open the original file to check it."
     },
     "remove": {
       "title": "Delete file",
@@ -420,6 +423,10 @@
       "confirm": "Delete",
       "cancel": "Cancel",
       "deleting": "Deleting..."
+    },
+    "held": {
+      "message": "{{fileName}} will be deleted when you save.",
+      "restore": "Undo"
     },
     "validation": {
       "title": "Files that cannot be uploaded",
@@ -458,9 +465,7 @@
       "emptyTitle": "No images uploaded",
       "emptyDesc": "Add images to get started",
       "dropTitle": "Drag or click to select an image",
-      "dropCta": "Select image",
-      "extensions": "Allowed formats",
-      "extensionsTitle": "Accepted formats"
+      "dropCta": "Select image"
     },
     "thumb": {
       "reorderInstructions": "Press Space to pick an image up, the arrow keys to move it, and Space or Enter to drop it. Press Escape to cancel. Enter on an image that is not picked up shows it.",

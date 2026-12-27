@@ -16,6 +16,7 @@ import {
   sheetOverlayStyle,
   sheetTitleStyle,
 } from "./sheet.style";
+import { keepOpenForToast } from "./press-on-toast";
 
 // Root - pass through
 export const Sheet = DialogPrimitive.Root;
@@ -76,6 +77,7 @@ export const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(
       showCloseButton = true,
       onOpenAutoFocus,
       onCloseAutoFocus,
+      onInteractOutside,
       ...rest
     },
     ref,
@@ -96,6 +98,10 @@ export const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event);
             returnFocus(event);
+          }}
+          onInteractOutside={(event) => {
+            keepOpenForToast(event);
+            onInteractOutside?.(event);
           }}
           className={cn(
             "fixed z-50 flex flex-col",

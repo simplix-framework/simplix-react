@@ -35,6 +35,19 @@ describe("TimezoneField filterFn", () => {
   });
 });
 
+describe("TimezoneField handleSelect", () => {
+  it("keeps the chosen time zone when it is pressed again", () => {
+    const onChange = vi.fn();
+    render(<TimezoneField label="Timezone" value="Asia/Seoul" onChange={onChange} />);
+    fireEvent.click(screen.getByTestId("form-field-timezone").querySelector("[role='combobox']")!);
+    const input = screen.getAllByRole("combobox").find((e) => e.tagName === "INPUT")!;
+    fireEvent.change(input, { target: { value: "Asia/Seoul" } });
+    fireEvent.click(screen.getAllByRole("option")[0]!);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+});
+
 describe("TimezoneField handleClear", () => {
   it("clears via X button click", () => {
     const onChange = vi.fn();

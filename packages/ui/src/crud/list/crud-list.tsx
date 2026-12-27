@@ -65,6 +65,7 @@ import {
   crudListReasonStyle,
   crudListReasonTitleStyle,
   crudListFoldedStyle,
+  crudListFoldedTextStyle,
   crudListRequiredMarkStyle,
   crudListSelectAllRowStyle,
   crudListSelectAllStyle,
@@ -1733,7 +1734,8 @@ function ListTable<T>({
               {content}
               {folded.map((one) => (
                 <div key={columnKey(one)} {...partAttributes(crudListFoldedStyle, {})}>
-                  {one.header} {renderCellContent(one, one.field ? (row.original as Record<string, unknown>)[one.field] : null, row.original, drawing)}
+                  <span {...partAttributes(crudListFoldedTextStyle, {})}>{one.header}</span>{" "}
+                  <div {...partAttributes(crudListFoldedTextStyle, {})}>{renderCellContent(one, one.field ? (row.original as Record<string, unknown>)[one.field] : null, row.original, drawing)}</div>
                 </div>
               ))}
             </>

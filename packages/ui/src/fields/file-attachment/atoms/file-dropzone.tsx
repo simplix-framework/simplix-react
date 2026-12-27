@@ -6,11 +6,10 @@ import { partAttributes, slotAttributes } from '../../../design/slot-style'
 import { useFlatUIComponents } from '../../../provider/ui-provider'
 import { PillDot } from '../../shared/pill-dot'
 import { useDropzoneDrag } from '../../shared/use-dropzone-drag'
+import { takenTypes } from '../taken-types'
 import {
   fileDropzoneBodyStyle,
   fileDropzoneCountStyle,
-  fileDropzoneExtensionsStyle,
-  fileDropzoneExtensionsTitleStyle,
   fileDropzoneIconStyle,
   fileDropzoneMetaStyle,
   fileDropzonePillStyle,
@@ -28,40 +27,19 @@ export interface FileDropzoneProps {
   maxFiles?: number
   maxSizeLabel?: string
   allowedExtensions?: string[]
+  /**
+   * The types the field takes as a reader knows them (`PDF · JPG`), where `allowedExtensions` alone
+   * does not tell them: a field limited by MIME types. An empty text says that a limit stands which
+   * the field cannot name, and the zone then says nothing of types.
+   */
+  types?: string
   onDrop: (files: File[]) => void
 }
 
-interface ExtensionsPillProps {
-  allowedExtensions?: string[]
-}
-
-function ExtensionsPill({ allowedExtensions }: ExtensionsPillProps) {
-  const { t } = useTranslation('simplix/ui')
-  const { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } = useFlatUIComponents()
-
-  const tooltipBody =
-    allowedExtensions && allowedExtensions.length > 0
-      ? allowedExtensions.map((ext) => `.${ext}`).join(', ')
-      : t('file.dropzone.extensionsAll')
-
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="inline-flex cursor-help items-center" {...slotAttributes(fileDropzoneExtensionsStyle, {})}>
-            <FileCheck size={12} aria-hidden="true" />
-            {t('file.dropzone.extensions')}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>
-          <span className="block" {...slotAttributes(fileDropzoneExtensionsTitleStyle, {})}>
-            {t('file.dropzone.extensionsTitle')}
-          </span>
-          {tooltipBody}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
+/** What the zone says of the types it takes; `undefined` where a limit stands that it cannot name. */
+function typesText(types: string | undefined, allowedExtensions: readonly string[] | undefined, all: string): string | undefined {
+  if (types !== undefined) return types || undefined
+  return allowedExtensions?.length ? takenTypes({ allowedExtensions: [...allowedExtensions] }) : all
 }
 
 /**
@@ -75,6 +53,7 @@ function ExtensionsPill({ allowedExtensions }: ExtensionsPillProps) {
  *   maxFiles      - config.maxAttachments
  *   maxSizeLabel  - pre-formatted size string
  *   allowedExtensions - raw extension array (e.g. ["pdf","docx"]), or undefined/empty for all
+ *                   (written out in the zone: what a field takes is read before a file is picked, not on a pointer)
  *   title / cta   - override i18n defaults
  */
 export function FileDropzone({
@@ -87,6 +66,7 @@ export function FileDropzone({
   maxFiles,
   maxSizeLabel,
   allowedExtensions,
+  types,
   onDrop,
 }: FileDropzoneProps) {
   const { t } = useTranslation('simplix/ui')
@@ -95,6 +75,7 @@ export function FileDropzone({
 
   const resolvedTitle = title ?? t('file.dropzone.title')
   const resolvedCta = cta ?? t('file.dropzone.cta')
+  const typeText = typesText(types, allowedExtensions, t('file.dropzone.extensionsAll'))
 
   function handleFiles(files: FileList | null) {
     if (!files || disabled) return
@@ -147,7 +128,7 @@ export function FileDropzone({
           {maxFiles != null && (
             <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
               <Layers size={12} aria-hidden="true" />
-              {t('file.dropzone.maxFiles', { max: maxFiles })}
+              {t('file.dropzone.maxFiles', { max: maxFiles, count: maxFiles })}
               <span {...slotAttributes(fileDropzoneCountStyle, {})}>
                 {t('file.dropzone.count', { current: currentCount, max: maxFiles })}
               </span>
@@ -158,10 +139,15 @@ export function FileDropzone({
             <span className="inline-flex items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
               <HardDrive size={12} aria-hidden="true" />
               {maxSizeLabel}
-              <PillDot />
+              {typeText && <PillDot />}
             </span>
           )}
-          <ExtensionsPill allowedExtensions={allowedExtensions} />
+          {typeText && (
+            <span className="inline-flex min-w-0 items-center" {...slotAttributes(fileDropzonePillStyle, {})}>
+              <FileCheck size={12} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0">{typeText}</span>
+            </span>
+          )}
         </div>
       </div>
 

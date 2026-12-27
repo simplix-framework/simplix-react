@@ -2,7 +2,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { takenTypes, useFileAttachment } from "../../fields/file-attachment/use-file-attachment";
+import { takenTypes } from "../../fields/file-attachment/taken-types";
+import { useFileAttachment } from "../../fields/file-attachment/use-file-attachment";
 import type { FileFieldApi } from "../../fields/file-attachment/types";
 
 const RECORD = { attachmentId: "att-1", originalName: "intro.mp4", fileSize: 5, mimeType: "video/mp4" };

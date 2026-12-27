@@ -82,9 +82,9 @@ export function CurrencyField({
     [options],
   );
 
+  // A press on the chosen row confirms it: the button beside the value is what empties the field.
   function handleSelect(code: string) {
-    const next = value === code ? "" : code;
-    onChange(next, options.find((o) => o.code === next));
+    if (code !== value) onChange(code, options.find((o) => o.code === code));
     setOpen(false);
   }
 

@@ -57,6 +57,12 @@ describe("a column a narrow list states inside another", () => {
     expect(drawnAt(400, { foldsInto: () => "sent" }).folded).toEqual(["Expires 18:00"]);
   });
 
+  it("draws the label and the value as two parts, so the value takes the next line whole and is not cut", () => {
+    drawnAt(400);
+    const parts = [...document.querySelectorAll("[data-part=crud-list-folded] > [data-part=crud-list-folded-text]")];
+    expect(parts.map((part) => part.textContent)).toEqual(["Expires", "18:00"]);
+  });
+
   it("leaves the narrow list whole where it names no column to stand in", () => {
     expect(drawnAt(400, {})).toEqual({ heads: ["Name", "Sent"], cells: ["Alice", "09:00"], folded: [] });
   });

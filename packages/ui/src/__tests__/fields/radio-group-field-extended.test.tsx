@@ -28,6 +28,18 @@ describe("RadioGroupField (extended coverage)", () => {
     expect(onChange).toHaveBeenCalledWith("pro");
   });
 
+  it("draws a closed option and does not choose it", () => {
+    const onChange = vi.fn();
+    render(<RadioGroupField label="Plan" value="free" onChange={onChange} options={options.map((option) => ({ ...option, disabled: option.value === "pro" }))} description="Pro opens once a card is registered." />);
+    const pro = screen.getByRole<HTMLButtonElement>("radio", { name: "Pro" });
+    expect(pro.disabled).toBe(true);
+    fireEvent.click(pro);
+    fireEvent.click(screen.getByText("Pro"));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Enterprise" }));
+    expect(onChange).toHaveBeenCalledWith("enterprise");
+  });
+
   it("breaks a row of options where the width ends", () => {
     render(<RadioGroupField label="Plan" value="free" onChange={vi.fn()} options={options} direction="row" />);
     expect(screen.getByRole("radiogroup").classList.contains("flex-wrap")).toBe(true);

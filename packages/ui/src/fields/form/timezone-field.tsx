@@ -74,8 +74,9 @@ export function TimezoneField({
     [allOptions],
   );
 
+  // A press on the chosen row confirms it: the button beside the value is what empties the field.
   function handleSelect(tz: string) {
-    onChange(value === tz ? "" : tz);
+    if (tz !== value) onChange(tz);
     setOpen(false);
   }
 

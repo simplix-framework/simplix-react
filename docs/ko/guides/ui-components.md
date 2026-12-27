@@ -392,7 +392,7 @@ import { Button } from "@simplix-react/ui";
 | `FormFields.SelectField` | `T`(문자열 타입) | `options`, `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
-| `FormFields.RadioGroupField` | `T`(문자열 타입) | `options`, `direction` |
+| `FormFields.RadioGroupField` | `T`(문자열 타입) | `options`(`label`, `value`, `description`, `disabled`), `direction` |
 | `FormFields.DateField` | 입력 `Date \| string \| number \| null`, 출력 `Date \| null` | `minDate`, `maxDate`, `dayState`, `locale`, `placeholder` |
 | `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |

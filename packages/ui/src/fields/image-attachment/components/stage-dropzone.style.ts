@@ -80,38 +80,6 @@ export const stageDropzoneCountStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The allowed extensions constraint that opens a tooltip. */
-export const stageDropzoneExtensionsStyle = defineSlotStyle({
-  slot: "stage-dropzone-extensions",
-  base: "gap-[5px] rounded-sm px-[2px] mx-[-2px] transition-colors hover:text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:text-secondary-foreground focus-visible:bg-muted",
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The extensions tooltip. */
-export const stageDropzoneTooltipStyle = defineSlotStyle({
-  slot: "stage-dropzone-tooltip",
-  base: "bg-foreground text-white text-(length:--fs-badge) leading-[1.5] py-[7px] px-[11px] rounded text-left font-medium tracking-[.01em] opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-focus-within:opacity-100",
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The tooltip title. */
-export const stageDropzoneTooltipTitleStyle = defineSlotStyle({
-  slot: "stage-dropzone-tooltip-title",
-  base: "font-semibold text-white mb-[3px] text-(length:--fs-xs) leading-(--lh-xs) opacity-75 tracking-[.04em] uppercase",
-  variants: {},
-  defaultVariants: {},
-});
-
-/** The tooltip arrow. */
-export const stageDropzoneTooltipArrowStyle = defineSlotStyle({
-  slot: "stage-dropzone-tooltip-arrow",
-  base: "ml-[-5px] bg-foreground rounded-sm",
-  variants: {},
-  defaultVariants: {},
-});
-
 /** The call to action button. */
 export const stageDropzoneCtaStyle = defineSlotStyle({
   slot: "stage-dropzone-cta",

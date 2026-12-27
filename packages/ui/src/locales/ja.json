@@ -370,9 +370,7 @@
       "maxFiles": "最大{{max}}個",
       "count": "({{current}}/{{max}})",
       "maxSize": "1件 {{size}}まで",
-      "extensions": "許可拡張子",
-      "extensionsTitle": "アップロード可能な形式",
-      "extensionsAll": "すべて許可"
+      "extensionsAll": "すべての拡張子を許可"
     },
     "section": {
       "files": "ファイル",
@@ -384,6 +382,7 @@
       "delete": "削除",
       "preview": "プレビュー",
       "retry": "再アップロード",
+      "replace": "別のファイルを選択",
       "cancel": "アップロードをキャンセル"
     },
     "handle": {
@@ -400,6 +399,8 @@
       "label": "説明",
       "placeholder": "説明を入力してください",
       "save": "保存",
+      "apply": "適用",
+      "keptForSave": "入力した説明は、この画面で保存するときに一緒に保存されます。",
       "cancel": "キャンセル",
       "close": "閉じる",
       "saveFailed": "説明を保存できませんでした。"
@@ -409,7 +410,8 @@
       "size": "容量",
       "dimension": "サイズ",
       "close": "閉じる",
-      "download": "ダウンロード"
+      "download": "ダウンロード",
+      "notShown": "プレビューに対応していない形式です。元のファイルを開いて確認してください。"
     },
     "remove": {
       "title": "ファイル削除",
@@ -418,6 +420,10 @@
       "confirm": "削除",
       "cancel": "キャンセル",
       "deleting": "削除中..."
+    },
+    "held": {
+      "message": "{{fileName}}は保存すると削除されます。",
+      "restore": "元に戻す"
     },
     "validation": {
       "title": "アップロードできないファイル",
@@ -456,9 +462,7 @@
       "emptyTitle": "画像がアップロードされていません",
       "emptyDesc": "画像を追加してください",
       "dropTitle": "画像をドラッグまたはクリックして選択",
-      "dropCta": "画像を選択",
-      "extensions": "許可拡張子",
-      "extensionsTitle": "アップロード可能な形式"
+      "dropCta": "画像を選択"
     },
     "thumb": {
       "reorderInstructions": "スペースキーで画像をつかみ、矢印キーで移動して、スペースキーまたはEnterキーで置きます。Escキーでキャンセルします。つかんでいない画像でEnterキーを押すと、その画像を表示します。",

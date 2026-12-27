@@ -84,11 +84,23 @@ export const crudListRequiredMarkStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The value of a column a narrow list has no room for, under the value of the column that takes it in. */
+/**
+ * The value of a column a narrow list has no room for, under the value of the column that takes it in. The value
+ * takes the next line whole where the label leaves it no room, and only one wider than the cell is broken.
+ */
 export const crudListFoldedStyle = defineSlotStyle({
   slot: "crud-list-folded",
   as: "part",
   base: "mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The label or the value of a folded column. A table cell keeps its text on one line, and this one does not. */
+export const crudListFoldedTextStyle = defineSlotStyle({
+  slot: "crud-list-folded-text",
+  as: "part",
+  base: "min-w-0 max-w-full whitespace-normal break-words",
   variants: {},
   defaultVariants: {},
 });

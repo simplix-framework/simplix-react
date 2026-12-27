@@ -31,6 +31,7 @@ import {
   dialogOverlayStyle,
   dialogTitleStyle,
 } from "./dialog.style";
+import { keepOpenForToast } from "./press-on-toast";
 
 /**
  * What the bands of a banded dialog share: which bands exist, and which edges of the body hide
@@ -169,7 +170,7 @@ const CORNER_BUTTON_CLASS =
   "disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", fillPhone = true, style, onOpenAutoFocus, onCloseAutoFocus, ...rest }, ref) => {
+  ({ className, children, showCloseButton = true, maximizable = false, flush = false, frame = "auto", fillPhone = true, style, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, ...rest }, ref) => {
     const [maximized, setMaximized] = useState(false);
     // Radix hands the focus back to its Trigger only, so a dialog opened from state (no Trigger)
     // would leave it on the body, and so would one whose opener is gone when it closes.
@@ -217,6 +218,10 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
             onCloseAutoFocus={(event) => {
               onCloseAutoFocus?.(event);
               returnFocus(event);
+            }}
+            onInteractOutside={(event) => {
+              keepOpenForToast(event);
+              onInteractOutside?.(event);
             }}
             {...slotAttributes(dialogContentStyle, { flush, banded: column, bodiless: bands.banded && bands.middle.length === 0 && bands.foot.length > 0 })}
           >

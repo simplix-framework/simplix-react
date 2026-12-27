@@ -12,10 +12,14 @@ import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
 import { useAttachmentDownload } from '../file-attachment/use-attachment-download'
 import { FileDropzone } from '../file-attachment/atoms/file-dropzone'
 import { FileSection } from '../file-attachment/components/file-section'
+import { HeldRemovals } from '../file-attachment/components/held-removals'
+import { useReplacePick } from '../file-attachment/use-replace-pick'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
+import { PickedFileViewer } from '../file-attachment/components/picked-file-viewer'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
 import { descriptionLanguageOf } from '../file-attachment/description-language'
+import { takenTypes } from '../file-attachment/taken-types'
 import { DEFAULT_MAX_FILES, resolveMaxFileSize } from '../file-attachment/types'
 import { useResolvedFileFieldConfig } from '../../config/file-policy-context'
 import { formatBytes } from '../../utils/format-bytes'
@@ -39,8 +43,8 @@ function acceptOf(extensions: readonly string[] | undefined, mimeTypes: readonly
  * FileField — general-purpose file attachment form field.
  *
  * Wraps FieldWrapper (layout default top, DEC-4 inline body div).
- * Hook wired to dropzone, two file sections (files / images), and 4 dialogs
- * (preview, description edit, delete confirm, validation errors).
+ * Hook wired to dropzone, two file sections (files / images), and 5 dialogs (preview of an image,
+ * preview of a PDF or a video picked in this edit, description edit, delete confirm, validation errors).
  *
  * §J: validationErrors are shown in a Dialog popup, not inline.
  *     FieldWrapper.error carries only the externally-injected error prop.
@@ -85,6 +89,10 @@ export function FileField({
     failedCount,
     addFiles,
     removeItem,
+    replaceFile,
+    heldRemovals,
+    canRestore,
+    restoreItem,
     retryUpload,
     reorderItems,
     updateDescription,
@@ -143,6 +151,8 @@ export function FileField({
 
   // Dialog state for preview / edit / delete
   const [previewTarget, setPreviewTarget] = useState<FileAttachmentItem | null>(null)
+  // Kept as the file and not as its row, which changes under the open viewer when the upload ends.
+  const [pickedTarget, setPickedTarget] = useState<File | null>(null)
   const [editTarget, setEditTarget] = useState<FileAttachmentItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FileAttachmentItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -172,11 +182,14 @@ export function FileField({
   // A field that holds one file draws that file where the dropzone stood, at the same height, so
   // the field is as tall empty, uploading and filled; the next file is picked once this one is deleted.
   const single = maxFiles === 1
+  const accept = acceptOf(config?.allowedExtensions, config?.allowedMimeTypes)
+  const replace = useReplacePick(accept, (localId, file) => void replaceFile(localId, file))
 
-  // A stored file of a field that defers deletion to the save is only dropped from the value, so
-  // the "deleted immediately" confirmation would be false and is skipped.
+  // Only a deletion that happens now is asked about. A stored file of a field that defers deletion to
+  // the save is dropped from the value, which HeldRemovals says with the way back; a file that could
+  // not be uploaded is nowhere but in this row, so nothing is lost with it.
   function requestDelete(item: FileAttachmentItem) {
-    if (config?.deleteOnSave === true && !item.file) {
+    if (item.status === 'error' || (config?.deleteOnSave === true && !item.file)) {
       void removeItem(item.localId)
       return
     }
@@ -247,7 +260,8 @@ export function FileField({
             currentCount={currentCount}
             maxFiles={maxFiles}
             allowedExtensions={config?.allowedExtensions}
-            accept={acceptOf(config?.allowedExtensions, config?.allowedMimeTypes)}
+            types={accept === undefined ? undefined : takenTypes(config ?? {})}
+            accept={accept}
             maxSizeLabel={maxSizeLabel}
           />
         )}
@@ -267,7 +281,9 @@ export function FileField({
             const item = fileItems.find((i) => i.localId === localId)
             if (item) setEditTarget(item)
           }}
+          onPreview={(localId) => setPickedTarget(fileItems.find((i) => i.localId === localId)?.file ?? null)}
           onRetry={retryUpload}
+          onReplace={replace.open}
           onCancel={removeItem}
           fetchBlobUrl={api.fetchBlobUrl}
           fetchDownloadUrl={api.fetchDownloadUrl}
@@ -293,11 +309,15 @@ export function FileField({
             if (item) setPreviewTarget(item)
           }}
           onRetry={retryUpload}
+          onReplace={replace.open}
           onCancel={removeItem}
           onSetRepresentative={setRepresentative}
           fetchBlobUrl={api.fetchBlobUrl}
           fetchDownloadUrl={api.fetchDownloadUrl}
         />
+
+        <HeldRemovals items={heldRemovals} canRestore={canRestore} disabled={disabled} onRestore={restoreItem} />
+        {replace.input}
 
         {/* Image preview modal */}
         <ImageViewerModal
@@ -335,6 +355,8 @@ export function FileField({
           }
         />
 
+        <PickedFileViewer file={pickedTarget} onClose={() => setPickedTarget(null)} />
+
         {/* Description edit dialog */}
         <DescriptionEditDialog
           open={!!editTarget}
@@ -342,6 +364,7 @@ export function FileField({
           onSave={async (dto) => {
             if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
+          keptForSave={config?.deleteOnSave === true}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}

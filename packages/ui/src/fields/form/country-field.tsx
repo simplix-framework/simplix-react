@@ -74,8 +74,9 @@ export function CountryField({
     [options],
   );
 
+  // A press on the chosen row confirms it: the button beside the value is what empties the field.
   function handleSelect(code: string) {
-    onChange(value === code ? "" : code);
+    if (code !== value) onChange(code);
     setOpen(false);
   }
 

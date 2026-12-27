@@ -18,8 +18,8 @@ export interface RadioGroupFieldProps<T extends string = string>
   value: T;
   /** Called when the selection changes. */
   onChange: (value: T) => void;
-  /** Available radio options with label, value, and optional description. */
-  options: Array<{ label: string; value: T; description?: string }>;
+  /** The options: label, value and optional description. A `disabled` one is drawn and cannot be chosen; the field's `description` says why. */
+  options: Array<{ label: string; value: T; description?: string; disabled?: boolean }>;
   /** Layout direction for the radio items. Defaults to `"column"`. */
   direction?: "column" | "row";
 }
@@ -87,10 +87,10 @@ export function RadioGroupField<T extends string = string>({
           {options.map((opt) => (
             <label
               key={opt.value}
-              className="flex items-center cursor-pointer"
+              className={`flex items-center ${opt.disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer"}`}
               {...slotAttributes(radioGroupFieldOptionStyle, {})}
             >
-              <RadioGroupItem value={opt.value} />
+              <RadioGroupItem value={opt.value} disabled={opt.disabled} />
               <span {...slotAttributes(radioGroupFieldLabelStyle, {})}>
                 {opt.label}
                 {opt.description && (

@@ -51,7 +51,7 @@ async function typeAndSave(dialog: HTMLElement, text: string) {
     fireEvent.change(input(dialog), { target: { value: text } });
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "file.description.save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^file\.description\.(save|apply)$/ }));
   });
 }
 
@@ -103,6 +103,9 @@ describe.each<Kind>(["file", "image"])("%s field description", (kind) => {
     const updateDescription = vi.fn<NonNullable<FileFieldApi["updateDescription"]>>();
     const { record, onChange } = setup(kind, updateDescription, { selectedLanguage: "ko", deleteOnSave: true });
     const dialog = await openDialog();
+    // The button applies the text and the dialog says when it is stored: 「저장」 read as stored already.
+    expect(screen.queryByRole("button", { name: "file.description.save" })).toBeNull();
+    expect(dialog.querySelector('[data-slot="dialog-description"]:not(.sr-only)')?.textContent).toBe("file.description.keptForSave");
 
     await typeAndSave(dialog, "안내 영상");
 
@@ -172,7 +175,7 @@ describe("the description dialog while the form's language changes", () => {
       fireEvent.change(input(dialog), { target: { value: "案内書" } });
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "file.description.save" }));
+      fireEvent.click(screen.getByRole("button", { name: "file.description.apply" }));
     });
 
     expect(onChange).toHaveBeenLastCalledWith([{ ...record, descriptionI18n: { en: "Guide", ja: "案内書" } }]);

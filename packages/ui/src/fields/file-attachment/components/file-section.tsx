@@ -18,6 +18,7 @@ import { FileListItem } from './file-list-item'
 import { FileTypeIcon } from '../atoms/file-type-icon'
 import { FileThumbnail } from '../atoms/file-thumbnail'
 import { FileActionButton } from './file-action-button'
+import { pickedFileKind } from './picked-file-viewer'
 import { useResolvedImageSrc } from '../use-resolved-image-src'
 import { useAttachmentDownload } from '../use-attachment-download'
 import { shownDescription } from '../description-language'
@@ -44,6 +45,7 @@ interface SortableFileListItemProps {
   onEdit: (localId: string) => void
   onPreview?: (localId: string) => void
   onRetry: (localId: string) => void
+  onReplace?: (localId: string) => void
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
@@ -61,6 +63,7 @@ function SortableFileListItem({
   onEdit,
   onPreview,
   onRetry,
+  onReplace,
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
@@ -134,24 +137,35 @@ function SortableFileListItem({
   // Per-state action buttons (brief §E):
   // - uploading/pending: cancel only (no delete, no size)
   // - completed + file: download, edit, delete
+  // - a PDF or a video picked in this edit: preview from the reader's own copy, whatever became of the
+  //   upload, and no download of what the reader already has
   // - completed + image: preview, edit, delete (no download)
-  // - error: retry, delete
+  // - error: retry, delete; a file the server refused is offered another one in the retry's place,
+  //   since the same file is refused again
+  const previewsPicked = type === 'file' && onPreview !== undefined && pickedFileKind(item.file) !== undefined
   const actions = (
     <>
+      {previewsPicked && (
+        <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
+      )}
       {isInProgress && (
         <FileActionButton kind="cancel" onClick={() => onCancel(item.localId)} />
       )}
       {item.status === 'completed' && type === 'image' && onPreview && (
         <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
-      {item.status === 'completed' && type === 'file' && (
+      {item.status === 'completed' && type === 'file' && !previewsPicked && (
         <FileActionButton kind="download" onClick={() => download(item)} />
       )}
       {item.status === 'completed' && (
         <FileActionButton kind="edit" onClick={() => onEdit(item.localId)} />
       )}
       {item.status === 'error' && (
-        <FileActionButton kind="retry" onClick={() => onRetry(item.localId)} />
+        item.refused && onReplace ? (
+          <FileActionButton kind="replace" onClick={() => onReplace(item.localId)} />
+        ) : (
+          <FileActionButton kind="retry" onClick={() => onRetry(item.localId)} />
+        )
       )}
       {/* delete shown for completed and error only - NOT for uploading/pending (brief §E) */}
       {!isInProgress && (
@@ -203,8 +217,11 @@ export interface FileSectionProps {
   onReorder: (fromIndex: number, toIndex: number) => void
   onDelete: (localId: string) => void
   onEdit: (localId: string) => void
+  /** Shows an image, or a PDF or a video picked in this edit (its item still holds the `File`). */
   onPreview?: (localId: string) => void
   onRetry: (localId: string) => void
+  /** Offers another file in the place of one the server refused; without it such a row offers the retry. */
+  onReplace?: (localId: string) => void
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
@@ -237,6 +254,7 @@ export function FileSection({
   onEdit,
   onPreview,
   onRetry,
+  onReplace,
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
@@ -301,6 +319,7 @@ export function FileSection({
                 onEdit={onEdit}
                 onPreview={onPreview}
                 onRetry={onRetry}
+                onReplace={onReplace}
                 onCancel={onCancel}
                 onSetRepresentative={onSetRepresentative}
                 fetchBlobUrl={fetchBlobUrl}

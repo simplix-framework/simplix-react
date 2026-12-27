@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { serverMessage } from '@simplix-react/api'
+import { getHttpStatus, serverMessage } from '@simplix-react/api'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { formatBytes } from '../../utils/format-bytes'
 import { generateLocalId } from '../../utils/local-id'
@@ -7,6 +7,7 @@ import {
   DEFAULT_MAX_FILES,
   resolveMaxFileSize,
 } from './types'
+import { takenTypes } from './taken-types'
 import type {
   AttachmentDescriptionUpdate,
   AttachmentOrderUpdate,
@@ -36,6 +37,15 @@ function handleApiError(error: unknown, onAuthError?: (e: unknown) => void): voi
     return
   }
   throw error
+}
+
+/** The statuses by which a server says that it does not take the file it was sent. */
+const FILE_REFUSED_STATUSES = new Set([400, 413, 415, 422])
+
+/** Whether a failed upload is an answer about the file itself, which the same file gets again. */
+function isFileRefused(error: unknown): boolean {
+  const status = getHttpStatus(error)
+  return status !== null && FILE_REFUSED_STATUSES.has(status)
 }
 
 /** Image classification used for preview creation and section sorting (UD-8). */
@@ -81,14 +91,6 @@ function validateFile(
   return null
 }
 
-/** The types a field takes, by the endings a reader knows (`PDF · JPG`); empty where it names none. */
-export function takenTypes(config: FileFieldConfig): string {
-  const names = config.allowedExtensions?.length
-    ? config.allowedExtensions
-    : (config.allowedMimeTypes ?? []).filter((mime) => !mime.endsWith('/*')).map((mime) => mime.split('/').pop() ?? mime)
-  return [...new Set(names.map((name) => name.toUpperCase().replace(/^JPEG$/, 'JPG')))].join(' · ')
-}
-
 // ── Hook interface ─────────────────────────────────────────────────────────────
 
 export interface UseFileAttachmentOptions {
@@ -129,6 +131,8 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
     })),
   )
   const [validationErrors, setValidationErrors] = useState<string[]>([])
+  // The stored files a field with deleteOnSave dropped, each with the place it stood in.
+  const [held, setHeld] = useState<{ item: FileAttachmentItem; index: number }[]>([])
 
   // In-flight upload abort controllers, keyed by item localId. Aborting on remove/cancel
   // stops the HTTP request so no ACTIVE orphan is created — the backend treats the
@@ -140,6 +144,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
   const isUploading = useMemo(() => items.some((i) => i.status === 'uploading'), [items])
   const completedCount = useMemo(() => items.filter((i) => i.status === 'completed').length, [items])
   const failedCount = useMemo(() => items.filter((i) => i.status === 'error').length, [items])
+  const heldRemovals = useMemo(() => held.map((one) => one.item), [held])
 
   // ── Effects ────────────────────────────────────────────────────────────────
 
@@ -165,13 +170,15 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
 
   // ── Method 2: addFiles (matilo :318-398) ──────────────────────────────────
 
-  const addFiles = useCallback(
-    async (files: File[]): Promise<void> => {
+  // `replacing` is the row a new file takes the place of; it counts for nothing against the limit.
+  const takeFiles = useCallback(
+    async (files: File[], replacing?: FileAttachmentItem): Promise<void> => {
+      const standing = items.length - (replacing ? 1 : 0)
       // All-or-nothing on count: if the whole batch would exceed the limit, reject it
       // entirely (upload nothing) so the user re-selects fewer files (no partial fill).
       const maxAttachments =
         typeof config.maxAttachments === 'number' ? config.maxAttachments : DEFAULT_MAX_FILES
-      if (items.length + files.length > maxAttachments) {
+      if (standing + files.length > maxAttachments) {
         setValidationErrors([t('file.validation.maxAttachments', { max: maxAttachments })])
         return
       }
@@ -184,7 +191,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       // Running total: all current items (any status) + files accepted so far in this batch.
       let acceptedInBatch = 0
       for (const file of files) {
-        const currentCount = items.length + acceptedInBatch
+        const currentCount = standing + acceptedInBatch
         const err = validateFile(file, config, currentCount)
         if (err) {
           const maxSize = resolveMaxFileSize(config)
@@ -215,8 +222,9 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         const controller = new AbortController()
         uploadControllers.current.set(localId, controller)
 
+        if (replacing?.preview) URL.revokeObjectURL(replacing.preview)
         setItems((prev) => [
-          ...prev,
+          ...prev.filter((i) => i.localId !== replacing?.localId),
           { localId, file, preview, progress: 0, status: 'pending' as AttachmentStatus },
         ])
         setItems((prev) =>
@@ -252,7 +260,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
             setItems((prev) =>
               prev.map((i) =>
                 i.localId === localId
-                  ? { ...i, progress: 0, status: 'error' as AttachmentStatus, error: message }
+                  ? { ...i, progress: 0, status: 'error' as AttachmentStatus, error: message, refused: isFileRefused(error) }
                   : i,
               ),
             )
@@ -266,6 +274,16 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       setValidationErrors([...new Set(errors)])
     },
     [api, config, items, onAuthError, t],
+  )
+
+  const addFiles = useCallback((files: File[]) => takeFiles(files), [takeFiles])
+
+  const replaceFile = useCallback(
+    async (localId: string, file: File): Promise<void> => {
+      const item = items.find((i) => i.localId === localId)
+      if (item?.status === 'error') await takeFiles([file], item)
+    },
+    [items, takeFiles],
   )
 
   // ── Method 3: removeItem (matilo :403-436) ────────────────────────────────
@@ -288,6 +306,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       // With deleteOnSave a stored item (no uploaded File) is only dropped from the value;
       // the server removes it when the record is saved.
       const deferred = config.deleteOnSave === true && !item?.file
+      if (deferred && item) setHeld((prev) => [...prev, { item, index: items.indexOf(item) }])
       if (!deferred && item?.attachment?.attachmentId) {
         try {
           await api.delete(item.attachment.attachmentId)
@@ -300,6 +319,19 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
     [api, config.deleteOnSave, items, onAuthError],
   )
 
+  const canRestore =
+    items.length < (typeof config.maxAttachments === 'number' ? config.maxAttachments : DEFAULT_MAX_FILES)
+
+  const restoreItem = useCallback(
+    (localId: string): void => {
+      const back = held.find((one) => one.item.localId === localId)
+      if (!back || !canRestore) return
+      setHeld((prev) => prev.filter((one) => one.item.localId !== localId))
+      setItems((prev) => [...prev.slice(0, back.index), back.item, ...prev.slice(back.index)])
+    },
+    [canRestore, held],
+  )
+
   // ── Method 4: retryUpload (matilo :546-588) ───────────────────────────────
 
   const retryUpload = useCallback(
@@ -310,7 +342,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
       setItems((prev) =>
         prev.map((i) =>
           i.localId === localId
-            ? { ...i, status: 'uploading' as AttachmentStatus, progress: 0, error: undefined }
+            ? { ...i, status: 'uploading' as AttachmentStatus, progress: 0, error: undefined, refused: undefined }
             : i,
         ),
       )
@@ -330,7 +362,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         setItems((prev) =>
           prev.map((i) =>
             i.localId === localId
-              ? { ...i, progress: 0, status: 'error' as AttachmentStatus, error: message }
+              ? { ...i, progress: 0, status: 'error' as AttachmentStatus, error: message, refused: isFileRefused(error) }
               : i,
           ),
         )
@@ -430,9 +462,11 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         await api.setRepresentative(target.attachment.attachmentId, !willUnset)
         // ★ UD-2 re-sync: rebuild items from authoritative server list (set + unset).
         // Prevents representative-duplication regression (R2-1).
+        // A file taken out until the save still stands in that list and stays out of the field.
+        const out = new Set(held.map((one) => one.item.attachment?.attachmentId))
         const refreshed = await api.list()
         setItems(
-          refreshed.map((attachment) => ({
+          refreshed.filter((attachment) => !out.has(attachment.attachmentId)).map((attachment) => ({
             localId: attachment.attachmentId ?? generateLocalId(),
             attachment,
             progress: 100,
@@ -443,7 +477,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
         handleApiError(error, onAuthError)
       }
     },
-    [api, items, onAuthError],
+    [api, held, items, onAuthError],
   )
 
   // ── Method 8: getImageItems (matilo :593-602) — UD-8 ────────────────────
@@ -472,6 +506,10 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
     validationErrors,
     addFiles,
     removeItem,
+    replaceFile,
+    heldRemovals,
+    canRestore,
+    restoreItem,
     retryUpload,
     reorderItems,
     updateDescription,

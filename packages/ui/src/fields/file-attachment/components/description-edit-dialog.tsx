@@ -22,6 +22,11 @@ export interface DescriptionEditDialogProps {
    * open with the text typed and says why, in the server's sentence when the error carries one.
    */
   onSave: (i18n: Record<string, string>) => Promise<void>
+  /**
+   * The description is kept in the field and stored by the form's save (`deleteOnSave`): the button
+   * then applies it, and the dialog says when it is stored.
+   */
+  keptForSave?: boolean
   fileName?: string
   initialValue?: Record<string, string>
   languages: LocaleConfig[]
@@ -45,6 +50,7 @@ export function DescriptionEditDialog({
   open,
   onClose,
   onSave,
+  keptForSave = false,
   fileName,
   initialValue,
   languages,
@@ -128,8 +134,8 @@ export function DescriptionEditDialog({
               <X size={16} aria-hidden="true" />
             </Button>
           </div>
-          <DialogDescription className="sr-only">
-            {t('file.description.placeholder')}
+          <DialogDescription className={keptForSave ? undefined : 'sr-only'}>
+            {t(keptForSave ? 'file.description.keptForSave' : 'file.description.placeholder')}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,7 +156,7 @@ export function DescriptionEditDialog({
 
         <DialogFooter>
           <ActionBar
-            confirm={{ label: t('file.description.save'), onClick: () => void handleSave(), loading: saving }}
+            confirm={{ label: t(keptForSave ? 'file.description.apply' : 'file.description.save'), onClick: () => void handleSave(), loading: saving }}
             exit={{ label: t('file.description.cancel'), onClick: onClose }}
           />
         </DialogFooter>
