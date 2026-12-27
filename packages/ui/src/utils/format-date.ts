@@ -9,4 +9,5 @@ export {
   formatDateTime,
   formatRelativeTime,
   formatDateRange,
+  joinRange,
 } from "@simplix-react/headless";

@@ -738,7 +738,7 @@ export {
   startOfYear,
   subDays,
 } from "./utils/date-math";
-export { formatDateShort, formatDateMedium, formatDateTime, formatRelativeTime, formatDateRange, toLocalDateString } from "./utils/format-date";
+export { formatDateShort, formatDateMedium, formatDateTime, formatRelativeTime, formatDateRange, joinRange, toLocalDateString } from "./utils/format-date";
 export { asPlainDate, parseDate } from "./utils/parse-date";
 export type { DateLike } from "./utils/parse-date";
 export {

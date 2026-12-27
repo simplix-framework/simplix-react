@@ -47,6 +47,7 @@ export {
   formatDateTime,
   formatRelativeTime,
   formatDateRange,
+  joinRange,
 } from "./format-date";
 
 // ── Date math ──

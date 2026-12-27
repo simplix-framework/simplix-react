@@ -2,6 +2,7 @@
 // boundary/label/now computation, and the ApexCharts options builder. No React.
 
 import { hideGridRect, toHex6 } from "../../charts/apexcharts/use-chart-theme";
+import { joinRange } from "../../../utils/format-date";
 import { decodeInstant, serializeInstant } from "../../../utils/rfc3339-date";
 import { heatmapColors, type HeatmapColorTheme } from "./themes";
 import { BOUNDARY_CLIP, CUSTOM_PRESET_KEY, type TimeRange, type WindowPreset } from "./types";
@@ -143,7 +144,7 @@ export function formatRangeDisplay(
   const timeOpts = hourOptions(hour12, timeZone);
 
   if (sameDay) {
-    return `${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleTimeString(loc, timeOpts)}`;
+    return joinRange(`${from.toLocaleDateString(loc, dateOpts)} ${from.toLocaleTimeString(loc, timeOpts)}`, to.toLocaleTimeString(loc, timeOpts), loc);
   }
   // Within one year the end leaves the year out: the start already says it, and the narrow bar
   // has room for the range only once the repeat is gone.
@@ -152,7 +153,7 @@ export function formatRangeDisplay(
   const sameYear = yearOf(from) === yearOf(to);
   const endDateOpts = sameYear ? monthDayOpts : dateOpts;
   const startDateOpts = omitCurrentYear && sameYear && yearOf(from) === yearOf(new Date()) ? monthDayOpts : dateOpts;
-  return `${from.toLocaleDateString(loc, startDateOpts)} ${from.toLocaleTimeString(loc, timeOpts)} – ${to.toLocaleDateString(loc, endDateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`;
+  return joinRange(`${from.toLocaleDateString(loc, startDateOpts)} ${from.toLocaleTimeString(loc, timeOpts)}`, `${to.toLocaleDateString(loc, endDateOpts)} ${to.toLocaleTimeString(loc, timeOpts)}`, loc);
 }
 
 /**

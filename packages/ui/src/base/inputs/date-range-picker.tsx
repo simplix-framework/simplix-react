@@ -49,6 +49,7 @@ import {
   generateYears,
   getMonthNames,
   isYearFirstLocale,
+  joinRange,
   toBcp47,
 } from "../../utils/format-date";
 
@@ -260,10 +261,10 @@ export function DateRangePicker({
     if (!value.from) return null;
     if (value.from && value.to) {
       return numberOfMonths === 2
-        ? `${formatDateMedium(value.from, bcp47)} – ${formatDateMedium(value.to, bcp47)}`
+        ? joinRange(formatDateMedium(value.from, bcp47), formatDateMedium(value.to, bcp47), bcp47)
         : formatDateMedium(value.from, bcp47);
     }
-    return `${formatDateMedium(value.from, bcp47)} – ...`;
+    return joinRange(formatDateMedium(value.from, bcp47), "", bcp47);
   }, [value, bcp47, numberOfMonths]);
 
   // Inclusive number of days in the pending (draft) range

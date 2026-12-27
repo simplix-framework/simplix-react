@@ -80,6 +80,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **headless, ui**: a range is joined by the mark of the reader's language (`~` in Korean, a wave dash in Japanese, an en dash in any other) through the new `joinRange`; the date filters, the range picker and the time range selector wrote an en dash in every language and three dots for an open end.
 - The lead of an `ActionBar` that draws nothing keeps no distance before the first button.
 - `toastHoldProps(id)` of `@simplix-react/headless` and `@simplix-react/ui`: a toast stays while the pointer or the focus is on it, and one with an action at least 10 seconds.
 - The placeholder of an empty rich text editor is drawn in the muted ink at its full strength, as every other field's is. The editor library writes a third of the opacity on it inline, which read at 2.1:1 on white.

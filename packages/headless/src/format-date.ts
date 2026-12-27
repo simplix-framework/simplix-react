@@ -155,6 +155,26 @@ export function formatRelativeTime(date: Date, locale?: string): string {
 }
 
 /**
+ * The two ends of a range on one line, joined as the reader's language joins them: "~" in Korean,
+ * a wave dash in Japanese, an en dash in any other. A range open at one end keeps the mark there.
+ *
+ * @param from - The first value as the reader reads it, or empty.
+ * @param to - The last one, or empty.
+ * @param locale - The reader's locale, short or BCP 47.
+ *
+ * @example
+ * ```ts
+ * joinRange("3월 3일", "3월 27일", "ko"); // "3월 3일 ~ 3월 27일"
+ * joinRange("Mar 3", "", "en-US"); // "Mar 3 –"
+ * ```
+ */
+export function joinRange(from: string, to: string, locale?: string): string {
+  const language = (locale ?? "").toLowerCase().split("-")[0];
+  const mark = language === "ko" ? "~" : language === "ja" ? "\u301c" : "\u2013";
+  return `${from} ${mark} ${to}`.trim();
+}
+
+/**
  * Format a date range as a short string — e.g. "Mar 3 – Mar 27", localized.
  * Returns `null` when both `from` and `to` are undefined.
  *
@@ -162,7 +182,7 @@ export function formatRelativeTime(date: Date, locale?: string): string {
  * Both ends carry the year or neither does, and neither only when both ends fall
  * in the current year. Deciding each end on its own would write "Dec 20, 2025 –
  * Jan 5" for a range that crosses new year, where the unmarked end reads as
- * belonging to the year the marked one names.
+ * belonging to the year the marked one names. The ends are joined by {@link joinRange}.
  */
 export function formatDateRange(
   from: Date | undefined,
@@ -173,9 +193,7 @@ export function formatDateRange(
   const withYear =
     (from ? isOutsideCurrentYear(from, timeZone) : false) ||
     (to ? isOutsideCurrentYear(to, timeZone) : false);
-  if (from && to)
-    return `${shortDate(from, withYear, locale, timeZone)} \u2013 ${shortDate(to, withYear, locale, timeZone)}`;
-  if (from) return `${shortDate(from, withYear, locale, timeZone)} \u2013 ...`;
-  if (to) return `... \u2013 ${shortDate(to, withYear, locale, timeZone)}`;
-  return null;
+  if (!from && !to) return null;
+  const end = (date: Date | undefined) => (date ? shortDate(date, withYear, locale, timeZone) : "");
+  return joinRange(end(from), end(to), locale);
 }
