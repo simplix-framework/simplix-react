@@ -78,7 +78,7 @@ What this sets up automatically:
 | `refreshBeforeExpiry` | `number` | `60` | Seconds before expiry to proactively refresh |
 | `onRefreshFailure` | `(error: Error) => void` | Redirect to `/login` | Callback when token refresh fails |
 | `maxRetries` | `number` | - | Max 401 retry attempts |
-| `rawFetchOptions` | `{ baseUrl?: string }` | - | Options for `rawAuthFetch` (non-Boot specs) |
+| `rawFetchOptions` | `{ baseUrl?, answerWithin? }` | - | Options for `rawAuthFetch` (non-Boot specs) |
 | `autoSchedule` | `boolean` | `true` | Enable background token auto-refresh |
 | `crossTabSync` | `boolean` | `true` | Enable cross-tab logout/token sync and a cross-tab single-flight refresh |
 | `activityAware` | `boolean` | `true` in a browser | Run background refresh only while the user is active, so an idle page reaches the issuer's idle timeout |

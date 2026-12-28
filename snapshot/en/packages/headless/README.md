@@ -17,6 +17,7 @@ Platform-neutral headless logic shared by the web UI kit (`@simplix-react/ui`) a
 | Empty-state classification | `resolveEmptyReason`: ranks a non-success query (`"error"`, `"unavailable"`) above the empty-result reasons |
 | In-memory filtering | `matchesFilter` |
 | Toast store | `addToast`, `removeToast`, `runToastAction`, `useToastStore` (renderers live in each platform kit) |
+| Phone numbers | `readCallingCode`, `nationalDigits` |
 | Formatting | `formatBytes`, `toBcp47`, `formatDateShort` / `formatDateMedium` / `formatDateTime` / `formatRelativeTime` / `formatDateRange`, `getMonthNames`, `generateYears` |
 | Date math | `startOfDay` … `endOfYear`, `addDays` / `subDays`, `isSameDay` / `isSameMonth` / `isSameWeek`, `parseDate`, `asPlainDate` |
 | Semantic-kind date/time encoding | `serializeInstant`, `decodeInstant`, `serializeCalendarDate`, `decodeCalendarDate`, `serializeWallClockTime`, `decodeWallClockTime`, `TimeValue` helpers |
@@ -24,6 +25,7 @@ Platform-neutral headless logic shared by the web UI kit (`@simplix-react/ui`) a
 | Clipboard and secure-context fallbacks | `copyText`, `installClipboardFallback`, `installRandomUUIDFallback` |
 | List and form state | `paginationHandlers`, `useDebouncedValue`, `useOnline`, `missingRequired` |
 | Local ids | `generateLocalId` |
+| Browser storage | `browserStorage`, `pageStorage`, `storageRefused`: the web storage of a browser that may refuse it, without a throw. Also at `@simplix-react/headless/storage`, which imports no React |
 | Theme registry | `THEMES`, `ColorTheme`: the color preset manifest shared by web CSS presets and the native token sheet |
 
 The full list with signatures is in the [API reference](https://github.com/simplix-framework/simplix-react/blob/main/docs/api/@simplix-react/headless/README.md).

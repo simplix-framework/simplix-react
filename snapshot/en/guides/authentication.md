@@ -238,6 +238,16 @@ const store = rememberMeStore("myapp:");
 setRemembered(rememberCheckbox.checked);
 ```
 
+A browser can refuse its storage: a reader who blocks all cookies, some in-app browsers, a full storage. Reading the name `localStorage` then throws, `typeof localStorage` included. The web storage stores never throw. They hold the tokens in memory instead, so the reader stays signed in until the page is reloaded. `storageRefused()` (`storageRefused("session")` for the per-tab storage) says when that is the case, so an app can tell its reader:
+
+```ts
+import { storageRefused } from "@simplix-react/auth";
+
+if (storageRefused("session")) showNotice(t("auth.signInEndsOnReload"));
+```
+
+Leave a `storage` option out where the default is the browser's own (`persist: { key: "my-app-access" }`): an app that names `localStorage` itself fails to start in such a browser. `browserStorage()` and `pageStorage()` of `@simplix-react/headless/storage` hand it out safely, the first for a preference, the second for what the page cannot do without.
+
 ### Auth Configuration Options
 
 `createAuth` and `createAuthFetch` take the same `AuthConfig`:
@@ -315,7 +325,7 @@ auth.clear();
 if (url) location.assign(url);
 ```
 
-`completeSignIn` throws an `AuthError` with code `SIGN_IN_FAILED`; its `signInFailure` is `issuer-error`, `not-pending`, `malformed-response` or `token-refused`. For a popup flow instead of a redirect, `openOAuth2Popup({ url, expectedOrigin })` opens the authorization URL and resolves with the message the callback page posts.
+`completeSignIn` throws an `AuthError` with code `SIGN_IN_FAILED`; its `signInFailure` is `issuer-error`, `not-pending`, `malformed-response` or `token-refused`. `signIn` throws the same error with `storage-refused`, before the browser is sent to the issuer, when the browser refuses the storage that keeps the sign-in across the redirect. For a popup flow instead of a redirect, `openOAuth2Popup({ url, expectedOrigin })` opens the authorization URL and resolves with the message the callback page posts.
 
 ### React Integration
 

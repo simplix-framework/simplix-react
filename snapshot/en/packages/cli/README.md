@@ -250,7 +250,7 @@ The validator applies different rule sets to packages and modules:
 | --- | --- | --- |
 | **Package** | packages/, modules/ | `exports` field, `tsup.config`, React `peerDependencies`, `"type": "module"` |
 | **Contract** | packages/ | Every entity has `schema` and `operations`, every custom operation has `input` and `output`, mock handler config |
-| **FSD** | modules/ | `features/` does not import from `widgets/`, `shared/` does not import from `features/` or `widgets/` |
+| **FSD** | modules/ | `features/` does not import from `widgets/`, `shared/` does not import from `features/` or `widgets/`. An import is judged by where it leads: a relative path is resolved against the importing file and counts when it lands on or inside the module's own `src/widgets` (or `src/features`), and a bare path counts when it starts at the source root with the layer (`widgets/bar`, `@/widgets/bar`, `src/widgets/bar`). A path that only carries a layer's name, such as the translation file `../../locales/widgets/en.json`, is no layer import |
 | **Import** | modules/ | No cross-module direct imports (must use package exports) |
 | **i18n** | modules/ | Missing keys across locales, extra keys, empty values, interpolation variable (`{{var}}`) consistency |
 

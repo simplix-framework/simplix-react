@@ -48,7 +48,7 @@ import { createAccessPolicy, createApiAdapter } from "@simplix-react/access";
 const policy = createAccessPolicy({
   adapter: createApiAdapter({ endpoint: "/api/v1/permissions" }),
   isSuperAdmin: (user) => user.roles.includes("ROLE_SYSTEM_ADMIN"),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 ```
 

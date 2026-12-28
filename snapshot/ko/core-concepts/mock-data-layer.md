@@ -139,7 +139,8 @@ mockFailure({ code: "not_found", message: "project_task not found" })
 서비스 워커는 자신을 설치한 개발 서버가 종료된 뒤에도 남아 있습니다. `stopMocking({ storePrefix? })`은 이전 목 모드 실행에서 남은 워커의 등록을 해제하고, 그 워커가 아직 제어하는 페이지를 다시 불러오며, `storePrefix` 아래에 저장된 인증 토큰을 삭제합니다. 워커를 시작하지 않기로 정한 분기에서 호출하세요. 페이지를 다시 불러왔으면 `true`로 이행됩니다.
 
 ```ts
-import { setupMockWorker, stopMocking } from "@simplix-react/mock";
+import { setupMockWorker } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 if (import.meta.env.VITE_ENABLE_MOCK === "true") {
   await setupMockWorker({ domains });

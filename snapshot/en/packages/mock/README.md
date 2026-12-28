@@ -415,7 +415,7 @@ pets.reset();                            // back to the seeds
 A browser keeps a registered service worker after the app stops calling `setupMockWorker`. `stopMocking` unregisters every worker whose script is `mockServiceWorker.js`, removes `localStorage` keys that start with `storePrefix`, and reloads the page when such a worker controlled it. It returns `true` when it reloads:
 
 ```ts
-import { stopMocking } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 if (!import.meta.env.VITE_ENABLE_MOCK) {
   await stopMocking({ storePrefix: "app:" });

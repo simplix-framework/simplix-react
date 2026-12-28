@@ -50,6 +50,18 @@ const apiFetch = createFetch({
 const projectApi = defineApi(projectConfig, { fetchFn: apiFetch });
 ```
 
+### Limit How Long a Request Waits
+
+A request the server never answers is held as long as the browser holds it, one minute in Safari and several in Chrome. `answerWithin` receives `{ path, method }` and returns the milliseconds to wait for the head of the answer and then for each further part of its body, or `undefined` for no limit. A request that sends a file (`FormData`, `Blob`, a stream) is not asked for.
+
+```ts
+const apiFetch = createFetch({
+  answerWithin: ({ path, method }) => (path.endsWith("/download") ? undefined : method === "GET" ? 15_000 : 30_000),
+});
+```
+
+A request that met no answer is rejected with `NoAnswerError`, a `TypeError` that carries `path`, `method` and `timedOut`. `unansweredRequest(error)` of `@simplix-react/api` returns the three, or `null` for any other failure. A `POST` may have been carried out all the same, so ask the reader to look before sending it again.
+
 ### Set the Default for Every Contract
 
 `configureDefaultFetch` replaces `defaultFetch` for every contract that has no `fetchFn` of its own, including contracts created before the call.

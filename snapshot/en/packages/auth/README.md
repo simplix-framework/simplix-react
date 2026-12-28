@@ -95,6 +95,7 @@ const tasks = await api.client.task.list();
 | `AutoRefreshScheduler` | Class | Timer-based background token refresh before expiry, with a minimum interval guard |
 | `createActivityTracker` | Function | Tracks the user's last interaction for an activity-aware token refresh |
 | `createCrossTabSync` | Function | Synchronizes auth state across browser tabs via the `storage` event |
+| `createSessionAccount` | Function | Keeps one account to one page where tabs share their tokens: a page that finds another account's tokens sends nothing more |
 | `openOAuth2Popup` | Function | Runs an OAuth2 authorization flow in a popup window and waits for the result via `postMessage` |
 | `createOidcClient` | Function | OIDC sign-in with the authorization code flow and PKCE (S256) |
 | `createRememberMe` | Function | A stay-signed-in preference per app and the token store that follows it |
@@ -116,6 +117,7 @@ const tasks = await api.client.task.list();
 | `SignInFailure` | Reason of a `SIGN_IN_FAILED` error |
 | `ActivitySource`, `RefreshLock` | Activity source and cross-tab lock for the bearer refresh |
 | `AutoRefreshSchedulerOptions`, `ActivityTrackerOptions`, `CrossTabSyncOptions`, `OAuth2PopupOptions`, `OAuth2PopupResult` | Options and results of the helpers |
+| `SessionAccount`, `SessionAccountOptions` | The account a page stands for, and the options of `createSessionAccount` |
 | `OidcClient`, `OidcClientOptions`, `OidcDiscovery`, `OidcPendingStorage`, `OidcTokens` | Types of `createOidcClient` |
 | `RememberMe` | Return type of `createRememberMe` |
 

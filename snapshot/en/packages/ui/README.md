@@ -271,13 +271,13 @@ import { FormFields } from "@simplix-react/ui";
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type` (text/email/url/password/tel), `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize` (none/vertical/both) |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder`, `outOfRange` (a typed value outside the bounds is kept and the limit is stated as the field's error; `clamp` changes it silently) |
 | `FormFields.SelectField` | `string` | `options` (label/value pairs), `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `string` | `options` (label/value/description), `direction` |
-| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `format`, `placeholder` |
-| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `hideTime`, `hour12`, `minuteStep` |
+| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `dayState`, `placeholder` |
+| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `dayState`, `hideTime`, `hour12`, `minuteStep` |
 | `FormFields.TimeField` | `TimeValue \| null` (`{ hours, minutes }`) | `minTime`, `maxTime`, `hour12`, `minuteStep` |
 | `FormFields.ComboboxField` | `string \| null` | `options`, `onSearch`, `loading`, `emptyMessage` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` (with visibility toggle) |
@@ -699,7 +699,17 @@ const result = useCrudList(useUserList, {
 });
 ```
 
-Returns: `{ data, isLoading, error, isPaused, failureCount, filters, sort, pagination, selection, emptyReason }`
+Returns: `{ data, isLoading, error, isPaused, failureCount, isReadingAnew, isCountingAnew, filters, sort, pagination, selection, emptyReason }`
+
+`isReadingAnew` is `true` while the rows are the answer to the question before: a search, a filter, a
+sort or a page was changed and the new request has not answered. `isCountingAnew` says the same of the
+total, which a turned page or a changed sort leaves as it is. Hand `isReadingAnew` to `busy` of
+`CrudList.Table` once the wait can be noticed (300 ms, say).
+
+`rowId` keeps the selection by the record instead of by the row's position, so a turned page, another
+sort or a new record at the top never moves it onto a row nobody selected. Give it to every list that
+acts on its selected rows. `useRowSelection(rows, rowId)` is the same selection for a list that draws
+its rows itself.
 
 `emptyReason` is `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`,
 `"unavailable"`, or `null`. `"unavailable"` covers a query that is neither
@@ -849,6 +859,19 @@ same filtered list.
 The framework knows no entity's filter keys. A page narrows `search.filters` to the keys its list
 declares before applying them, so a stale link never sends a parameter the server refuses, and it
 leaves out a filter over a field a tab already forces.
+
+**A page without a form.** A page that draws no new form or no edit form says so to the navigation:
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+An address that names such a form (`?mode=new`, `?id=7&mode=edit`: a stale bookmark, a link typed by
+hand) then opens what the page can draw, the list for `new` and the record's detail for `edit`, from
+the first render, where it used to open an empty pane. The address is rewritten to match with
+`replace`, so Back does not return to it, and every other key of the address stays. A key left out of
+`forms` reads as `true`. `drawnCrudView(view, forms)` is the judgement, and `ListDetail.ViewSwitch`
+draws the record for an edit view it was given no `renderEdit` for.
 
 ![A filter the reader commits is written to the address with replace, and an address that changes under the list is adopted by it](../../../assets/figures/pkg-ui-addressed-filters.en.svg)
 

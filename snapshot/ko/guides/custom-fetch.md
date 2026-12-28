@@ -50,6 +50,18 @@ const apiFetch = createFetch({
 const projectApi = defineApi(projectConfig, { fetchFn: apiFetch });
 ```
 
+### 요청이 응답을 기다리는 시간 제한
+
+서버가 응답하지 않는 요청은 브라우저가 끊을 때까지 남아 있습니다. Safari는 1분, Chrome은 몇 분입니다. `answerWithin`은 `{ path, method }`를 받아 응답의 헤더를 기다릴 시간을 밀리초로 반환합니다. 헤더가 온 뒤에는 본문의 다음 부분을 같은 시간만큼 기다립니다. `undefined`를 반환하면 제한이 없습니다. 파일을 보내는 요청(`FormData`, `Blob`, 스트림)에는 제한을 두지 않습니다.
+
+```ts
+const apiFetch = createFetch({
+  answerWithin: ({ path, method }) => (path.endsWith("/download") ? undefined : method === "GET" ? 15_000 : 30_000),
+});
+```
+
+응답을 받지 못한 요청은 `path`, `method`, `timedOut`이 있는 `TypeError`인 `NoAnswerError`로 실패합니다. `@simplix-react/api`의 `unansweredRequest(error)`는 이 세 값을 반환하고, 다른 실패에는 `null`을 반환합니다. `POST`는 응답이 없어도 이미 처리되었을 수 있으므로, 다시 보내기 전에 확인하도록 안내하세요.
+
 ### 모든 계약의 기본값 지정
 
 `configureDefaultFetch`는 자체 `fetchFn`이 없는 모든 계약에서 `defaultFetch`를 대체합니다. 호출하기 전에 만든 계약에도 적용됩니다.

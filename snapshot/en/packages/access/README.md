@@ -290,7 +290,6 @@ Persist access state to `localStorage` (or any `Storage`-compatible backend) for
 const policy = createAccessPolicy({
   adapter,
   persist: {
-    storage: localStorage,  // Default
     key: "simplix-access",  // Default
   },
 });
@@ -311,7 +310,7 @@ import { AccessProvider } from "@simplix-react/access/react";
 
 const policy = createAccessPolicy({
   adapter: createApiAdapter({ endpoint: "/api/v1/user/me/permissions" }),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 
 function App() {
@@ -489,7 +488,7 @@ const policy = createAccessPolicy({
     superAdminKey: "isSuperAdmin",
   }),
   isSuperAdmin: (user) => user.roles.includes("ROLE_SYSTEM_ADMIN"),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 ```
 
@@ -517,7 +516,7 @@ const policy = createAccessPolicy({
       };
     },
   }),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 ```
 
@@ -570,7 +569,7 @@ const policy = createAccessPolicy({
     endpoint: "/api/v1/public/user/permissions",
   }),
   isSuperAdmin: (user) => user.roles.includes("ROLE_SYSTEM_ADMIN"),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 
 function App() {

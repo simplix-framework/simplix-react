@@ -78,7 +78,7 @@ const { auth, authClient, store, bootMutator, rawAuthFetch, getToken } =
 | `refreshBeforeExpiry` | `number` | `60` | 만료 몇 초 전에 선제 갱신할지 |
 | `onRefreshFailure` | `(error: Error) => void` | `/login`으로 이동 | 토큰 갱신에 실패했을 때 호출 |
 | `maxRetries` | `number` | - | 401 재시도 최대 횟수 |
-| `rawFetchOptions` | `{ baseUrl?: string }` | - | `rawAuthFetch`의 옵션(Boot가 아닌 명세용) |
+| `rawFetchOptions` | `{ baseUrl?, answerWithin? }` | - | `rawAuthFetch`의 옵션(Boot가 아닌 명세용) |
 | `autoSchedule` | `boolean` | `true` | 백그라운드 토큰 자동 갱신 사용 |
 | `crossTabSync` | `boolean` | `true` | 탭 간 로그아웃과 토큰 동기화, 탭 간 갱신 합치기 사용 |
 | `activityAware` | `boolean` | 브라우저에서 `true` | 사용자가 활동하는 동안에만 백그라운드 갱신. 유휴 페이지는 발급 서버의 유휴 시간 제한에 도달 |

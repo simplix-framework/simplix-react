@@ -197,7 +197,7 @@ Call `setupMockWorker` before rendering your app, gated by an environment check.
 
 ```tsx
 // src/main.tsx
-import { stopMocking } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 async function enableMocking(): Promise<{ reloading: boolean }> {
   if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_MOCK !== "true") {
@@ -229,7 +229,7 @@ enableMocking().then(async ({ reloading }) => {
 });
 ```
 
-`stopMocking({ storePrefix })` also removes the `localStorage` keys that start with `storePrefix`, so tokens issued by the mock layer do not reach the real server.
+`stopMocking({ storePrefix })` also removes the `localStorage` keys that start with `storePrefix`, so tokens issued by the mock layer do not reach the real server. Import it from `@simplix-react/mock/stop-mocking`: that entry loads none of MSW, which reads the browser's storage while it is imported and fails the start in a browser that blocks site data.
 
 Where `seedData` is a plain record:
 

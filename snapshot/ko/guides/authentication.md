@@ -238,6 +238,16 @@ const store = rememberMeStore("myapp:");
 setRemembered(rememberCheckbox.checked);
 ```
 
+브라우저가 저장소를 거부할 때가 있습니다. 사용자가 모든 쿠키를 차단했거나, 앱 안의 브라우저로 열었거나, 저장 공간이 가득 찬 경우입니다. 이때는 `localStorage`라는 이름을 읽기만 해도 오류가 나며, `typeof localStorage`도 마찬가지입니다. 웹 스토리지 저장소는 오류를 내지 않고 토큰을 메모리에 보관하므로, 페이지를 다시 불러올 때까지 로그인이 유지됩니다. 이 상태인지는 `storageRefused()`로 확인합니다. 탭 단위 저장소는 `storageRefused("session")`으로 확인합니다. 앱은 이 값을 보고 사용자에게 알릴 수 있습니다.
+
+```ts
+import { storageRefused } from "@simplix-react/auth";
+
+if (storageRefused("session")) showNotice(t("auth.signInEndsOnReload"));
+```
+
+기본값이 브라우저 저장소인 `storage` 옵션은 적지 마세요(`persist: { key: "my-app-access" }`). 앱이 직접 `localStorage`를 적으면 이런 브라우저에서는 시작하지 못합니다. 직접 써야 한다면 `@simplix-react/headless/storage`에서 가져옵니다. 설정값에는 `browserStorage()`를, 없으면 페이지가 동작하지 않는 값에는 `pageStorage()`를 사용합니다.
+
 ### 인증 설정 옵션
 
 `createAuth`와 `createAuthFetch`는 같은 `AuthConfig`를 받습니다.
@@ -315,7 +325,7 @@ auth.clear();
 if (url) location.assign(url);
 ```
 
-`completeSignIn`이 실패하면 코드가 `SIGN_IN_FAILED`인 `AuthError`를 발생시킵니다. 실패 이유는 `signInFailure`에 `issuer-error`, `not-pending`, `malformed-response`, `token-refused` 중 하나로 담깁니다. 리디렉션 대신 팝업으로 인가하려면 `openOAuth2Popup({ url, expectedOrigin })`을 사용하세요. 인가 URL을 팝업으로 열고, 콜백 페이지가 보낸 메시지를 결과로 반환합니다.
+`completeSignIn`이 실패하면 코드가 `SIGN_IN_FAILED`인 `AuthError`를 발생시킵니다. 실패 이유는 `signInFailure`에 `issuer-error`, `not-pending`, `malformed-response`, `token-refused` 중 하나로 담깁니다. 리디렉션하는 동안 로그인 상태를 보관할 저장소를 브라우저가 거부하면, `signIn`이 발급자 페이지로 이동하기 전에 `storage-refused`로 같은 오류를 발생시킵니다. 리디렉션 대신 팝업으로 인가하려면 `openOAuth2Popup({ url, expectedOrigin })`을 사용하세요. 인가 URL을 팝업으로 열고, 콜백 페이지가 보낸 메시지를 결과로 반환합니다.
 
 ### React 연동
 
