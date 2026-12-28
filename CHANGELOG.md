@@ -90,6 +90,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `DatePicker` with a time no longer replaces a time outside `minDate` and `maxDate` when Select is pressed: Select waits, and a line under the time says the bound. A picked day whose bound the time does not meet takes its nearest time at once, where the reader sees it.
 - `Dialog` and `Sheet` open at their top where the first control that takes the focus is a group of choices below the fold: the group handed the focus to the choice that is set and scrolled to it, past everything said ahead of it. The overlay itself holds the focus then. An overlay that closes in the press that opens the next one no longer takes the focus back into the next one.
 - **ui**: `useOpenDialogCount` says how many dialogs stand open, and `ConfirmDialog` is one of them (it holds the record's place, as `useHoldRecordPlace` does). A form whose save asks the reader something first can tell that it waits on an answer and not on the server.
 - The reason of an action that cannot be taken, under its name in the menu of an `ActionBar` or a row, is drawn at its own ink; it was faded with the entry. A long one breaks into lines.

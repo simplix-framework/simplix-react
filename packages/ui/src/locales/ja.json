@@ -248,6 +248,8 @@
     "minute": "分",
     "hourUnreadable": "時は0から23まで入力できます。",
     "minuteUnreadable": "分は0から59まで入力できます。",
+    "notBefore": "{{at}}以降の日時を選択してください。",
+    "notAfter": "{{at}}以前の日時を選択してください。",
     "am": "午前",
     "pm": "午後",
     "now": "今",

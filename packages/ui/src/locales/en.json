@@ -250,6 +250,8 @@
     "minute": "Minute",
     "hourUnreadable": "Enter an hour from 0 to 23.",
     "minuteUnreadable": "Enter a minute from 0 to 59.",
+    "notBefore": "Select {{at}} or later.",
+    "notAfter": "Select {{at}} or earlier.",
     "am": "AM",
     "pm": "PM",
     "now": "Now",

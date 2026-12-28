@@ -26,6 +26,7 @@ import {
   datePickerZoneStyle,
   datePickerCalendarStyle,
 } from "./date-picker.style";
+import { fieldMessageStyle } from "../../fields/shared/field-message.style";
 import {
   formatDateMedium,
   formatDateTime,
@@ -43,6 +44,18 @@ import {
 import { monthsOut, monthWithin } from "../../utils/calendar-bounds";
 import { isSameDay, startOfDay } from "../../utils/date-math";
 import { decodeInstant } from "../../utils/rfc3339-date";
+
+/** Whether two dates stand in one minute, the finest a time is picked in. */
+function isSameMinute(a: Date, b: Date): boolean {
+  return Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
+}
+
+/** The bound a date lies past, and on which side; nothing within the range and in the very minute of a bound. */
+function pastBound(date: Date, minDate: Date | undefined, maxDate: Date | undefined): { side: "before" | "after"; bound: Date } | undefined {
+  if (minDate && date < minDate && !isSameMinute(date, minDate)) return { side: "before", bound: minDate };
+  if (maxDate && date > maxDate && !isSameMinute(date, maxDate)) return { side: "after", bound: maxDate };
+  return undefined;
+}
 
 // ── DatePicker ──
 
@@ -248,9 +261,10 @@ export function DatePicker({
         // With no committed value, the calendar opens on today's month. With a time today is pre-selected
         // as well, so Select is enabled at once.
         const initialDraft = value ?? defaultDraft();
+        const initialTime = value ?? (initialDraft && clampToRange(withTime(initialDraft, 0, 0), minDate, maxDate));
         setDraft(initialDraft);
-        setHours(value?.getHours() ?? 0);
-        setMinutes(value?.getMinutes() ?? 0);
+        setHours(initialTime?.getHours() ?? 0);
+        setMinutes(initialTime?.getMinutes() ?? 0);
         setViewMonth(initialDraft ?? clampToRange(today, minDate, maxDate));
       }
       setOpen(next);
@@ -304,14 +318,18 @@ export function DatePicker({
   const handleSelect = useCallback(
     (date: Date) => {
       if (showTime) {
-        // Stage the pick: its time is still to be judged, and Select hands both over.
+        // Stage the pick: its time is still to be judged, and Select hands both over. A time the picked day does not
+        // take gives way to its nearest one at once, where the reader sees it before pressing Select.
+        const near = clampToRange(withTime(date, hours, minutes), minDate, maxDate);
         setDraft(date);
+        setHours(near.getHours());
+        setMinutes(near.getMinutes());
         return;
       }
       if (!value || !isSameDay(date, value)) onChange(date);
       setOpen(false);
     },
-    [showTime, value, onChange, setOpen],
+    [showTime, hours, minutes, minDate, maxDate, value, onChange, setOpen],
   );
 
   const commitTime = useCallback((h24: number, m: number) => {
@@ -327,6 +345,12 @@ export function DatePicker({
     setHours(now.getHours());
     setMinutes(now.getMinutes());
   }, [clockNow]);
+
+  // A typed time past a bound is not replaced behind the reader's back: the line under the time says the bound, and
+  // Select waits. The time stored already is kept, as its day is.
+  const staged = showTime && draft ? withTime(draft, hours, minutes) : undefined;
+  const past = staged && !(value && isSameMinute(staged, value)) ? pastBound(staged, minDate, maxDate) : undefined;
+  const pastId = useId();
 
   // Commit the draft of a day and a time to the field and close.
   const handleCommit = useCallback(() => {
@@ -490,7 +514,14 @@ export function DatePicker({
               isHourDisabled={hourDisabledInDay}
               isMinuteDisabled={minuteDisabledInDay}
               dropDirection="up"
+              aria-describedby={past ? pastId : undefined}
+              aria-invalid={past ? true : undefined}
             />
+          )}
+          {showTime && (
+            <p id={pastId} role="status" className="empty:hidden" {...slotAttributes(fieldMessageStyle, { variant: "error" })}>
+              {past ? t(past.side === "before" ? "date.notBefore" : "date.notAfter", { at: formatDateTime(past.bound, bcp47) }) : null}
+            </p>
           )}
           {displayZone && (
             <div {...slotAttributes(datePickerZoneStyle, {})}>{displayZoneLabel ?? displayZone}</div>
@@ -527,7 +558,7 @@ export function DatePicker({
                   type="button"
                   onClick={handleCommit}
                   // The day already stored is kept even where it was closed since: the reader may be changing its time alone.
-                  disabled={!draft || (isClosed(draft) && !(value && isSameDay(draft, value)))}
+                  disabled={!draft || past !== undefined || (isClosed(draft) && !(value && isSameDay(draft, value)))}
                   className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                   {...slotAttributes(datePickerActionStyle, { kind: "select" })}
                 >

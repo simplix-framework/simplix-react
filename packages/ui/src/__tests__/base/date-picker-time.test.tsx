@@ -347,6 +347,58 @@ describe("DatePicker showTime", () => {
     expect((within(hourColumn).getByText("19") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("waits with Select, and says the bound, while the typed time lies past it", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <DatePicker
+        value={new Date(2024, 5, 15, 12, 0)}
+        onChange={onChange}
+        showTime
+        hour12={false}
+        minDate={new Date(2024, 5, 15, 9, 30, 20)}
+        maxDate={new Date(2024, 5, 15, 18, 15)}
+      />,
+    );
+    openPicker(container);
+    const type = (label: string, text: string) => fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value: text } });
+    const select = () => screen.getByRole("button", { name: "common.select" }) as HTMLButtonElement;
+
+    type("date.hour", "08");
+    expect(screen.getByRole("textbox", { name: "date.hour" }).getAttribute("value")).toBe("08");
+    expect(screen.getByText("date.notBefore")).toBeDefined();
+    expect(select().disabled).toBe(true);
+
+    type("date.hour", "19");
+    expect(screen.getByText("date.notAfter")).toBeDefined();
+
+    // The very minute of the bound is within it, and is handed over with the bound's own seconds.
+    type("date.hour", "09");
+    type("date.minute", "30");
+    expect(screen.queryByText("date.notBefore")).toBeNull();
+    commit();
+    expect(onChange).toHaveBeenCalledWith(new Date(2024, 5, 15, 9, 30, 20));
+  });
+
+  it("brings the time to the nearest one the picked day takes, in sight and before Select", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <DatePicker
+        value={new Date(2024, 5, 16, 1, 0)}
+        onChange={onChange}
+        showTime
+        hour12={false}
+        minDate={new Date(2024, 5, 15, 9, 30)}
+        maxDate={new Date(2024, 5, 16, 2, 0)}
+      />,
+    );
+    openPicker(container);
+    fireEvent.click(screen.getByText("15"));
+    expect(screen.getByRole("textbox", { name: "date.hour" }).getAttribute("value")).toBe("09");
+    expect(screen.getByRole("textbox", { name: "date.minute" }).getAttribute("value")).toBe("30");
+    commit();
+    expect(onChange).toHaveBeenCalledWith(new Date(2024, 5, 15, 9, 30));
+  });
+
   it("stages the current date and time with the now button, committing on Select", () => {
     const onChange = vi.fn();
     const { container } = render(
