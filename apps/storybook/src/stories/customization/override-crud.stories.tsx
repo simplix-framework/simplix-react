@@ -147,12 +147,13 @@ function HorizontalFieldWrapper({
   className,
 }: FieldWrapperProps) {
   const controlId = useId();
+  const messageId = error || description ? `${controlId}-message` : undefined;
   // Children may arrive as a render function carrying the ids that let the
-  // label name the control — a replacement wrapper resolves it and keeps the
-  // association it hands over.
+  // label name the control and the message describe it — a replacement wrapper
+  // resolves it and keeps the associations it hands over.
   const control =
     typeof children === "function"
-      ? children({ id: controlId, labelId: label ? `${controlId}-label` : undefined })
+      ? children({ id: controlId, labelId: label ? `${controlId}-label` : undefined, describedBy: messageId })
       : children;
   return (
     <div className={className} style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
@@ -176,10 +177,10 @@ function HorizontalFieldWrapper({
       <div style={{ flex: 1 }}>
         {control}
         {error && (
-          <p style={{ fontSize: 12, color: "#ef4444", marginTop: 4 }}>{error}</p>
+          <p id={messageId} style={{ fontSize: 12, color: "#ef4444", marginTop: 4 }}>{error}</p>
         )}
         {description && !error && (
-          <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 4 }}>{description}</p>
+          <p id={messageId} style={{ fontSize: 12, color: "#9ca3af", marginTop: 4 }}>{description}</p>
         )}
       </div>
     </div>
