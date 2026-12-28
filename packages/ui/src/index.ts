@@ -230,6 +230,7 @@ export type {
   CalendarProps,
   DateRange,
   CheckboxProps,
+  CodeCharacters,
   CodeEdit,
   CodeInputProps,
   DialogBodyProps,

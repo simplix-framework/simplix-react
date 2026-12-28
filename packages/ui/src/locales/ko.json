@@ -487,7 +487,8 @@
     "scrollNext": "다음 탭"
   },
   "codeInput": {
-    "digit": "{{length}}자리 중 {{position}}번째 숫자"
+    "digit": "{{length}}자리 중 {{position}}번째 숫자",
+    "character": "{{length}}자리 중 {{position}}번째 글자"
   },
   "map": {
     "zoomIn": "확대",
