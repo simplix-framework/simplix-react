@@ -56,6 +56,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Changed
 
+- **ui**: `ConfirmDialog` draws a confirmation that destroys nothing beside its cancel at the end, as a form draws its save. It led the footer from the other end, so of two windows of one screen one had its answers together and one had them apart.
 - **ui**: a stored file taken out of a `FileField` or an `ImageField` under `deleteOnSave` leaves the form without a question, and a line in its place says that it is deleted when the form is saved, with 「되돌리기」 ("Undo", 「元に戻す」). The question said that a deletion cannot be undone, of a file that was still stored. A file deleted at once is asked about as before.
 - **ui**: a file that could not be uploaded is taken off a `FileField` or an `ImageField` without a question, since nothing is stored, and one the server refused offers 「다른 파일 선택」 ("Choose another file", 「別のファイルを選択」) in the place of the retry.
 - **ui**: `FileDropzone` and the drop zone of the image stage write the types they take in the zone, where only a tooltip told them. The locale keys `file.dropzone.extensions`, `file.dropzone.extensionsTitle`, `file.stage.extensions` and `file.stage.extensionsTitle` are removed, and so are the slots `file-dropzone-extensions`, `file-dropzone-extensions-title`, `stage-dropzone-extensions` and `stage-dropzone-tooltip` with its title and arrow.
