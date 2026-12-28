@@ -98,14 +98,26 @@ export const actionBarMenuItemStyle = defineSlotStyle({
   slot: "action-bar-menu-item",
   as: "part",
   base: "gap-2",
-  variants: { caution: { true: "text-[var(--action-remove-ink)]", false: "" } },
-  defaultVariants: { caution: false },
+  variants: {
+    caution: { true: "text-[var(--action-remove-ink)]", false: "" },
+    /** A closed action that says why keeps its row whole and fades its name alone: the reason is there to be read. */
+    explained: { true: "data-[disabled]:opacity-100 [&>svg]:opacity-50", false: "" },
+  },
+  defaultVariants: { caution: false, explained: false },
+});
+
+/** The name of a folded action, faded beside the reason it cannot be taken. */
+export const actionBarMenuItemNameStyle = defineSlotStyle({
+  slot: "action-bar-menu-item-name",
+  base: "",
+  variants: { faded: { true: "opacity-50", false: "" } },
+  defaultVariants: { faded: false },
 });
 
 /** Why a folded action cannot be taken now, under its name. */
 export const actionBarMenuItemReasonStyle = defineSlotStyle({
   slot: "action-bar-menu-item-reason",
-  base: "text-xs text-muted-foreground",
+  base: "max-w-72 text-xs text-muted-foreground",
   variants: {},
   defaultVariants: {},
 });

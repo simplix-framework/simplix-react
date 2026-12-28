@@ -8,6 +8,7 @@ import {
   actionBarGroupStyle,
   actionBarLabelStyle,
   actionBarLeadStyle,
+  actionBarMenuItemNameStyle,
   actionBarMenuItemReasonStyle,
   actionBarMenuItemStyle,
   actionBarRuleStyle,
@@ -410,11 +411,11 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
             key={action.key}
             disabled={action.disabled}
             onSelect={() => action.onClick?.()}
-            {...partAttributes(actionBarMenuItemStyle, { caution: action.tone === "caution" })}
+            {...partAttributes(actionBarMenuItemStyle, { caution: action.tone === "caution", explained: Boolean(action.disabled && action.disabledReason) })}
           >
             {action.icon}
             <span className="flex min-w-0 flex-col">
-              <span>{action.label}</span>
+              <span {...slotAttributes(actionBarMenuItemNameStyle, { faded: Boolean(action.disabled && action.disabledReason) })}>{action.label}</span>
               {action.disabled && action.disabledReason ? (
                 <span {...slotAttributes(actionBarMenuItemReasonStyle, {})}>{action.disabledReason}</span>
               ) : null}

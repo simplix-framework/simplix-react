@@ -29,14 +29,25 @@ export const rowActionsMenuItemStyle = defineSlotStyle({
   slot: "row-actions-menu-item",
   as: "part",
   base: "gap-2",
-  variants: {},
-  defaultVariants: {},
+  variants: {
+    /** A closed action that says why keeps its row whole and fades its name alone: the reason is there to be read. */
+    explained: { true: "data-[disabled]:opacity-100 [&>svg]:opacity-50", false: "" },
+  },
+  defaultVariants: { explained: false },
+});
+
+/** The name of a folded action, faded beside the reason it cannot be taken. */
+export const rowActionsMenuItemNameStyle = defineSlotStyle({
+  slot: "row-actions-menu-item-name",
+  base: "",
+  variants: { faded: { true: "opacity-50", false: "" } },
+  defaultVariants: { faded: false },
 });
 
 /** Why a folded action cannot be taken on this row, under its name. */
 export const rowActionsMenuItemReasonStyle = defineSlotStyle({
   slot: "row-actions-menu-item-reason",
-  base: "text-xs text-muted-foreground",
+  base: "max-w-72 text-xs text-muted-foreground",
   variants: {},
   defaultVariants: {},
 });

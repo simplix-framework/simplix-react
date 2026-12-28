@@ -1963,8 +1963,11 @@
   [data-slot="action-bar-lead"][data-over="true"][data-s-action-bar-lead] {
     @apply pb-2;
   }
+  [data-slot="action-bar-menu-item-name"][data-faded="true"][data-s-action-bar-menu-item-name] {
+    @apply opacity-50;
+  }
   [data-slot="action-bar-menu-item-reason"][data-slot][data-s-action-bar-menu-item-reason] {
-    @apply text-xs text-muted-foreground;
+    @apply max-w-72 text-xs text-muted-foreground;
   }
   [data-slot="action-bar-rule"][data-slot][data-s-action-bar-rule] {
     @apply h-px w-full bg-border;
@@ -2167,8 +2170,11 @@
   [data-slot="query-fallback-spinner"][data-slot][data-s-query-fallback-spinner] {
     @apply animate-spin rounded-full border-2 border-primary border-t-transparent;
   }
+  [data-slot="row-actions-menu-item-name"][data-faded="true"][data-s-row-actions-menu-item-name] {
+    @apply opacity-50;
+  }
   [data-slot="row-actions-menu-item-reason"][data-slot][data-s-row-actions-menu-item-reason] {
-    @apply text-xs text-muted-foreground;
+    @apply max-w-72 text-xs text-muted-foreground;
   }
   [data-slot="row-actions-strip"][data-slot][data-s-row-actions-strip] {
     @apply [--focus-halo:var(--focus-halo-inset)] rounded-[var(--radius-control)] border-0 gap-0.5 opacity-0 translate-x-1 transition-[opacity,translate] duration-[var(--dur-base)] ease-[var(--ease)];
@@ -4101,6 +4107,9 @@
   :where([data-part="action-bar-menu-item"][data-part-caution="true"])[data-part][data-p-action-bar-menu-item] {
     @apply text-[var(--action-remove-ink)];
   }
+  :where([data-part="action-bar-menu-item"][data-part-explained="true"])[data-part][data-p-action-bar-menu-item] {
+    @apply data-[disabled]:opacity-100 [&>svg]:opacity-50;
+  }
   :where([data-part="crud-card-actions"])[data-part][data-p-crud-card-actions] {
     @apply ml-2;
   }
@@ -4115,6 +4124,9 @@
   }
   :where([data-part="row-actions-menu-item"])[data-part][data-p-row-actions-menu-item] {
     @apply gap-2;
+  }
+  :where([data-part="row-actions-menu-item"][data-part-explained="true"])[data-part][data-p-row-actions-menu-item] {
+    @apply data-[disabled]:opacity-100 [&>svg]:opacity-50;
   }
   :where([data-part="row-actions-strip-button"])[data-part][data-p-row-actions-strip-button] {
     @apply size-[26px] rounded-[var(--radius-control)] border border-[var(--border)] bg-card text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-[var(--surface-2)] hover:text-foreground active:scale-[0.98];

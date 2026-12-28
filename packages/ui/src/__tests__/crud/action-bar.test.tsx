@@ -179,6 +179,23 @@ describe("a second way to commit", () => {
     expect(lead()?.getAttribute("data-apart")).toBe("true");
   });
 
+  it("fades the name of a folded action that cannot be taken, and leaves its reason to be read", () => {
+    layOut(() => 300);
+    const reason = "A visit is still ahead.";
+    render(
+      <ActionBarStackProvider stack>
+        <ActionBar actions={[{ key: "in", label: "Check in Bartholomew Cunningham-Hargreaves" }, { key: "erase", label: "Erase", disabled: true, disabledReason: reason }, { key: "merge", label: "Merge", disabled: true }]} exit={{ label: "Close" }} />
+      </ActionBarStackProvider>,
+    );
+    openMenu();
+    const entry = (name: string) => screen.getAllByRole("menuitem").find((one) => one.textContent?.startsWith(name))!;
+    expect(entry("Erase").textContent).toBe(`Erase${reason}`);
+    expect(entry("Erase").getAttribute("data-part-explained")).toBe("true");
+    expect(entry("Erase").querySelector("[data-slot=action-bar-menu-item-name]")?.getAttribute("data-faded")).toBe("true");
+    // With nothing to say the whole entry stays faded, as the menu draws it.
+    expect(entry("Merge").getAttribute("data-part-explained")).not.toBe("true");
+  });
+
   it("stands plain directly before the commit", () => {
     render(bar({ remove: { label: "Delete" } }));
     expect(names()).toEqual(["Delete", "Save only", "Send", "Cancel"]);

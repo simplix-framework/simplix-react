@@ -7,6 +7,7 @@ import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Flex } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import {
+  rowActionsMenuItemNameStyle,
   rowActionsMenuItemReasonStyle,
   rowActionsMenuItemStyle,
   rowActionsStripButtonStyle,
@@ -267,11 +268,11 @@ export function RowActionCell<T>({
               key={`${action.type}-${i}`}
               disabled={isDisabled}
               onSelect={() => selectFromMenu(action)}
-              {...partAttributes(rowActionsMenuItemStyle, {})}
+              {...partAttributes(rowActionsMenuItemStyle, { explained: Boolean(reason) })}
             >
               {icon}
               <span className="flex min-w-0 flex-col">
-                <span>{label}</span>
+                <span {...slotAttributes(rowActionsMenuItemNameStyle, { faded: Boolean(reason) })}>{label}</span>
                 {/* A disabled entry says why, the way the button's tooltip did. */}
                 {reason && <span {...slotAttributes(rowActionsMenuItemReasonStyle, {})}>{reason}</span>}
               </span>
