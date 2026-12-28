@@ -29,6 +29,8 @@ export const actionBarGroupStyle = defineSlotStyle({
     fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "shrink-0" },
     // A first action with a cut label takes what the menu leaves of the line, so its group gives way.
     cut: { true: "!shrink", false: "" },
+    // The caller's nodes stand on a line of their own over the buttons.
+    wrap: { true: "flex-wrap" },
   },
   defaultVariants: { fill: false, cut: false },
 });
@@ -37,13 +39,17 @@ export const actionBarGroupStyle = defineSlotStyle({
  * What a caller draws ahead of the leading group's buttons (a count of changes, a button of its own): no button of the
  * group, so it stands on their line and, with buttons after it, apart from the first of them. A lead whose one
  * node is empty now (a live region with no change to count) keeps no distance, so the first button stands at the
- * bar's edge.
+ * bar's edge. `alone` gives it a line of its own, where its text wraps, and `over` a distance from the buttons under it.
  */
 export const actionBarLeadStyle = defineSlotStyle({
   slot: "action-bar-lead",
   base: "!flex-none flex items-center gap-2",
-  variants: { apart: { true: "[&:not(:has(>:only-child:empty))]:pr-3" } },
-  defaultVariants: {},
+  variants: {
+    apart: { true: "[&:not(:has(>:only-child:empty))]:pr-3" },
+    alone: { true: "!w-full !min-w-0 !shrink", false: "" },
+    over: { true: "pb-2" },
+  },
+  defaultVariants: { alone: false },
 });
 
 /** The rule between the two lines of a stacked bar. */

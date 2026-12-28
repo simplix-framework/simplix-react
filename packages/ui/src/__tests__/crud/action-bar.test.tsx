@@ -51,6 +51,19 @@ describe("layoutActionBar", () => {
     expect(layoutActionBar({ room: 300, actions: named, widths: [420, 80], leading: 0, standard: 200, more: 49 })).toEqual({ stack: false, folded: ["reject", "checkIn"] });
   });
 
+  it("gives a sentence that leaves the first action no room a line of its own, and wraps it there", () => {
+    const cancel = keys(["cancelReservation"]);
+    // 440 of 353 (a reserved change on a phone): the sentence was cut at the edge and the action stood outside it.
+    expect(layoutActionBar({ stacked: true, room: 353, actions: cancel, widths: [90], leading: 440, standard: 200, more: 49 })).toEqual({ stack: true, folded: [], leadAlone: true });
+    // Narrower than the bar, and still too wide for the action beside it.
+    expect(layoutActionBar({ stacked: true, room: 353, actions: cancel, widths: [90], leading: 300, standard: 200, more: 49 })).toEqual({ stack: true, folded: [], leadAlone: true });
+    expect(layoutActionBar({ stacked: true, room: 353, actions: [], widths: [], leading: 440, standard: 200, more: 49 })).toEqual({ stack: true, folded: [], leadAlone: true });
+    // A count of changes shares the line, and what folds is what folded before.
+    expect(layoutActionBar({ stacked: true, room: 353, actions: keys(["a", "b", "c"]), widths: [110, 110, 110], leading: 80, standard: 200, more: 49 })).toEqual({ stack: true, folded: ["c"] });
+    // Off a phone the one line stays while the menu stands beside the standard group.
+    expect(layoutActionBar({ room: 1000, actions: cancel, widths: [90], leading: 440, standard: 200, more: 49 })).toEqual({ stack: false, folded: [] });
+  });
+
   it("draws one line with nothing leading, whatever the room", () => {
     expect(layoutActionBar({ room: 100, actions: [], widths: [], leading: 0, standard: 300, more: 40 })).toEqual({ stack: false, folded: [] });
   });
@@ -105,6 +118,8 @@ describe("a second way to commit", () => {
   function layOut(room: () => number) {
     const width = (el: Element): number => {
       if (el.matches("[data-slot=action-bar-group]")) return (el as HTMLElement).dataset.fill === "true" ? room() : [...el.children].reduce((sum, one) => sum + width(one), 0);
+      // The caller's nodes are as wide as their text, and as the bar on a line of their own.
+      if (el.matches("[data-slot=action-bar-lead]")) return (el as HTMLElement).dataset.alone === "true" ? room() : (el.textContent?.length ?? 0) * 10;
       return el.matches("button") ? (el.textContent?.length || 4) * 10 : 0;
     };
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
@@ -143,6 +158,25 @@ describe("a second way to commit", () => {
     expect(lead()?.getAttribute("data-apart")).toBe("true");
     rerender(bar({ leading: <span>1 change</span> }));
     expect(lead()?.getAttribute("data-apart")).not.toBe("true");
+  });
+
+  it("puts a caller's sentence over the action it would push off a phone, and back beside it with the room", () => {
+    let room = 350;
+    layOut(() => room);
+    const lead = () => document.querySelector("[data-slot=action-bar-lead]");
+    render(
+      <ActionBarStackProvider stack>
+        <ActionBar leading={<span>{"A change is reserved. Cancel it first."}</span>} actions={[{ key: "undo", label: "Cancel it" }]} confirm={{ label: "Save" }} />
+      </ActionBarStackProvider>,
+    );
+    expect(names()).toEqual(["Cancel it", "Save"]);
+    expect(lead()?.getAttribute("data-alone")).toBe("true");
+    expect(lead()?.getAttribute("data-over")).toBe("true");
+    room = 900;
+    act(() => resized.forEach((run) => run()));
+    expect(names()).toEqual(["Cancel it", "Save"]);
+    expect(lead()?.getAttribute("data-alone")).toBe("false");
+    expect(lead()?.getAttribute("data-apart")).toBe("true");
   });
 
   it("stands plain directly before the commit", () => {

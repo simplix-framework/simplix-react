@@ -90,6 +90,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- `ActionBar`: a sentence handed as `leading` that leaves the first action no room, or is wider than the bar, takes a line of its own over the actions and wraps there. On a phone the reason a form is held was cut at the edge of the screen, and the one action that lifts it stood outside.
 - A press on a toast no longer closes the dialog or the sheet it is drawn over. The toast stands outside their content, so putting it away was read as a press beside the dialog, and what was typed there went with it.
 - **ui**: a file or image field that takes one file says "One file" in English, where it said "Up to 1 files".
 - **ui**: the value a narrow `CrudList` states under another (`foldsInto`) takes the next line whole where its label leaves it no room, and is broken only where the cell is narrower than the value. It stood on one line with its label and was cut in the middle of a time.

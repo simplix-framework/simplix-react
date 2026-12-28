@@ -70,7 +70,8 @@ export interface ActionBarProps {
   /**
    * Nodes drawn ahead of `actions` in the leading group as they are. They are never folded into
    * the menu and keep their own widths: a caller's own control (a status line) that the bar
-   * cannot redraw.
+   * cannot redraw. Where they are so wide that the first action would have to leave the line, they
+   * take a line of their own over the actions and wrap there.
    */
   readonly leading?: ReactNode;
   /** Delete: the first of the standard group. */
@@ -116,6 +117,8 @@ interface Layout {
   readonly folded: readonly string[];
   /** The first action where its label is wider than its line: it keeps its place and its label is cut. */
   readonly cut?: string;
+  /** The caller's nodes stand on a line of their own over the actions: beside them no action had room. */
+  readonly leadAlone?: boolean;
 }
 
 interface DrawnLayout extends Layout {
@@ -159,6 +162,10 @@ export function foldToFit(
  *
  * <p>The first action is what the record waits for, so a label too wide for its line (a check-in that
  * names a visitor of forty letters) does not send it into the menu: it stays with its label cut.
+ *
+ * <p>The caller's nodes (`leading`) are often a sentence that says why the form is held. On two lines, one that would
+ * send the first action into the menu, or is wider than the bar by itself, takes a line of its own over the actions:
+ * cut at the edge of a phone it said half of the reason and pushed the only action out of the screen.
  */
 export function layoutActionBar(input: {
   /** Two lines whenever something leads, whatever the room (a phone). */
@@ -172,22 +179,39 @@ export function layoutActionBar(input: {
 }): Layout {
   const { stacked = false, room, actions, widths, leading, standard, more } = input;
   const first = actions.find((a) => !a.low)?.key;
-  const foldInto = (line: number): Pick<Layout, "folded" | "cut"> => {
-    const folded = foldToFit(actions, widths, leading, more, line);
+  const foldInto = (line: number, lead: number): Pick<Layout, "folded" | "cut"> => {
+    const folded = foldToFit(actions, widths, lead, more, line);
     if (first === undefined || !folded.includes(first)) return { folded };
     const others = folded.filter((key) => key !== first);
-    return line - leading - (others.length > 0 ? more : 0) >= LEAST_CUT ? { folded: others, cut: first } : { folded };
+    return line - lead - (others.length > 0 ? more : 0) >= LEAST_CUT ? { folded: others, cut: first } : { folded };
   };
   const all = leading + widths.reduce((sum, w) => sum + w, 0);
   const hasLeading = leading > 0 || actions.length > 0;
-  if (!hasLeading || standard === 0) return { stack: false, ...(room > 0 ? foldInto(room) : { folded: [] }) };
-  if (stacked) return { stack: true, ...(room > 0 ? foldInto(room) : { folded: [] }) };
+  const onTwoLines = (): Layout => {
+    if (room <= 0) return { stack: true, folded: [] };
+    const shared = foldInto(room, leading);
+    const crowded = leading > room || (leading > 0 && first !== undefined && shared.folded.includes(first));
+    return crowded ? { stack: true, ...foldInto(room, 0), leadAlone: true } : { stack: true, ...shared };
+  };
+  if (!hasLeading || standard === 0) return { stack: false, ...(room > 0 ? foldInto(room, leading) : { folded: [] }) };
+  if (stacked) return onTwoLines();
   if (room <= 0 || all + GAP + standard <= room) return { stack: false, folded: [] };
-  const beside = foldInto(room - GAP - standard);
+  const beside = foldInto(room - GAP - standard, leading);
   const besideWidth =
     leading + actions.reduce((sum, a, i) => (beside.folded.includes(a.key) ? sum : sum + (widths[i] ?? 0)), 0) + (beside.folded.length > 0 ? more : 0);
   if (beside.cut !== undefined || besideWidth + GAP + standard <= room) return { stack: false, ...beside };
-  return { stack: true, ...foldInto(room) };
+  return onTwoLines();
+}
+
+/** The width the caller's nodes ask for on one line; on a line of their own they fill it, so they are read unfilled. */
+function leadWidth(lead: HTMLElement | null): number {
+  if (!lead) return 0;
+  const alone = lead.dataset.alone;
+  if (alone !== "true") return lead.offsetWidth;
+  lead.dataset.alone = "false";
+  const width = lead.offsetWidth;
+  lead.dataset.alone = alone;
+  return width;
 }
 
 /**
@@ -197,7 +221,8 @@ export function layoutActionBar(input: {
  * <p>Short of room, the leading group folds its actions into a 「⋯」 menu from the end, the `low`
  * ones first, and the bar keeps one line; the first action stays, with its label cut where it is too wide. Only when the menu alone cannot stand beside the standard
  * group does it take two lines: the leading group on the first, the standard group on the second,
- * each sharing its line evenly. On a phone it takes two lines whenever something leads. In a
+ * each sharing its line evenly. On a phone it takes two lines whenever something leads. A caller's sentence too long to
+ * share the leading line with the first action wraps on a line of its own over it. In a
  * standard group wider than the bar `confirmAlso` folds first and `exit` after it, never the commit.
  */
 export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm, exit, className }: ActionBarProps) {
@@ -230,7 +255,7 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar || typeof ResizeObserver === "undefined") return;
-    const open = !layout.stack && layout.folded.length === 0 && layout.cut === undefined && !layout.alsoFolded && !layout.exitFolded;
+    const open = !layout.stack && !layout.leadAlone && layout.folded.length === 0 && layout.cut === undefined && !layout.alsoFolded && !layout.exitFolded;
     if (measuredSignature.current !== signature) {
       // Something new to lay out: draw it on one line first, then read it.
       if (!open) {
@@ -271,12 +296,12 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
         widths: foldable.map((a) => n.actions.get(a.key) ?? 0),
         // The caller's nodes keep their own width on either layout, so they are read as they stand:
         // they can grow after the bar is laid out (a record's verbs arrive with the record).
-        leading: (leadingRef.current?.offsetWidth ?? 0) + fixed,
+        leading: leadWidth(leadingRef.current) + fixed,
         standard: exitFolded ? beside - n.exit : beside,
         more: n.more,
       });
       setLayout((prev) =>
-        prev.stack === next.stack && prev.cut === next.cut && prev.folded.join() === next.folded.join() && prev.alsoFolded === alsoFolded && prev.exitFolded === exitFolded ? prev : { ...next, alsoFolded, exitFolded },
+        prev.stack === next.stack && prev.cut === next.cut && (prev.leadAlone ?? false) === (next.leadAlone ?? false) && prev.folded.join() === next.folded.join() && prev.alsoFolded === alsoFolded && prev.exitFolded === exitFolded ? prev : { ...next, alsoFolded, exitFolded },
       );
     };
     decide();
@@ -403,11 +428,11 @@ export function ActionBar({ actions = [], leading, remove, confirmAlso, confirm,
   return (
     <div ref={barRef} className={className} {...slotAttributes(actionBarStyle, { stack: layout.stack, lone: !hasLeading })}>
       {hasLeading ? (
-        <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack, cut: layout.cut !== undefined })}>
+        <div {...slotAttributes(actionBarGroupStyle, { fill: layout.stack, cut: layout.cut !== undefined, wrap: layout.leadAlone === true })}>
           {leading ? (
             // Measured where it stands: a caller's nodes are not drawn twice. They are no button of the group, so
             // the first button keeps a distance from them (a padding, which the measure counts) and its own corners.
-            <span ref={leadingRef} {...slotAttributes(actionBarLeadStyle, { apart: actions.length > 0 })}>
+            <span ref={leadingRef} {...slotAttributes(actionBarLeadStyle, { apart: actions.length > 0 && !layout.leadAlone, alone: layout.leadAlone === true, over: layout.leadAlone === true && actions.length > 0 })}>
               {leading}
             </span>
           ) : null}
