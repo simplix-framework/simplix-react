@@ -61,3 +61,13 @@ describe("the search text of a multi select", () => {
     expect(box().getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+describe("an option that says what choosing it means", () => {
+  it("states it under its label in the list, and the chip carries the label alone", () => {
+    render(<MultiSelectField label="역할" value={["host"]} onChange={() => {}} options={[{ label: "호스트", value: "host", description: "방문객을 초청하고 맞이합니다" }, { label: "직원", value: "staff" }]} />);
+    expect(screen.queryByText("방문객을 초청하고 맞이합니다")).toBeNull();
+    fireEvent.click(box());
+    expect(screen.getAllByRole("option")[0]?.textContent).toBe("호스트방문객을 초청하고 맞이합니다");
+    expect(screen.getAllByRole("option")[1]?.textContent).toBe("직원");
+  });
+});

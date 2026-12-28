@@ -98,6 +98,24 @@ describe("TreeSelectField · node rules", () => {
     expect(value()).toBe("");
   });
 
+  it("an opened branch stays open when the form hands over a new array of the same tree", () => {
+    function Form() {
+      const [renders, setRenders] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setRenders(renders + 1)}>draw again</button>
+          <TreeSelectField<Node> label="Host" value={null} onChange={() => {}} treeData={TREE.map((node) => ({ ...node }))} getDisplayName={(n) => n.name} isBranch={(n) => n.kind === "org"} isSelectable={(n) => n.kind === "staff"} />
+        </>
+      );
+    }
+    render(<Form />);
+    openTree();
+    fireEvent.click(screen.getByRole("button", { name: "Sales" }));
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+    fireEvent.click(screen.getByText("draw again"));
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+  });
+
   it("an item with a reason is disabled and says it beside its name, where a touch screen reads it too", () => {
     render(<Staff />);
     openTree();

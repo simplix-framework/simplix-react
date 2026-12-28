@@ -348,24 +348,27 @@ export function TreeSelectField<T>({
 
   // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
   // several roots the tree stands closed and the reader chooses which to open.
-  const openRootId = useMemo(() => soleRootId(treeData, idField, childrenField), [treeData, idField, childrenField]);
+  const openRootId = useMemo(() => soleRootId(treeData, idField, childrenField) ?? "", [treeData, idField, childrenField]);
+  const searching = search.trim() !== "";
+  // Told apart by its ids and not by the array: a form hands over a new array at every render, and
+  // the branches the reader had opened were closed by each of them.
+  const foundKey = useMemo(() => {
+    if (!searching) return "";
+    const ids: string[] = [];
+    const collectIds = (items: T[]) => {
+      for (const item of items) {
+        ids.push(String((item as Record<string, unknown>)[idField]));
+        collectIds(((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? []);
+      }
+    };
+    collectIds(filteredData);
+    return ids.join("\u0000");
+  }, [searching, filteredData, idField, childrenField]);
 
   useEffect(() => {
-    if (!search.trim()) {
-      setExpandedIds(new Set(openRootId === undefined ? [] : [openRootId]));
-      return;
-    }
-    const allIds = new Set<string>();
-    function collectIds(items: T[]) {
-      for (const item of items) {
-        allIds.add(String((item as Record<string, unknown>)[idField]));
-        const children = ((item as Record<string, unknown>)[childrenField] as T[]) ?? [];
-        if (children.length > 0) collectIds(children);
-      }
-    }
-    collectIds(filteredData);
-    setExpandedIds(allIds);
-  }, [filteredData, search, idField, childrenField, openRootId]);
+    if (searching) setExpandedIds(new Set(foundKey.split("\u0000")));
+    else setExpandedIds(new Set(openRootId ? [openRootId] : []));
+  }, [searching, foundKey, openRootId]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpandedIds((prev) => {

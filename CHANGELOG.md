@@ -90,6 +90,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **ui**: `TreeSelectField` keeps the branches a reader opened while its form is drawn again with a new array of the same tree. An option of `MultiSelectField` takes `description`, what choosing it means, stated under its label in the open list.
 - `FileField` tells its form how many stored files taken out of it can still be put back (`onHeldRemovalsChange`), so a form can keep the field mounted over a hidden tab.
 - `ActionBar`: a sentence handed as `leading` that leaves the first action no room, or is wider than the bar, takes a line of its own over the actions and wraps there. On a phone the reason a form is held was cut at the edge of the screen, and the one action that lifts it stood outside.
 - A press on a toast no longer closes the dialog or the sheet it is drawn over. The toast stands outside their content, so putting it away was read as a press beside the dialog, and what was typed there went with it.
