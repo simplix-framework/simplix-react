@@ -207,7 +207,7 @@ Tailwind CSS로 스타일을 입힌 Radix UI 프리미티브입니다. 필드 �
 
 - `Button`(CVA 변형: `variant`, `size`)
 - `Input`, `Textarea`, `Label`, `Badge`, `Switch`, `Checkbox`
-- `CodeInput`(일회용 코드를 칸마다 한 자리씩 입력합니다. 입력하면 다음 칸으로 이동하고, Backspace는 앞 칸으로 돌아가며, 붙여 넣기나 자동 완성은 모든 칸을 채웁니다. `codeType`, `codeBackspace`, `codePaste`가 편집 규칙입니다)
+- `CodeInput`(일회용 코드를 칸마다 한 자리씩 입력합니다. 기본값은 숫자이며, `characters="alphanumeric"`을 지정하면 영문자와 숫자를 입력합니다. 입력하면 다음 칸으로 이동하고, Backspace는 앞 칸으로 돌아가며, 붙여 넣기나 자동 완성은 모든 칸을 채웁니다. `codeType`, `codeBackspace`, `codePaste`가 편집 규칙입니다)
 - `Select`(Root, Trigger, Value, Content, Item, Group, Label, Separator)
 - `RadioGroup`(Root, Item)
 - `Calendar`(날짜 선택 격자)

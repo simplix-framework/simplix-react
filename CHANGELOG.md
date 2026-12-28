@@ -9,10 +9,24 @@ The topmost section is always the next version, marked `Unreleased`. The release
 workflow stamps it with the released version and date, then opens a fresh
 `Unreleased` section for the following development version.
 
-## [0.3.22] - Unreleased
+## [0.3.23] - Unreleased
 
 ### Added
 
+- **ui**: `useOpenDialogCount` says how many dialogs stand open, and `ConfirmDialog` is one of them (it holds the record's place, as `useHoldRecordPlace` does). A form whose save asks the reader something first can tell that it waits on an answer and not on the server.
+
+### Fixed
+
+- `DatePicker` with a time no longer replaces a time outside `minDate` and `maxDate` when Select is pressed: Select waits, and a line under the time says the bound. A picked day whose bound the time does not meet takes its nearest time at once, where the reader sees it.
+- `Dialog` and `Sheet` open at their top where the first control that takes the focus is a group of choices below the fold: the group handed the focus to the choice that is set and scrolled to it, past everything said ahead of it. The overlay itself holds the focus then. An overlay that closes in the press that opens the next one no longer takes the focus back into the next one.
+- The reason of an action that cannot be taken, under its name in the menu of an `ActionBar` or a row, is drawn at its own ink; it was faded with the entry. A long one breaks into lines.
+- **ui**: `ComboboxField` and `MultiSelectField` say that there is nothing to choose where their list is empty and nothing was typed, in place of "No results found", which read as a search that failed.
+
+## [0.3.22] - 2026-12-28
+
+### Added
+
+- `CodeInput` takes `characters` (default `"digits"`). With `"alphanumeric"` a code holds A to Z and 0 to 9, lower case turned into upper case, and can be typed while an input method such as Korean is on: the letter is read from the key pressed, and what the composition writes into a cell is dropped. Such a code offers no `one-time-code` autofill, and its cells are named by the new key `codeInput.character`. `codeType` and `codePaste` take the same option as their last argument (`CodeCharacters`).
 - **ui**: a PDF or a video picked in a `FileField` is previewed before the form is saved, from the reader's own copy and with nothing read from the server, also while it is being sent and where it could not be. The row offers it in the place of the download, which gave the reader back the file they had just picked; a stored file keeps its download. A type or a codec the browser cannot show says so (`file.viewer.notShown`). A page whose Content-Security-Policy names no `media-src` has to allow `blob:` there for a video, and in `frame-src` for a PDF.
 - **ui**: `MediaEmbed` takes `onError`, for a video that cannot be played, and a `height` in any CSS length. Its `title` names the video for a screen reader too.
 - **ui**: `useFileAttachment` answers `heldRemovals`, `canRestore` and `restoreItem` for a stored file taken out under `deleteOnSave`, and `replaceFile`, which sends another file in the place of one row; a `FileAttachmentItem` carries `refused` when the server refused the file itself (400, 413, 415, 422), where sending it again changes nothing.
@@ -90,11 +104,6 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
-- `DatePicker` with a time no longer replaces a time outside `minDate` and `maxDate` when Select is pressed: Select waits, and a line under the time says the bound. A picked day whose bound the time does not meet takes its nearest time at once, where the reader sees it.
-- `Dialog` and `Sheet` open at their top where the first control that takes the focus is a group of choices below the fold: the group handed the focus to the choice that is set and scrolled to it, past everything said ahead of it. The overlay itself holds the focus then. An overlay that closes in the press that opens the next one no longer takes the focus back into the next one.
-- **ui**: `useOpenDialogCount` says how many dialogs stand open, and `ConfirmDialog` is one of them (it holds the record's place, as `useHoldRecordPlace` does). A form whose save asks the reader something first can tell that it waits on an answer and not on the server.
-- The reason of an action that cannot be taken, under its name in the menu of an `ActionBar` or a row, is drawn at its own ink; it was faded with the entry. A long one breaks into lines.
-- **ui**: `ComboboxField` and `MultiSelectField` say that there is nothing to choose where their list is empty and nothing was typed, in place of "No results found", which read as a search that failed.
 - **ui**: `TreeSelectField` keeps the branches a reader opened while its form is drawn again with a new array of the same tree. An option of `MultiSelectField` takes `description`, what choosing it means, stated under its label in the open list.
 - `FileField` tells its form how many stored files taken out of it can still be put back (`onHeldRemovalsChange`), so a form can keep the field mounted over a hidden tab.
 - `ActionBar`: a sentence handed as `leading` that leaves the first action no room, or is wider than the bar, takes a line of its own over the actions and wraps there. On a phone the reason a form is held was cut at the edge of the screen, and the one action that lifts it stood outside.

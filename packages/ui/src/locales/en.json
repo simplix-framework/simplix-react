@@ -492,7 +492,8 @@
     "scrollNext": "More tabs"
   },
   "codeInput": {
-    "digit": "Digit {{position}} of {{length}}"
+    "digit": "Digit {{position}} of {{length}}",
+    "character": "Character {{position}} of {{length}}"
   },
   "map": {
     "zoomIn": "Zoom in",
