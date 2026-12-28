@@ -70,6 +70,14 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  * - an overlay closes whose opener is gone: the focus goes to the overlay under it, never behind it;
  * - Tab is pressed while nothing holds the focus: it goes on from the place where the focus stood.
  *
+ * Where a second overlay opens in the same press that closes the first, the first has no focus to
+ * give back: it stays where the second opened.
+ *
+ * It also keeps an overlay at its top as it opens. Radix puts the focus on the first control without
+ * scrolling, but a group of choices hands it on to the choice that is set, and that scrolls: with
+ * the group below the fold the overlay would open past everything it says ahead of the choice. It
+ * stands at its top then, and the overlay itself holds the focus.
+ *
  * An overlay that works beside its page (`modal={false}` on its root) draws no backdrop, which is how
  * it is told here: the keyboard may leave it, and closing it takes the focus from nothing the reader
  * has moved on to.
@@ -80,6 +88,7 @@ export function useOverlayFocus(): {
   readonly backdropRef: (backdrop: HTMLElement | null) => void;
   readonly contentRef: (content: HTMLElement | null) => void;
   readonly rememberOpener: () => void;
+  readonly openAtTop: (event: Event) => void;
   readonly returnFocus: (event: Event) => void;
 } {
   const [backdrop, backdropRef] = useState<HTMLElement | null>(null);
@@ -132,21 +141,42 @@ export function useOverlayFocus(): {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }, []);
 
+  const openAtTop = useCallback((event: Event) => {
+    const panel = event.currentTarget;
+    // A caller that puts the focus itself has chosen where the overlay opens.
+    if (event.defaultPrevented || !(panel instanceof HTMLElement)) return;
+    // The first control takes the focus after this event, in the same task.
+    queueMicrotask(() => {
+      const moved: Element[] = [];
+      for (let node = document.activeElement; node && panel.contains(node); node = node.parentElement) {
+        if (node.scrollTop > 0) moved.push(node);
+      }
+      if (moved.length === 0) return;
+      for (const node of moved) node.scrollTop = 0;
+      panel.focus({ preventScroll: true });
+    });
+  }, []);
+
   const returnFocus = useCallback((event: Event) => {
     const from = opener.current;
     opener.current = null;
     const held = document.activeElement;
     if (event.defaultPrevented || (!modal.current && held !== null && held !== document.body)) return;
+    const under = openOverlays[openOverlays.length - 1];
+    // Another overlay opened as this one closed, and holds the focus where it opened.
+    if (under && held !== null && under.content.contains(held)) {
+      event.preventDefault();
+      return;
+    }
     if (from && from !== document.body && takesFocus(from)) {
       event.preventDefault();
       from.focus();
       return;
     }
-    const under = openOverlays[openOverlays.length - 1];
     if (!under) return;
     event.preventDefault();
     under.resume();
   }, []);
 
-  return { backdropRef, contentRef, rememberOpener, returnFocus };
+  return { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus };
 }

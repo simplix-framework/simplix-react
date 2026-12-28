@@ -174,7 +174,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     const [maximized, setMaximized] = useState(false);
     // Radix hands the focus back to its Trigger only, so a dialog opened from state (no Trigger)
     // would leave it on the body, and so would one whose opener is gone when it closes.
-    const { backdropRef, contentRef, rememberOpener, returnFocus } = useOverlayFocus();
+    const { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus } = useOverlayFocus();
     const composedRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, contentRef, ref), [contentRef, ref]);
     const [edges, setEdges] = useState<ScrollEdges>(NO_EDGES);
     const isMaximized = maximizable && maximized;
@@ -214,6 +214,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
             onOpenAutoFocus={(event) => {
               rememberOpener();
               onOpenAutoFocus?.(event);
+              openAtTop(event);
             }}
             onCloseAutoFocus={(event) => {
               onCloseAutoFocus?.(event);

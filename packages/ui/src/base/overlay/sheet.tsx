@@ -83,7 +83,7 @@ export const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(
     ref,
   ) => {
     const { t } = useTranslation("simplix/ui");
-    const { backdropRef, contentRef, rememberOpener, returnFocus } = useOverlayFocus();
+    const { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus } = useOverlayFocus();
     const composedRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, contentRef, ref), [contentRef, ref]);
 
     return (
@@ -94,6 +94,7 @@ export const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(
           onOpenAutoFocus={(event) => {
             rememberOpener();
             onOpenAutoFocus?.(event);
+            openAtTop(event);
           }}
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event);

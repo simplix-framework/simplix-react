@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "../../base/controls/button";
+import { RadioGroup, RadioGroupItem } from "../../base/inputs/radio-group";
 import { Dialog, DialogContent, DialogTitle } from "../../base/overlay/dialog";
 import { Sheet, SheetContent, SheetTitle } from "../../base/overlay/sheet";
 
@@ -150,5 +151,124 @@ describe("a button that goes off while it holds the focus", () => {
   it("is disabled at once when it does not hold the focus", () => {
     render(<Button disabled>Send</Button>);
     expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("an overlay whose first control stands below its fold", () => {
+  const nativeFocus = HTMLElement.prototype.focus;
+
+  // jsdom lays nothing out: a focus that asks for no quiet scrolls the body as a browser does.
+  const scrollOnFocus = () =>
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      nativeFocus.call(this, options);
+      const body = this.closest("[data-testid='scroller']");
+      if (body && !options?.preventScroll) body.scrollTop = 423;
+    });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  const Choice = () => (
+    <div data-testid="scroller">
+      <p>The two names differ.</p>
+      <RadioGroup defaultValue="b" aria-label="Kept address">
+        <RadioGroupItem value="a" aria-label="First" />
+        <RadioGroupItem value="b" aria-label="Second" />
+      </RadioGroup>
+    </div>
+  );
+
+  it("opens a dialog at its top, with the focus on the dialog", async () => {
+    scrollOnFocus();
+    render(
+      <Dialog defaultOpen>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Confirm the merge</DialogTitle>
+          <Choice />
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    expect(screen.getByTestId("scroller").scrollTop).toBe(0);
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("opens a sheet at its top", async () => {
+    scrollOnFocus();
+    render(
+      <Sheet defaultOpen>
+        <SheetContent showCloseButton={false}>
+          <SheetTitle>Confirm the merge</SheetTitle>
+          <Choice />
+        </SheetContent>
+      </Sheet>,
+    );
+    await settle();
+    expect(screen.getByTestId("scroller").scrollTop).toBe(0);
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("leaves the focus on the choice that is set where nothing had to scroll", async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Confirm the merge</DialogTitle>
+          <Choice />
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Second" }));
+  });
+
+  it("stays at its top where the overlay before it closed in the same press", async () => {
+    function TwoSteps() {
+      const [confirming, setConfirming] = useState(false);
+      return (
+        <>
+          <Dialog open={!confirming}>
+            <DialogContent showCloseButton={false}>
+              <DialogTitle>Merge</DialogTitle>
+              <button type="button" onClick={() => setConfirming(true)}>Preview</button>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={confirming}>
+            <DialogContent showCloseButton={false}>
+              <DialogTitle>Confirm the merge</DialogTitle>
+              <Choice />
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+    scrollOnFocus();
+    render(<TwoSteps />);
+    await settle();
+    act(() => screen.getByText("Preview").focus());
+    fireEvent.click(screen.getByText("Preview"));
+    await settle();
+    await settle();
+    expect(screen.getByTestId("scroller").scrollTop).toBe(0);
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  it("opens where the caller puts the focus", async () => {
+    scrollOnFocus();
+    render(
+      <Dialog defaultOpen>
+        <DialogContent
+          showCloseButton={false}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            screen.getByRole("radio", { name: "First" }).focus();
+          }}
+        >
+          <DialogTitle>Confirm the merge</DialogTitle>
+          <Choice />
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    expect(screen.getByTestId("scroller").scrollTop).toBe(423);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "First" }));
   });
 });
