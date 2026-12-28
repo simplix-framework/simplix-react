@@ -50,6 +50,16 @@ export function useHoldRecordPlace(open: boolean): void {
   }, [open]);
 }
 
+/**
+ * How many dialogs stand open that say so with {@link useHoldRecordPlace}: `ConfirmDialog` and the dialogs of the kits.
+ *
+ * <p>A form whose save asks the reader something first waits on that answer and not on the server. It knows by the
+ * count, which rose after the save was pressed; a form drawn in a dialog of its own counts that one from the start.
+ */
+export function useOpenDialogCount(): number {
+  return useSyncExternalStore(subscribe, () => holders.size, () => 0);
+}
+
 /** What {@link useRecordOnPhone} answers. */
 export interface RecordOnPhone {
   /** The window is as narrow as a phone now. */

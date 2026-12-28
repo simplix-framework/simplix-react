@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 
+import { useHoldRecordPlace } from "../patterns/use-record-on-phone";
 import { ALERT_BAR_BUTTON_STRUCTURE, alertBarAttributes, AlertBarActions, AlertPanel } from "./alert-panel";
 
 export interface ConfirmDialogProps {
@@ -47,6 +48,8 @@ export function ConfirmDialog({
   pendingLabel,
 }: ConfirmDialogProps) {
   const { t } = useTranslation("simplix/ui");
+  // The record it asks about keeps its place meanwhile, and a form whose save it holds is known to wait on the reader.
+  useHoldRecordPlace(open);
   const resolvedConfirmLabel = confirmLabel ?? t("common.confirm");
   const resolvedCancelLabel = cancelLabel ?? t("common.cancel");
 

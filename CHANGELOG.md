@@ -90,6 +90,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **ui**: `useOpenDialogCount` says how many dialogs stand open, and `ConfirmDialog` is one of them (it holds the record's place, as `useHoldRecordPlace` does). A form whose save asks the reader something first can tell that it waits on an answer and not on the server.
 - The reason of an action that cannot be taken, under its name in the menu of an `ActionBar` or a row, is drawn at its own ink; it was faded with the entry. A long one breaks into lines.
 - **ui**: `ComboboxField` and `MultiSelectField` say that there is nothing to choose where their list is empty and nothing was typed, in place of "No results found", which read as a search that failed.
 - **ui**: `TreeSelectField` keeps the branches a reader opened while its form is drawn again with a new array of the same tree. An option of `MultiSelectField` takes `description`, what choosing it means, stated under its label in the open list.

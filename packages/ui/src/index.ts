@@ -649,7 +649,7 @@ export { CrudProvider, createReactRouterAdapter, createTanstackListPlaces, creat
 export type { CrudProviderProps, ReactRouterHooks, RouterAdapter, RouterBlockDecision, RouterBlockRequest, TanstackHistoryLike, TanstackListPlaces, TanstackRouterLike } from "./adapters";
 
 // CRUD patterns
-export { ListDetail, ListDetailRoot, DETAIL_PANEL_WIDTH, ListDetailViewSwitch, useCrudNavigation, useCrudPageState, useFadeTransition, useListDetailState, validateCrudSearch, parseCrudSearch, buildCrudSearch, drawnCrudView, openFormOf, useHoldRecordPlace, useRecordOnPhone } from "./crud/patterns";
+export { ListDetail, ListDetailRoot, DETAIL_PANEL_WIDTH, ListDetailViewSwitch, useCrudNavigation, useCrudPageState, useFadeTransition, useListDetailState, validateCrudSearch, parseCrudSearch, buildCrudSearch, drawnCrudView, openFormOf, useHoldRecordPlace, useOpenDialogCount, useRecordOnPhone } from "./crud/patterns";
 export type {
   CrudForms,
   CrudNavigateOptions,
