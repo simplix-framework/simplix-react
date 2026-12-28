@@ -109,6 +109,14 @@ describe("ComboboxField (extended coverage)", () => {
     expect(screen.getByText("field.noResults")).toBeDefined();
   });
 
+  it("says that there is nothing to choose where the list is empty and nothing was typed", () => {
+    render(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={[]} />);
+    fireEvent.click(screen.getByTestId("form-field-fruit").querySelector("span[class]")!);
+    expect(screen.getByText("filter.noOptions")).toBeDefined();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zzz" } });
+    expect(screen.getByText("field.noResults")).toBeDefined();
+  });
+
   it("renders with error style", () => {
     const { container } = render(
       <ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} error="Required" />,

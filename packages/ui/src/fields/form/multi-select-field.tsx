@@ -82,9 +82,10 @@ export function MultiSelectField<T extends string = string>({
   const { Badge, Popover, PopoverAnchor, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const selectPlaceholder = placeholder ?? t("field.selectOption");
-  const noResultsMessage = emptyMessage ?? t("field.noResults");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Nothing was searched for where the list itself is empty: "no results" there reads as a search that failed.
+  const noResultsMessage = emptyMessage ?? t(options.length === 0 && query.trim() === "" ? "filter.noOptions" : "field.noResults");
   const [highlighted, setHighlighted] = useState(-1);
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

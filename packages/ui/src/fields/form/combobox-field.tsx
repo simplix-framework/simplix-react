@@ -113,13 +113,14 @@ export function ComboboxField<T extends string = string>({
   const closed = disabled || unread === "denied";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Nothing was searched for where the list itself is empty: "no results" there reads as a search that failed.
+  const noResultsMessage = emptyMessage ?? t(options.length === 0 && query.trim() === "" ? "filter.noOptions" : "field.noResults");
   const [highlighted, setHighlighted] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const listboxId = useId();
 
   const selectPlaceholder = placeholder ?? t("field.selectOption");
   const searchPlaceholder = t("field.searchOption");
-  const noResultsMessage = emptyMessage ?? t("field.noResults");
   // The open panel lies outside the field, so it says itself whose list it is.
   const listName = label || t("field.optionList");
   const pointerMoved = usePointerMoved();
