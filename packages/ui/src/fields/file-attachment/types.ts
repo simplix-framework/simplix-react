@@ -280,6 +280,12 @@ export interface FileFieldProps extends CommonFieldProps {
    */
   onFailedCountChange?: (count: number) => void
   /**
+   * Called with the number of stored files taken out of a field with `deleteOnSave` that can still be put
+   * back, each time the number changes. The way back stands in the field alone, so a form keeps the field
+   * mounted while there is one, as over a hidden tab. When the field unmounts over one it is called with `0`.
+   */
+  onHeldRemovalsChange?: (count: number) => void
+  /**
    * Seed for the hook's internal items state (DEC-1/UD-8).
    * Pass the pre-fetched attachment list from the server here.
    * The hook will NOT call api.list() on mount.

@@ -40,6 +40,28 @@ function acceptOf(extensions: readonly string[] | undefined, mimeTypes: readonly
 }
 
 /**
+ * Tells the form each time the value changes. The ref keeps a changed callback from running the effect again, and a
+ * field that goes away tells the value at rest, so nothing it said holds the form any longer.
+ */
+function useToldForm<T>(value: T, rest: T, tell: ((value: T) => void) | undefined): void {
+  const latest = useRef(tell)
+  latest.current = tell
+  const told = useRef(rest)
+  useEffect(() => {
+    if (value === told.current) return
+    told.current = value
+    latest.current?.(value)
+  }, [value])
+  useEffect(
+    () => () => {
+      if (told.current !== rest) latest.current?.(rest)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+}
+
+/**
  * FileField — general-purpose file attachment form field.
  *
  * Wraps FieldWrapper (layout default top, DEC-4 inline body div).
@@ -56,6 +78,7 @@ export function FileField({
   onAuthError,
   onUploadingChange,
   onFailedCountChange,
+  onHeldRemovalsChange,
   initialAttachments,
   config: configProp,
   languages,
@@ -108,38 +131,11 @@ export function FileField({
     onAuthError,
   })
 
-  // Tells the form when an upload starts and stops. The ref keeps a changed callback from
-  // re-running the effect, and the cleanup releases a form held by an upload the field leaves.
-  const uploadingChange = useRef(onUploadingChange)
-  uploadingChange.current = onUploadingChange
-  const told = useRef(false)
-  useEffect(() => {
-    if (isUploading === told.current) return
-    told.current = isUploading
-    uploadingChange.current?.(isUploading)
-  }, [isUploading])
-  useEffect(
-    () => () => {
-      if (told.current) uploadingChange.current?.(false)
-    },
-    [],
-  )
-
-  // Tells the form how many files could not be uploaded, by the same rules.
-  const failedCountChange = useRef(onFailedCountChange)
-  failedCountChange.current = onFailedCountChange
-  const toldFailed = useRef(0)
-  useEffect(() => {
-    if (failedCount === toldFailed.current) return
-    toldFailed.current = failedCount
-    failedCountChange.current?.(failedCount)
-  }, [failedCount])
-  useEffect(
-    () => () => {
-      if (toldFailed.current > 0) failedCountChange.current?.(0)
-    },
-    [],
-  )
+  // What the form hears of the field's files: an upload on its way, the ones that could not be uploaded, and the
+  // stored ones that can still be put back.
+  useToldForm(isUploading, false, onUploadingChange)
+  useToldForm(failedCount, 0, onFailedCountChange)
+  useToldForm(heldRemovals.length, 0, onHeldRemovalsChange)
 
   // §J: validation dialog open state — opens whenever new errors arrive, closable by user.
   const [validationDialogOpen, setValidationDialogOpen] = useState(false)
