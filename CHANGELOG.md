@@ -11,12 +11,6 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ## [0.3.22] - Unreleased
 
-## [0.3.21] - 2026-12-23
-
-### Fixed
-
-- `@simplix-react-native-ext/kiosk` ships the Android source of its native module, `SimplixKioskModule`. Its `expo-module.config.json` names the class, but an ignore rule of the repository (`modules/`) kept the file out of every release, so an Android build from the published package or from a fresh checkout had no Lock Task Mode module.
-
 ### Added
 
 - **ui**: a PDF or a video picked in a `FileField` is previewed before the form is saved, from the reader's own copy and with nothing read from the server, also while it is being sent and where it could not be. The row offers it in the place of the download, which gave the reader back the file they had just picked; a stored file keeps its download. A type or a codec the browser cannot show says so (`file.viewer.notShown`). A page whose Content-Security-Policy names no `media-src` has to allow `blob:` there for a video, and in `frame-src` for a PDF.
@@ -188,6 +182,12 @@ workflow stamps it with the released version and date, then opens a fresh
 - `simplix-react validate` judges an FSD layer import by where it leads, where it matched the text `widgets/` or `features/` anywhere in the path: a relative import is resolved against the importing file and is reported only when it lands on or inside the module's own `src/widgets` (or `src/features`), so the translation file of a namespace named after a layer (`../../locales/widgets/en.json`) and a folder of that name inside a lower layer (`./widgets/cell` under `shared/`) pass. An import of the layer folder itself (`../widgets`) is now reported, a bare import is reported when it starts at the source root with the layer (`widgets/bar`, `@/widgets/bar`, `src/widgets/bar`), and another package's subpath (`@scope/other-module/widgets`) is not this module's layer.
 - `CrudList` and `CrudTree` keep their columns and row actions after the pane they stand in grew, as when a form beside the list closes. The width a table needs was learned by comparing the drawn table with the container width held in state, which a `ResizeObserver` fills one render after the layout changed: a table stretched over the grown pane read as wider than its container, and since a learned width is never unlearned, columns stayed dropped and the row actions folded at widths that hold the whole table, until the page was reloaded. A width is now learned only from a table measured against the width its container has at that moment, and the list's `data-overflowing` mark reads the container the same way.
 - The buttons that open and close a branch in `TreeSelectField`, `TreeMultiSelectField` and `TreeMoveDialog` are named by `tree.expand` and `tree.collapse`, as in `CrudTree`, and the button that folds a collapsible section (`CrudDetail.Section`, `CrudForm.Section`) by `common.expand` and `common.collapse` (new in the `ui` locales). They read "Expand" and "Collapse" in every language.
+
+## [0.3.21] - 2026-12-23
+
+### Fixed
+
+- `@simplix-react-native-ext/kiosk` ships the Android source of its native module, `SimplixKioskModule`. Its `expo-module.config.json` names the class, but an ignore rule of the repository (`modules/`) kept the file out of every release, so an Android build from the published package or from a fresh checkout had no Lock Task Mode module.
 
 ## [0.3.20] - 2026-12-21
 
