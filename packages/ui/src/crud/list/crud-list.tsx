@@ -8,7 +8,7 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import {createElement, Fragment, type Dispatch, type ReactNode, type Ref, type SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,} from "react";
+import {createElement, Fragment, type ChangeEvent, type Dispatch, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref, type SetStateAction, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,} from "react";
 
 import {
   type BadgeVariants,
@@ -25,6 +25,7 @@ import {
   sizedCellProps,
   cellFitClass,
   writeColumnWidths,
+  columnOrder,
   type ColumnSizing,
   columnAlignClass,
   columnPinProps,
@@ -63,6 +64,8 @@ import {
   crudListReasonIconStyle,
   crudListReasonStyle,
   crudListReasonTitleStyle,
+  crudListFoldedStyle,
+  crudListFoldedTextStyle,
   crudListRequiredMarkStyle,
   crudListSelectAllRowStyle,
   crudListSelectAllStyle,
@@ -94,11 +97,14 @@ import {
   rowClickHandler,
   rowClickIgnoreForColumn,
   rowClickIgnoreProps,
+  drawnWhereAsked,
+  useColumnChoice,
   useCrudListColumns,
   useDefaultDisplayZone,
 } from "../shared";
 import type {CardSelectAll, CrudListViewMode} from "../shared";
 import {EmptyState} from "../shared/empty-state";
+import { leadingFirst } from "./leading-columns";
 import {TableCardFrame, useTableCardFrame} from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import {AlertTriangleIcon, CloudOffIcon, FunnelIcon, MagnifyingGlassIcon} from "../shared/icons";
@@ -119,12 +125,12 @@ import {
   UnifiedTextFilter,
   ViewModeToggle,
 } from "../filters";
-import { closestCenter, DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ReorderConfig } from "../shared";
-import { useReorder, DragHandleHeader, DraggableRow, DraggableCard } from "../reorder";
+import { useReorder, DragHandleHeader, DraggableRow, DraggableCard, ReorderContext } from "../reorder";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
 import {useContainerWidth} from "./use-container-width";
+import { ASKED_COLUMN_ATTR, measureTableNeed, tableOverflows } from "./table-need";
 import { useColumnMotion } from "./use-column-motion";
 
 // Entry and exit motion is tw-animate-css, which a design stylesheet cannot @apply; it stays
@@ -148,8 +154,9 @@ const emptyReasonConfig = {
   "no-search": { icon: <MagnifyingGlassIcon />, tone: "muted", titleKey: "list.noSearchTitle", descKey: "list.noSearch" },
 } as const;
 
-function EmptyReasonCard({ reason, bordered = true }: { reason: Exclude<EmptyReason, "no-data">; bordered?: boolean }) {
+function EmptyReasonCard({ reason, bordered = true, onRetry }: { reason: Exclude<EmptyReason, "no-data">; bordered?: boolean; onRetry?: () => void }) {
   const { t } = useTranslation("simplix/ui");
+  const { Button } = useFlatUIComponents();
   const frame = useTableCardFrame();
   const config = emptyReasonConfig[reason];
   return (
@@ -159,6 +166,11 @@ function EmptyReasonCard({ reason, bordered = true }: { reason: Exclude<EmptyRea
       </div>
       <p {...slotAttributes(crudListReasonTitleStyle, {})}>{t(config.titleKey)}</p>
       <p className="max-w-sm" {...slotAttributes(crudListReasonDescriptionStyle, {})}>{t(config.descKey)}</p>
+      {onRetry && (reason === "error" || reason === "unavailable") ? (
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -240,12 +252,21 @@ export interface ListProps {
    * and hand it back as {@link defaultViewMode} on the next visit.
    */
   onViewModeChange?: (mode: CrudListViewMode) => void;
+  /**
+   * What names this list among the lists of the application. The columns a reader switched on or off
+   * are kept under it, in the store {@link ColumnChoiceProvider} gives, and the list opens with them
+   * on the next visit. Without a name, or where the application gives no store, they last as long as
+   * the list is on screen.
+   *
+   * <p>A constant of the code that does not follow the column set: what is kept is the reader's
+   * changes, so it outlives a column added or taken out.
+   */
+  listKey?: string;
 }
 
-function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange }: ListProps) {
+function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange, listKey }: ListProps) {
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
-  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(new Set());
-  const [shownColumns, setShownColumns] = useState<Set<string>>(new Set());
+  const { hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth } = useColumnChoice(listKey);
   const [isCardMode, setIsCardMode] = useState(false);
   const [viewMode, setViewModeState] = useState<CrudListViewMode>(defaultViewMode ?? "list");
   const viewModeRef = useRef(viewMode);
@@ -268,11 +289,11 @@ function ListRoot({ className, children, ref, defaultViewMode, onViewModeChange 
 
   const columnCtx = useMemo(
     () => ({
-      columns, setColumns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, isCardMode, setIsCardMode,
+      columns, setColumns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth, isCardMode, setIsCardMode,
       viewMode, setViewMode, canGridView, setCanGridView, responsiveCardMode, setResponsiveCardMode,
       cardSelectAll, setCardSelectAll, selectAllHosts, setSelectAllHosts,
     }),
-    [columns, hiddenColumns, shownColumns, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode, cardSelectAll, selectAllHosts],
+    [columns, hiddenColumns, setHiddenColumns, shownColumns, setShownColumns, shownFrom, showColumn, reportListWidth, isCardMode, viewMode, setViewMode, canGridView, responsiveCardMode, cardSelectAll, selectAllHosts],
   );
 
   return (
@@ -349,7 +370,13 @@ function ListTableCard({ maxHeight, fill, className, children }: ListTableCardPr
 /** Props for the List.Search sub-component. */
 export interface ListSearchProps {
   value: string;
+  /** Takes the text once the typing pauses ({@link pause}), and at once on Enter, when the field is left and when it is emptied. */
   onChange: (value: string) => void;
+  /**
+   * How long the typing has to pause before `onChange` is called, in milliseconds. Defaults to `300`,
+   * so a word is asked for once and not letter by letter; `0` hands every letter over.
+   */
+  pause?: number;
   placeholder?: string;
   className?: string;
   /**
@@ -370,10 +397,63 @@ function isOwnedKeyTarget(target: EventTarget | null): boolean {
   return !!target.closest("input, textarea, select, button, a[href], [role=button], [role=menuitem], [role=option], [role=tab], [role=combobox]");
 }
 
-function ListSearch({ value, onChange, placeholder, className, shortcut }: ListSearchProps) {
+/** How long the typing in a list's search box pauses before the list is asked. */
+const SEARCH_PAUSE_MS = 300;
+
+/**
+ * The text of a search box as it is typed, handed over once the typing pauses.
+ *
+ * <p>A syllable still being composed counts as typed: the last one of a Korean word stays in
+ * composition until another key comes, and waiting for its end would leave the word unasked.
+ */
+function useTypedSearch(value: string, onChange: (value: string) => void, pause: number) {
+  const [typed, setTyped] = useState(value);
+  const handed = useRef(value);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seen = useRef(value);
+  let shown = typed;
+  if (seen.current !== value) {
+    seen.current = value;
+    // Changed by somebody else (the filters cleared, a link that opens the list searched): it takes the
+    // place of what was typed. The text handed over a moment ago coming back does not.
+    if (value !== handed.current) {
+      handed.current = value;
+      clearTimeout(timer.current);
+      shown = value;
+      setTyped(value);
+    }
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hand = (text: string) => {
+    clearTimeout(timer.current);
+    if (text === handed.current) return;
+    handed.current = text;
+    onChange(text);
+  };
+  const type = (text: string) => {
+    setTyped(text);
+    clearTimeout(timer.current);
+    if (pause <= 0 || text === "") hand(text);
+    else timer.current = setTimeout(() => latest.current(text), pause);
+  };
+  // The pause ends in a later render, whose `onChange` is the one to call.
+  const latest = useRef(hand);
+  latest.current = hand;
+  return {
+    value: shown,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => type(e.target.value),
+    onBlur: (e: FocusEvent<HTMLInputElement>) => hand(e.target.value),
+    onKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") hand(e.currentTarget.value);
+    },
+  };
+}
+
+function ListSearch({ value, onChange, pause = SEARCH_PAUSE_MS, placeholder, className, shortcut }: ListSearchProps) {
   const { t } = useTranslation("simplix/ui");
   const { Input } = useFlatUIComponents();
   const inputRef = useRef<HTMLInputElement>(null);
+  const typing = useTypedSearch(value, onChange, pause);
 
   useEffect(() => {
     if (!shortcut) return;
@@ -391,8 +471,7 @@ function ListSearch({ value, onChange, placeholder, className, shortcut }: ListS
     return (
       <Input
         type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        {...typing}
         placeholder={placeholder ?? t("list.searchPlaceholder")}
         className={cn("max-w-xs", className)}
       />
@@ -408,8 +487,7 @@ function ListSearch({ value, onChange, placeholder, className, shortcut }: ListS
       <Input
         ref={inputRef}
         type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        {...typing}
         placeholder={placeholder ?? t("list.searchPlaceholder")}
         aria-keyshortcuts={shortcut}
         className="w-full"
@@ -539,6 +617,27 @@ export interface ListColumnProps<T> {
    */
   minTableWidth?: number;
   /**
+   * The table width below which this column is drawn ahead of the others, for the column that names
+   * the row of a list that leads with something else (a state, a time). Beside an open record the
+   * table keeps a third of its width: the leading columns take it whole, and the name stands under
+   * the pinned row actions, where nothing tells one row from the next. Several columns that lead
+   * keep their declared order, and the columns menu lists the declared order at every width.
+   */
+  leadsBelow?: number;
+  /**
+   * The key of the column that takes this one in while {@link minTableWidth} leaves it no room: its
+   * cell states the value on a line of its own under the column's label, so a value the reader needs
+   * at every width stays in the row instead of leaving the list. A column the reader switched off is
+   * stated nowhere. A function answers it row by row, `undefined` for a row with nothing to state.
+   */
+  foldsInto?: string | ((row: T) => string | undefined);
+  /**
+   * `false` keeps the reader from switching the column off: the columns menu lists it checked and
+   * takes no press on it, and a choice kept from before is passed over. For the column that names
+   * the row, without which nothing tells one row from the next.
+   */
+  hideable?: boolean;
+  /**
    * The cells draw their content whole: a badge, a chip, a control. The declared `width` becomes a
    * floor, the cell never truncates, and a value wider than the floor widens the column instead of
    * being cut. A table that then outgrows its container drops its widest tier, and with no tier
@@ -606,6 +705,16 @@ export interface ListTableSlots<T> {
 export interface ListTableProps<T> {
   data: T[];
   isLoading?: boolean;
+  /**
+   * The rows are the answer to the question before, and the one asked now has not answered:
+   * `isReadingAnew` of {@link useCrudList}, handed on once the wait can be noticed (300 ms, say), so an
+   * answer that comes at once changes nothing on the way.
+   *
+   * <p>The rows stay and stay pressable, one step back, and are marked `aria-busy`. With no rows to
+   * keep, the list draws its first read again: "nothing matches" would be said of a question nobody
+   * has answered.
+   */
+  busy?: boolean;
   sort?: SortState | null;
   onSortChange?: (sort: SortState) => void;
   selectable?: boolean;
@@ -623,6 +732,12 @@ export interface ListTableProps<T> {
    */
   keyboardNav?: boolean;
   rowId?: (row: T) => string;
+  /**
+   * What a row is called where it is spoken of: on the buttons it draws as a glyph (its 「⋯」 menu among
+   * them), on the handle that moves it and in the sentences of its move. Left out, the columns that name
+   * the row (`hideable: false`) answer, and a list that declares none speaks of a row by its place.
+   */
+  rowName?: (row: T) => string | undefined;
   /** Container width threshold (px) below which card mode activates. Disabled when omitted. */
   cardBreakpoint?: number;
   /**
@@ -677,6 +792,11 @@ export interface ListTableProps<T> {
   reorder?: ReorderConfig<T>;
   /** When set, displays an empty-state message inside the table body. */
   emptyReason?: EmptyReason | null;
+  /**
+   * Reads the list again: `retry` of {@link useCrudList}. A list whose read failed (`error`, `unavailable`)
+   * draws it as a button under its sentence; without it the reader is left to reload the page.
+   */
+  onRetry?: () => void;
   /** Rich empty state config for "no-data" reason. Replaces the entire table with a centered illustration. */
   emptyState?: ListEmptyStateConfig;
   /**
@@ -782,6 +902,8 @@ function extractColumnDefs<T>(children: ReactNode): ListColumnProps<T>[] {
 
 interface ReorderableTableProps<T> {
   reorderConfig: ReorderConfig<T>;
+  /** What a row is called where its move is spoken. */
+  rowNameOf: (row: T) => string | undefined;
   data: T[];
   sort: SortState | null;
   onSortChange?: (sort: SortState) => void;
@@ -806,6 +928,7 @@ interface ReorderableTableProps<T> {
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
   emptyReason?: EmptyReason | null;
+  onRetry?: () => void;
   emptyState?: ListTableProps<T>["emptyState"];
   filteredEmptyState?: ListTableProps<T>["filteredEmptyState"];
   variant?: TableProps["variant"];
@@ -820,6 +943,7 @@ interface ReorderableTableProps<T> {
 
 function ReorderableTable<T>({
   reorderConfig,
+  rowNameOf,
   data,
   sort,
   onSortChange,
@@ -835,6 +959,7 @@ function ReorderableTable<T>({
   onRowClick,
   isLoading,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   variant,
@@ -902,6 +1027,8 @@ function ReorderableTable<T>({
                 key={header.id}
                 className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                 {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                 style={headerWidthStyle(
                   readerWidth,
                   header.column.getSize(),
@@ -954,7 +1081,7 @@ function ReorderableTable<T>({
       return <EmptyState className="min-h-70" {...declared} />;
     }
     if (emptyReason !== "no-data") {
-      return <EmptyReasonCard reason={emptyReason} />;
+      return <EmptyReasonCard reason={emptyReason} onRetry={onRetry} />;
     }
     return (
       <div className="flex min-h-70 items-center justify-center" {...slotAttributes(crudListEmptyMessageStyle, {})}>
@@ -964,9 +1091,13 @@ function ReorderableTable<T>({
   }
 
   return (
-    <DndContext
+    <ReorderContext
+      ids={sortableIds}
+      nameOf={(id) => {
+        const row = optimisticData.find((one) => dndGetRowId(one) === id);
+        return row === undefined ? undefined : rowNameOf(row);
+      }}
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -983,6 +1114,7 @@ function ReorderableTable<T>({
                   key={row.id}
                   row={row}
                   rowId={dndId}
+                  name={rowNameOf(row.original)}
                   isActive={isActive}
                   isSelected={selectedIndices?.has(row.index)}
                   isDragEnabled={isDragEnabled}
@@ -995,7 +1127,7 @@ function ReorderableTable<T>({
           </TableBody>
         </SortableContext>
       </Table>
-    </DndContext>
+    </ReorderContext>
   );
 }
 
@@ -1005,6 +1137,8 @@ type CardDensity = "compact" | "default" | "comfortable";
 
 interface ReorderableCardListProps<T> {
   reorderConfig: ReorderConfig<T>;
+  /** What a row is called where its move is spoken. */
+  rowNameOf: (row: T) => string | undefined;
   data: T[];
   sort: SortState | null;
   onSortChange?: (sort: SortState) => void;
@@ -1016,6 +1150,7 @@ interface ReorderableCardListProps<T> {
   onRowClick?: (row: T) => void;
   isLoading?: boolean;
   emptyReason?: EmptyReason | null;
+  onRetry?: () => void;
   emptyState?: ListTableProps<T>["emptyState"];
   filteredEmptyState?: ListTableProps<T>["filteredEmptyState"];
   density?: CardDensity;
@@ -1027,6 +1162,7 @@ interface ReorderableCardListProps<T> {
 
 function ReorderableCardList<T>({
   reorderConfig,
+  rowNameOf,
   data,
   sort,
   onSortChange,
@@ -1038,6 +1174,7 @@ function ReorderableCardList<T>({
   onRowClick,
   isLoading,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   density = "default",
@@ -1095,7 +1232,7 @@ function ReorderableCardList<T>({
       return <EmptyState className="min-h-70" {...declared} />;
     }
     if (emptyReason !== "no-data") {
-      return <EmptyReasonCard reason={emptyReason} />;
+      return <EmptyReasonCard reason={emptyReason} onRetry={onRetry} />;
     }
     return (
       <div className="flex min-h-70 items-center justify-center" {...slotAttributes(crudListEmptyMessageStyle, {})}>
@@ -1105,9 +1242,13 @@ function ReorderableCardList<T>({
   }
 
   return (
-    <DndContext
+    <ReorderContext
+      ids={sortableIds}
+      nameOf={(id) => {
+        const row = optimisticData.find((one) => dndGetRowId(one) === id);
+        return row === undefined ? undefined : rowNameOf(row);
+      }}
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -1122,6 +1263,7 @@ function ReorderableCardList<T>({
                 key={dndId}
                 row={row}
                 rowId={dndId}
+                name={rowNameOf(row)}
                 index={index}
                 isActive={isActive}
                 isSelected={selectedIndices?.has(index)}
@@ -1131,7 +1273,7 @@ function ReorderableCardList<T>({
                 density={density}
                 onRowClick={onRowClick}
                 onSelectionChange={onSelectionChange}
-                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} actions={actions} variant={resolvedVariant} fold="all" large /> : undefined}
+                cardActions={actions && actions.length > 0 ? <RowActionCell row={row} name={rowNameOf(row)} actions={actions} variant={resolvedVariant} fold="all" large /> : undefined}
                 cardTitle={createElement(cardTitle, { row, index })}
                 cardContent={createElement(cardContent, { row, index })}
               />
@@ -1139,7 +1281,7 @@ function ReorderableCardList<T>({
           })}
         </Stack>
       </SortableContext>
-    </DndContext>
+    </ReorderContext>
   );
 }
 
@@ -1158,9 +1300,15 @@ function isSizableColumn(columnId: string): boolean {
   return !columnId.startsWith("_");
 }
 
+/** The mark a header cell takes when its column is drawn only because the reader asked for it. */
+function askedColumnProps(meta: ColumnSizing | undefined): Record<string, string> {
+  return meta?.asked ? { [ASKED_COLUMN_ATTR]: "" } : {};
+}
+
 function ListTable<T>({
   data,
-  isLoading,
+  isLoading: loading,
+  busy = false,
   sort,
   onSortChange,
   selectable,
@@ -1171,6 +1319,7 @@ function ListTable<T>({
   onSelectAll,
   keyboardNav = false,
   rowId,
+  rowName,
   cardBreakpoint,
   gridView,
   cardTitle,
@@ -1187,6 +1336,7 @@ function ListTable<T>({
   slots,
   reorder,
   emptyReason,
+  onRetry,
   emptyState,
   filteredEmptyState,
   rowClassName,
@@ -1194,6 +1344,10 @@ function ListTable<T>({
   className,
   children,
 }: ListTableProps<T>) {
+  // Rows are kept while the changed question is asked; with none to keep there is nothing true to draw
+  // in their place, so the list waits as it does for its first answer.
+  const isLoading = loading || (busy && data.length === 0);
+  const keptRows = busy && data.length > 0;
   const { t, locale } = useTranslation("simplix/ui");
   // How dense a row action reads is the product's decision, not this table's — a screen that
   // names nothing gets the console's own answer rather than a constant written here.
@@ -1268,7 +1422,16 @@ function ListTable<T>({
   // What each column tier and the card breakpoint were measured to need, keyed by the declared
   // `minTableWidth` (`"card"` for the breakpoint). It only grows, so a column dropped for want of
   // room comes back only once the container holds the width it was measured at, never earlier.
+  // Nothing unlearns a need, so only a table measured against the width its container has at that
+  // moment teaches one (`measureTableNeed`).
   const [measuredNeed, setMeasuredNeed] = useState<Readonly<Record<string, number>>>({});
+  // What was learned holds for the columns that were drawn: once the reader hides or shows one it is
+  // learned again, so the list draws at once what it would draw when it is opened with that choice.
+  const [measuredHidden, setMeasuredHidden] = useState(columnCtx?.hiddenColumns);
+  if (columnCtx?.hiddenColumns !== measuredHidden) {
+    setMeasuredHidden(columnCtx?.hiddenColumns);
+    setMeasuredNeed({});
+  }
   const effectiveCardBreakpoint = cardBreakpoint ? Math.max(cardBreakpoint, measuredNeed.card ?? 0) : cardBreakpoint;
 
   // The first thing a table too wide for its list gives up is its row of action buttons: they fold
@@ -1336,46 +1499,70 @@ function ListTable<T>({
   const selectAllInHeader = (columnCtx?.selectAllHosts ?? 0) > 0;
   const declaredColumnDefs = useMemo(() => extractColumnDefs<T>(children), [children]);
 
+  // A row is spoken of by its name: the screen's own, else the columns that name the row.
+  const rowNameOf = useCallback(
+    (row: T): string | undefined => {
+      const own = rowName?.(row);
+      if (own) return own;
+      for (const def of declaredColumnDefs) {
+        const value = def.hideable === false && def.field ? (row as Record<string, unknown>)[def.field] : undefined;
+        if (typeof value === "string" && value.trim() !== "") return value;
+      }
+      return undefined;
+    },
+    [rowName, declaredColumnDefs],
+  );
+
   // Dropped here rather than at the point each column renders, so the header, the cells and the
   // columns dropdown are all deciding from one list. `containerWidth` is 0 until the observer has
   // measured, and an unmeasured table draws everything — the same rule `responsiveCardMode` uses,
   // and the one that matches a column with no `minTableWidth` at all.
-  // A column the reader switched on in the columns menu is drawn whatever the width: the list then
-  // scrolls sideways, which is what asking for a column it has no room for means.
-  const shownColumns = columnCtx?.shownColumns;
-  const columnDefs = useMemo(
-    () =>
-      declaredColumnDefs.filter(
-        (d) =>
-          d.minTableWidth == null ||
-          containerWidth === 0 ||
-          containerWidth >= Math.max(d.minTableWidth, measuredNeed[String(d.minTableWidth)] ?? 0) ||
-          (columnKey(d) !== undefined && shownColumns?.has(columnKey(d)!) === true),
-      ),
-    [declaredColumnDefs, containerWidth, measuredNeed, shownColumns],
+  // A column the reader switched on in the columns menu is drawn without the room for it: the list
+  // then scrolls sideways, which is what asking for such a column means. It is so in a list as wide as
+  // the one it was asked for in: beside a record the same list has a third of the width, and the asked
+  // columns would be all that is left of it.
+  const shownFrom = columnCtx?.shownFrom;
+  const lacksRoom = useCallback(
+    (d: ListColumnProps<T>) =>
+      d.minTableWidth != null && containerWidth !== 0 && containerWidth < Math.max(d.minTableWidth, measuredNeed[String(d.minTableWidth)] ?? 0),
+    [containerWidth, measuredNeed],
   );
+  const columnDefs = useMemo(
+    () => leadingFirst(declaredColumnDefs.filter((d) => !lacksRoom(d) || drawnWhereAsked(shownFrom?.get(columnKey(d) ?? ""), containerWidth)), containerWidth),
+    [declaredColumnDefs, lacksRoom, shownFrom, containerWidth],
+  );
+  // The columns a narrow list states inside another one, in their declared order.
+  const switchedOff = columnCtx?.hiddenColumns;
+  const foldedColumns = useMemo(
+    () => declaredColumnDefs.filter((d) => d.foldsInto !== undefined && !columnDefs.includes(d) && (d.hideable === false || !switchedOff?.has(columnKey(d) ?? ""))),
+    [declaredColumnDefs, columnDefs, switchedOff],
+  );
+  useEffect(() => {
+    columnCtx?.reportListWidth(containerWidth);
+  }, [containerWidth, columnCtx?.reportListWidth]);
 
+  // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
+  // casts its shadow over what scrolls under it only then. Both widths are read from the layout,
+  // since `containerWidth` is a render behind a list whose pane has just changed width.
+  const [overflowing, setOverflowing] = useState(false);
+  useLayoutEffect(() => {
+    const next = tableOverflows(containerRef.current);
+    if (next !== overflowing) setOverflowing(next);
+  });
   // A drawn table wider than its container means the declared thresholds were too low for the set
   // on screen: the widest tier still drawn learns the measured width and drops on the next render.
   // With no tier left to drop, the card breakpoint learns it instead. Skipped while the reader has
-  // resized a column, because a table they widened on purpose is meant to scroll.
-  // Whether the drawn table is wider than the list, which scrolls it sideways: the pinned column
-  // casts its shadow over what scrolls under it only then.
-  const [overflowing, setOverflowing] = useState(false);
-  useLayoutEffect(() => {
-    const table = containerRef.current?.querySelector("table");
-    const next = !!table && containerWidth > 0 && Math.ceil(table.getBoundingClientRect().width) > containerWidth + 1;
-    if (next !== overflowing) setOverflowing(next);
-  });
+  // resized a column, because a table they widened on purpose is meant to scroll, and in a pass
+  // whose `containerWidth` is not the container's width any more, which measures a table stretched
+  // over a pane that has just grown.
+  // A column the reader switched on where it had no room learns nothing and is left out of the
+  // reading, so the rest of the table is the same with it and without it.
   const hasReaderWidths = Object.keys(columnWidths).length > 0;
-  const hasReaderColumns = (shownColumns?.size ?? 0) > 0;
   useLayoutEffect(() => {
-    if (isCardMode || hasReaderWidths || hasReaderColumns || containerWidth === 0) return;
-    const table = containerRef.current?.querySelector("table");
-    if (!table) return;
-    const need = Math.ceil(table.getBoundingClientRect().width);
-    if (need <= containerWidth + 1) return;
-    const tiers = columnDefs.map((d) => d.minTableWidth).filter((w): w is number => w != null);
+    if (isCardMode || hasReaderWidths) return;
+    const need = measureTableNeed(containerRef.current, containerWidth);
+    if (need === null) return;
+    const tiers = columnDefs.filter((d) => !lacksRoom(d)).map((d) => d.minTableWidth).filter((w): w is number => w != null);
     const canFold = foldActions === "none" && !slots?.rowActions && (actions?.length ?? 0) > 1;
     const key = canFold
       ? "actions"
@@ -1389,8 +1576,8 @@ function ListTable<T>({
   const derivedColumns = useMemo(
     () => declaredColumnDefs
       .filter((d) => columnKey(d) !== undefined)
-      .map((d) => ({ field: columnKey(d)!, label: d.header ?? columnKey(d)!, dropped: !columnDefs.includes(d) })),
-    [declaredColumnDefs, columnDefs],
+      .map((d) => ({ field: columnKey(d)!, label: d.header ?? columnKey(d)!, dropped: !columnDefs.includes(d), noRoom: lacksRoom(d), hideable: d.hideable !== false })),
+    [declaredColumnDefs, columnDefs, lacksRoom],
   );
 
   useEffect(() => {
@@ -1536,18 +1723,32 @@ function ListTable<T>({
           }
           return content;
         },
-        cell: ({ getValue, row }) =>
-          renderCellContent(colDef, getValue(), row.original, {
-            Badge,
-            locale,
-            defaultDisplayZone,
-          }),
+        cell: ({ getValue, row }) => {
+          const drawing = { Badge, locale, defaultDisplayZone };
+          const content = renderCellContent(colDef, getValue(), row.original, drawing);
+          const key = columnKey(colDef);
+          const folded = foldedColumns.filter((d) => key !== undefined && (typeof d.foldsInto === "function" ? d.foldsInto(row.original) : d.foldsInto) === key);
+          if (folded.length === 0) return content;
+          return (
+            <>
+              {content}
+              {folded.map((one) => (
+                <div key={columnKey(one)} {...partAttributes(crudListFoldedStyle, {})}>
+                  <span {...partAttributes(crudListFoldedTextStyle, {})}>{one.header}</span>{" "}
+                  <div {...partAttributes(crudListFoldedTextStyle, {})}>{renderCellContent(one, one.field ? (row.original as Record<string, unknown>)[one.field] : null, row.original, drawing)}</div>
+                </div>
+              ))}
+            </>
+          );
+        },
         size: declaredWidth,
         meta: {
           flexible,
           fixed: colDef.width !== undefined,
           ...(colDef.align ? { align: colDef.align } : {}),
           ...(colDef.fitContent ?? (colDef.display === "badge" || colDef.display === "boolean") ? { fitContent: true } : {}),
+          ...(lacksRoom(colDef) ? { asked: true } : {}),
+          ...(colDef.sortable && colDef.field ? { sorted: columnOrder(colDef.field, sort) } : {}),
         } satisfies ColumnSizing,
       });
     }
@@ -1564,7 +1765,7 @@ function ListTable<T>({
           slots?.rowActions ? (
             slots.rowActions({ row: row.original })
           ) : (
-            <RowActionCell row={row.original} actions={actions!} variant={actionVariant} fold={foldActions} />
+            <RowActionCell row={row.original} name={rowNameOf(row.original)} actions={actions!} variant={actionVariant} fold={foldActions} />
           ),
         size: colWidth,
         // Pinned: a table wider than its list scrolls sideways and the row's actions stay in view.
@@ -1575,6 +1776,8 @@ function ListTable<T>({
     return stabilizeColumnRenderers(cols);
   }, [
     columnDefs,
+    foldedColumns,
+    lacksRoom,
     selectable,
     selectedIndices,
     data.length,
@@ -1586,6 +1789,7 @@ function ListTable<T>({
     actionVariant,
     foldActions,
     actionColumnWidthOverride,
+    rowNameOf,
     slots,
     defaultDisplayZone,
     columnWidths,
@@ -1596,9 +1800,12 @@ function ListTable<T>({
     const hidden = columnCtx?.hiddenColumns;
     if (!hidden?.size) return {};
     const vis: VisibilityState = {};
-    for (const field of hidden) vis[field] = false;
+    for (const def of declaredColumnDefs) {
+      const field = columnKey(def);
+      if (field !== undefined && def.hideable !== false && hidden.has(field)) vis[field] = false;
+    }
     return vis;
-  }, [columnCtx?.hiddenColumns]);
+  }, [columnCtx?.hiddenColumns, declaredColumnDefs]);
 
   const table = useReactTable({
     data,
@@ -1691,7 +1898,7 @@ function ListTable<T>({
     if (emptyReason !== "no-data") {
       return (
         <div ref={containerRef} className={emptyBox}>
-          <EmptyReasonCard reason={emptyReason} bordered={!framed} />
+          <EmptyReasonCard reason={emptyReason} bordered={!framed} onRetry={onRetry} />
         </div>
       );
     }
@@ -1707,8 +1914,8 @@ function ListTable<T>({
       )}
     >
       {isCardMode ? (
-        <div key="card" className={crudListViewMotion}
-{...slotAttributes(crudListViewStyle, { grid: manualGrid })}>
+        <div key="card" className={crudListViewMotion} aria-busy={keptRows || undefined}
+{...slotAttributes(crudListViewStyle, { grid: manualGrid, busy: keptRows })}>
           <Stack gap="sm">
             {selectable && !selectAllInHeader && (
               <Flex align="center" {...partAttributes(crudListSelectAllRowStyle, {})}>
@@ -1727,6 +1934,7 @@ function ListTable<T>({
             {reorder && hasCard ? (
               <ReorderableCardList
                 reorderConfig={reorder}
+                rowNameOf={rowNameOf}
                 data={data}
                 sort={sort ?? null}
                 onSortChange={onSortChange}
@@ -1738,6 +1946,7 @@ function ListTable<T>({
                 onRowClick={onRowClick}
                 isLoading={isLoading}
                 emptyReason={emptyReason}
+                onRetry={onRetry}
                 emptyState={emptyState}
                 filteredEmptyState={filteredEmptyState}
                 density={density}
@@ -1795,7 +2004,7 @@ function ListTable<T>({
                             {slots?.rowActions
                               ? slots.rowActions({ row })
                               : actions && actions.length > 0 && (
-                                  <RowActionCell row={row} actions={actions} variant={actionVariant} fold="all" large />
+                                  <RowActionCell row={row} name={rowNameOf(row)} actions={actions} variant={actionVariant} fold="all" large />
                                 )}
                           </Flex>
                         </Flex>
@@ -1835,11 +2044,12 @@ function ListTable<T>({
           </Stack>
         </div>
       ) : (
-        <div key="table" className={crudListViewMotion}
-{...slotAttributes(crudListViewStyle, {})}>
+        <div key="table" className={crudListViewMotion} aria-busy={keptRows || undefined}
+{...slotAttributes(crudListViewStyle, { busy: keptRows })}>
           {reorder ? (
             <ReorderableTable
               reorderConfig={reorder}
+              rowNameOf={rowNameOf}
               data={data}
               sort={sort ?? null}
               onSortChange={onSortChange}
@@ -1855,6 +2065,7 @@ function ListTable<T>({
               onRowClick={onRowClick}
               isLoading={isLoading}
               emptyReason={emptyReason}
+              onRetry={onRetry}
               emptyState={emptyState}
               filteredEmptyState={filteredEmptyState}
               variant={variant}
@@ -1890,6 +2101,8 @@ function ListTable<T>({
                           key={header.id}
                           className={cn("truncate", sizable && "relative", columnAlignClass(header.column.columnDef.meta as ColumnSizing | undefined))}
                           {...columnPinProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                          {...askedColumnProps(header.column.columnDef.meta as ColumnSizing | undefined)}
+                          aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                           style={headerWidthStyle(
                             readerWidth,
                             header.column.getSize(),

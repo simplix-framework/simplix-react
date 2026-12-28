@@ -74,8 +74,9 @@ export function TimezoneField({
     [allOptions],
   );
 
+  // A press on the chosen row confirms it: the button beside the value is what empties the field.
   function handleSelect(tz: string) {
-    onChange(value === tz ? "" : tz);
+    if (tz !== value) onChange(tz);
     setOpen(false);
   }
 
@@ -106,12 +107,13 @@ export function TimezoneField({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Flex gap="xs" align="center">
           <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
             <SelectFieldTrigger
               id={id}
               labelId={labelId}
+              describedBy={describedBy}
               open={open}
               disabled={disabled}
               error={error}
@@ -141,10 +143,11 @@ export function TimezoneField({
               flush
             className="w-[var(--radix-popover-trigger-width)]"
               align="start"
+              aria-label={label || t("field.optionList")}
             >
-              <Command filter={filterFn}>
+              <Command filter={filterFn} label={label ? t("field.searchIn", { label }) : t("field.searchTimezone")}>
                 <CommandInput placeholder={placeholder ?? t("field.searchTimezone")} className="h-8" />
-                <CommandList className="max-h-50">
+                <CommandList className="max-h-50" label={label || undefined}>
                   <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                   {[...groups.entries()].map(([region, opts]) => (
                     <CommandGroup key={region} heading={region}>

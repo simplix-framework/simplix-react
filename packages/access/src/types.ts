@@ -1,4 +1,5 @@
 import type { MongoAbility, RawRuleOf } from "@casl/ability";
+import type { StorageArea } from "@simplix-react/headless/storage";
 
 // ── Actions & Subjects ──
 
@@ -201,14 +202,17 @@ export interface AccessAdapter<
  * @example
  * ```ts
  * const persist: AccessPersistConfig = {
- *   storage: localStorage,
  *   key: "my-app-access",
  * };
  * ```
  */
 export interface AccessPersistConfig {
-  /** Storage backend. Defaults to `localStorage`. */
-  storage?: Storage;
+  /**
+   * Storage backend. Defaults to the browser's `localStorage`, asked for safely: where the browser
+   * refuses it, the policy is read again on every load. Naming `localStorage` here throws in such a
+   * browser, so leave it out unless the storage is another one.
+   */
+  storage?: StorageArea;
   /** Storage key. Defaults to `"simplix-access"`. */
   key?: string;
   /** Whether to revalidate persisted state on mount. */
@@ -230,7 +234,7 @@ export interface AccessPersistConfig {
  * const config: AccessPolicyConfig = {
  *   adapter: createApiAdapter({ endpoint: "/api/v1/permissions" }),
  *   isSuperAdmin: (user) => user.roles.includes("ROLE_SYSTEM_ADMIN"),
- *   persist: { storage: localStorage },
+ *   persist: { key: "my-app-access" },
  * };
  * const policy = createAccessPolicy(config);
  * ```

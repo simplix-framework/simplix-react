@@ -4,6 +4,8 @@ export const ACCESS_TOKEN_KEY = "access_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
 export const EXPIRES_AT_KEY = "expires_at";
 export const REFRESH_EXPIRES_AT_KEY = "refresh_expires_at";
+/** The account the stored tokens were issued to, where the sign-in named it. */
+export const ACCOUNT_KEY = "account_id";
 
 function resolveExpiresAt(value: string | number): number {
   return typeof value === "string" ? new Date(value).getTime() : value;
@@ -16,6 +18,12 @@ function resolveExpiresAt(value: string | number): number {
  * @param pair - The token pair to persist.
  */
 export function storeTokenPair(store: TokenStore, pair: TokenPair): void {
+  // Ahead of the token, so a tab that sees the new token sees whose it is. A refreshed pair names no
+  // account and leaves the one that stands.
+  if (pair.accountId) {
+    store.set(ACCOUNT_KEY, pair.accountId);
+  }
+
   store.set(ACCESS_TOKEN_KEY, pair.accessToken);
 
   if (pair.refreshToken) {

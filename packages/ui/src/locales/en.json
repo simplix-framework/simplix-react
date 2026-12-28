@@ -19,6 +19,9 @@
     "notFound": "Not found.",
     "notFoundTitle": "Data Not Found",
     "notFoundDescription": "The requested data could not be found. It may have been deleted or does not exist.",
+    "loadFailedTitle": "Could not load",
+    "loadFailedDescription": "Try again in a moment.",
+    "retry": "Try again",
     "deleting": "Deleting...",
     "save": "Save",
     "saving": "Saving...",
@@ -32,10 +35,13 @@
     "select": "Select",
     "duplicate": "Duplicate",
     "moreActions": "More actions",
+    "rowAction": "{{action}}: {{name}}",
     "increase": "Increase",
     "decrease": "Decrease",
     "maximize": "Maximize",
     "restore": "Restore",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "detail": "Detail",
     "detailWidth": "Detail width",
     "showPassword": "Show password",
@@ -76,6 +82,7 @@
     "nextPage": "Next page",
     "pageNumber": "Page {{page, number}}",
     "toggleColumns": "Toggle columns",
+    "resetColumns": "Reset to default columns",
     "sortByDisplayOrder": "Sort by display order",
     "resizeColumn": "Resize column"
   },
@@ -108,7 +115,7 @@
     "window": "Range",
     "zoomOut": "Zoom out to preset window",
     "roleDescription": "Time range heatmap",
-    "loadError": "Failed to load",
+    "loadError": "Counts could not be loaded",
     "retry": "Retry",
     "units": {
       "m": "m",
@@ -119,6 +126,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "Enter a value from {{min}} to {{max}}",
+    "numberBelowMin": "Enter {{min}} or more",
+    "numberAboveMax": "Enter {{max}} or less",
     "selectCountry": "Select country",
     "searchCountry": "Search country...",
     "selectCurrency": "Select currency",
@@ -139,8 +149,13 @@
     "clickOrDragToSelect": "Click the map or drag the marker to select a location",
     "selectOption": "Select...",
     "searchOption": "Search...",
+    "searchIn": "Search {{label}}",
+    "listedCount_one": "{{count, number}} in the list",
+    "listedCount_other": "{{count, number}} in the list",
     "optionList": "Options",
     "noResults": "No results found.",
+    "optionsDenied": "This account cannot read this list.",
+    "optionsFailed": "The list could not be loaded.",
     "noValue": "No value",
     "expandSearch": "Full search",
     "moreResults": "More matches: keep typing to narrow the list",
@@ -233,6 +248,8 @@
     "custom": "Custom",
     "hour": "Hour",
     "minute": "Minute",
+    "hourUnreadable": "Enter an hour from 0 to 23.",
+    "minuteUnreadable": "Enter a minute from 0 to 59.",
     "am": "AM",
     "pm": "PM",
     "now": "Now",
@@ -256,6 +273,8 @@
     "reset": "Reset",
     "year": "Year",
     "month": "Month",
+    "selectYear": "Select year",
+    "selectMonth": "Select month",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "previousYear": "Previous year",
@@ -264,6 +283,9 @@
     "nextDay": "Next day"
   },
   "plateEditor": {
+    "loadFailed": "The editor could not be loaded. What is saved in this field and what you typed in the others is kept.",
+    "loadFailedAgain": "The editor could not be loaded again. If the system was updated, the editor opens only after the page is reloaded. Reloading loses what you typed on this screen and did not save.",
+    "reloadPage": "Reload page",
     "toolbar": {
       "bold": "Bold",
       "italic": "Italic",
@@ -347,11 +369,10 @@
     "dropzone": {
       "title": "Upload file",
       "cta": "Choose a file",
-      "maxFiles": "Up to {{max}} files",
+      "maxFiles_one": "One file",
+      "maxFiles_other": "Up to {{max}} files",
       "count": "({{current}}/{{max}})",
       "maxSize": "Up to {{size}} each",
-      "extensions": "Allowed types",
-      "extensionsTitle": "Accepted formats",
       "extensionsAll": "All types allowed"
     },
     "section": {
@@ -364,6 +385,7 @@
       "delete": "Delete",
       "preview": "Preview",
       "retry": "Retry upload",
+      "replace": "Choose another file",
       "cancel": "Cancel upload"
     },
     "handle": {
@@ -380,6 +402,8 @@
       "label": "Description",
       "placeholder": "Enter a description",
       "save": "Save",
+      "apply": "Apply",
+      "keptForSave": "The description is saved when you save the form.",
       "cancel": "Cancel",
       "close": "Close",
       "saveFailed": "The description was not saved."
@@ -389,14 +413,20 @@
       "size": "Size",
       "dimension": "Dimensions",
       "close": "Close",
-      "download": "Download"
+      "download": "Download",
+      "notShown": "This file cannot be previewed here. Open the original file to check it."
     },
     "remove": {
       "title": "Delete file",
       "message": "Delete this file? This cannot be undone.",
+      "messageNamed": "Delete {{fileName}}? This cannot be undone.",
       "confirm": "Delete",
       "cancel": "Cancel",
       "deleting": "Deleting..."
+    },
+    "held": {
+      "message": "{{fileName}} will be deleted when you save.",
+      "restore": "Undo"
     },
     "validation": {
       "title": "Files that cannot be uploaded",
@@ -404,13 +434,16 @@
       "maxAttachments": "Up to {{max}} attachment(s) allowed.",
       "maxFileSize": "File exceeds the {{size}} size limit.",
       "extensionNotAllowed": "The \".{{ext}}\" extension is not allowed.",
-      "mimeNotAllowed": "The \"{{mime}}\" type is not allowed."
+      "mimeNotAllowed": "The \"{{mime}}\" type is not allowed.",
+      "taken": "Accepted types: {{types}}"
     },
     "uploadFailed": "Upload failed",
+    "downloadFailed": "The file could not be downloaded. Try again in a moment.",
     "unknownFile": "Unknown file",
     "crop": {
       "title": "Image Crop",
       "altText": "Image to crop",
+      "unreadable": "This file cannot be opened as an image. Choose another file.",
       "areaLabel": "Crop area",
       "aspectLabel": "Aspect ratio",
       "ratioFree": "Free",
@@ -432,15 +465,16 @@
       "emptyTitle": "No images uploaded",
       "emptyDesc": "Add images to get started",
       "dropTitle": "Drag or click to select an image",
-      "dropCta": "Select image",
-      "extensions": "Allowed formats",
-      "extensionsTitle": "Accepted formats"
+      "dropCta": "Select image"
     },
     "thumb": {
+      "reorderInstructions": "Press Space to pick an image up, the arrow keys to move it, and Space or Enter to drop it. Press Escape to cancel. Enter on an image that is not picked up shows it.",
       "uploadFailed": "Upload failed"
     },
     "status": {
       "uploading": "Uploading",
+      "uploadingPercent": "Uploading · {{percent}}%",
+      "uploadingProgress": "Uploading · {{percent}}% · {{sent}} / {{total}}",
       "failed": "Upload failed"
     }
   },

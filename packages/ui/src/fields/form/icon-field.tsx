@@ -58,9 +58,10 @@ export function IconField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <IconPicker
           id={id}
+          aria-describedby={describedBy}
           value={value as IconName}
           onChange={onChange}
           categorized={categorized}

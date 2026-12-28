@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import type { Checkbox as CheckboxBase } from "../../base/inputs/checkbox";
 import { useFlatUIComponents } from "../../provider/ui-provider";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 /** Props for the {@link CheckboxField} form component. */
@@ -51,7 +52,7 @@ export function CheckboxField({
       layout={layout}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <Checkbox
           id={id}
           checked={value}
@@ -60,6 +61,7 @@ export function CheckboxField({
           aria-invalid={!!error}
           aria-label={layout === "hidden" ? label : undefined}
           {...checkboxProps}
+          aria-describedby={describedByIds(describedBy, checkboxProps?.["aria-describedby"])}
         />
       )}
     </FieldWrapper>

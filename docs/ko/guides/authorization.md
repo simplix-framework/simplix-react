@@ -35,7 +35,7 @@ const policy = createAccessPolicy({
     usernameKey: "username",
     superAdminKey: "isSuperAdmin",
   }),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 ```
 
@@ -86,7 +86,7 @@ const policy = createAccessPolicy({
     endpoint: "/api/v1/user/me/permissions",
     fetchFn: auth.fetchFn, // injects auth headers automatically
   }),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 ```
 
@@ -152,7 +152,6 @@ const policy = createAccessPolicy({
 
   // Persistence: restore state across page reloads
   persist: {
-    storage: localStorage,  // default
     key: "simplix-access",  // default
   },
 });
@@ -185,7 +184,7 @@ const policy = createAccessPolicy({
     endpoint: "/api/v1/user/me/permissions",
     fetchFn: auth.fetchFn,
   }),
-  persist: { storage: localStorage },
+  persist: { key: "my-app-access" },
 });
 
 function App() {

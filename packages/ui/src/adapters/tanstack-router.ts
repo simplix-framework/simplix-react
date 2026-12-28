@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import type { ListPlace, ListPlaceStore } from "../crud/shared/list-place";
 import type { RouterAdapter, RouterBlockRequest } from "./router-provider";
 
 /** The search key a page's list filters travel under; see `CrudSearch.filters`. */
@@ -185,5 +186,65 @@ export function createTanstackRouterAdapter(router: TanstackRouterLike): RouterA
     useCurrentPath: () => useSyncExternalStore(subscribe, pathname, pathname),
     ...(useBlocker ? { useBlocker } : {}),
     ...(buildHref ? { buildHref } : {}),
+  };
+}
+
+/** The part of a TanStack Router's history the places of lists are kept by; `router.history` has it. */
+export interface TanstackHistoryLike {
+  readonly location: { readonly pathname: string; readonly state: unknown };
+  subscribe(listener: (event: { readonly action: { readonly type: string } }) => void): () => void;
+}
+
+/** A {@link ListPlaceStore} that follows a history while it is in use. */
+export interface TanstackListPlaces extends ListPlaceStore {
+  /** Follows the history from now on; call it in an effect of the component that provides the store, and return its answer. */
+  readonly follow: () => () => void;
+}
+
+/**
+ * Keeps where the reader stood in each page's list by the entry of the history, for `ListPlaceProvider`.
+ *
+ * @remarks
+ * Going back (or forward) to an entry opens its list as it was left; a list opened by a link or from the menu starts anew.
+ * An entry a record was opened in beside the list holds the list's place too, so the way back through it finds the same
+ * rows. The places live in memory alone and go with the store: make one store per signed-in reader.
+ *
+ * @example
+ * ```tsx
+ * const places = useMemo(() => createTanstackListPlaces(router.history), [accountId]);
+ * useEffect(() => places.follow(), [places]);
+ * <ListPlaceProvider store={places}>{screens}</ListPlaceProvider>
+ * ```
+ *
+ * @param history - The router's history.
+ */
+export function createTanstackListPlaces(history: TanstackHistoryLike): TanstackListPlaces {
+  const places = new Map<number, { readonly path: string; readonly list: unknown; readonly place: ListPlace }>();
+  const here = () => ({ path: history.location.pathname, index: (history.location.state as { __TSR_index?: number } | undefined)?.__TSR_index ?? 0 });
+  return {
+    open: (list) => {
+      const { path, index } = here();
+      const kept = places.get(index);
+      return {
+        left: kept?.path === path && kept.list === list ? kept.place : undefined,
+        // The address moves on before the screen that is left goes away.
+        keep: (place) => {
+          const now = here();
+          if (now.path === path) places.set(now.index, { path, list, place });
+        },
+      };
+    },
+    follow: () => {
+      let last = here();
+      return history.subscribe(({ action }) => {
+        const next = here();
+        const stood = places.get(last.index);
+        // A new entry drops the ones a reader had gone back from.
+        if (action.type === "PUSH") for (const index of [...places.keys()]) if (index >= next.index) places.delete(index);
+        // The same screen under another address: its list stays on screen and stands in this entry too.
+        if (stood?.path === next.path) places.set(next.index, stood);
+        last = next;
+      });
+    },
   };
 }

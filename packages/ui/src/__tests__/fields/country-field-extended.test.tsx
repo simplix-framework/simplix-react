@@ -74,7 +74,7 @@ describe("CountryField filterFn", () => {
 });
 
 describe("CountryField handleSelect", () => {
-  it("deselects when same country is selected again", () => {
+  it("keeps the chosen country when it is pressed again, and closes the list", () => {
     const onChange = vi.fn();
     render(<CountryField label="Country" value="US" onChange={onChange} />);
     const fieldset = screen.getByTestId("form-field-country");
@@ -82,7 +82,8 @@ describe("CountryField handleSelect", () => {
     // When value="US", trigger shows "United States" and dropdown also has it
     const matches = screen.getAllByText("United States");
     fireEvent.click(matches[matches.length - 1]);
-    expect(onChange).toHaveBeenCalledWith("");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByText("South Korea")).toBeNull();
   });
 
   it("selects a new country", () => {

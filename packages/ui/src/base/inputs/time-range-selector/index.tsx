@@ -5,6 +5,7 @@ import { cn } from "../../../utils/cn";
 import { partAttributes, slotAttributes } from "../../../design/slot-style";
 import { toHex6, useChartTheme } from "../../charts/apexcharts/use-chart-theme";
 import { useMediaQuery } from "../../../hooks/use-media-query";
+import { Skeleton } from "../../display/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "../../overlay";
 import {
   BoundaryMarkers,
@@ -67,6 +68,9 @@ import {
 export { HEATMAP_THEMES, heatmapColors, tokenRamp } from "./themes";
 export type { HeatmapColorTheme, HeatmapPalette } from "./themes";
 export type { TimeRange, TimeRangeSelectorProps, TimeRangeValue, WindowPreset } from "./types";
+
+/** The counts of a window nobody has answered for. */
+const NO_COUNTS: number[] = [];
 
 type DragMode = "create" | "resize-left" | "resize-right";
 interface DragState {
@@ -186,32 +190,36 @@ export function TimeRangeSelector({
   );
 
   // ── Counts data ──
-  const [counts, setCounts] = useState<number[]>([]);
+  // An answer belongs to the window and the slices it was read for: under another axis its bars would
+  // stand on days they were never counted for, so it is dropped with its window. A second read of the
+  // same window (a filter of the host) keeps the first one's bars, dimmed, until it is answered.
+  const windowKey = `${viewFrom.getTime()}-${viewTo.getTime()}-${bucketCount}`;
+  const [answer, setAnswer] = useState<{ window: string; counts: number[] | null } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const shownAnswer = answer?.window === windowKey ? answer : null;
+  const counts = shownAnswer?.counts ?? NO_COUNTS;
+  const known = shownAnswer !== null && shownAnswer.counts !== null;
+  const error = shownAnswer !== null && !known && !isLoading;
+  const waiting = !known && !error;
   const [reloadNonce, setReloadNonce] = useState(0);
   const fetchRef = useRef(0);
 
   useEffect(() => {
     const id = ++fetchRef.current;
     setIsLoading(true);
-    setError(false);
     fetchCounts(viewFrom, viewTo, bucketCount)
       .then((data) => {
-        if (fetchRef.current === id) setCounts(data);
+        if (fetchRef.current === id) setAnswer({ window: windowKey, counts: data });
       })
       .catch(() => {
-        if (fetchRef.current === id) {
-          setCounts([]);
-          setError(true);
-        }
+        if (fetchRef.current === id) setAnswer({ window: windowKey, counts: null });
       })
       .finally(() => {
         if (fetchRef.current === id) setIsLoading(false);
       });
     // fetchCounts is a dependency so a host filter change (new closure) refetches;
     // the fetchRef id guard discards stale resolves. Hosts should memoize fetchCounts.
-  }, [viewFrom, viewTo, bucketCount, reloadNonce, fetchCounts]);
+  }, [viewFrom, viewTo, bucketCount, windowKey, reloadNonce, fetchCounts]);
 
   // ── Now-marker tick (advances in Live mode without an unrelated re-render) ──
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
@@ -305,8 +313,9 @@ export function TimeRangeSelector({
 
   const rangeText = formatRangeDisplay(shownRange.from, shownRange.to, locale, hour12, displayZone);
   // The count is the selection's: with nothing selected the strip is named by the window it shows,
-  // and the live region below stays out of the page altogether.
-  const ariaSummary = value ? `${rangeText} · ${selectedCount}` : rangeText;
+  // and the live region below stays out of the page altogether. A count nobody has answered is left
+  // out, since a zero would say that the range holds nothing.
+  const ariaSummary = value && counts.length > 0 ? `${rangeText} · ${selectedCount}` : rangeText;
 
   // ── Helpers ──
   const clampViewFrom = useCallback(
@@ -733,7 +742,7 @@ export function TimeRangeSelector({
           aria-label={ariaSummary}
           aria-roledescription={t("timeRange.roleDescription", { defaultValue: "Time range heatmap" })}
           aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Home End PageUp PageDown Escape"
-          aria-busy={isLoading}
+          aria-busy={isLoading || waiting}
           // `outline-none` on the chart's inner canvas and svg only: the heatmap surface itself
           // carries the focus ring (the `time-range-heatmap` slot), and the inner chart is not
           // focusable.
@@ -743,7 +752,7 @@ export function TimeRangeSelector({
             "select-none cursor-col-resize",
             "before:content-[''] before:absolute before:-top-1 before:-bottom-1 before:left-0 before:right-0",
           )}
-          {...slotAttributes(timeRangeHeatmapStyle, { loading: Boolean(isLoading) })}
+          {...slotAttributes(timeRangeHeatmapStyle, { loading: isLoading && known })}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -752,6 +761,7 @@ export function TimeRangeSelector({
           onKeyDown={handleKeyDown}
         >
           <HeatmapCanvas chartKey={chartKey} options={chartOptions} series={chartSeries} />
+          {waiting && <Skeleton aria-hidden className="pointer-events-none absolute inset-0" />}
 
           {selectionOverlay && !dragState && (
             <SelectionBox
@@ -791,16 +801,22 @@ export function TimeRangeSelector({
 
           {error && (
             <div
+              role="status"
               className="absolute inset-0 z-30 flex items-center justify-center"
               {...slotAttributes(timeRangeErrorStyle, {})}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <AlertIcon className="size-3.5" />
-              <span>{t("timeRange.loadError", { defaultValue: "Failed to load" })}</span>
+              {!compact && <AlertIcon className="size-3.5 shrink-0" />}
+              <span className="min-w-0 truncate">{t("timeRange.loadError", { defaultValue: "Counts could not be loaded" })}</span>
               <button
                 type="button"
+                className="shrink-0"
                 {...slotAttributes(timeRangeRetryStyle, {})}
-                onClick={() => setReloadNonce((n) => n + 1)}
+                onClick={() => {
+                  // The button goes with the message: the focus stays on the strip it stood on.
+                  dragContainerRef.current?.focus();
+                  setReloadNonce((n) => n + 1);
+                }}
               >
                 {t("timeRange.retry", { defaultValue: "Retry" })}
               </button>

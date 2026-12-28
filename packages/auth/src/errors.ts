@@ -1,12 +1,17 @@
 /**
  * Discriminated error codes for auth-related failures.
+ *
+ * `ACCOUNT_CHANGED`: the request was not sent, because another account signed in on this browser and
+ * the stored tokens are no longer the ones of the account the page was drawn for
+ * ({@link createSessionAccount}).
  */
 export type AuthErrorCode =
   | "TOKEN_EXPIRED"
   | "REFRESH_FAILED"
   | "UNAUTHENTICATED"
   | "SCHEME_ERROR"
-  | "SIGN_IN_FAILED";
+  | "SIGN_IN_FAILED"
+  | "ACCOUNT_CHANGED";
 
 /**
  * Why a sign-in could not be finished, carried by a `SIGN_IN_FAILED` {@link AuthError}.
@@ -17,8 +22,10 @@ export type AuthErrorCode =
  *   a sign-in again here usually succeeds without a prompt.
  * - `malformed-response` - the response answers the pending sign-in but carries no code.
  * - `token-refused` - the issuer refused the code exchange; `issuerError` says why when it answered.
+ * - `storage-refused` - the browser blocks site data, so the sign-in would be lost on the way back; the
+ *   browser was not sent to the issuer. The reader has to allow site data or use another browser.
  */
-export type SignInFailure = "issuer-error" | "not-pending" | "malformed-response" | "token-refused";
+export type SignInFailure = "issuer-error" | "not-pending" | "malformed-response" | "token-refused" | "storage-refused";
 
 /**
  * Error thrown by auth operations.

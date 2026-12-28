@@ -32,6 +32,17 @@ export interface ListHookResult<T> {
    * state rather than an empty result.
    */
   failureCount?: number;
+  /**
+   * Whether `data` and `total` are the answer to the request before this one, kept while this one is
+   * in flight — React Query's `isPlaceholderData` over a kept page. A read that asks the same thing
+   * again, one that failed and one that is turned off are not.
+   *
+   * @remarks
+   * Optional like the rest: a producer that does not say so is taken to answer what was asked.
+   */
+  isPlaceholderData?: boolean;
+  /** Reads the list again: React Query's `refetch`, offered beside the sentence of a failed read. */
+  refetch?: () => unknown;
 }
 
 /**

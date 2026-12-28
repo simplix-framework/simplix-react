@@ -265,13 +265,13 @@ import { FormFields } from "@simplix-react/ui";
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type`(text/email/url/password/tel), `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize`(none/vertical/both) |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `placeholder`, `outOfRange`(범위를 벗어난 값을 그대로 두고 허용 범위를 필드 오류로 표시, `clamp`는 안내 없이 범위 안의 값으로 변경) |
 | `FormFields.SelectField` | `string` | `options`(label/value 쌍), `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
 | `FormFields.RadioGroupField` | `string` | `options`(label/value/description), `direction` |
-| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `format`, `placeholder` |
-| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `hideTime`, `hour12`, `minuteStep` |
+| `FormFields.DateField` | `Date \| null` | `minDate`, `maxDate`, `dayState`, `placeholder` |
+| `FormFields.DateTimeField` | `Date \| string \| number \| null` | `minDate`, `maxDate`, `dayState`, `hideTime`, `hour12`, `minuteStep` |
 | `FormFields.TimeField` | `TimeValue \| null`(`{ hours, minutes }`) | `minTime`, `maxTime`, `hour12`, `minuteStep` |
 | `FormFields.ComboboxField` | `string \| null` | `options`, `onSearch`, `loading`, `emptyMessage` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength`(표시 전환 포함) |
@@ -687,7 +687,11 @@ const result = useCrudList(useUserList, {
 });
 ```
 
-반환값: `{ data, isLoading, error, isPaused, failureCount, filters, sort, pagination, selection, emptyReason }`
+반환값: `{ data, isLoading, error, isPaused, failureCount, isReadingAnew, isCountingAnew, filters, sort, pagination, selection, emptyReason }`
+
+`isReadingAnew`는 표시된 행이 아직 이전 조건의 응답인 동안 `true`입니다. 검색어, 필터, 정렬, 페이지를 바꾸었지만 새 요청의 응답이 오지 않은 상태입니다. `isCountingAnew`는 총 건수에 대한 같은 값이며, 페이지나 정렬만 바꾸면 총 건수는 그대로이므로 `false`입니다. 기다림이 느껴질 만큼 길어지면(300ms 정도) `isReadingAnew`를 `CrudList.Table`의 `busy`에 전달하세요.
+
+`rowId`를 주면 선택을 행의 위치가 아니라 레코드로 기억합니다. 페이지나 정렬을 바꾸거나 맨 위에 새 레코드가 들어와도 선택하지 않은 행이 선택되지 않습니다. 선택한 행에 작업을 실행하는 목록에는 반드시 지정하세요. 행을 직접 그리는 목록은 `useRowSelection(rows, rowId)`로 같은 선택을 사용합니다.
 
 `emptyReason`은 `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"`, `null` 중 하나입니다. `"unavailable"`은 성공으로도 오류로도 끝나지 않은 쿼리를 가리킵니다. 일시 중지된 쿼리(React Query `fetchStatus === "paused"`, 문서가 숨겨져 있거나 브라우저가 오프라인일 때 발생)나 실패 후 재시도를 기다리는 쿼리입니다. 이런 쿼리는 `isLoading: false`, `error: null`을 보고하므로, 빈 결과가 아니라 "목록을 불러올 수 없음"으로 표시합니다.
 
@@ -824,6 +828,14 @@ Props:
 `id`, `mode`, `tab`은 예약어라서 `filters` 안에 있으면 버립니다. 숫자, 불리언, 중첩 객체, 그런 값을 담은 배열, 빈 값도 버립니다. 원소가 하나인 배열은 배열로 남습니다. `buildCrudSearch(view, id, tab, filters)`는 모든 보기에서 `tab`과 `filters`를 유지합니다. 그래서 필터를 적용한 목록에서 레코드를 열었다가 닫으면 같은 필터 목록으로 돌아옵니다.
 
 프레임워크는 엔티티의 필터 키를 알지 못합니다. 페이지는 `search.filters`를 적용하기 전에 자기 목록이 선언한 키로 좁힙니다. 그래서 오래된 링크가 서버가 거부하는 매개변수를 보내지 않고, 탭이 이미 고정한 필드의 필터는 빠집니다.
+
+**폼이 없는 페이지.** 등록 폼이나 수정 폼이 없는 페이지는 그 사실을 `useCrudNavigation`에 전달합니다.
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+주소가 그 폼을 지정하면(`?mode=new`, `?id=7&mode=edit`: 오래된 북마크나 직접 입력한 링크) 페이지는 첫 렌더링부터 `new`에는 목록을, `edit`에는 레코드 상세를 표시합니다. 이전에는 빈 패널을 열었습니다. 주소는 표시한 보기에 맞게 `replace`로 수정하므로 뒤로 가기를 눌러도 그 주소로 돌아가지 않고, 주소의 나머지 키는 유지합니다. `forms`에서 생략한 키는 `true`로 읽습니다. 판정 함수는 `drawnCrudView(view, forms)`이며, `ListDetail.ViewSwitch`는 `renderEdit`을 받지 못한 수정 보기에 레코드 상세를 표시합니다.
 
 ![사용자가 확정한 필터는 replace로 주소에 기록하고, 목록 밖에서 바뀐 주소는 목록이 받아들입니다](../../docs/assets/figures/pkg-ui-addressed-filters.ko.svg)
 

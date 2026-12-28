@@ -18,15 +18,16 @@ export interface RadioGroupFieldProps<T extends string = string>
   value: T;
   /** Called when the selection changes. */
   onChange: (value: T) => void;
-  /** Available radio options with label, value, and optional description. */
-  options: Array<{ label: string; value: T; description?: string }>;
+  /** The options: label, value and optional description. A `disabled` one is drawn and cannot be chosen; the field's `description` says why. */
+  options: Array<{ label: string; value: T; description?: string; disabled?: boolean }>;
   /** Layout direction for the radio items. Defaults to `"column"`. */
   direction?: "column" | "row";
 }
 
 const directionClasses = {
   column: "flex flex-col",
-  row: "flex flex-row",
+  // The row breaks where the width ends: an option past the edge is one nobody finds.
+  row: "flex flex-row flex-wrap",
 } as const;
 
 /**
@@ -72,7 +73,7 @@ export function RadioGroupField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
+      {({ labelId, describedBy }) => (
         <RadioGroup
           value={value}
           onValueChange={(v) => onChange(v as T)}
@@ -80,15 +81,16 @@ export function RadioGroupField<T extends string = string>({
           className={directionClasses[direction]}
           {...partAttributes(radioGroupFieldGroupStyle, { direction })}
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           aria-label={variantProps.layout === "hidden" ? label : undefined}
         >
           {options.map((opt) => (
             <label
               key={opt.value}
-              className="flex items-center cursor-pointer"
+              className={`flex items-center ${opt.disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer"}`}
               {...slotAttributes(radioGroupFieldOptionStyle, {})}
             >
-              <RadioGroupItem value={opt.value} />
+              <RadioGroupItem value={opt.value} disabled={opt.disabled} />
               <span {...slotAttributes(radioGroupFieldLabelStyle, {})}>
                 {opt.label}
                 {opt.description && (

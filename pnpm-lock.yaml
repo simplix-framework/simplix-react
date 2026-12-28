@@ -958,6 +958,10 @@ importers:
         version: 4.1.0(@types/node@25.5.0)(jsdom@29.0.0)(msw@2.12.12(@types/node@25.5.0)(typescript@5.9.3))(vite@8.0.0(@types/node@25.5.0)(esbuild@0.27.3)(jiti@2.6.1)(terser@5.49.0)(yaml@2.8.2))
 
   packages/access:
+    dependencies:
+      '@simplix-react/headless':
+        specifier: workspace:*
+        version: link:../headless
     devDependencies:
       '@casl/ability':
         specifier: 'catalog:'
@@ -1006,6 +1010,10 @@ importers:
         version: 4.1.0(@types/node@25.5.0)(jsdom@29.0.0)(msw@2.12.12(@types/node@25.5.0)(typescript@5.9.3))(vite@8.0.0(@types/node@25.5.0)(esbuild@0.27.3)(jiti@2.6.1)(terser@5.49.0)(yaml@2.8.2))
 
   packages/auth:
+    dependencies:
+      '@simplix-react/headless':
+        specifier: workspace:*
+        version: link:../headless
     devDependencies:
       '@simplix-react/config-typescript':
         specifier: workspace:*
@@ -1301,6 +1309,9 @@ importers:
 
   packages/i18n:
     dependencies:
+      '@simplix-react/headless':
+        specifier: workspace:*
+        version: link:../headless
       zustand:
         specifier: 'catalog:'
         version: 5.0.12(@types/react@19.2.14)(immer@10.2.0)(react@19.2.4)(use-sync-external-store@1.6.0(react@19.2.4))
@@ -1337,6 +1348,10 @@ importers:
         version: 4.1.0(@types/node@25.5.0)(jsdom@29.0.0)(msw@2.12.12(@types/node@25.5.0)(typescript@5.9.3))(vite@8.0.0(@types/node@25.5.0)(esbuild@0.27.3)(jiti@2.6.1)(terser@5.49.0)(yaml@2.8.2))
 
   packages/mock:
+    dependencies:
+      '@simplix-react/headless':
+        specifier: workspace:*
+        version: link:../headless
     devDependencies:
       '@simplix-react/config-typescript':
         specifier: workspace:*
@@ -1428,6 +1443,10 @@ importers:
         version: 4.1.0(@types/node@25.5.0)(jsdom@29.0.0)(msw@2.12.12(@types/node@25.5.0)(typescript@5.9.3))(vite@8.0.0(@types/node@25.5.0)(esbuild@0.27.3)(jiti@2.6.1)(terser@5.49.0)(yaml@2.8.2))
 
   packages/react:
+    dependencies:
+      '@simplix-react/headless':
+        specifier: workspace:*
+        version: link:../headless
     devDependencies:
       '@simplix-react/config-typescript':
         specifier: workspace:*

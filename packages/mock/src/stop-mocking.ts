@@ -1,3 +1,5 @@
+import { browserStorage } from "@simplix-react/headless/storage";
+
 /** Filename MSW registers its worker under, in every app that installs one. */
 const MOCK_WORKER_SCRIPT = "mockServiceWorker.js";
 
@@ -35,7 +37,8 @@ export interface StopMockingOptions {
 export async function stopMocking(options: StopMockingOptions = {}): Promise<boolean> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return false;
 
-  const registrations = await navigator.serviceWorker.getRegistrations();
+  // A browser that blocks site data refuses the question, and a page of it has no worker either.
+  const registrations = await navigator.serviceWorker.getRegistrations().catch(() => []);
   const stale = registrations.filter((registration) =>
     [registration.active, registration.waiting, registration.installing].some((worker) =>
       worker?.scriptURL.includes(MOCK_WORKER_SCRIPT),
@@ -52,8 +55,10 @@ export async function stopMocking(options: StopMockingOptions = {}): Promise<boo
 }
 
 function clearStoredTokens(storePrefix?: string): void {
-  if (!storePrefix || typeof localStorage === "undefined") return;
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(storePrefix)) localStorage.removeItem(key);
+  const storage = storePrefix ? browserStorage() : undefined;
+  if (!storage || !storePrefix) return;
+  const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+  for (const key of keys) {
+    if (key?.startsWith(storePrefix)) storage.removeItem(key);
   }
 }

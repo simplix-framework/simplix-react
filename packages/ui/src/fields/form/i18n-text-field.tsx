@@ -2,6 +2,7 @@ import type { LocaleCode, LocaleConfig } from "@simplix-react/i18n";
 import { type CSSProperties, useState, type ReactNode } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { getFilledLanguages } from "../shared/filled-languages";
 import { LanguageInset } from "../shared/language-inset";
@@ -124,7 +125,7 @@ export function I18nTextField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => {
+      {({ id, describedBy }) => {
         const renderControl = (reserve?: CSSProperties) => (
             <Input
               id={id}
@@ -138,6 +139,7 @@ export function I18nTextField({
               aria-invalid={!!error}
               aria-label={variantProps.layout === "hidden" ? label : undefined}
               {...inputProps}
+              aria-describedby={describedByIds(describedBy, inputProps?.["aria-describedby"])}
               style={reserve ? { ...inputProps?.style, ...reserve } : inputProps?.style}
               className={inputProps?.className}
             />

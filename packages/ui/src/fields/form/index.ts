@@ -42,8 +42,8 @@ export type {
   GroupedToggleOtherInfo,
 } from "./grouped-toggle-field";
 
-export { NumberField } from "./number-field";
-export type { NumberFieldProps } from "./number-field";
+export { NumberField, numberRangeError } from "./number-field";
+export type { NumberFieldProps, NumberRangeError } from "./number-field";
 
 export { PasswordField } from "./password-field";
 export type { PasswordFieldProps } from "./password-field";

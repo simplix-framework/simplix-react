@@ -29,11 +29,13 @@ export type { DateRange } from "./filter-types";
 export { makeFilterKey, parseFilterKey, getFilterLayout, insertFilterSeparators } from "./filter-utils";
 
 // ── Toast store ──
-export { addToast, removeToast, runToastAction, useToastStore } from "./toast-store";
+export { addToast, removeToast, runToastAction, toastHoldProps, useToastStore } from "./toast-store";
 export type { Toast, ToastAction } from "./toast-store";
 
 // ── Formatting utilities ──
 export { formatBytes } from "./format-bytes";
+export { nationalDigits, readCallingCode } from "./typed-phone-number";
+export type { NumberWithCallingCode, PhoneNumberReader } from "./typed-phone-number";
 export {
   toBcp47,
   isYearFirstLocale,
@@ -45,6 +47,7 @@ export {
   formatDateTime,
   formatRelativeTime,
   formatDateRange,
+  joinRange,
 } from "./format-date";
 
 // ── Date math ──
@@ -93,6 +96,10 @@ export {
   clampTimeValue,
 } from "./time-select";
 export type { TimeValue } from "./time-select";
+
+// ── Browser storage ──
+export { browserStorage, pageStorage, storageRefused } from "./browser-storage";
+export type { BrowserStorageKind, StorageArea } from "./browser-storage";
 
 // ── Local ids ──
 export { generateLocalId } from "./local-id";

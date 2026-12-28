@@ -11,6 +11,7 @@ vi.mock("@dnd-kit/core", () => ({
   useSensors: vi.fn().mockReturnValue([]),
 }));
 vi.mock("@dnd-kit/sortable", () => ({
+  sortableKeyboardCoordinates: vi.fn(),
   arrayMove: (arr: unknown[], from: number, to: number) => {
     const result = [...arr];
     const [removed] = result.splice(from, 1);

@@ -15,7 +15,7 @@ import { CLARITY_DESIGN } from "@simplix-react/ui/design";
 <UIProvider design={CLARITY_DESIGN}>{app}</UIProvider>;
 ```
 
-The classic rules are part of `theme.css`. Any other design loads its compiled stylesheets on demand through `Design.load`; the provider adds them to the page and moves `data-design` only once they are in, so the page never shows a design without its rules.
+The classic rules are part of `theme.css`. Any other design loads its compiled stylesheets on demand through `Design.load`; the provider adds them to the page and moves `data-design` only once they are in, so the page never shows a design without its rules. They are placed after the page's own stylesheets: after the last stylesheet link of the body when the page names its stylesheet there (a page that paints a start state before its styles arrive does), and at the end of the head otherwise. A design stylesheet that came before the application's rules would declare its cascade layers first and lose to rules it is meant to follow.
 
 ![The provider loads the design stylesheets, then writes data-design on the document element, under which the design, the card fill and the colour theme apply](../../assets/figures/guides-designs-layers.en.svg)
 

@@ -33,6 +33,7 @@ import {
 
 import { Map, MapMarker } from "../../base/map/map";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { useFocusLeft } from "../../hooks/use-focus-left";
 
 
 /** Props for the {@link LocationPickerField} component. */
@@ -474,6 +475,10 @@ function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void 
   // Null until a search has answered, so "no results" is said only about a search that was made.
   const [results, setResults] = useState<NominatimResult[] | null>(null);
   const [showResults, setShowResults] = useState(false);
+  // The results close when focus leaves the search as a whole: the button and the list are part of
+  // it, so pressing either keeps them open.
+  const searchRef = useRef<HTMLDivElement>(null);
+  useFocusLeft(searchRef, showResults, () => setShowResults(false));
   const [searching, setSearching] = useState(false);
 
   // One request per search the user asks for: the public Nominatim server forbids searching while
@@ -499,11 +504,10 @@ function GeoSearch({ onSelect }: { onSelect: (lat: number, lng: number) => void 
 
   return (
     <div
+      ref={searchRef}
       className="relative"
-      // The results close when focus leaves the search as a whole: the button and the list are part
-      // of it, so pressing either keeps them open.
       onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShowResults(false);
+        if (e.relatedTarget === null) setShowResults(false);
       }}
     >
       <span className="relative flex items-center">

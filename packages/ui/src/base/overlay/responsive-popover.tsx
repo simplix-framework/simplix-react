@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { useMediaQuery } from "../../hooks/use-media-query";
+import { useHeldMediaQuery } from "../../hooks/use-held-media-query";
 import { cn } from "../../utils/cn";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -10,6 +10,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
  * anchoring as a popover. Matches Tailwind's `sm` breakpoint boundary.
  */
 export const MOBILE_MEDIA_QUERY = "(max-width: 640px)";
+
+/**
+ * Where an overlay opens as a dialog: a phone, and a window too low for what hangs under a field. A phone
+ * on its side is wider than {@link MOBILE_MEDIA_QUERY}, and half of a calendar stood under its edge there.
+ */
+const DIALOG_MEDIA_QUERY = `${MOBILE_MEDIA_QUERY}, (max-height: 500px)`;
 
 /** Props for the {@link ResponsivePopover} component. */
 export interface ResponsivePopoverProps {
@@ -32,14 +38,17 @@ export interface ResponsivePopoverProps {
    * a picker that already stands inside a popover of its own, which a dialog would cover.
    */
   popoverOnPhone?: boolean;
+  /** Decides where the focus goes as the overlay opens; left out, it goes to the first control of the body. */
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 /**
  * Anchored popover on desktop, centered modal dialog on mobile.
  *
- * On viewports at or below {@link MOBILE_MEDIA_QUERY} the body renders inside a
- * centered, scrollable dialog so it can never be clipped by the viewport edge
- * the way an anchored popover can; above it, it renders as a normal popover.
+ * On viewports at or below {@link MOBILE_MEDIA_QUERY}, and in a window at most 500px
+ * high, the body renders inside a centered, scrollable dialog so it can never be clipped
+ * by the viewport edge the way an anchored popover can; elsewhere it renders as a normal
+ * popover.
  */
 export function ResponsivePopover({
   open,
@@ -50,8 +59,11 @@ export function ResponsivePopover({
   align = "start",
   contentClassName,
   popoverOnPhone = false,
+  onOpenAutoFocus,
 }: ResponsivePopoverProps) {
-  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+  // An open picker stays what it was opened as when the window changes its width: the other overlay
+  // would mount it anew, without the focus or an hour half typed.
+  const { held: isMobile } = useHeldMediaQuery(DIALOG_MEDIA_QUERY, open ? "open" : undefined);
 
   if (isMobile && !popoverOnPhone) {
     return (
@@ -63,7 +75,8 @@ export function ResponsivePopover({
           flush
           // Centred and as tall as the picker: the phone's full-height frame is for a page.
           fillPhone={false}
-          className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto", contentClassName)}
+          onOpenAutoFocus={onOpenAutoFocus}
+          className={cn("w-auto max-w-[calc(100%-2rem)] max-h-[85vh] overflow-y-auto [@media(max-height:500px)]:max-h-[calc(100dvh-1rem)]", contentClassName)}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
           {children}
@@ -82,6 +95,7 @@ export function ResponsivePopover({
         flush
         className={cn("w-auto", contentClassName)}
         align={align}
+        onOpenAutoFocus={onOpenAutoFocus}
         // A panel pushed against the viewport keeps a gap from its edge instead of touching it.
         collisionPadding={8}
         style={{ maxHeight: "var(--radix-popover-content-available-height)", overflowY: "auto" }}

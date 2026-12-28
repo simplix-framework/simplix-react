@@ -498,6 +498,33 @@
   }
 }
 
+/* `break-keep` keeps a Korean word whole by breaking at the spaces alone (`word-break: keep-all`).
+ * Japanese and Chinese write no spaces, so under it a whole clause is one word: it runs out of its
+ * box, or breaks anywhere and starts a line with 、 or 。. The utility says so once, for every part
+ * that carries it and every design stylesheet that applies it: in those languages the line breaks
+ * by their own rules, and in Japanese between phrases where the browser can tell them. */
+@utility break-keep {
+  &:lang(ja),
+  &:lang(zh) {
+    word-break: normal;
+    line-break: strict;
+  }
+  @supports (word-break: auto-phrase) {
+    &:lang(ja) {
+      word-break: auto-phrase;
+    }
+  }
+}
+
+/* `word-break` is inherited, so a passage in another language inside a Korean page (the body of a
+ * document) would keep the page's rule: an element that states its language follows it. */
+@layer base {
+  :where([lang]:lang(ja), [lang]:lang(zh)) {
+    word-break: normal;
+    line-break: strict;
+  }
+}
+
 /* Focus stays visible under forced colors (Windows High Contrast).
  *
  * Forced colors replaces every background with a system colour and drops box-shadow, so the ways
@@ -525,6 +552,80 @@
   [cmdk-item][data-selected="true"] {
     outline: 2px solid Highlight !important;
     outline-offset: -2px;
+  }
+}
+
+/* ── a state drawn by a background is drawn again under forced colors ──
+ *
+ * The same mode drops every background, so a part whose state is a background says nothing there:
+ * the chosen tab looks like the others, a control that cannot be pressed like one that can, a switch
+ * has no thumb, a gauge no bar, and a card without a border no edge. The states are redrawn with
+ * system colours, which the mode keeps, from what the parts already state about themselves:
+ *
+ * - `disabled` and `aria-disabled`: GrayText.
+ * - a chosen tab: a line under it, and none under the others (a border kept transparent to hold the
+ *   label in place is painted by this mode). Another chosen control: a box in Highlight. The focus
+ *   ring lies inside both, and one step further in on a control that has the box.
+ * - a switch: its track is outlined, and its thumb and the switched-on track are filled.
+ * - by the names the slots are given: a `-fill` in Highlight on an outlined `-track`, and a `-dot`
+ *   or a `-swatch`, whose colour is all it says, in its own colour. A swatch has an outline too. A
+ *   dot has none: a dot kept transparent for want of anything to say would be drawn by it.
+ *
+ * The declarations are important for the reason the outline above is. A part whose slot has another
+ * name states the same with the `forced-colors:` variant in its own style table. */
+@media (forced-colors: active) {
+  :is(button, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]):is(:disabled, [aria-disabled="true"]),
+  :is(button, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]):is(:disabled, [aria-disabled="true"]) * {
+    color: GrayText !important;
+    border-color: GrayText !important;
+  }
+  /* GrayText is the dimming already; half of it is hard to read. */
+  :is(button, input, select, textarea):is(:disabled, [aria-disabled="true"]) {
+    opacity: 1 !important;
+  }
+
+  [data-slot="button"]:not([data-variant="ghost"], [data-variant="link"]),
+  :is([data-slot="card"], [data-slot="crud-card"], [data-slot="stat-card"], [data-slot="feature-card"], [data-slot="switch"]) {
+    border: 1px solid ButtonBorder;
+  }
+
+  [role="tab"] {
+    border-block-end: 3px solid Canvas !important;
+  }
+  [role="tab"]:is([aria-selected="true"], [data-state="active"]) {
+    border-block-end-color: Highlight !important;
+  }
+  :is(button, a, [role="button"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [data-state="on"], [aria-current]:not([aria-current="false"])):not([role="switch"], [data-slot="radio-group-item"]) {
+    border: 2px solid Highlight !important;
+  }
+  :is(button, a, [role="button"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [data-state="on"], [aria-current]:not([aria-current="false"])):focus-visible {
+    outline-offset: -5px;
+  }
+
+  [role="switch"][aria-checked="true"] {
+    background-color: Highlight !important;
+  }
+  [data-slot="switch-thumb"] {
+    background-color: ButtonText !important;
+  }
+  [role="switch"][aria-checked="true"] [data-slot="switch-thumb"] {
+    background-color: HighlightText !important;
+  }
+  [role="switch"]:disabled [data-slot="switch-thumb"] {
+    background-color: GrayText !important;
+  }
+
+  :is([data-slot$="-track"], [data-part$="-track"]) {
+    outline: 1px solid CanvasText;
+  }
+  :is([data-slot$="-fill"], [data-part$="-fill"]) {
+    background-color: Highlight !important;
+  }
+  :is([data-slot$="-dot"], [data-part$="-dot"], [data-slot="status-dot-core"], [data-slot$="-swatch"], [data-part$="-swatch"]) {
+    forced-color-adjust: none;
+  }
+  :is([data-slot$="-swatch"], [data-part$="-swatch"]) {
+    outline: 1px solid CanvasText;
   }
 }
 

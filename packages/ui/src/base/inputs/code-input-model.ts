@@ -1,3 +1,5 @@
+import { asciiDigits } from "../../utils/ascii-digits";
+
 /** Which characters a code takes. `"alphanumeric"` takes A to Z and 0 to 9 and turns lower case into upper case. */
 export type CodeCharacters = "digits" | "alphanumeric";
 
@@ -18,7 +20,8 @@ export interface CodeEdit {
 
 function charactersOf(raw: string, characters: CodeCharacters): string {
   // Dropped before the upper case, which would turn letters outside A to Z into some of A to Z ("ß" into "SS").
-  return characters === "digits" ? raw.replace(/\D/g, "") : raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const typed = asciiDigits(raw);
+  return characters === "digits" ? typed.replace(/\D/g, "") : typed.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }
 
 /** The parts of a keydown event {@link codeKey} reads. */
@@ -73,7 +76,8 @@ export function codeFocusable(value: string, index: number, length: number): num
  *
  * @remarks
  * A run of characters (a one-time-code autofill into one cell) fills forward from that cell, and the
- * focus moves to the cell after the last one filled. What the code does not take is dropped.
+ * focus moves to the cell after the last one filled. A full-width digit is read as the digit it
+ * stands for, and what the code does not take is dropped.
  *
  * @param value - The characters typed so far.
  * @param index - The cell typed into.

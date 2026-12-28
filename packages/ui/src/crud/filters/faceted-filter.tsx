@@ -161,10 +161,10 @@ export function FacetedFilter({
           </button>
         )}
       </span>
-      <PopoverContent flush className="w-50" align="start">
-        <Command>
+      <PopoverContent flush className="w-50" align="start" aria-label={label}>
+        <Command label={t("field.searchIn", { label })}>
           <CommandInput placeholder={label} />
-          <CommandList>
+          <CommandList label={label}>
             <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {

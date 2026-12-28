@@ -15,11 +15,3 @@ export const queryFallbackSpinnerStyle = defineSlotStyle({
   variants: {},
   defaultVariants: {},
 });
-
-/** The not-found message. */
-export const queryFallbackNotFoundStyle = defineSlotStyle({
-  slot: "query-fallback-not-found",
-  base: "text-muted-foreground",
-  variants: {},
-  defaultVariants: {},
-});

@@ -17,7 +17,7 @@ export interface FormFieldProps extends CommonFieldProps {
  * @example
  * ```tsx
  * <Field label="Custom Widget" error={errors.widget}>
- *   {({ id }) => <MyCustomWidget id={id} value={val} onChange={setVal} />}
+ *   {({ id, describedBy }) => <MyCustomWidget id={id} aria-describedby={describedBy} value={val} onChange={setVal} />}
  * </Field>
  * ```
  */

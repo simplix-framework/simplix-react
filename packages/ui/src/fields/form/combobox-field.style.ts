@@ -23,7 +23,7 @@ export const comboboxStatusStyle = defineSlotStyle({
   slot: "field-combobox-status",
   base: "py-4 text-sm text-muted-foreground",
   variants: {
-    kind: { loading: "", empty: "text-center" },
+    kind: { loading: "", empty: "text-center", failed: "gap-2 px-3 text-center" },
   },
   defaultVariants: { kind: "empty" },
 });

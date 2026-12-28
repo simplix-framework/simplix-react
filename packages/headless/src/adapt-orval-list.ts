@@ -16,6 +16,12 @@ export type OrvalListHookLike = (params?: any, options?: any) => {
   isPaused?: boolean;
   /** React Query consecutive failed attempts. Absent on non-React-Query hooks. */
   failureCount?: number;
+  /** React Query `isPlaceholderData`: the page kept from the request before. Absent on non-React-Query hooks. */
+  isPlaceholderData?: boolean;
+  /** React Query `fetchStatus`, which tells a kept page being replaced from one whose read is turned off. Absent on non-React-Query hooks. */
+  fetchStatus?: string;
+  /** React Query `refetch`. Absent on non-React-Query hooks. */
+  refetch?: () => unknown;
 };
 
 /**
@@ -67,6 +73,11 @@ export interface AdaptOrvalListOptions {
  * React Query's `isPaused` and `failureCount` are forwarded unchanged so the
  * list can tell a stalled or retrying query apart from an empty result.
  *
+ * `isPlaceholderData` says that the page is the one of the request before, kept
+ * while the request for a changed filter, sort or page is in flight. A query that
+ * is turned off keeps such a page as well and replaces it with nothing, so it is
+ * not reported.
+ *
  * @typeParam T - Row data type.
  * @param useApiHook - Orval-generated list query hook.
  * @param options - Optional query configuration (e.g. cache overrides).
@@ -103,6 +114,10 @@ export function adaptOrvalList<T>(
       error: query.error as Error | null,
       isPaused: query.isPaused,
       failureCount: query.failureCount,
+      // `fetchStatus` is asked for only over a kept page: React Query draws a reader of it again at
+      // the start and the end of every background read.
+      isPlaceholderData: query.isPlaceholderData ? query.fetchStatus !== "idle" : query.isPlaceholderData,
+      refetch: query.refetch,
     };
   };
 }

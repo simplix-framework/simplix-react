@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import type { Switch as SwitchBase } from "../../base/inputs/switch";
 import { useFlatUIComponents } from "../../provider/ui-provider";
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 /** Props for the {@link SwitchField} form component. */
@@ -54,7 +55,7 @@ export function SwitchField({
       layout={layout}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <Switch
           id={id}
           checked={value}
@@ -64,6 +65,7 @@ export function SwitchField({
           aria-label={layout === "hidden" ? label : undefined}
           size={"sm"}
           {...switchProps}
+          aria-describedby={describedByIds(describedBy, switchProps?.["aria-describedby"])}
         />
       )}
     </FieldWrapper>

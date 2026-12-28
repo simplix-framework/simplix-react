@@ -2,6 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { takenTypes } from "../../fields/file-attachment/taken-types";
 import { useFileAttachment } from "../../fields/file-attachment/use-file-attachment";
 import type { FileFieldApi } from "../../fields/file-attachment/types";
 
@@ -266,7 +267,20 @@ describe("useFileAttachment type refusal", () => {
   it("names the extension or the type where the field names no sentence", async () => {
     const byExtension = picked({ allowedExtensions: ["mp4"] });
     await act(() => byExtension.hook.result.current.addFiles([pdf()]));
+    const byType = picked({ allowedMimeTypes: ["image/jpeg", "image/png", "video/*"] });
+    await act(() => byType.hook.result.current.addFiles([pdf()]));
+    const byFamily = picked({ allowedMimeTypes: ["video/*"] });
+    await act(() => byFamily.hook.result.current.addFiles([pdf()]));
 
-    expect(byExtension.hook.result.current.validationErrors).toEqual(["file.validation.extensionNotAllowed"]);
+    // The reader is told what may be picked instead, where the field can name it.
+    expect(byExtension.hook.result.current.validationErrors).toEqual(["file.validation.extensionNotAllowed file.validation.taken"]);
+    expect(byType.hook.result.current.validationErrors).toEqual(["file.validation.mimeNotAllowed file.validation.taken"]);
+    expect(byFamily.hook.result.current.validationErrors).toEqual(["file.validation.mimeNotAllowed"]);
+  });
+
+  it("lists what a field takes by the endings a reader knows", () => {
+    expect(takenTypes({ allowedExtensions: ["pdf", "docx"], allowedMimeTypes: ["application/pdf"] })).toBe("PDF · DOCX");
+    expect(takenTypes({ allowedMimeTypes: ["image/jpeg", "image/png", "video/*"] })).toBe("JPG · PNG");
+    expect(takenTypes({})).toBe("");
   });
 });

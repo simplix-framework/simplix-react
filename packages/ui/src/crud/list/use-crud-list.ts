@@ -2,16 +2,26 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { matchesFilter, resolveEmptyReason, type ListHook, type ListHookResult } from "@simplix-react/headless";
 
+import { useKeptListPlace, useOpenedListPlace } from "../shared/list-place";
+import { usePageSizeChoice } from "../shared/page-size-choice";
 import type { EmptyReason, SortState } from "../shared/types";
 import type { AddressedFilters } from "./addressed-filters";
 import { initialAddressedFilters, useAddressedFilters } from "./use-addressed-filters";
+import { useRowSelection } from "./use-row-selection";
 
 const EMPTY_FILTERS: Record<string, unknown> = {};
 
+/** The key of a row whose record the list was given no key for: where it stands. */
+const positionOf = (_row: unknown, index: number): string => String(index);
+
 export type { ListHook, ListHookResult } from "@simplix-react/headless";
 
-/** Configuration options for the {@link useCrudList} hook. */
-export interface UseCrudListOptions {
+/**
+ * Configuration options for the {@link useCrudList} hook.
+ *
+ * @typeParam T - The row type, which `rowId` reads.
+ */
+export interface UseCrudListOptions<T = never> {
   /** Whether filtering/sorting/pagination is handled by the server or client. Defaults to `"server"`. */
   stateMode?: "server" | "client";
   /** Whether filter changes apply immediately or require an explicit `apply()` call. Defaults to `"deferred"`. */
@@ -20,7 +30,7 @@ export interface UseCrudListOptions {
   maxRows?: number;
   /** Initial sort field and direction. */
   defaultSort?: SortState;
-  /** Initial page size. Defaults to `10`. */
+  /** Initial page size. Defaults to `10`. Under a `PageSizeProvider` the size the reader last chose for lists of this one stands in its place. */
   defaultPageSize?: number;
   /** Initial filter values. */
   defaultFilters?: Record<string, unknown>;
@@ -51,6 +61,16 @@ export interface UseCrudListOptions {
    * the forced parameters serialised.
    */
   scopeKey?: string;
+  /**
+   * The key of a row's record, the same `CrudList.Table` takes. The selection is then kept by it: a
+   * row that moved stays selected where it stands now, and one that is drawn no longer is let go.
+   *
+   * <p>Without it the list cannot tell one record from another. A selection is then of positions, and
+   * is let go whenever the page, the page size, the sort, the search or a filter changes. Rows that
+   * move when the same list is read again are not seen, so a list that acts on its selected rows
+   * names the key.
+   */
+  rowId?: (row: T) => string;
 }
 
 /** Filter state returned by {@link useCrudList}. */
@@ -101,6 +121,7 @@ export interface CrudListPagination {
 
 /** Selection state returned by {@link useCrudList}. */
 export interface CrudListSelection<T> {
+  /** Where the selected rows stand on the page that is drawn. */
   selected: Set<number>;
   toggle: (index: number) => void;
   toggleAll: (data: T[]) => void;
@@ -124,11 +145,25 @@ export interface UseCrudListResult<T> {
    * with `error === null` means a retry is pending.
    */
   failureCount: number;
+  /**
+   * Whether the rows are still the answer to the question before: a filter, a search, a sort or a page
+   * was changed and the new request has not answered. Reading the same thing again is not that, and
+   * neither is a read that failed or is held back. The rows stay meanwhile, so a list that says nothing
+   * is read as the answer; hand it to `busy` of `CrudList.Table` once the wait can be noticed.
+   */
+  isReadingAnew?: boolean;
+  /**
+   * Whether the total is still the one of the question before as well. A page turned or a column sorted
+   * leaves the total as it is, so this stays `false` for them.
+   */
+  isCountingAnew?: boolean;
   filters: CrudListFilters;
   sort: CrudListSort;
   pagination: CrudListPagination;
   selection: CrudListSelection<T>;
   emptyReason: EmptyReason | null;
+  /** Reads the list again, for `onRetry` of `CrudList.Table`; absent where the list hook offers no `refetch`. */
+  retry?: () => void;
 }
 
 /**
@@ -168,7 +203,7 @@ export interface UseCrudListResult<T> {
  */
 export function useCrudList<T>(
   useList: ListHook<T>,
-  options?: UseCrudListOptions,
+  options?: UseCrudListOptions<T>,
 ): UseCrudListResult<T> {
   const {
     stateMode = "server",
@@ -178,12 +213,17 @@ export function useCrudList<T>(
     defaultFilters,
     addressedFilters,
     scopeKey,
+    rowId,
   } = options ?? {};
 
   const isImmediate = filterMode === "immediate";
 
+  // The list a page keeps in its address opens as the reader left it, where they come back to it.
+  const opened = useOpenedListPlace(addressedFilters !== undefined, addressedFilters?.controls);
+  const left = opened?.left;
+
   // ── Filter state ──
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(left?.search ?? "");
   const [initialFilters] = useState(() =>
     addressedFilters ? initialAddressedFilters(addressedFilters, defaultFilters) : (defaultFilters ?? EMPTY_FILTERS),
   );
@@ -248,9 +288,10 @@ export function useCrudList<T>(
   }, []);
 
   // ── Sort state ──
-  const [sortField, setSortField] = useState<string | null>(defaultSort?.field ?? null);
+  const startingSort = left ? left.sort : defaultSort;
+  const [sortField, setSortField] = useState<string | null>(startingSort?.field ?? null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(
-    defaultSort?.direction ?? "asc",
+    startingSort?.direction ?? "asc",
   );
 
   const setSort = useCallback((field: string, direction: "asc" | "desc") => {
@@ -271,11 +312,12 @@ export function useCrudList<T>(
   );
 
   // ── Pagination state ──
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(defaultPageSize);
+  const [page, setPage] = useState(left?.page ?? 1);
+  const [pageSize, setPageSize] = usePageSizeChoice(defaultPageSize);
 
-  // ── Selection state ──
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Whether what this render sees ends the selection, which is about the rows that were there. Told
+  // to it below, once the rows are known.
+  let selectionEnds = false;
 
   // The page belongs to the scope it was turned to. Kept across a change of scope it addresses a
   // page of a different result set: the request comes back empty and the total that comes back
@@ -286,8 +328,7 @@ export function useCrudList<T>(
   if (scopeSeen.current !== scopeKey) {
     scopeSeen.current = scopeKey;
     if (page !== 1) setPage(1);
-    // The selection is a set of row indices, which name different records under a new narrowing.
-    if (selected.size > 0) setSelected(new Set());
+    selectionEnds = true;
   }
 
   // The address owns the filters when the page says so: one that changes under the list is adopted
@@ -299,39 +340,11 @@ export function useCrudList<T>(
       setPendingFilterValues(values);
       setCommittedFilterValues(values);
       setPage(1);
-      if (selected.size > 0) setSelected(new Set());
+      selectionEnds = true;
     },
   });
 
-  const toggleSelection = useCallback((index: number) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleAllSelection = useCallback((data: T[]) => {
-    setSelected((prev) => {
-      if (prev.size === data.length) {
-        return new Set();
-      }
-      return new Set(data.map((_, i) => i));
-    });
-  }, []);
-
-  const clearSelection = useCallback(() => {
-    setSelected(new Set());
-  }, []);
-
-  const isSelected = useCallback(
-    (index: number) => selected.has(index),
-    [selected],
-  );
+  useKeptListPlace(opened, { search, sort: sortField === null ? null : { field: sortField, direction: sortDirection }, page });
 
   // ── Build query params ──
   const listParams = useMemo(() => {
@@ -360,6 +373,21 @@ export function useCrudList<T>(
   const queryResult = useList(
     stateMode === "server" ? listParams : undefined,
   );
+
+  // ── What the kept rows answer ──
+  // A search, a filter or a scope decides which rows there are, and with them the total; a page and a
+  // sort decide only which of them are drawn. A request changed by neither was changed by something
+  // the list does not see, whose total is taken as unknown.
+  const asked = { search, filters: committedFilterValues, scopeKey, drawn: `${page}|${pageSize}|${sortField}|${sortDirection}` };
+  const answered = useRef(asked);
+  const isReadingAnew = queryResult.isPlaceholderData ?? false;
+  if (!isReadingAnew) answered.current = asked;
+  const isCountingAnew =
+    isReadingAnew &&
+    (answered.current.search !== search ||
+      answered.current.filters !== committedFilterValues ||
+      answered.current.scopeKey !== scopeKey ||
+      answered.current.drawn === asked.drawn);
 
   // ── Client-side processing ──
   const processedData = useMemo(() => {
@@ -420,6 +448,20 @@ export function useCrudList<T>(
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  // The rows of the last page can be gone by the time it is read: deleted one by one, or since the reader left the list.
+  // The answer then holds no row and a total that says there are some, which reads as a list with nothing in it.
+  const isSettled = !queryResult.isLoading && !queryResult.error && !isReadingAnew;
+  if (isSettled && paginatedData.length === 0 && total > 0 && page > totalPages) setPage(totalPages);
+
+  // ── Selection ──
+  const selection = useRowSelection(paginatedData, rowId ?? positionOf);
+  // Positions name other records once anything decides anew which rows are drawn, or in what order.
+  const selectedUnder = useRef(asked);
+  const before = selectedUnder.current;
+  selectedUnder.current = asked;
+  if (!rowId && (before.search !== asked.search || before.filters !== asked.filters || before.drawn !== asked.drawn)) selectionEnds = true;
+  if (selectionEnds && selection.selected.size > 0) selection.clear();
+
   // ── Empty reason detection ──
   const isPaused = queryResult.isPaused ?? false;
   const failureCount = queryResult.failureCount ?? 0;
@@ -444,12 +486,17 @@ export function useCrudList<T>(
     committedFilterValues,
   ]);
 
+  const { refetch } = queryResult;
+  const retry = useMemo(() => (refetch ? () => void refetch() : undefined), [refetch]);
+
   return {
     data: paginatedData,
     isLoading: queryResult.isLoading,
     error: queryResult.error,
     isPaused,
     failureCount,
+    isReadingAnew,
+    isCountingAnew,
     filters: {
       isLoading: queryResult.isLoading,
       search,
@@ -480,12 +527,13 @@ export function useCrudList<T>(
       setPageSize,
     },
     selection: {
-      selected,
-      toggle: toggleSelection,
-      toggleAll: toggleAllSelection,
-      clear: clearSelection,
-      isSelected,
+      selected: selection.selected,
+      toggle: selection.toggle,
+      toggleAll: selection.toggleAll,
+      clear: selection.clear,
+      isSelected: selection.isSelected,
     },
     emptyReason,
+    retry,
   };
 }

@@ -197,7 +197,7 @@ export default defineConfig({
 
 ```tsx
 // src/main.tsx
-import { stopMocking } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 async function enableMocking(): Promise<{ reloading: boolean }> {
   if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_MOCK !== "true") {
@@ -229,7 +229,7 @@ enableMocking().then(async ({ reloading }) => {
 });
 ```
 
-`stopMocking({ storePrefix })`는 `storePrefix`로 시작하는 `localStorage` 키도 삭제합니다. 그래서 목 계층이 발급한 토큰이 실제 서버로 전송되지 않습니다.
+`stopMocking({ storePrefix })`는 `storePrefix`로 시작하는 `localStorage` 키도 삭제합니다. 그래서 목 계층이 발급한 토큰이 실제 서버로 전송되지 않습니다. `@simplix-react/mock/stop-mocking`에서 가져오세요. 이 진입점은 MSW를 불러오지 않습니다. MSW는 가져오는 시점에 브라우저 저장소를 읽으므로, 사이트 데이터를 차단한 브라우저에서는 앱이 시작하지 못합니다.
 
 `seedData`는 일반 레코드입니다.
 

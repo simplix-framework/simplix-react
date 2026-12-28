@@ -232,4 +232,42 @@ describe("adaptOrvalList while a changed request is in flight", () => {
     const page = { content: [{ id: 1 }], totalElements: 3 };
     expect(placeholder(page)).toBe(page);
   });
+
+  const reported = (state: Record<string, unknown>) =>
+    renderHook(() =>
+      adaptOrvalList(() => ({ data: { content: [{ id: 1 }], totalElements: 3 }, isLoading: false, error: null, ...state }))(),
+    ).result.current.isPlaceholderData;
+
+  it("says that the page is the one of the request before, a request waiting for the network included", () => {
+    expect(reported({ isPlaceholderData: true, fetchStatus: "fetching" })).toBe(true);
+    expect(reported({ isPlaceholderData: true, fetchStatus: "paused" })).toBe(true);
+    expect(reported({ isPlaceholderData: true })).toBe(true);
+  });
+
+  it("does not say so of the page a read that is turned off keeps, which nothing is on its way to replace", () => {
+    expect(reported({ isPlaceholderData: true, fetchStatus: "idle" })).toBe(false);
+  });
+
+  it("does not say so of an answer read again in the background, and says nothing for a hook that does not tell", () => {
+    expect(reported({ isPlaceholderData: false, fetchStatus: "fetching" })).toBe(false);
+    expect(reported({})).toBeUndefined();
+  });
+
+  it("asks for the state of the fetch over a kept page alone, so a background read draws the list no more than before", () => {
+    const asked = vi.fn();
+    const answer = (isPlaceholderData: boolean) => ({
+      data: { content: [], totalElements: 0 },
+      isLoading: false,
+      error: null,
+      isPlaceholderData,
+      get fetchStatus() {
+        asked();
+        return "fetching";
+      },
+    });
+    renderHook(() => adaptOrvalList(() => answer(false))());
+    expect(asked).not.toHaveBeenCalled();
+    renderHook(() => adaptOrvalList(() => answer(true))());
+    expect(asked).toHaveBeenCalled();
+  });
 });

@@ -1,11 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
@@ -35,6 +35,10 @@ import {
   wrapValue,
   type TimeValue,
 } from "../../utils/time-select";
+import { fieldMessageStyle } from "../../fields/shared/field-message.style";
+import { asciiDigits } from "../../utils/ascii-digits";
+import { readTypedHour } from "../../utils/typed-hour";
+import { useFocusLeft } from "../../hooks/use-focus-left";
 import { useMediaQuery } from "../../hooks/use-media-query";
 
 export type { TimeValue };
@@ -43,31 +47,44 @@ export type { TimeValue };
 
 function TimeSpinnerInput({
   value,
-  emptyBase,
-  min,
-  max,
-  onCommit,
+  onStep,
+  onType,
+  refusedId,
+  invalid,
   ariaLabel,
   disabled,
-  onActivate,
+  onArrive,
+  onOpen,
 }: {
   /** Displayed value, or `null` while the control holds no time at all. */
   value: number | null;
+  /** Called with 1 or -1 by an arrow of the box. The owner knows which time that leads to. */
+  onStep: (delta: 1 | -1) => void;
   /**
-   * Value the spinner steps from while the box is empty: the display value the zero-filled
-   * time would show. A press therefore commits a whole time rather than half of one.
+   * Called with the digits typed. The owner reads them and commits what they mean; `"unreadable"`
+   * keeps them out of the box, which then holds what it held, and `"partial"` leaves them standing
+   * until another digit comes or the box is left.
    */
-  emptyBase: number;
-  min: number;
-  max: number;
-  onCommit: (value: number) => void;
+  onType: (digits: string) => "read" | "partial" | "unreadable";
+  /** Id of the sentence that says the last digits were not taken, while it stands. */
+  refusedId?: string;
+  /** Whether the field's time was refused. */
+  invalid?: boolean;
   ariaLabel: string;
   disabled?: boolean;
-  /** Called when the field takes focus, so the owner can open its option list. */
-  onActivate?: () => void;
+  /** Called when the box takes the focus, whichever way it came. */
+  onArrive?: () => void;
+  /**
+   * Called when the reader asks for the option list: a press on the box, an arrow key or typing. The
+   * focus alone asks for nothing. A form that sends the reader to a refused field focuses its box, and
+   * a list that opened there covered the sentence under the field that says why.
+   */
+  onOpen?: () => void;
 }) {
   const [text, setText] = useState(() => (value == null ? "" : padTimeUnit(value)));
   const [editing, setEditing] = useState(false);
+  // Digits left standing uncommitted (a lone 0), read as they are once the box is left.
+  const partial = useRef<string | undefined>(undefined);
 
   // While typing, keep the raw digits ("1" must stay "1", not become "01",
   // or a second digit could never be entered). Overwrite only when the value
@@ -83,28 +100,14 @@ function TimeSpinnerInput({
 
   const handleTextChange = useCallback(
     (raw: string) => {
-      const digits = raw.replace(/\D/g, "").slice(0, 2);
+      const digits = asciiDigits(raw).replace(/\D/g, "").slice(0, 2);
+      partial.current = undefined;
+      const read = digits === "" ? "read" : onType(digits);
+      if (read === "unreadable") return;
+      if (read === "partial") partial.current = digits;
       setText(digits);
-      if (digits === "") return;
-      const num = parseInt(digits, 10);
-      if (num > max) {
-        onCommit(max);
-      } else if (num >= min) {
-        onCommit(num);
-      }
     },
-    [min, max, onCommit],
-  );
-
-  const step = useCallback(
-    (delta: number) => {
-      // From empty, the first press settles the field where it already sits rather than
-      // stepping past it: an empty box reads as the zero-filled time, so stepping would
-      // hand back a number nobody chose (hour up landing on 01, minute up on :01). Once a
-      // value is held the arrows step normally.
-      onCommit(value == null ? emptyBase : wrapValue(value + delta, min, max));
-    },
-    [value, emptyBase, min, max, onCommit],
+    [onType],
   );
 
   return (
@@ -117,25 +120,32 @@ function TimeSpinnerInput({
         size={2}
         value={text}
         aria-label={ariaLabel}
+        aria-describedby={refusedId}
+        aria-invalid={invalid || undefined}
         disabled={disabled}
-        onChange={(e) => handleTextChange(e.target.value)}
+        onChange={(e) => {
+          onOpen?.();
+          handleTextChange(e.target.value);
+        }}
         onFocus={(e) => {
           setEditing(true);
           e.target.select();
-          onActivate?.();
+          onArrive?.();
         }}
+        onClick={() => onOpen?.()}
         onBlur={() => {
           setEditing(false);
+          if (partial.current !== undefined) onType(partial.current.padStart(2, "0"));
+          partial.current = undefined;
           setText(value == null ? "" : padTimeUnit(value));
         }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
-            e.preventDefault();
-            step(1);
-          } else if (e.key === "ArrowDown") {
-            e.preventDefault();
-            step(-1);
-          }
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          onOpen?.();
+          // Alt+ArrowDown opens the list and leaves the time as it is, as it does on a select.
+          if (e.key === "ArrowUp") onStep(1);
+          else if (!e.altKey) onStep(-1);
         }}
         className="min-w-8 flex-1 disabled:cursor-not-allowed"
         {...slotAttributes(timeSpinnerInputStyle, {})}
@@ -146,7 +156,7 @@ function TimeSpinnerInput({
           tabIndex={-1}
           aria-label={`${ariaLabel} +`}
           disabled={disabled}
-          onClick={() => step(1)}
+          onClick={() => onStep(1)}
           className="flex flex-1 items-center justify-center disabled:pointer-events-none"
           {...slotAttributes(timeSpinnerStepStyle, { direction: "increase" })}
         >
@@ -157,7 +167,7 @@ function TimeSpinnerInput({
           tabIndex={-1}
           aria-label={`${ariaLabel} -`}
           disabled={disabled}
-          onClick={() => step(-1)}
+          onClick={() => onStep(-1)}
           className="flex flex-1 items-center justify-center disabled:pointer-events-none"
           {...slotAttributes(timeSpinnerStepStyle, { direction: "decrease" })}
         >
@@ -253,30 +263,6 @@ function TimeScrollColumn({
     centerOnMount.current = false;
   }, [selected]);
 
-  // One option is the list's Tab stop: the selected one, or the first enabled one while nothing is
-  // selected. Tab from the time input therefore lands on the current value, and the arrow keys
-  // move between the options from there.
-  const tabStop =
-    items.find((item) => item.value === selected && !item.disabled)?.value
-    ?? items.find((item) => !item.disabled)?.value;
-
-  const handleListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
-    if (!keys.includes(e.key)) return;
-    const options = Array.from(
-      listRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [],
-    );
-    if (options.length === 0) return;
-    e.preventDefault();
-    const current = options.indexOf(document.activeElement as HTMLButtonElement);
-    const next =
-      e.key === "Home" ? 0
-      : e.key === "End" ? options.length - 1
-      : e.key === "ArrowDown" ? Math.min(current + 1, options.length - 1)
-      : Math.max(current - 1, 0);
-    options[next]?.focus();
-  };
-
   return (
     <div
       className={cn("relative", width == null && "w-14", className)}
@@ -286,8 +272,9 @@ function TimeScrollColumn({
     >
       <div
         ref={listRef}
+        // A browser puts a scrolling box in the Tab order when nothing in it takes the focus.
+        tabIndex={-1}
         className="absolute inset-0 flex flex-col overflow-y-auto"
-        onKeyDown={handleListKeyDown}
         {...slotAttributes(timeScrollListStyle, {})}
       >
         {items.map((item) => (
@@ -295,7 +282,9 @@ function TimeScrollColumn({
             key={item.value}
             type="button"
             disabled={item.disabled}
-            tabIndex={item.value === tabStop ? 0 : -1}
+            // Out of the Tab order: the box above types and steps every value of the list, so Tab from
+            // the minutes goes on to the next field of the form.
+            tabIndex={-1}
             // Keep focus on the time input: a blur here would close the list before the click lands.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onSelect(item.value)}
@@ -350,12 +339,17 @@ export interface TimeSelectControlProps {
    * as the group's name rather than through `htmlFor`.
    */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
+  "aria-describedby"?: string;
+  /** Whether the time was refused. A group cannot be invalid, so the hour and the minute boxes state it. */
+  "aria-invalid"?: boolean;
 }
 
 /**
  * Hour/minute spinner input row with an AM/PM toggle whose fields drop
- * scrollable option lists open on focus. Building block for
- * {@link TimePicker} and the `showTime` mode of the date picker.
+ * scrollable option lists open on a press, an arrow key or typing, and not on
+ * the focus alone. Building block for {@link TimePicker} and the `showTime`
+ * mode of the date picker.
  */
 export function TimeSelectControl({
   hours,
@@ -370,6 +364,8 @@ export function TimeSelectControl({
   className,
   rowClassName,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
 }: TimeSelectControlProps) {
   const { t } = useTranslation("simplix/ui");
   const step = Math.max(1, Math.floor(minuteStep));
@@ -398,6 +394,11 @@ export function TimeSelectControl({
   const activateField = useCallback(
     (field: "hour" | "minute") => setActiveTimeField(listSuppressed ? null : field),
     [listSuppressed],
+  );
+  // The focus opens no list, and a box it arrives at closes the list of the other one.
+  const arriveAt = useCallback(
+    (field: "hour" | "minute") => setActiveTimeField((open) => (open === field ? open : null)),
+    [],
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -496,25 +497,70 @@ export function TimeSelectControl({
     return items;
   }, [step, baseHours, minutes, isMinuteDisabled]);
 
-  const handleHourCommit = useCallback(
-    (displayHour: number) => {
-      onCommit(hour12 ? to24Hour(displayHour, meridiem.pm) : displayHour, baseMinutes);
+  // The box whose last digits name no hour or minute, which the line under the row says.
+  const [refused, setRefused] = useState<"hour" | "minute" | null>(null);
+  const refusedId = useId();
+  // Tab out of the control closes the list, and what was not taken is the box's to say only while the
+  // reader is at the control: both go once the next field holds the focus.
+  useFocusLeft(wrapperRef, activeTimeField !== null || refused !== null, () => {
+    setActiveTimeField(null);
+    setRefused(null);
+  });
+  // Whether the half of the day beside the hour is only what an empty control reads as: typing "12"
+  // commits "1" on the way, and that 1 AM is nobody's choice of the morning.
+  const halfUnchosen = useRef(false);
+
+  const commit = useCallback(
+    (hours24: number, m: number) => {
+      setRefused(null);
+      onCommit(hours24, m);
     },
-    [onCommit, hour12, meridiem.pm, baseMinutes],
+    [onCommit],
   );
 
-  const handleMinuteCommit = useCallback(
-    (m: number) => {
-      onCommit(baseHours, m);
-    },
-    [onCommit, baseHours],
-  );
+  // From empty, the first press settles the control where it already sits rather than stepping past
+  // it: an empty box reads as the zero-filled time, so stepping would hand back a time nobody chose.
+  const handleHourStep = (delta: 1 | -1) => {
+    halfUnchosen.current = false;
+    // By the clock and not by the digits of the box: an hour before 12:15 PM is 11:15 AM.
+    commit(hours == null ? baseHours : wrapValue(hours + delta, 0, 23), baseMinutes);
+  };
+
+  const handleMinuteStep = (delta: 1 | -1) => {
+    commit(baseHours, minutes == null ? baseMinutes : wrapValue(minutes + delta, 0, 59));
+  };
+
+  const handleHourType = (digits: string) => {
+    if (hours == null) halfUnchosen.current = true;
+    const read = readTypedHour(digits, { hour12, pm: meridiem.pm, halfChosen: !halfUnchosen.current });
+    if (read === "partial") {
+      setRefused(null);
+      return "partial";
+    }
+    if (read === "unreadable") {
+      setRefused("hour");
+      return "unreadable";
+    }
+    commit(read, baseMinutes);
+    return "read";
+  };
+
+  const handleMinuteType = (digits: string) => {
+    const typed = parseInt(digits, 10);
+    if (typed > 59) {
+      setRefused("minute");
+      return "unreadable";
+    }
+    commit(baseHours, typed);
+    return "read";
+  };
 
   const handleMeridiemChange = useCallback(
     (pm: boolean) => {
-      onCommit(to24Hour(meridiem.hour12, pm), baseMinutes);
+      halfUnchosen.current = false;
+      commit(to24Hour(meridiem.hour12, pm), baseMinutes);
     },
-    [onCommit, meridiem.hour12, baseMinutes],
+    [commit, meridiem.hour12, baseMinutes],
   );
 
   const listPositionClass = dropDirection === "up" ? "bottom-full" : "top-full";
@@ -524,6 +570,7 @@ export function TimeSelectControl({
       ref={wrapperRef}
       role="group"
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       className={cn("relative", className)}
       {...slotAttributes(timeSelectControlStyle, {})}
       onPointerDownCapture={() => {
@@ -534,12 +581,18 @@ export function TimeSelectControl({
       onMouseDownCapture={() => {
         pointerInsideRef.current = true;
       }}
+      // A click ends the press it came from. The one that opens a list is over before the listeners
+      // that wait for its end stand, and would keep the list open over a window that lost the focus.
+      onClickCapture={() => {
+        pointerInsideRef.current = false;
+      }}
       onBlur={(e) => {
-        // Ignore blurs caused by pointer interactions inside the wrapper
-        // (option click, scrollbar drag) — outside clicks close via the
-        // document pointerdown listener, keyboard tab-out closes here.
-        if (pointerInsideRef.current) return;
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActiveTimeField(null);
+        // Here the focus goes to no element, as when the window loses it; useFocusLeft hears the rest.
+        // A blur of a pointer interaction inside the wrapper (option click, scrollbar drag) keeps the
+        // list: a press outside closes it through the document listener.
+        if (e.relatedTarget !== null) return;
+        setRefused(null);
+        if (!pointerInsideRef.current) setActiveTimeField(null);
       }}
     >
       <div
@@ -560,13 +613,14 @@ export function TimeSelectControl({
           )}
           <TimeSpinnerInput
             value={hours == null ? null : hour12 ? meridiem.hour12 : hours}
-            emptyBase={hour12 ? meridiem.hour12 : baseHours}
-            min={hour12 ? 1 : 0}
-            max={hour12 ? 12 : 23}
-            onCommit={handleHourCommit}
+            onStep={handleHourStep}
+            onType={handleHourType}
+            refusedId={refused === "hour" ? refusedId : undefined}
+            invalid={invalid}
             ariaLabel={t("date.hour")}
             disabled={disabled}
-            onActivate={() => activateField("hour")}
+            onArrive={() => arriveAt("hour")}
+            onOpen={() => activateField("hour")}
           />
         </div>
         <div ref={setMinuteInputEl} className="flex min-w-0 grow items-stretch">
@@ -578,21 +632,29 @@ export function TimeSelectControl({
           </span>
           <TimeSpinnerInput
             value={minutes}
-            emptyBase={baseMinutes}
-            min={0}
-            max={59}
-            onCommit={handleMinuteCommit}
+            onStep={handleMinuteStep}
+            onType={handleMinuteType}
+            refusedId={refused === "minute" ? refusedId : undefined}
+            invalid={invalid}
             ariaLabel={t("date.minute")}
             disabled={disabled}
-            onActivate={() => activateField("minute")}
+            onArrive={() => arriveAt("minute")}
+            onOpen={() => activateField("minute")}
           />
         </div>
       </div>
+      {/* The digits a box did not take leave it as it was, so the control says that they were not taken. */}
+      <p id={refusedId} role="status" className="empty:hidden" {...slotAttributes(fieldMessageStyle, { variant: "error" })}>
+        {refused ? t(refused === "hour" ? "date.hourUnreadable" : "date.minuteUnreadable") : null}
+      </p>
       {activeTimeField === "hour" && (
         <TimeScrollColumn
           items={hourItems}
           selected={hours}
-          onSelect={(h) => onCommit(h, baseMinutes)}
+          onSelect={(h) => {
+            halfUnchosen.current = false;
+            commit(h, baseMinutes);
+          }}
           ariaLabel={t("date.hour")}
           width={columnWidths.hour}
           drop={dropDirection}
@@ -603,7 +665,7 @@ export function TimeSelectControl({
         <TimeScrollColumn
           items={minuteItems}
           selected={minutes}
-          onSelect={(m) => onCommit(baseHours, m)}
+          onSelect={(m) => commit(baseHours, m)}
           ariaLabel={t("date.minute")}
           width={columnWidths.minute}
           drop={dropDirection}
@@ -637,16 +699,25 @@ export interface TimePickerProps {
   className?: string;
   /** Id of the element naming this picker; see {@link TimeSelectControlProps}. */
   "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read with the group's name. */
+  "aria-describedby"?: string;
+  /** Whether the time was refused. A group cannot be invalid, so the hour and the minute boxes state it. */
+  "aria-invalid"?: boolean;
 }
 
 /**
  * Standalone time-of-day input: hour/minute spinner boxes with an AM/PM
- * toggle, where focusing a box drops a scrollable option list open.
+ * toggle, where a press on a box, an arrow key or typing drops a scrollable option list open.
+ * The focus alone opens none, so a field the reader is sent to shows what is said under it.
  * Shares its UI with the date picker's `showTime` mode.
  *
  * Without a value the boxes are empty and neither half of the day is marked: a number is drawn
  * only when a time is held. The first action (a typed digit, a step, AM or PM) commits a whole
  * time, the half that was not chosen filled with zero.
+ *
+ * On the 12-hour clock a typed 13 to 23 is that hour of the afternoon and 0 is midnight; 12 typed
+ * while nobody has chosen AM or PM is noon. A number no clock shows is not taken, and a line under
+ * the boxes says so.
  *
  * @example
  * ```tsx
@@ -663,6 +734,8 @@ export function TimePicker({
   disabled = false,
   className,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
 }: TimePickerProps) {
   const handleCommit = useCallback(
     (hours24: number, minutes: number) => {
@@ -693,6 +766,8 @@ export function TimePicker({
       isMinuteDisabled={minuteDisabled}
       dropDirection="down"
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={invalid}
       // The control fills its column as every other form control does, and shrinks with a
       // narrow column: the hour and minute boxes give up width before the column overflows.
       className={className}

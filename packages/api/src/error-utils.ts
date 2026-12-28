@@ -208,7 +208,9 @@ export function getErrorMessage(error: unknown): string {
  * envelope itself, with its `type`). A transport failure (the browser's 「Failed to fetch」) has no
  * response, and the stand-in a client writes when the response stated nothing
  * ({@link statusOnlyMessage}, 「HTTP 500」) is not the server speaking, so neither is returned and
- * the caller's own words stand, in the reader's language.
+ * the caller's own words stand, in the reader's language. Neither is the sentence of a server that
+ * broke ({@link isServerBreakdown}): 「내부 서버 오류가 발생했습니다」 names no rule and tells the
+ * reader neither what became of their work nor what to do next.
  *
  * @param error - Whatever the request threw.
  * @returns The response's non-empty sentence, or `undefined` when it stated none.
@@ -218,7 +220,37 @@ export function serverMessage(error: unknown): string | undefined {
   const { message, status, type } = error as { message?: unknown; status?: unknown; type?: unknown };
   if (typeof message !== "string" || message.length === 0) return undefined;
   if (typeof status !== "number") return typeof type === "string" ? message : undefined;
+  if (isServerBreakdown(error)) return undefined;
   return message === statusOnlyMessage(status) ? undefined : message;
+}
+
+/**
+ * The key by which a server names the refusal it answered (`errorDetail.key`), on the error itself
+ * or on the body it carries.
+ *
+ * @param error - Whatever the request threw.
+ * @returns The key, or `undefined` for an error that names none.
+ */
+export function getErrorKey(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const { errorDetail, data } = error as { errorDetail?: unknown; data?: unknown };
+  for (const detail of [errorDetail, (data as { errorDetail?: unknown } | null | undefined)?.errorDetail]) {
+    const key = (detail as { key?: unknown } | null | undefined)?.key;
+    if (typeof key === "string" && key.length > 0) return key;
+  }
+  return undefined;
+}
+
+/**
+ * Whether the server broke instead of refusing: a 5xx that names no refusal by a key and no field.
+ * What it says then is the same sentence for every breakdown, so a screen words the failure itself:
+ * whether the request went through is not known, and it can be tried again.
+ *
+ * @param error - Whatever the request threw.
+ */
+export function isServerBreakdown(error: unknown): boolean {
+  const status = getHttpStatus(error);
+  return status !== null && status >= 500 && getErrorKey(error) === undefined && getValidationErrors(error) === null;
 }
 
 /**
@@ -268,6 +300,30 @@ export function getHttpStatus(error: unknown): number | null {
   const err = error as Record<string, unknown>;
   if (typeof err.status === "number") return err.status;
   return null;
+}
+
+/** A request that met no answer, as the error it was rejected with names it. */
+export interface UnansweredRequest {
+  /** The request's address, as it was asked for. */
+  readonly path: string;
+  /** The request's method in capitals. */
+  readonly method: string;
+  /** The request ran out of its own time; otherwise the connection was lost. */
+  readonly timedOut: boolean;
+}
+
+/**
+ * The request a failure left without an answer, or `null` where the server answered or the failure
+ * names no request. What the reader is told depends on it: a read is simply asked again, a `PUT`, a
+ * `PATCH` or a `DELETE` may have been carried out and can be sent once more, and a `POST` sent once
+ * more may stand twice.
+ *
+ * @param error - Any caught error value; `createFetch` of `@simplix-react/contract` rejects with such a one (`NoAnswerError`).
+ */
+export function unansweredRequest(error: unknown): UnansweredRequest | null {
+  if (!(error instanceof TypeError) || getHttpStatus(error) !== null) return null;
+  const { path, method, timedOut } = error as Partial<UnansweredRequest>;
+  return typeof path === "string" && typeof method === "string" ? { path, method: method.toUpperCase(), timedOut: timedOut === true } : null;
 }
 
 /**

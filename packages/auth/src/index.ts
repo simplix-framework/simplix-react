@@ -32,6 +32,8 @@ export { composeSchemes } from "./schemes/compose-schemes.js";
 export { memoryStore } from "./stores/memory-store.js";
 export { localStorageStore } from "./stores/local-storage-store.js";
 export { sessionStorageStore } from "./stores/session-storage-store.js";
+// Whether the browser refuses to keep a sign-in, so an application can tell its reader.
+export { storageRefused } from "@simplix-react/headless/storage";
 
 // Helpers
 export { AutoRefreshScheduler } from "./helpers/auto-refresh-scheduler.js";
@@ -40,6 +42,8 @@ export { createActivityTracker } from "./helpers/activity-tracker.js";
 export type { ActivityTrackerOptions } from "./helpers/activity-tracker.js";
 export { createCrossTabSync } from "./helpers/cross-tab-sync.js";
 export type { CrossTabSyncOptions } from "./helpers/cross-tab-sync.js";
+export { createSessionAccount } from "./helpers/session-account.js";
+export type { SessionAccount, SessionAccountOptions } from "./helpers/session-account.js";
 export { openOAuth2Popup } from "./helpers/oauth2-popup.js";
 export { createOidcClient } from "./helpers/oidc-client.js";
 export type {

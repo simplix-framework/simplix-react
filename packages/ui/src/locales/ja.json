@@ -19,6 +19,9 @@
     "notFound": "見つかりません。",
     "notFoundTitle": "データが見つかりません",
     "notFoundDescription": "リクエストされたデータが見つかりません。削除されたか、存在しない可能性があります。",
+    "loadFailedTitle": "読み込めませんでした",
+    "loadFailedDescription": "しばらくしてからもう一度お試しください。",
+    "retry": "再試行",
     "deleting": "削除中...",
     "save": "保存",
     "saving": "保存中...",
@@ -32,10 +35,13 @@
     "select": "選択",
     "duplicate": "複製",
     "moreActions": "その他の操作",
+    "rowAction": "{{name}}: {{action}}",
     "increase": "増やす",
     "decrease": "減らす",
     "maximize": "最大化",
     "restore": "元のサイズに戻す",
+    "expand": "展開",
+    "collapse": "折りたたむ",
     "detail": "詳細",
     "detailWidth": "詳細の幅",
     "showPassword": "パスワードを表示",
@@ -75,6 +81,7 @@
     "nextPage": "次のページ",
     "pageNumber": "{{page, number}} ページ",
     "toggleColumns": "列の表示切り替え",
+    "resetColumns": "既定の列に戻す",
     "sortByDisplayOrder": "表示順で並べ替え",
     "resizeColumn": "列幅を調整"
   },
@@ -107,7 +114,7 @@
     "window": "期間",
     "zoomOut": "プリセット範囲に戻す",
     "roleDescription": "期間ヒートマップ",
-    "loadError": "読み込みに失敗しました",
+    "loadError": "件数を読み込めませんでした",
     "retry": "再試行",
     "units": {
       "m": "分",
@@ -118,6 +125,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "{{min}}~{{max}}の範囲で入力してください",
+    "numberBelowMin": "{{min}}以上で入力してください",
+    "numberAboveMax": "{{max}}以下で入力してください",
     "selectCountry": "国を選択",
     "searchCountry": "国を検索...",
     "selectCurrency": "通貨を選択",
@@ -138,8 +148,12 @@
     "clickOrDragToSelect": "地図をクリックするかマーカーをドラッグして位置を選択してください",
     "selectOption": "選択...",
     "searchOption": "検索...",
+    "searchIn": "{{label}}を検索",
+    "listedCount": "一覧に{{count, number}}件",
     "optionList": "選択肢",
     "noResults": "結果が見つかりません。",
+    "optionsDenied": "このアカウントにはこの一覧を表示する権限がありません。",
+    "optionsFailed": "一覧を読み込めませんでした。",
     "noValue": "値なし",
     "expandSearch": "詳細検索",
     "moreResults": "一致する項目がまだあります。入力を続けて絞り込んでください",
@@ -196,14 +210,14 @@
     "rootNode": "ルート",
     "moveTitle": "位置移動",
     "moveDescription": "\"{{name}}\"の新しい親を選択してください",
-    "reorderTitle": "順序変更",
+    "reorderTitle": "順序を変更",
     "reorderDescription": "ドラッグして順序を変更してください",
-    "reorderEmpty": "並び替える項目がありません",
+    "reorderEmpty": "順序を変更する項目がありません",
     "searchPlaceholder": "検索...",
     "confirm": "確認",
     "move": "移動",
     "addChild": "子要素追加",
-    "reorder": "並び替え",
+    "reorder": "順序を変更",
     "expand": "展開",
     "collapse": "折りたたむ",
     "noMatch": "検索に一致する項目はありません。",
@@ -232,6 +246,8 @@
     "custom": "カスタム",
     "hour": "時",
     "minute": "分",
+    "hourUnreadable": "時は0から23まで入力できます。",
+    "minuteUnreadable": "分は0から59まで入力できます。",
     "am": "午前",
     "pm": "午後",
     "now": "今",
@@ -255,6 +271,8 @@
     "reset": "リセット",
     "year": "年",
     "month": "月",
+    "selectYear": "年を選択",
+    "selectMonth": "月を選択",
     "previousMonth": "前の月",
     "nextMonth": "次の月",
     "previousYear": "前の年",
@@ -263,6 +281,9 @@
     "nextDay": "次の日"
   },
   "plateEditor": {
+    "loadFailed": "エディターを読み込めませんでした。この項目に保存されている内容と、ほかの項目に入力した内容はそのまま残っています。",
+    "loadFailedAgain": "エディターを再度読み込めませんでした。システムが更新された場合は、ページを再読み込みするとエディターが開きます。再読み込みすると、この画面で入力して保存していない内容は失われます。",
+    "reloadPage": "ページを再読み込み",
     "toolbar": {
       "bold": "太字",
       "italic": "斜体",
@@ -349,9 +370,7 @@
       "maxFiles": "最大{{max}}個",
       "count": "({{current}}/{{max}})",
       "maxSize": "1件 {{size}}まで",
-      "extensions": "許可拡張子",
-      "extensionsTitle": "アップロード可能な形式",
-      "extensionsAll": "すべて許可"
+      "extensionsAll": "すべての拡張子を許可"
     },
     "section": {
       "files": "ファイル",
@@ -363,10 +382,11 @@
       "delete": "削除",
       "preview": "プレビュー",
       "retry": "再アップロード",
+      "replace": "別のファイルを選択",
       "cancel": "アップロードをキャンセル"
     },
     "handle": {
-      "reorder": "並べ替え",
+      "reorder": "順序を変更",
       "reorderDisabled": "失敗またはアップロード中の項目は移動できません"
     },
     "representative": {
@@ -379,6 +399,8 @@
       "label": "説明",
       "placeholder": "説明を入力してください",
       "save": "保存",
+      "apply": "適用",
+      "keptForSave": "入力した説明は、この画面で保存するときに一緒に保存されます。",
       "cancel": "キャンセル",
       "close": "閉じる",
       "saveFailed": "説明を保存できませんでした。"
@@ -388,14 +410,20 @@
       "size": "容量",
       "dimension": "サイズ",
       "close": "閉じる",
-      "download": "ダウンロード"
+      "download": "ダウンロード",
+      "notShown": "プレビューに対応していない形式です。元のファイルを開いて確認してください。"
     },
     "remove": {
       "title": "ファイル削除",
       "message": "このファイルを削除しますか？元に戻せません。",
+      "messageNamed": "{{fileName}}を削除しますか？元に戻せません。",
       "confirm": "削除",
       "cancel": "キャンセル",
       "deleting": "削除中..."
+    },
+    "held": {
+      "message": "{{fileName}}は保存すると削除されます。",
+      "restore": "元に戻す"
     },
     "validation": {
       "title": "アップロードできないファイル",
@@ -403,13 +431,16 @@
       "maxAttachments": "最大{{max}}個まで添付できます。",
       "maxFileSize": "ファイルが{{size}}の制限を超えています。",
       "extensionNotAllowed": "「.{{ext}}」拡張子は許可されていません。",
-      "mimeNotAllowed": "「{{mime}}」形式は許可されていません。"
+      "mimeNotAllowed": "「{{mime}}」形式は許可されていません。",
+      "taken": "アップロードできる形式: {{types}}"
     },
     "uploadFailed": "アップロード失敗",
+    "downloadFailed": "ファイルをダウンロードできませんでした。しばらくしてからもう一度お試しください。",
     "unknownFile": "不明なファイル",
     "crop": {
       "title": "画像トリミング",
       "altText": "トリミングする画像",
+      "unreadable": "このファイルは画像として開けません。別のファイルを選択してください。",
       "areaLabel": "トリミング領域",
       "aspectLabel": "アスペクト比",
       "ratioFree": "自由",
@@ -431,15 +462,16 @@
       "emptyTitle": "画像がアップロードされていません",
       "emptyDesc": "画像を追加してください",
       "dropTitle": "画像をドラッグまたはクリックして選択",
-      "dropCta": "画像を選択",
-      "extensions": "許可拡張子",
-      "extensionsTitle": "アップロード可能な形式"
+      "dropCta": "画像を選択"
     },
     "thumb": {
+      "reorderInstructions": "スペースキーで画像をつかみ、矢印キーで移動して、スペースキーまたはEnterキーで置きます。Escキーでキャンセルします。つかんでいない画像でEnterキーを押すと、その画像を表示します。",
       "uploadFailed": "アップロード失敗"
     },
     "status": {
       "uploading": "アップロード中",
+      "uploadingPercent": "アップロード中 · {{percent}}%",
+      "uploadingProgress": "アップロード中 · {{percent}}% · {{sent}} / {{total}}",
       "failed": "アップロード失敗"
     }
   },

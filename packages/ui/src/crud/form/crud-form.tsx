@@ -20,6 +20,7 @@ import { useTranslation } from "@simplix-react/i18n/react";
 
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { XIcon } from "../shared/icons";
+import { QueryFallbackPaneProvider } from "../shared/query-fallback-pane";
 import type { SectionShellProps } from "../shared/section-shell";
 import { type FieldVariant, FieldVariantContext } from "../shared/types";
 import { useBeforeUnload } from "./use-before-unload";
@@ -132,9 +133,11 @@ function FormRoot({
           Page variant: the document owns the scroll, so the body neither
           scrolls nor insets. */}
       <div ref={bodyRef} data-crud-slot="body" className={cn(!isPage && "flex-1 min-h-0 overflow-auto")} {...slotAttributes(crudFormBodyStyle, { page: isPage })}>
-        <Stack gap="sm" className="relative" {...partAttributes(crudFormContentStyle, {})}>
-          {children}
-        </Stack>
+        <QueryFallbackPaneProvider value={undefined}>
+          <Stack gap="sm" className="relative" {...partAttributes(crudFormContentStyle, {})}>
+            {children}
+          </Stack>
+        </QueryFallbackPaneProvider>
       </div>
       {footer && (
         <div data-crud-slot="footer" className="shrink-0" {...slotAttributes(crudFormFooterStyle, { page: isPage, overflow: edges.below })}>{footer}</div>

@@ -82,9 +82,9 @@ export function CurrencyField({
     [options],
   );
 
+  // A press on the chosen row confirms it: the button beside the value is what empties the field.
   function handleSelect(code: string) {
-    const next = value === code ? "" : code;
-    onChange(next, options.find((o) => o.code === next));
+    if (code !== value) onChange(code, options.find((o) => o.code === code));
     setOpen(false);
   }
 
@@ -104,11 +104,12 @@ export function CurrencyField({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
+            describedBy={describedBy}
             open={open}
             disabled={disabled}
             error={error}
@@ -145,10 +146,11 @@ export function CurrencyField({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={label || t("field.optionList")}
           >
-            <Command filter={filterFn}>
+            <Command filter={filterFn} label={label ? t("field.searchIn", { label }) : t("field.searchCurrency")}>
               <CommandInput placeholder={placeholder ?? t("field.searchCurrency")} className="h-8" />
-              <CommandList className="max-h-50">
+              <CommandList className="max-h-50" label={label || undefined}>
                 <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
                 <CommandGroup>
                   {options.map((option) => (

@@ -170,6 +170,8 @@ function StreamLogPanel() {
 
 구독 동기화 요청은 응답이 2xx가 아니거나 요청이 서버에 도달하지 못하면 실패로 처리합니다. 프로바이더는 실패한 요청을 1초, 2초, 4초 뒤에 다시 보내며, 보낼 때마다 그 시점에 등록된 구독 목록을 사용합니다. 네 번 연속 실패하면 다시 연결합니다. `401`과 `403` 응답에는 요청을 다시 보내지 않고 재연결도 하지 않습니다. 로그인이 만료되었으면 `disabled`를 켜세요. 연결이 닫히거나 세션이 바뀌거나 구독 목록이 바뀌면 대기 중인 재시도를 취소합니다(새 동기화는 1초 대기부터 다시 시작합니다). 목 모드에서는 실패한 요청을 다시 보내지 않습니다.
 
+사용자가 떠난 페이지는 연결을 유지하지 않습니다. `pagehide`가 발생하면 프로바이더는 `EventSource`를 닫고 재시도 타이머와 하트비트 감시를 멈춥니다. 페이지를 떠난 것은 실패가 아니므로 재시도 횟수는 늘리지 않습니다. 브라우저는 다른 주소로 이동한 페이지를 언마운트하지 않고 뒤로/앞으로 캐시에 보관하므로, 이전에는 보관된 페이지의 연결이 열린 채로 남았습니다. HTTP/1.1에서 브라우저는 오리진 하나에 연결을 여섯 개까지만 열기 때문에, 보관된 페이지 여섯 개가 연결을 모두 차지하면 화면에 보이는 페이지의 요청이 전부 대기합니다. HTTP/2에서도 보관된 페이지마다 읽는 사람이 없는 서버 연결과 세션이 하나씩 남습니다. 캐시에 보관된 페이지가 다시 표시되면(`persisted`가 `true`인 `pageshow`) 프로바이더는 첫 연결과 같은 방식으로 다시 연결합니다. 티켓을 새로 받고, 새 세션에 구독 목록을 보냅니다. 이때 `connectionStatus`가 `"reconnecting"`을 거쳐 `"connected"`가 되므로, 재연결 뒤에 값을 다시 읽는 화면은 이 경우에도 다시 읽습니다. 숨겨지거나 최소화된 탭은 떠난 페이지가 아니므로 연결을 유지합니다. 목 모드와 `disabled` 상태의 프로바이더는 두 이벤트를 수신하지 않습니다.
+
 **Props:**
 
 | Prop | 타입 | 기본값 | 설명 |
@@ -194,7 +196,7 @@ function StreamLogPanel() {
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트) 다시 `null`이 됩니다 |
+| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트, 페이지 이탈) 다시 `null`이 됩니다 |
 | `connectionStatus` | `ConnectionStatus` | 현재 연결 상태 |
 | `lastHeartbeat` | `number` | 마지막 하트비트나 활동의 타임스탬프(ms) |
 | `registerSubscription` | `(id: string, request: SubscriptionRequest) => void` | 전역 레지스트리에 구독을 등록합니다 |
@@ -222,7 +224,7 @@ function StreamLogPanel() {
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `connectionStatus` | `ConnectionStatus` | 현재 연결 상태 |
-| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트) 다시 `null`이 됩니다 |
+| `sessionId` | `string \| null` | 서버가 부여한 세션 ID. connected 이벤트 뒤에 설정되고, 그 연결이 닫히면(비활성화, 끊김, 언마운트, 페이지 이탈) 다시 `null`이 됩니다 |
 
 ### `useStreamSubscription(resource, options?)`
 

@@ -8,7 +8,7 @@ import type { CommonFieldProps } from "../../crud/shared/types";
 import { FieldChevron } from "../../base/inputs/field-chevron";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
-import { comboboxStatusStyle } from "./combobox-field.style";
+import { comboboxOptionTextStyle, comboboxStatusStyle } from "./combobox-field.style";
 import {
   multiSelectBoxStyle,
   multiSelectCheckStyle,
@@ -20,7 +20,10 @@ import {
   multiSelectRemoveStyle,
 } from "./multi-select-field.style";
 
+import { fieldOptionHintStyle } from "../shared/field-parts.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { usePointerMoved } from "../../utils/use-pointer-moved";
 
 
 /** Props for the {@link MultiSelectField} form component. */
@@ -30,8 +33,11 @@ export interface MultiSelectFieldProps<T extends string = string>
   value: T[];
   /** Called when the selection changes. */
   onChange: (value: T[]) => void;
-  /** Available options with label/value pairs. */
-  options: Array<{ label: string; value: T }>;
+  /**
+   * Available options with label/value pairs. `description` says what choosing it means, on a line of its own under
+   * the label in the open list; a chip carries the label alone, and a search reads the label alone.
+   */
+  options: Array<{ label: string; value: T; description?: string }>;
   /** Prompt shown while nothing is selected. Defaults to the translated "Select…". */
   placeholder?: string;
   /** Line shown when the typed text matches no option. Defaults to the translated one. */
@@ -84,6 +90,9 @@ export function MultiSelectField<T extends string = string>({
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLSpanElement>(null);
   const listboxId = useId();
+  const pointerMoved = usePointerMoved();
+  // The open panel lies outside the field, so it says itself whose list it is.
+  const listName = label || t("field.optionList");
 
   const filtered = useMemo(() => {
     if (!query) return options;
@@ -96,7 +105,24 @@ export function MultiSelectField<T extends string = string>({
     return options.filter((o) => valueSet.has(o.value));
   }, [options, value]);
 
+  // The typed text finds an option and is no part of the value: left in the box beside the chips it read as one more
+  // chosen value, and the next search was typed onto its end.
+  function endSearch() {
+    if (query) setQuery("");
+  }
+
+  function closeList() {
+    setOpen(false);
+    setHighlighted(-1);
+    endSearch();
+  }
+
   function toggleOption(optValue: T) {
+    if (query) {
+      endSearch();
+      // The whole list is back, and the keys go on from the option just pressed.
+      setHighlighted(options.findIndex((o) => o.value === optValue));
+    }
     if (value.includes(optValue)) {
       onChange(value.filter((v) => v !== optValue));
     } else {
@@ -126,8 +152,7 @@ export function MultiSelectField<T extends string = string>({
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       e.stopPropagation();
-      setOpen(false);
-      setHighlighted(-1);
+      closeList();
     }
   }
 
@@ -146,8 +171,8 @@ export function MultiSelectField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
-        <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); if (!v) setHighlighted(-1); }}>
+      {({ id, labelId, describedBy }) => (
+        <Popover open={open} onOpenChange={(v) => { if (disabled) return; if (v) setOpen(true); else closeList(); }}>
           {/* The box holds controls of its own — a chip's remove button, the search
               input — so it anchors the popover instead of triggering it. A trigger
               here would nest a control inside a control, and the keyboard and
@@ -213,18 +238,21 @@ export function MultiSelectField<T extends string = string>({
                 aria-autocomplete="list"
                 aria-activedescendant={open && filtered[highlighted] ? `${listboxId}-${highlighted}` : undefined}
                 aria-labelledby={labelId}
+                aria-describedby={describedBy}
                 aria-label={variantProps.layout === "hidden" ? label : undefined}
+                aria-invalid={error ? true : undefined}
                 value={query}
-                onChange={(e) => { setQuery(e.target.value); setHighlighted(-1); }}
+                // A press, an arrow key, Enter or typing opens the list, and the focus alone does not: a
+                // form focuses a refused field, and the list would cover the sentence that says why.
+                onChange={(e) => { setQuery(e.target.value); setHighlighted(-1); setOpen(true); }}
                 onKeyDown={handleInputKeyDown}
-                onFocus={() => setOpen(true)}
                 onClick={() => setOpen(true)}
                 // Tabbing on closes the list. An open popover holds a focus scope that pauses the
                 // enclosing dialog's trap, so leaving it open let Tab walk out of the dialog.
                 onBlur={(e) => {
                   const next = e.relatedTarget as Node | null;
                   if (next && (boxRef.current?.contains(next) || document.getElementById(listboxId)?.contains(next))) return;
-                  setOpen(false);
+                  closeList();
                 }}
                 placeholder={value.length === 0 ? selectPlaceholder : ""}
                 disabled={disabled}
@@ -239,6 +267,7 @@ export function MultiSelectField<T extends string = string>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={listName}
             onOpenAutoFocus={(e) => e.preventDefault()}
             // The box is the anchor, not the trigger, so Radix reads a press on a
             // chip or on the input as an outside press. Keep those from dismissing.
@@ -251,7 +280,7 @@ export function MultiSelectField<T extends string = string>({
               role="listbox"
               ref={listRef}
               aria-multiselectable="true"
-              aria-labelledby={labelId}
+              aria-label={listName}
               id={listboxId}
               {...slotAttributes(multiSelectListStyle, {})}
             >
@@ -267,7 +296,9 @@ export function MultiSelectField<T extends string = string>({
                     key={opt.value}
                     id={`${listboxId}-${index}`}
                     data-highlighted={index === highlighted || undefined}
-                    onMouseEnter={() => setHighlighted(index)}
+                    onMouseMove={(e) => {
+                      if (pointerMoved(e)) setHighlighted(index);
+                    }}
                     role="option"
                     aria-selected={selected}
                     className="relative flex cursor-pointer select-none items-center"
@@ -284,7 +315,7 @@ export function MultiSelectField<T extends string = string>({
                     }}
                   >
                     <span
-                      className={cn("flex h-4 w-4 items-center justify-center", index === highlighted && "ring-2 ring-ring ring-offset-2")}
+                      className={cn("flex h-4 w-4 shrink-0 items-center justify-center", index === highlighted && "ring-2 ring-ring ring-offset-2")}
                       {...slotAttributes(multiSelectCheckStyle, { selected })}
                     >
                       {selected && (
@@ -305,11 +336,19 @@ export function MultiSelectField<T extends string = string>({
                         </svg>
                       )}
                     </span>
-                    {opt.label}
+                    {opt.description ? (
+                      <span {...slotAttributes(comboboxOptionTextStyle, {})}>
+                        {opt.label}
+                        <span className="block" {...slotAttributes(fieldOptionHintStyle, {})}>
+                          {opt.description}
+                        </span>
+                      </span>
+                    ) : opt.label}
                   </li>
                 );
               })}
             </ul>
+            <SearchedListStatus query={query} count={filtered.length} none={noResultsMessage} />
           </PopoverContent>
         </Popover>
       )}

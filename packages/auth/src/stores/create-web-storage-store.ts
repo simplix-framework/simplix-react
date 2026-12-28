@@ -1,3 +1,4 @@
+import type { StorageArea } from "@simplix-react/headless/storage";
 import type { TokenStore } from "../types.js";
 
 /**
@@ -5,7 +6,8 @@ import type { TokenStore } from "../types.js";
  *
  * All keys are automatically prefixed to avoid collisions.
  *
- * @param storage - The underlying `Storage` instance (`localStorage` or `sessionStorage`).
+ * @param storage - The underlying storage. Reading the name `localStorage` throws in a browser that
+ *   blocks site data; {@link localStorageStore} and {@link sessionStorageStore} ask for it safely.
  * @param prefix - Key prefix. Defaults to `"auth:"`.
  *
  * @example
@@ -15,7 +17,7 @@ import type { TokenStore } from "../types.js";
  * // localStorage key: "myapp:access_token"
  * ```
  */
-export function createWebStorageStore(storage: Storage, prefix = "auth:"): TokenStore {
+export function createWebStorageStore(storage: StorageArea, prefix = "auth:"): TokenStore {
   return {
     get: (key) => storage.getItem(`${prefix}${key}`),
     set: (key, value) => storage.setItem(`${prefix}${key}`, value),

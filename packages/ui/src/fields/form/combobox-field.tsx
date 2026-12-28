@@ -1,11 +1,12 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import type { OptionsUnread } from "../../crud/entity/options-read";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Stack } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
-import { fieldClearButtonStyle } from "../shared/field-parts.style";
+import { fieldClearButtonStyle, fieldOptionHintStyle } from "../shared/field-parts.style";
 import {
   comboboxCheckStyle,
   comboboxLabelStyle,
@@ -20,7 +21,10 @@ import {
 } from "./combobox-field.style";
 
 import { FieldWrapper } from "../shared/field-wrapper";
+import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { usePointerMoved } from "../../utils/use-pointer-moved";
 
 
 /** Props for the {@link ComboboxField} form component. */
@@ -28,11 +32,27 @@ export interface ComboboxFieldProps<T extends string = string>
   extends CommonFieldProps {
   value: T | null;
   onChange: (value: T | null) => void;
-  options: Array<{ label: string; value: T; icon?: React.ReactNode }>;
+  /**
+   * The values a field that collects several has picked. Given, a pick leaves the list open and
+   * what was typed in place, so the next value is picked from the same list: a picked row is
+   * marked, and pressing it again reports it again through `onChange` (the caller decides what a
+   * second press means, usually taking the value back). Escape, a press outside and the field's
+   * own toggle close the list. Omitted, the field holds one value and closes when it is picked.
+   */
+  picked?: readonly T[];
+  /** The choices. `description` is a sentence under the label in the open list, for choices a name alone does not tell apart. */
+  options: Array<{ label: string; value: T; icon?: React.ReactNode; description?: string }>;
   onSearch?: (query: string) => void;
   loading?: boolean;
   placeholder?: string;
   emptyMessage?: string;
+  /**
+   * Why the options could not be read (`EntitySearch.unread`). `denied` closes the picker and says
+   * under the field that this account may not read the list; `failed` says so in the open list, with
+   * a retry where `onRetry` is given. Neither is drawn as "no results".
+   */
+  unread?: OptionsUnread;
+  onRetry?: () => void;
   /** When true, options are rendered as-is from the server — local filtering is skipped. */
   serverSearch?: boolean;
   /** When set, an expand button renders in the trigger (e.g. to open a full search dialog). */
@@ -65,11 +85,14 @@ export interface ComboboxFieldProps<T extends string = string>
 export function ComboboxField<T extends string = string>({
   value,
   onChange,
+  picked,
   options,
   onSearch,
   loading = false,
   placeholder,
   emptyMessage,
+  unread,
+  onRetry,
   serverSearch,
   onExpand,
   footer,
@@ -80,11 +103,14 @@ export function ComboboxField<T extends string = string>({
   description,
   required,
   disabled,
+  warning,
   className,
   ...variantProps
 }: ComboboxFieldProps<T>) {
   const { Input, Popover, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  // A list this account may not read opens nothing: there is no search to offer.
+  const closed = disabled || unread === "denied";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState(0);
@@ -94,11 +120,20 @@ export function ComboboxField<T extends string = string>({
   const selectPlaceholder = placeholder ?? t("field.selectOption");
   const searchPlaceholder = t("field.searchOption");
   const noResultsMessage = emptyMessage ?? t("field.noResults");
+  // The open panel lies outside the field, so it says itself whose list it is.
+  const listName = label || t("field.optionList");
+  const pointerMoved = usePointerMoved();
 
-  const selectedOption = useMemo(
+  const listedOption = useMemo(
     () => options.find((o) => o.value === value),
     [options, value],
   );
+  // A caller that searches hands the rows of the query alone, and the chosen value is seldom among
+  // them: its option is kept by its value, so the trigger goes on naming it. The list's own words
+  // come first, and a value that went, or became another, takes the kept option with it.
+  const [keptOption, setKeptOption] = useState(listedOption);
+  const selectedOption = listedOption ?? (keptOption?.value === value ? keptOption : undefined);
+  if (selectedOption?.value !== keptOption?.value || selectedOption?.label !== keptOption?.label) setKeptOption(selectedOption);
 
   const filtered = useMemo(() => {
     if (serverSearch) return options;
@@ -107,26 +142,65 @@ export function ComboboxField<T extends string = string>({
     return options.filter((o) => o.label.toLowerCase().includes(lower));
   }, [options, query, serverSearch]);
 
+  // The rows a caller's search has not answered yet: those that stood when the last key was typed.
+  // They go on standing until the caller hands others or says that it is loading. `of` is what they
+  // answered: a search typed back to it is asked for nothing new, and no answer comes.
+  const [awaited, setAwaited] = useState<{ readonly rows: typeof options; readonly of: string } | null>(null);
+  if (awaited !== null && (loading || awaited.rows !== options)) setAwaited(null);
+  const unanswered = loading || unread !== undefined || awaited?.rows === options;
+  // Enter pressed ahead of the answer, which decides what it picks.
+  const [entered, setEntered] = useState(false);
+
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const q = e.target.value;
       setQuery(q);
+      setEntered(false);
+      if (serverSearch) {
+        const of = awaited?.of ?? query;
+        setAwaited(q.trim() === of.trim() ? null : { rows: options, of });
+      }
       onSearch?.(q);
     },
-    [onSearch],
+    [onSearch, serverSearch, options, awaited, query],
   );
+
+  function emptySearch() {
+    setQuery("");
+    setAwaited(null);
+    setEntered(false);
+  }
+
+  // A field that collects several values keeps its list open: the reader came to pick more than one.
+  const collects = picked !== undefined;
+  const isPicked = (optValue: T) => (picked ? picked.includes(optValue) : optValue === value);
 
   function handleSelect(optValue: T) {
     onChange(optValue);
-    setQuery("");
+    if (collects) return;
+    // The search box stands empty the next time the list opens, so the rows go back to an empty search.
+    if (serverSearch && query !== "") onSearch?.("");
+    emptySearch();
     setOpen(false);
   }
 
   // Keep the keyboard highlight on a real row as the visible set changes
-  // (typing, async server results, reopening).
+  // (typing, async server results, reopening). The set is compared by its values: a caller that
+  // hands a new array of the same options on every render moves nothing, so the cursor stays on
+  // the row just picked.
+  const visibleKey = useMemo(() => filtered.map((option) => option.value).join("\u0000"), [filtered]);
   useEffect(() => {
     setHighlighted(0);
-  }, [query, options, open]);
+  }, [query, visibleKey, open]);
+
+  // The rows that stood when Enter was pressed answered an earlier search, so none of them is what the
+  // reader named. The answer picks for them where it is one row; of several the reader chooses.
+  useEffect(() => {
+    if (!entered || unanswered) return;
+    setEntered(false);
+    const [only, ...others] = filtered;
+    if (only && others.length === 0 && !(collects && isPicked(only.value))) handleSelect(only.value);
+  });
 
   // Keep the highlighted row visible while arrowing through a long list.
   useEffect(() => {
@@ -135,27 +209,31 @@ export function ComboboxField<T extends string = string>({
       ?.scrollIntoView({ block: "nearest" });
   }, [highlighted]);
 
-  const handleInputKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (filtered.length === 0) return;
-        const delta = e.key === "ArrowDown" ? 1 : -1;
-        setHighlighted((prev) => (prev + delta + filtered.length) % filtered.length);
-      } else if (e.key === "Enter") {
-        // Always swallow Enter — the field lives inside forms and must never submit them.
-        e.preventDefault();
-        const option = filtered[highlighted];
-        if (option) handleSelect(option.value);
+  // Not memoised: it calls the caller's `onChange` of this render. A field that collects several
+  // values is picked from more than once while open, and a kept copy would report against the
+  // list as it stood at an earlier pick.
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setEntered(false);
+      if (filtered.length === 0) return;
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      setHighlighted((prev) => (prev + delta + filtered.length) % filtered.length);
+    } else if (e.key === "Enter") {
+      // Always swallow Enter — the field lives inside forms and must never submit them.
+      e.preventDefault();
+      if (unanswered) {
+        setEntered(unread === undefined && query.trim() !== "");
+        return;
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtered, highlighted],
-  );
+      const option = filtered[highlighted];
+      if (option) handleSelect(option.value);
+    }
+  }
 
   function handleClear() {
     onChange(null);
-    setQuery("");
+    emptySearch();
     if (serverSearch) onSearch?.("");
   }
 
@@ -164,6 +242,7 @@ export function ComboboxField<T extends string = string>({
       label={label}
       labelKey={labelKey}
       error={error}
+      warning={unread === "denied" ? t("field.optionsDenied") : warning}
       description={description}
       required={required}
       // A disabled group disables everything in it, a suffix that only reads included.
@@ -171,7 +250,7 @@ export function ComboboxField<T extends string = string>({
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         // Modal, so the search box holds its own focus scope: a non-modal popover portalled out of a
         // dialog leaves focus to the dialog's trap, which pulls it back to the trigger on every press
         // and closes the list, so a picker inside a dialog could never be searched.
@@ -179,10 +258,10 @@ export function ComboboxField<T extends string = string>({
           modal
           open={open}
           onOpenChange={(v) => {
-            if (disabled) return;
+            if (closed) return;
             setOpen(v);
             if (!v) {
-              setQuery("");
+              emptySearch();
               // Server-search callers hold the query externally — reset it too so a
               // re-open starts from the default result set, matching the empty input.
               if (serverSearch) onSearch?.("");
@@ -192,8 +271,9 @@ export function ComboboxField<T extends string = string>({
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
+            describedBy={describedBy}
             open={open}
-            disabled={disabled}
+            disabled={closed}
             error={error}
             clearAction={
               value && !disabled ? (
@@ -264,6 +344,7 @@ export function ComboboxField<T extends string = string>({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={listName}
             // Opening puts the reader in the search box, so typing straight after the press narrows
             // the list instead of landing on the trigger.
             onOpenAutoFocus={(e) => {
@@ -274,6 +355,10 @@ export function ComboboxField<T extends string = string>({
             <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
               <Input
                 type="search"
+                role="combobox"
+                aria-label={label ? t("field.searchIn", { label }) : searchPlaceholder}
+                aria-expanded
+                aria-autocomplete="list"
                 value={query}
                 onChange={handleInputChange}
                 onKeyDown={handleInputKeyDown}
@@ -281,9 +366,9 @@ export function ComboboxField<T extends string = string>({
                 {...partAttributes(comboboxSearchStyle, {})}
                 autoFocus
                 aria-controls={listboxId}
-                aria-activedescendant={filtered.length > 0 ? `${listboxId}-${highlighted}` : undefined}
+                aria-activedescendant={!loading && filtered.length > 0 ? `${listboxId}-${highlighted}` : undefined}
               />
-              <ul className="max-h-60 overflow-y-auto" role="listbox" id={listboxId} ref={listRef}>
+              <ul className="max-h-60 overflow-y-auto" role="listbox" aria-label={listName} id={listboxId} ref={listRef} aria-multiselectable={collects || undefined}>
                 {loading && (
                   <li
                     className="flex items-center justify-center"
@@ -313,7 +398,7 @@ export function ComboboxField<T extends string = string>({
                     {t("common.loading")}
                   </li>
                 )}
-                {!loading && filtered.length === 0 && (
+                {!loading && unread === undefined && filtered.length === 0 && (
                   <li {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
                     {noResultsMessage}
                   </li>
@@ -324,15 +409,20 @@ export function ComboboxField<T extends string = string>({
                       key={opt.value}
                       id={`${listboxId}-${index}`}
                       role="option"
-                      aria-selected={opt.value === value}
+                      aria-selected={isPicked(opt.value)}
                       data-highlighted={index === highlighted || undefined}
                       className="relative flex cursor-pointer select-none items-center"
                       {...slotAttributes(comboboxOptionStyle, {
                         cursor: index === highlighted,
-                        chosen: opt.value === value,
+                        chosen: isPicked(opt.value),
                       })}
+                      // While the list stays open the focus stays in the search box, so the reader
+                      // types the next search without pressing the box again.
+                      onMouseDown={collects ? (e) => e.preventDefault() : undefined}
                       onClick={() => handleSelect(opt.value)}
-                      onMouseEnter={() => setHighlighted(index)}
+                      onMouseMove={(e) => {
+                        if (pointerMoved(e)) setHighlighted(index);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           handleSelect(opt.value);
@@ -344,10 +434,17 @@ export function ComboboxField<T extends string = string>({
                         {...slotAttributes(comboboxLabelStyle, {})}
                       >
                         {opt.icon}
-                        <span {...slotAttributes(comboboxOptionTextStyle, {})}>{opt.label}</span>
+                        <span {...slotAttributes(comboboxOptionTextStyle, {})}>
+                          {opt.label}
+                          {opt.description ? (
+                            <span className="block" {...slotAttributes(fieldOptionHintStyle, {})}>
+                              {opt.description}
+                            </span>
+                          ) : null}
+                        </span>
                       </span>
                       {/* Trailing check keeps every row's icon/label aligned to the same left edge. */}
-                      {opt.value === value && (
+                      {isPicked(opt.value) && (
                         <svg
                           width="15"
                           height="15"
@@ -368,6 +465,8 @@ export function ComboboxField<T extends string = string>({
                     </li>
                   ))}
               </ul>
+              <SearchedListStatus query={query} count={filtered.length} none={noResultsMessage} unanswered={unanswered} />
+              {!loading && unread === "failed" && <OptionsFailure onRetry={onRetry} />}
               {footer}
             </Stack>
           </PopoverContent>

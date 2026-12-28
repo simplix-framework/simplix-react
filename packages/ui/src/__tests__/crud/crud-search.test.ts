@@ -4,6 +4,7 @@ import {
   validateCrudSearch,
   parseCrudSearch,
   buildCrudSearch,
+  drawnCrudView,
 } from "../../crud/patterns/crud-search";
 
 describe("validateCrudSearch", () => {
@@ -203,5 +204,27 @@ describe("the list filters are addressable", () => {
     expect(parseCrudSearch({ id: "7", filters })).toEqual({ view: "detail", selectedId: "7", filters });
     expect(parseCrudSearch({ id: "7", mode: "edit", filters })).toEqual({ view: "edit", selectedId: "7", filters });
     expect(parseCrudSearch({ mode: "new", filters })).toEqual({ view: "new", filters });
+  });
+});
+
+describe("drawnCrudView", () => {
+  it("draws every view as addressed on a page that draws both forms or says nothing", () => {
+    for (const view of ["list", "detail", "new", "edit"] as const) {
+      expect(drawnCrudView(view)).toBe(view);
+      expect(drawnCrudView(view, {})).toBe(view);
+      expect(drawnCrudView(view, { new: true, edit: true })).toBe(view);
+    }
+  });
+
+  it("opens the list for new and the record for edit where the page has no form", () => {
+    expect(drawnCrudView("new", { new: false })).toBe("list");
+    expect(drawnCrudView("edit", { edit: false })).toBe("detail");
+  });
+
+  it("judges each form apart", () => {
+    expect(drawnCrudView("new", { edit: false })).toBe("new");
+    expect(drawnCrudView("edit", { new: false })).toBe("edit");
+    expect(drawnCrudView("list", { new: false, edit: false })).toBe("list");
+    expect(drawnCrudView("detail", { new: false, edit: false })).toBe("detail");
   });
 });

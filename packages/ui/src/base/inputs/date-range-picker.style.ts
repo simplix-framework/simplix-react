@@ -3,7 +3,7 @@ import { defineSlotStyle } from "../../design/slot-style";
 /** The button that opens the range calendar. Drawn by `theme/designs/classic.css`; see {@link defineSlotStyle}. */
 export const dateRangePickerTriggerStyle = defineSlotStyle({
   slot: "date-range-picker-trigger",
-  base: "gap-2 rounded-md border border-input bg-background pl-3 text-sm font-normal focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground [&>svg:first-child]:opacity-50 focus-visible:shadow-[var(--focus-halo)]",
+  base: "gap-2 rounded-md border border-input bg-background pl-3 text-sm font-normal focus-visible:outline-none disabled:opacity-50 data-[empty=true]:text-muted-foreground [&>svg:first-child]:opacity-50 aria-[invalid=true]:border-destructive focus-visible:shadow-[var(--focus-halo)]",
   variants: {
     clearable: { true: "pr-9", false: "pr-3" },
   },
@@ -69,7 +69,7 @@ export const dateRangePickerPresetsGridStyle = defineSlotStyle({
 /** One preset button. */
 export const dateRangePickerPresetStyle = defineSlotStyle({
   slot: "date-range-picker-preset",
-  base: "rounded-md px-2 py-1 text-xs text-start transition-colors",
+  base: "rounded-md px-2 py-1 text-xs text-start transition-colors disabled:opacity-50",
   variants: {
     selected: {
       true: "bg-primary text-primary-foreground font-medium",
@@ -172,10 +172,10 @@ export const dateRangePickerActionStyle = defineSlotStyle({
   defaultVariants: { kind: "outline" },
 });
 
-/** The button that clears the field. */
+/** The button that clears the field. What a press reaches is wider than what is drawn: 26px. */
 export const dateRangePickerClearStyle = defineSlotStyle({
   slot: "date-range-picker-clear",
-  base: "z-2 rounded-sm p-0.5 transition-colors hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)]",
+  base: "z-2 rounded-sm p-0.5 transition-colors hover:bg-muted focus-visible:outline-none [&>svg]:opacity-50 [&>svg:hover]:opacity-100 focus-visible:shadow-[var(--focus-halo)] before:absolute before:-inset-1 before:content-['']",
   variants: {},
   defaultVariants: {},
 });

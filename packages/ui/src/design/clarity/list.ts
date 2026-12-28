@@ -10,7 +10,7 @@ export const DANGER_TINT = "bg-[var(--danger-soft)] text-[var(--destructive-text
 export const listSlots: Record<string, string> = {
     // Buttons: squarer than badges, --h-btn at rest, the primary one lifted by a hairline highlight.
     button:
-      "font-(--fw-strong) enabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none",
+      "font-(--fw-strong) enabled:not-aria-disabled:active:scale-(--press-scale) disabled:!opacity-100 disabled:!border-transparent disabled:!bg-[var(--control-disabled)] disabled:!text-[var(--ink-disabled)] disabled:!shadow-none aria-disabled:!opacity-100 aria-disabled:!border-transparent aria-disabled:!bg-[var(--control-disabled)] aria-disabled:!text-[var(--ink-disabled)] aria-disabled:!shadow-none",
     "button variant=default": "shadow-[var(--shadow-btn)] hover:bg-[var(--primary-hover)]",
     "button variant=primary": "min-w-0 shadow-[var(--shadow-btn)] hover:bg-[var(--primary-hover)]",
     "button variant=destructive": "bg-[var(--destructive)] text-white hover:bg-[color-mix(in_oklch,var(--destructive),black_8%)]",
@@ -69,7 +69,7 @@ export const listSlots: Record<string, string> = {
     "crud-list-sort-single": "hidden",
     "crud-list-sort-pair": "inline",
     // The row marks: hovered, selected, the open record (an accent rule at its start), the keyboard's row.
-    "crud-list-pinned-cell": "[tr:hover>&]:[--pin-tint:var(--surface-2)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--primary-soft)] [tr[data-part-active=true]>&]:[--pin-tint:var(--primary-soft)] [thead_&]:bg-[var(--table-head)]",
+    "crud-list-pinned-cell": "[tr:hover>&]:[--pin-tint:var(--surface-2)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--primary-soft)] [tr[data-part-active=true]>&]:[--pin-tint:var(--primary-soft)] [thead_&]:bg-[var(--table-head)] [:is([data-scroll-edge=end],[data-scroll-edge=both])_thead_&]:bg-[var(--table-head)]",
     "crud-list-row selected=true": "bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)]",
     "crud-list-row active=true": "bg-[var(--primary-soft)] shadow-[var(--shadow-row-mark)] hover:bg-[var(--primary-soft)]",
     "crud-list-row focused=true": "shadow-[inset_0_0_0_1.5px_var(--ring)]",
@@ -87,7 +87,8 @@ export const listSlots: Record<string, string> = {
     "row-actions-strip-button ruled=true": "",
     "row-actions-strip-button large=true": "size-10",
     // A list too narrow for its table draws each row as a card (the proposal's rcard), inset in the list card.
-    "crud-list-view": "[&:not(:has(table))]:p-2.5",
+    "crud-list-view": "transition-none [&:not(:has(table))]:p-2.5",
+    "crud-list-view busy=true": "opacity-80 transition-opacity",
     "crud-card": "rounded-[var(--radius-surface)] border-[var(--border)] bg-card hover:bg-card hover:border-[var(--border-strong)] focus-within:border-[var(--border-strong)] hover:shadow-[var(--shadow-2)] hover:-translate-y-px transition-[border-color,box-shadow,translate] duration-[var(--dur-fast)] ease-[var(--ease)]",
     "crud-card selected=true": "bg-[var(--primary-soft)] hover:bg-[var(--primary-soft)]",
     "crud-list-card-header": "border-b-0 px-3 pt-3 pb-1",

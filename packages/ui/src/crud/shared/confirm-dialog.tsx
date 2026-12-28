@@ -63,10 +63,10 @@ export function ConfirmDialog({
             {resolvedCancelLabel}
           </AlertDialog.Cancel>
         );
-        // A confirmation that deletes or discards is the standard group's delete; any other is the
-        // panel's own action and leads, filled to be pressed first. An info-only panel's single
-        // button is its way out, plain at the end.
-        const tone = destructive ? "remove" : hideCancel ? "plain" : "emphasis";
+        // The two answers stand together at the end, as a form's save and its cancel do: a delete or a
+        // discard as the standard group's delete, any other as its commit. An info-only panel's
+        // single button is its way out, plain at the end.
+        const tone = destructive ? "remove" : hideCancel ? "plain" : "confirm";
         const action = (
           <AlertDialog.Action
             onClick={(e) => {
@@ -80,9 +80,7 @@ export function ConfirmDialog({
             {isPending ? (pendingLabel ?? resolvedConfirmLabel) : resolvedConfirmLabel}
           </AlertDialog.Action>
         );
-        return tone === "emphasis" ? (
-          <AlertBarActions leading={action} standard={cancel} />
-        ) : (
+        return (
           <AlertBarActions
             standard={
               <>

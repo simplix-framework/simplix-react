@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi, type MockInstance } from "vitest";
 
 afterEach(cleanup);
 
@@ -305,9 +305,16 @@ describe("CrudList.Column align", () => {
 });
 
 describe("CrudList.Column minTableWidth", () => {
+  // The list measures its table against the width its container has at that moment, and jsdom lays
+  // nothing out: the container measures the width the observer is said to have reported.
+  let containerClientWidth: MockInstance;
+  beforeEach(() => {
+    containerClientWidth = vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => mockContainerWidth);
+  });
   // The mocked width is module state, so a narrow case left behind leaks into every describe after
   // this one — the pagination suite goes compact and fails on a control it never touched.
   afterEach(() => {
+    containerClientWidth.mockRestore();
     mockContainerWidth = 1200;
   });
 

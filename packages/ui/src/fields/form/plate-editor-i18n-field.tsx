@@ -1,13 +1,15 @@
 import type { LocaleCode, LocaleConfig } from "@simplix-react/i18n";
 import type { Value } from "platejs";
-import { Suspense, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import type { CommonFieldProps } from "../../crud/shared/types";
+import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { EMPTY_EDITOR_VALUE } from "../plate-editor/types";
-import { LAZY_PRESET_BY_VARIANT } from "../shared/plate-editor-presets";
+import type { PlateEditorVariant } from "../shared/plate-editor-presets";
+import { PlateEditorSlot } from "../shared/plate-editor-slot";
 import { isPlateEditorEmpty, parsePlateI18nFromJson } from "../shared/plate-editor-helpers";
 import { FieldWrapper } from "../shared/field-wrapper";
-import { LanguageSelector } from "../shared/language-selector";
-import type { PlateEditorVariant } from "./plate-editor-field";
+import { LanguageInset } from "../shared/language-inset";
+import { LanguageFillBar, LanguageSelector, type LanguageSelectorPlacement } from "../shared/language-selector";
 
 export interface PlateEditorI18nFieldProps extends CommonFieldProps {
   value: Record<LocaleCode, string>;
@@ -15,6 +17,12 @@ export interface PlateEditorI18nFieldProps extends CommonFieldProps {
   languages: LocaleConfig[];
   selectedLanguage?: LocaleCode;
   onLanguageChange?: (language: LocaleCode) => void;
+  /**
+   * Where the language selector is drawn. Omitted, the installation's choice applies
+   * (`UIProvider` `defaults.languageSelectorPlacement`, `"label"` unless set). Under `"inset"` the
+   * editor draws the column a multi-line field draws, at the inline end inside its frame.
+   */
+  languageSelectorPlacement?: LanguageSelectorPlacement;
   variant?: PlateEditorVariant;
   placeholder?: string;
   defaultHeight?: number | string;
@@ -29,6 +37,7 @@ export function PlateEditorI18nField({
   languages,
   selectedLanguage,
   onLanguageChange,
+  languageSelectorPlacement,
   variant = "standard",
   placeholder,
   defaultHeight,
@@ -70,6 +79,12 @@ export function PlateEditorI18nField({
     onChange({ ...value, [currentLang]: JSON.stringify(v) });
   };
 
+  const uiDefaults = useUIDefaults();
+  const placement = languageSelectorPlacement ?? uiDefaults.languageSelectorPlacement;
+
+  // The editor holds many lines, so inside its frame it draws what a multi-line field draws: the
+  // column of languages. One form then shows one selector for a field of one line and one for a
+  // field of many, wherever the installation puts them.
   const languageSelector = languages.length > 1 ? (
     <LanguageSelector
       languages={languages}
@@ -77,16 +92,17 @@ export function PlateEditorI18nField({
       onChange={handleLangChange}
       filledLanguages={filledLanguages}
       disabled={disabled}
+      placement={placement}
+      control="textarea"
     />
   ) : undefined;
-
-  const PresetComponent = LAZY_PRESET_BY_VARIANT[variant];
+  const insetSelector = placement === "inset" ? languageSelector : undefined;
 
   return (
     <FieldWrapper
       label={label}
       labelKey={labelKey}
-      labelExtra={languageSelector}
+      labelExtra={placement === "label" ? languageSelector : undefined}
       error={error}
       warning={warning}
       description={description}
@@ -95,23 +111,42 @@ export function PlateEditorI18nField({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
-        <Suspense fallback={null}>
-          <PresetComponent
-            key={currentLang}
-            aria-labelledby={labelId}
-            value={currentPlateValue}
-            onChange={handleChange}
-            placeholder={placeholder}
-            readOnly={disabled}
-            disabled={disabled}
-            defaultHeight={defaultHeight}
-            minHeight={minHeight}
-            maxHeight={maxHeight}
-            resizable={resizable}
-          />
-        </Suspense>
-      )}
+      {({ labelId, describedBy }) => {
+        // `reserve` keeps the toolbar and the text clear of the column: it is a padding of the
+        // editor's frame, so the column stands inside the frame's border, beside both.
+        const renderEditor = (reserve?: CSSProperties) => (
+          <PlateEditorSlot variant={variant} defaultHeight={defaultHeight} style={reserve}>
+            {(Preset) => (
+              <Preset
+                key={currentLang}
+                aria-labelledby={labelId}
+                aria-describedby={describedBy}
+                value={currentPlateValue}
+                onChange={handleChange}
+                placeholder={placeholder}
+                readOnly={disabled}
+                disabled={disabled}
+                defaultHeight={defaultHeight}
+                minHeight={minHeight}
+                maxHeight={maxHeight}
+                resizable={resizable}
+                style={reserve}
+              />
+            )}
+          </PlateEditorSlot>
+        );
+        return insetSelector ? (
+          <LanguageInset
+            control="textarea"
+            selector={insetSelector}
+            bar={<LanguageFillBar languages={languages} value={currentLang} filledLanguages={filledLanguages} />}
+          >
+            {renderEditor}
+          </LanguageInset>
+        ) : (
+          renderEditor()
+        );
+      }}
     </FieldWrapper>
   );
 }

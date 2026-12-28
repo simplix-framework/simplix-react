@@ -1,18 +1,14 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "@simplix-react/i18n/react";
 
-import { Calendar, type DateRange } from "../controls/calendar";
+import { Calendar, focusCalendarDay, type CalendarDayState, type DateRange } from "../controls/calendar";
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { CalendarDotsIcon, XIcon } from "../../crud/shared/icons";
 import { MOBILE_MEDIA_QUERY, ResponsivePopover } from "../overlay/responsive-popover";
 import { useMediaQuery } from "../../hooks/use-media-query";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
+import { MonthYearSelect } from "./month-year-select";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { slotAttributes } from "../../design/slot-style";
 import {
   dateRangePickerActionStyle,
@@ -53,37 +49,9 @@ import {
   generateYears,
   getMonthNames,
   isYearFirstLocale,
+  joinRange,
   toBcp47,
 } from "../../utils/format-date";
-
-// ── MonthYearSelect (internal) ──
-
-function MonthYearSelect({
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger compact className={cn("h-8", className)}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 // ── DateRangePicker ──
 
@@ -94,6 +62,16 @@ export interface DateRangePickerProps {
    * `htmlFor` at it — without it the label names nothing.
    */
   id?: string;
+  /**
+   * The id of the element that names the field: the trigger is then read as that name and what is chosen.
+   * With {@link DateRangePickerProps.id} and a `<label htmlFor>` alone, what is chosen is read as the trigger's description,
+   * since the label's text stands in place of the trigger's own.
+   */
+  "aria-labelledby"?: string;
+  /** Ids of what the field says of itself (an error, a help text), read after what is chosen. */
+  "aria-describedby"?: string;
+  /** Whether what the field holds was refused, which the trigger states beside the sentence that says why. */
+  "aria-invalid"?: boolean;
   /** Currently selected date range. */
   value: DateRange;
   /** Called when the range changes. */
@@ -106,6 +84,11 @@ export interface DateRangePickerProps {
   numberOfMonths?: 1 | 2;
   /** Years range around current year for dropdowns. @defaultValue 10 */
   yearsRange?: number;
+  /**
+   * The days that cannot be picked and the days to mark, each with its reason (see `dayState` of
+   * `Calendar`). A closed day is no start and no end; a range may pass over one.
+   */
+  dayState?: (date: Date) => CalendarDayState | undefined;
   /** Called when the field is cleared via the trigger's clear button. If not provided, onChange is called with an empty range. */
   onReset?: () => void;
   /** Disable the picker. */
@@ -129,12 +112,16 @@ export interface DateRangePickerProps {
  */
 export function DateRangePicker({
   id,
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": invalid,
   value,
   onChange,
   placeholder,
   locale: localeProp,
   numberOfMonths = 2,
   yearsRange = 10,
+  dayState,
   onReset,
   disabled = false,
   className,
@@ -144,6 +131,7 @@ export function DateRangePicker({
   const bcp47 = toBcp47(locale);
   const yearFirst = isYearFirstLocale(locale);
   const defaultPlaceholder = placeholder ?? t("date.pickDateRange");
+  const valueId = useId();
 
   // On mobile the overlay centers as a dialog and a two-month layout cannot fit,
   // so fall back to a single visible calendar there.
@@ -153,7 +141,7 @@ export function DateRangePicker({
   const [open, setOpen] = useState(false);
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
 
-  const today = useMemo(() => new Date(), []);
+  const today = useToday(useDefaultDisplayZone());
 
   // Draft holds the pending range inside the popover. It reaches the field
   // (via onChange) only when the user presses Select; closing via Close or an
@@ -225,6 +213,13 @@ export function DateRangePicker({
     [],
   );
 
+  // Why a ready-made range cannot be taken: its first or its last day is closed.
+  const closedReason = (from: Date, to: Date): string | undefined => {
+    const closed = [from, to].map((day) => dayState?.(startOfDay(day))).find((state) => state?.disabled);
+    return closed?.reason;
+  };
+  const todayClosed = closedReason(today, today);
+
   const handleRangeSelect = useCallback((range: DateRange) => {
     setDraft(range);
     setSelectedPreset(null);
@@ -264,12 +259,11 @@ export function DateRangePicker({
   // Display text
   const displayText = useMemo(() => {
     if (!value.from) return null;
-    if (value.from && value.to) {
-      return numberOfMonths === 2
-        ? `${formatDateMedium(value.from, bcp47)} – ${formatDateMedium(value.to, bcp47)}`
-        : formatDateMedium(value.from, bcp47);
-    }
-    return `${formatDateMedium(value.from, bcp47)} – ...`;
+    const from = formatDateMedium(value.from, bcp47);
+    if (!value.to) return joinRange(from, "", bcp47);
+    const to = formatDateMedium(value.to, bcp47);
+    // A picker of one month is where a single day is picked as often as a range, and reads as that day.
+    return numberOfMonths === 1 && from === to ? from : joinRange(from, to, bcp47);
   }, [value, bcp47, numberOfMonths]);
 
   // Inclusive number of days in the pending (draft) range
@@ -296,6 +290,7 @@ export function DateRangePicker({
     const yearSelect = (
       <MonthYearSelect
         value={month.getFullYear().toString()}
+        label={t("date.selectYear")}
         options={yearOptions}
         onChange={onYearChange}
         className="w-20"
@@ -304,6 +299,7 @@ export function DateRangePicker({
     const monthSelect = (
       <MonthYearSelect
         value={month.getMonth().toString()}
+        label={t("date.selectMonth")}
         options={monthOptions}
         onChange={onMonthChange}
         className="w-18"
@@ -323,17 +319,21 @@ export function DateRangePicker({
       open={open}
       onOpenChange={handleOpenChange}
       title={defaultPlaceholder}
+      onOpenAutoFocus={focusCalendarDay}
       trigger={
         <button
           id={id}
           type="button"
+          aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined}
+          aria-describedby={describedByIds(id && !ariaLabelledBy && value.from ? valueId : undefined, ariaDescribedBy)}
+          aria-invalid={invalid || undefined}
           disabled={disabled}
           data-empty={!value.from}
           className="inline-flex h-9 w-full items-center justify-start disabled:cursor-not-allowed"
           {...slotAttributes(dateRangePickerTriggerStyle, { clearable: isClearable })}
         >
           <CalendarDotsIcon className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate" {...slotAttributes(dateRangePickerLabelStyle, {})}>
+          <span id={valueId} className="flex-1 truncate" {...slotAttributes(dateRangePickerLabelStyle, {})}>
             {displayText ?? defaultPlaceholder}
           </span>
         </button>
@@ -360,19 +360,24 @@ export function DateRangePicker({
                       className="grid grid-cols-2"
                       {...slotAttributes(dateRangePickerPresetsGridStyle, {})}
                     >
-                      {group.map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          className="whitespace-nowrap shrink-0"
-                          {...slotAttributes(dateRangePickerPresetStyle, {
-                            selected: selectedPreset === preset.label,
-                          })}
-                          onClick={() => handlePresetSelect(preset)}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
+                      {group.map((preset) => {
+                        const closed = closedReason(preset.from, preset.to);
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            disabled={closed !== undefined}
+                            title={closed}
+                            className="whitespace-nowrap shrink-0 disabled:cursor-not-allowed"
+                            {...slotAttributes(dateRangePickerPresetStyle, {
+                              selected: selectedPreset === preset.label,
+                            })}
+                            onClick={() => handlePresetSelect(preset)}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -439,6 +444,7 @@ export function DateRangePicker({
               month={viewMonth}
               onMonthChange={setViewMonth}
               numberOfMonths={visibleMonths}
+              dayState={dayState}
               locale={bcp47}
               hideHeader
             />
@@ -471,7 +477,9 @@ export function DateRangePicker({
             >
               <button
                 type="button"
-                className="inline-flex h-7 items-center"
+                disabled={todayClosed !== undefined}
+                title={todayClosed}
+                className="inline-flex h-7 items-center disabled:cursor-not-allowed"
                 {...slotAttributes(dateRangePickerActionStyle, { kind: "outline" })}
                 onClick={() => handlePresetSelect({ label: t("date.today"), from: startOfDay(today), to: endOfDay(today) })}
               >

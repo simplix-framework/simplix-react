@@ -12,8 +12,8 @@ export interface ZoneToday extends ZoneInstantRange {
 /** Longest single wait: a timer that far ahead is re-armed instead of trusted across a sleep. */
 const MAX_WAIT_MS = 60 * 60 * 1000;
 
-function todayIn(zone: string): ZoneToday {
-  const now = new Date();
+function todayIn(zone: string, moment: number): ZoneToday {
+  const now = new Date(moment);
   return { ...zoneDayRange(zone, now), day: zoneCalendarDate(zone, now) };
 }
 
@@ -27,25 +27,33 @@ function todayIn(zone: string): ZoneToday {
  * past midnight still moves on when it wakes). Until then every render gets the same strings, so a
  * query keyed on them is not re-read.
  *
+ * A device whose clock is wrong starts on the wrong day. Where the server's time is known, pass a
+ * `now` that reads it: the day and the wait to midnight are then judged by it. It is asked again on
+ * every render, so a clock learned from the first answer corrects the day as that answer is drawn.
+ *
  * @param zone - The IANA zone; defaults to the app's zone.
+ * @param now - Reads the present moment in epoch milliseconds; defaults to the device's clock.
  * @returns The zone's day and its `[from, to)` instants.
  */
-export function useZoneToday(zone?: string): ZoneToday {
+export function useZoneToday(zone?: string, now: () => number = Date.now): ZoneToday {
   const appZone = useAppTimeZone();
   const at = zone ?? appZone;
-  const [today, setToday] = useState(() => todayIn(at));
+  const [today, setToday] = useState(() => todayIn(at, now()));
 
+  // Armed afresh on every render, on purpose: `now` may be a new function each time, and the clock
+  // behind it may have been corrected since. The day keeps its object, so nothing is drawn for it.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const arm = () => {
-      const next = todayIn(at);
+      const moment = now();
+      const next = todayIn(at, moment);
       setToday((current) => (current.day === next.day && current.from === next.from ? current : next));
-      const wait = Math.min(Math.max(Date.parse(next.to) - Date.now(), 0) + 1, MAX_WAIT_MS);
+      const wait = Math.min(Math.max(Date.parse(next.to) - moment, 0) + 1, MAX_WAIT_MS);
       timer = setTimeout(arm, wait);
     };
     arm();
     return () => clearTimeout(timer);
-  }, [at]);
+  });
 
   return today;
 }

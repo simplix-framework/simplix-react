@@ -8,6 +8,7 @@ import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { fieldControlStyle } from "../shared/field-parts.style";
 import { passwordToggleStyle } from "./password-field.style";
 
+import { describedByIds } from "../../utils/described-by";
 import { FieldWrapper } from "../shared/field-wrapper";
 
 
@@ -61,7 +62,7 @@ export function PasswordField({
       className={className}
       {...variantProps}
     >
-      {({ id }) => (
+      {({ id, describedBy }) => (
         <span className="relative flex items-center">
           <Input
             id={id}
@@ -77,6 +78,7 @@ export function PasswordField({
               variantProps.layout === "hidden" ? label : undefined
             }
             {...inputProps}
+            aria-describedby={describedByIds(describedBy, inputProps?.["aria-describedby"])}
             className={inputProps?.className}
             {...partAttributes(fieldControlStyle, { padded: true })}
           />

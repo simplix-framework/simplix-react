@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React, { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-apexcharts", () => ({
-  default: () => <div data-testid="apex-chart" />,
+  default: ({ width, series }: { width?: number | string; series: { data: { y: number }[] }[] }) => (
+    <div data-testid="apex-chart" data-width={width} data-bars={series[0]?.data.map((one) => one.y).join(",")} />
+  ),
 }));
 
 vi.mock("../../base/charts/apexcharts/use-chart-theme", () => ({
@@ -33,7 +35,7 @@ vi.mock("@simplix-react/i18n/react", () => ({
 }));
 
 import { TimeRangeSelector } from "../../base/inputs/time-range-selector";
-import { TimeLabels } from "../../base/inputs/time-range-selector/components";
+import { DateTimeInput, TimeLabels } from "../../base/inputs/time-range-selector/components";
 import type { TimeRange } from "../../base/inputs/time-range-selector/types";
 
 afterEach(cleanup);
@@ -208,10 +210,12 @@ describe("TimeRangeSelector assistive summary", () => {
     expect(screen.getByRole("group").getAttribute("aria-label") ?? "").not.toContain("·");
   });
 
-  it("renders the range and its count in one live region for a selection", () => {
+  it("renders the range in one live region for a selection, and its count once it was answered", async () => {
     render(<Controlled initial={POPULATED} />);
     const regions = liveRegions();
     expect(regions).toHaveLength(1);
+    expect(regions[0]?.textContent).not.toContain("·");
+    await act(async () => undefined);
     expect(regions[0]?.textContent).toMatch(/·\s*0$/);
     expect(screen.getByRole("group").getAttribute("aria-label")).toBe(regions[0]?.textContent);
   });
@@ -321,5 +325,164 @@ describe("TimeRangeSelector custom window", () => {
     expect(view.container.querySelector('[data-slot="time-range-custom-chip"]')).toBeNull();
     fireEvent.click(view.container.querySelector('[data-slot="time-range-clear"]')!);
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the strip's bars", () => {
+  it("take the width of their box and follow it, whatever the page missed while it was hidden", () => {
+    let grow: (width: number) => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly cb: ResizeObserverCallback;
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb;
+        }
+        observe(target: Element) {
+          if (!target.querySelector('[data-testid="apex-chart"]')) return;
+          grow = (width) => this.cb([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={fetchCounts} />);
+      const bars = () => screen.getByTestId("apex-chart");
+      // Nothing is laid out here, so the first width is the chart's own.
+      expect(bars().dataset.width).toBe("100%");
+      act(() => grow(1125));
+      act(() => grow(885.4));
+      expect(bars().dataset.width).toBe("885");
+      expect(bars().parentElement?.className).toContain("overflow-clip");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("the counts of another window", () => {
+  /** A read answered by hand, in the order it was asked. */
+  function heldReads() {
+    const asked: { buckets: number; answer: (counts: number[]) => Promise<void>; fail: () => Promise<void> }[] = [];
+    const read = (_from: Date, _to: Date, buckets: number) =>
+      new Promise<number[]>((resolve, reject) => {
+        asked.push({
+          buckets,
+          answer: (counts) => act(async () => resolve(counts)),
+          fail: () => act(async () => reject(new Error("read failed"))),
+        });
+      });
+    return { asked, read };
+  }
+  const bars = () => (screen.getByTestId("apex-chart").dataset.bars ?? "").split(",").map(Number);
+  const skeleton = () => document.querySelector('[data-slot="time-range-heatmap"] [data-slot="skeleton"]');
+  const strip = () => screen.getByRole("group");
+  const filled = (n: number) => Array.from({ length: n }, (_, at) => at + 1);
+  const failure = () => document.querySelector('[data-slot="time-range-error"]');
+
+  it("are never drawn under the window on screen: the strip draws its placeholder until the answer", async () => {
+    const { asked, read } = heldReads();
+    render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={read} />);
+    expect(skeleton()).not.toBeNull();
+    await asked[0]!.answer(filled(24));
+    expect(bars()).toEqual(filled(24));
+    expect(skeleton()).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "1mo" }));
+    expect(asked).toHaveLength(2);
+    expect(bars()).toHaveLength(asked[1]!.buckets);
+    expect(bars().every((count) => count === 0)).toBe(true);
+    expect(skeleton()).not.toBeNull();
+    expect(strip().getAttribute("aria-busy")).toBe("true");
+
+    await asked[1]!.answer(filled(asked[1]!.buckets));
+    expect(bars()).toEqual(filled(asked[1]!.buckets));
+    expect(skeleton()).toBeNull();
+    expect(strip().getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("are dropped for a window of the same number of slices too", async () => {
+    const { asked, read } = heldReads();
+    render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={read} />);
+    await asked[0]!.answer(filled(24));
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(asked[1]!.buckets).toBe(24);
+    expect(bars().every((count) => count === 0)).toBe(true);
+    expect(skeleton()).not.toBeNull();
+  });
+
+  it("stay, dimmed, while the same window is read again under other filters", async () => {
+    const first = heldReads();
+    const second = heldReads();
+    const { rerender } = render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={first.read} />);
+    await first.asked[0]!.answer(filled(24));
+    rerender(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={second.read} />);
+    expect(bars()).toEqual(filled(24));
+    expect(skeleton()).toBeNull();
+    expect(strip().dataset.loading).toBe("true");
+    await second.asked[0]!.answer(filled(24).reverse());
+    expect(bars()).toEqual(filled(24).reverse());
+    expect(strip().dataset.loading).toBe("false");
+  });
+
+  it("are told as not read where the read failed, and read again by the button, which leaves the focus on the strip", async () => {
+    const { asked, read } = heldReads();
+    render(<TimeRangeSelector value={POPULATED} onChange={vi.fn()} fetchCounts={read} />);
+    await asked[0]!.fail();
+    expect(failure()?.textContent).toContain("Counts could not be loaded");
+    expect(failure()?.getAttribute("role")).toBe("status");
+    // A zero would say that the range holds nothing.
+    expect(strip().getAttribute("aria-label")).not.toContain("·");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(failure()).toBeNull();
+    expect(skeleton()).not.toBeNull();
+    expect(document.activeElement).toBe(strip());
+    await asked[1]!.answer(filled(24));
+    expect(bars()).toEqual(filled(24));
+  });
+
+  it("take the failure of a window with it when another one is opened", async () => {
+    const { asked, read } = heldReads();
+    render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={read} />);
+    await asked[0]!.fail();
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    expect(failure()).toBeNull();
+    expect(skeleton()).not.toBeNull();
+  });
+
+  it("leave a slice nobody counted without a number in the tip over it", async () => {
+    render(<TimeRangeSelector value={null} onChange={vi.fn()} fetchCounts={async () => []} />);
+    await act(async () => undefined);
+    vi.spyOn(strip(), "getBoundingClientRect").mockReturnValue({ left: 0, width: 240, top: 0, height: 20, right: 240, bottom: 20, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerMove(strip(), { clientX: 100, clientY: 10, pointerType: "mouse" });
+    const tip = document.querySelector('[data-slot="time-range-tooltip"]');
+    expect(tip?.textContent).toMatch(/\d/);
+    expect(tip?.textContent).not.toContain("—");
+  });
+});
+
+describe("the clock boxes of the calendar", () => {
+  it("take 14 digit by digit, and take no hour or minute a clock does not show", () => {
+    const changed = vi.fn();
+    function Held() {
+      const [value, setValue] = useState(new Date(2026, 11, 24, 9, 30));
+      return <DateTimeInput label="From" value={value} onChange={(next) => { setValue(next); changed(next); }} />;
+    }
+    render(<Held />);
+    const hour = screen.getByRole("textbox", { name: "From date.hour" }) as HTMLInputElement;
+    fireEvent.change(hour, { target: { value: "1" } });
+    expect(hour.value).toBe("1");
+    fireEvent.change(hour, { target: { value: `${hour.value}4` } });
+    expect(changed.mock.lastCall?.[0].getHours()).toBe(14);
+    fireEvent.change(hour, { target: { value: "27" } });
+    expect(hour.value).toBe("14");
+    fireEvent.blur(hour);
+    const minute = screen.getByRole("textbox", { name: "From date.minute" }) as HTMLInputElement;
+    fireEvent.change(minute, { target: { value: "75" } });
+    expect(minute.value).toBe("30");
+    expect(changed.mock.lastCall?.[0].getMinutes()).toBe(30);
   });
 });

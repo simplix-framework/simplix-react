@@ -1,4 +1,5 @@
 import { type ComponentType, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { listSeparator } from "@simplix-react/i18n";
 import { useLocale, useTranslation } from "@simplix-react/i18n/react";
 
 import type { DateRange } from "../../base/controls/calendar";
@@ -11,6 +12,8 @@ import { endOfDay, startOfDay } from "../../utils/date-math";
 import { formatDateRange, toLocalDateString } from "../../utils/format-date";
 import { parseDate } from "../../utils/parse-date";
 import { decodeInstant, serializeInstant } from "../../utils/rfc3339-date";
+import { focusSearchUnlessTouch } from "../../fields/form/popover-search-focus";
+import type { OptionsUnread } from "../entity/options-read";
 import { useCrudListColumns } from "../shared/column-context";
 import { ListTotalBadge } from "../shared/list-total-badge";
 import { CheckIcon, ColumnsIcon, EyeIcon, FunnelIcon, FunnelXIcon, SpinnerIcon, XIcon } from "../shared/icons";
@@ -143,6 +146,14 @@ export interface FacetedFilterDef extends FilterDefBase {
    * keeps its name instead of degrading to a raw id.
    */
   selectedOptions?: FacetedFilterOptionDef[];
+  /**
+   * Why the options could not be read (`EntityFacet.unread`): `denied` puts a sentence in the
+   * control's place, `failed` puts one in the open list, with a retry where {@link onRetry} is
+   * given. Neither is drawn as "no results".
+   */
+  unread?: OptionsUnread;
+  /** Asks again for a read that failed. */
+  onRetry?: () => void;
   /** Rendered below the option list — e.g. a "more results" hint. */
   footer?: ReactNode;
 }
@@ -271,7 +282,7 @@ export function splitFilterColumns(filters: FilterDef[], count = 2): FilterDef[]
 // ── FilterBar Component ──
 
 export function FilterBar({ filters, state, leading, trailing, chips, maxBadges, onPreview, previewLabel, count, countLoading, popoverColumns = "auto", className }: FilterBarProps) {
-  const { Badge, Button, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } = useFlatUIComponents();
+  const { Badge, Button, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
   const locale = useLocale();
   const columnCtx = useCrudListColumns();
@@ -407,7 +418,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
                   def.options.find((o) => o.value === v)?.label ??
                   v,
               )
-              .join(", ");
+              .join(listSeparator(locale));
           }
           return t("list.selected", { count: val.length });
         }
@@ -415,13 +426,13 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
           const val = vals[getFilterKey(def)] as string[];
           if (val.length <= 2) {
             const displayNames = new Intl.DisplayNames([locale], { type: "region" });
-            return val.map((v) => displayNames.of(v) ?? v).join(", ");
+            return val.map((v) => displayNames.of(v) ?? v).join(listSeparator(locale));
           }
           return t("list.selected", { count: val.length });
         }
         case "timezone": {
           const val = vals[getFilterKey(def)] as string[];
-          if (val.length <= 2) return val.join(", ");
+          if (val.length <= 2) return val.join(listSeparator(locale));
           return t("list.selected", { count: val.length });
         }
         case "toggle": {
@@ -431,9 +442,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
         case "dateRange": {
           const gteKey = makeFilterKey(def.field, SearchOperator.GREATER_THAN_OR_EQUAL);
           const lteKey = makeFilterKey(def.field, SearchOperator.LESS_THAN_OR_EQUAL);
-          const from = vals[gteKey] ? new Date(vals[gteKey] as string) : undefined;
-          const to = vals[lteKey] ? new Date(vals[lteKey] as string) : undefined;
-          return formatDateRange(from, to, locale) ?? "";
+          return formatDateRange(boundDay(def, vals[gteKey]), boundDay(def, vals[lteKey]), locale) ?? "";
         }
       }
     },
@@ -513,6 +522,10 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
   const showCount = count != null || countUnknown;
   const showViewToggle = !!columnCtx?.canGridView && !columnCtx?.responsiveCardMode;
   const showColumnsToggle = !!columnCtx && columnCtx.columns.length > 0 && !columnCtx.isCardMode;
+  // Counted over the columns the list has: a kept choice of one it no longer has changed nothing on screen.
+  const columnsChanged =
+    !!columnCtx &&
+    columnCtx.columns.some((col) => (col.hideable !== false && columnCtx.hiddenColumns.has(col.field)) || columnCtx.shownColumns?.has(col.field));
   const hasLeadingGroup = showCount || !!leading || showViewToggle || !!onPreview;
   const hasApplied = visibleDefs.length > 0 || hiddenCount > 0;
   const hasBadges = !!chips || hasApplied;
@@ -659,6 +672,7 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
               columnCount === 3 ? "w-200" : twoColumn ? "w-140" : "w-80",
             )}
             align="end"
+            aria-label={t("filter.label")}
             collisionPadding={16}
           >
             <div
@@ -749,19 +763,25 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
               {columnCtx.columns.map((col) => (
                 <DropdownMenuCheckboxItem
                   key={col.field}
-                  checked={!col.dropped && !columnCtx.hiddenColumns.has(col.field)}
+                  checked={!col.dropped && (col.hideable === false || !columnCtx.hiddenColumns.has(col.field))}
+                  // A column that cannot be switched off still comes back where the width dropped it.
+                  disabled={col.hideable === false && !col.noRoom}
+                  // The menu stays open while columns are picked, which takes more than one press; a
+                  // press outside or Escape closes it.
+                  onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(checked) => {
-                    const next = new Set(columnCtx.hiddenColumns);
-                    if (checked) next.delete(col.field);
-                    else next.add(col.field);
-                    columnCtx.setHiddenColumns(next);
-                    // A column the width dropped is brought back by drawing it anyway; switching it
-                    // off again hands it back to the width.
-                    const shown = new Set(columnCtx.shownColumns);
-                    if (checked && col.dropped) {
-                      shown.add(col.field);
-                      columnCtx.setShownColumns(shown);
-                    } else if (!checked && shown.delete(col.field)) {
+                    // A column the width dropped is brought back by drawing it anyway, and switching
+                    // it off again hands it back to the width: hidden, it would be missing from the
+                    // list at every width too.
+                    const hidden = new Set(columnCtx.hiddenColumns);
+                    if (checked || col.noRoom) hidden.delete(col.field);
+                    else hidden.add(col.field);
+                    columnCtx.setHiddenColumns(hidden);
+                    if (checked && col.noRoom) {
+                      columnCtx.showColumn(col.field);
+                    } else if (columnCtx.shownColumns?.has(col.field)) {
+                      const shown = new Set(columnCtx.shownColumns);
+                      shown.delete(col.field);
                       columnCtx.setShownColumns(shown);
                     }
                   }}
@@ -769,6 +789,20 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
                   {col.label}
                 </DropdownMenuCheckboxItem>
               ))}
+              {columnsChanged && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    inset
+                    onSelect={() => {
+                      columnCtx.setHiddenColumns(new Set());
+                      columnCtx.setShownColumns(new Set());
+                    }}
+                  >
+                    {t("list.resetColumns")}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -1007,8 +1041,9 @@ function FacetedFormField({
   state: CrudListFilters;
   className?: string;
 }) {
-  const { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Label, Popover, PopoverTrigger, PopoverContent } = useFlatUIComponents();
+  const { Button, Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, Label, Popover, PopoverTrigger, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const key = makeFilterKey(def.field, SearchOperator.IN);
   const rawValue = state.values[key];
@@ -1020,13 +1055,30 @@ function FacetedFormField({
   const { onSearch, searchDebounceMs = DEFAULT_FACET_SEARCH_DEBOUNCE_MS } = def;
   const serverSearch = onSearch != null;
   const [query, setQuery] = useState("");
+  // The query the rows were last asked for: until it is the typed one, and answered, they are
+  // the rows of an earlier search, and Enter picks none of them.
+  const [asked, setAsked] = useState("");
+  const unanswered = serverSearch && (query !== asked || def.loading === true || def.unread !== undefined);
+  const searching = serverSearch && query.trim() !== "";
+  const [highlighted, setHighlighted] = useState("");
+  // Enter pressed ahead of the answer, and the rows that stood when the search was sent: they answer an
+  // earlier one, so the press waits for others.
+  const [entered, setEntered] = useState(false);
+  const [sentOver, setSentOver] = useState<FacetedFilterDef["options"] | null>(null);
+  const rows = useRef(def.options);
+  rows.current = def.options;
+  if (sentOver !== null && (def.loading === true || sentOver !== def.options)) setSentOver(null);
 
   // Hold the keystrokes back so a directory search runs once the operator pauses
   // rather than once per character. The input stays uncontrolled-fast; only the
   // dispatch to the caller is delayed.
   useEffect(() => {
     if (!onSearch) return undefined;
-    const timer = setTimeout(() => onSearch(query), searchDebounceMs);
+    const timer = setTimeout(() => {
+      setAsked(query);
+      setSentOver(rows.current);
+      onSearch(query);
+    }, searchDebounceMs);
     return () => clearTimeout(timer);
   }, [onSearch, query, searchDebounceMs]);
 
@@ -1043,29 +1095,55 @@ function FacetedFormField({
     [selectedValues, state, key],
   );
 
+  // The answer picks for a reader who pressed Enter ahead of it, where it is one row; of several they choose.
+  useEffect(() => {
+    if (!entered || unanswered || sentOver !== null) return;
+    setEntered(false);
+    const [only, ...others] = def.options;
+    if (only && others.length === 0 && !selectedValues.has(only.value)) handleSelect(only.value);
+  }, [entered, unanswered, sentOver, def.options, selectedValues, handleSelect]);
+
   // A server-searched page does not contain the values picked from earlier pages,
   // so those are pinned to the head of the list. Without them a selected row would
-  // vanish from the list — and lose its label — the moment the query changes.
+  // vanish from the list — and lose its label — the moment the query changes. Under a typed search
+  // they stand after its answer, whose first row is the one Enter takes.
   const visibleOptions = useMemo(() => {
     if (!def.selectedOptions?.length) return def.options;
     const pinned = def.selectedOptions.filter((o) => selectedValues.has(o.value));
+    if (searching) return [...def.options, ...pinned.filter((o) => !def.options.some((row) => row.value === o.value))];
     const pinnedValues = new Set(pinned.map((o) => o.value));
     return [...pinned, ...def.options.filter((o) => !pinnedValues.has(o.value))];
-  }, [def.options, def.selectedOptions, selectedValues]);
+  }, [def.options, def.selectedOptions, selectedValues, searching]);
+
+  // The keyboard starts at the first row of each answer. The command list alone would stay on the row
+  // it stood on, wherever that row went.
+  const firstRow = visibleOptions[0] ? facetedItemSearchValue(visibleOptions[0]) : "";
+  useEffect(() => {
+    if (searching) setHighlighted(firstRow);
+  }, [searching, firstRow, asked, unanswered]);
 
   const optionList = (
     <div {...slotAttributes(crudFilterBarOptionsStyle, { bordered: def.display !== "dropdown" })}>
     <Command
+      label={t("field.searchIn", { label: def.label })}
       // The server already answered the query; filtering that answer again locally
       // would hide rows whose match is on a field the label does not show.
       shouldFilter={!serverSearch}
+      {...(serverSearch ? { value: highlighted, onValueChange: setHighlighted } : {})}
+      onKeyDown={(event: React.KeyboardEvent) => {
+        if (event.key !== "Enter") return setEntered(false);
+        // The command list picks nothing on a press that was prevented.
+        if (!unanswered) return;
+        event.preventDefault();
+        setEntered(def.unread === undefined && query.trim() !== "");
+      }}
     >
       <CommandInput
         placeholder={def.label}
         className="h-8"
         {...(serverSearch ? { value: query, onValueChange: setQuery } : {})}
       />
-      <CommandList className="max-h-40">
+      <CommandList className="max-h-40" label={def.label} aria-busy={unanswered || undefined}>
         {def.loading ? (
           <div
             className="flex items-center justify-center"
@@ -1073,6 +1151,19 @@ function FacetedFormField({
           >
             <SpinnerIcon className="h-4 w-4" />
             {t("common.loading")}
+          </div>
+        ) : def.unread === "failed" ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-center"
+            {...slotAttributes(crudFilterBarOptionsLoadingStyle, {})}
+          >
+            {t("field.optionsFailed")}
+            {def.onRetry && (
+              <Button type="button" variant="outline" size="xs" onClick={def.onRetry}>
+                {t("common.retry")}
+              </Button>
+            )}
           </div>
         ) : (
           <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
@@ -1108,6 +1199,19 @@ function FacetedFormField({
     </div>
   );
 
+  // A list this account may not read offers no search: the filter says so where its control stands.
+  if (def.unread === "denied") {
+    return (
+      <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
+        <Flex align="center" justify="between">
+          <Label>{def.label}</Label>
+          {!def.required && selectedValues.size > 0 && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
+        </Flex>
+        <span {...slotAttributes(crudFilterBarNoOptionsStyle, {})}>{t("field.optionsDenied")}</span>
+      </div>
+    );
+  }
+
   if (def.display === "dropdown") {
     const selectedLabels = [...(def.selectedOptions ?? []), ...def.options]
       .filter((option) => selectedValues.has(option.value))
@@ -1126,7 +1230,9 @@ function FacetedFormField({
             setOpen(next);
             // Re-opening starts from the default page, so the input the operator
             // sees and the results behind it agree.
-            if (!next) setQuery("");
+            if (next) return;
+            setQuery("");
+            setEntered(false);
           }}
         >
           <PopoverTrigger asChild>
@@ -1140,7 +1246,7 @@ function FacetedFormField({
                 className="flex-1 truncate"
                 {...slotAttributes(crudFilterBarDropdownValueStyle, { empty: selectedValues.size === 0 })}
               >
-                {selectedValues.size > 0 ? selectedLabels.join(", ") : t("field.selectOption")}
+                {selectedValues.size > 0 ? selectedLabels.join(listSeparator(locale)) : t("field.selectOption")}
               </span>
               <FieldChevron />
             </button>
@@ -1149,7 +1255,10 @@ function FacetedFormField({
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
-            onOpenAutoFocus={(e: Event) => e.preventDefault()}
+            aria-label={def.label}
+            // Opening puts the reader in the search box: what they type straight away narrows the list, where
+            // the trigger kept the focus and took their Enter as a press that closes it.
+            onOpenAutoFocus={focusSearchUnlessTouch}
           >
             {optionList}
           </PopoverContent>
@@ -1215,6 +1324,18 @@ function ToggleFormField({
   );
 }
 
+/**
+ * A committed boundary of a date range as the day it was picked as, for the calendar and for the words
+ * of the chip alike. A site-zone Instant column decodes into the site's wall clock, a date-only column
+ * parses its yyyy-MM-dd, and any other boundary is an instant of the browser's zone.
+ */
+function boundDay(def: DateRangeFilterDef, value: unknown): Date | undefined {
+  if (!value) return undefined;
+  const written = value as string;
+  if (def.displayZone) return decodeInstant(written, def.displayZone);
+  return def.dateOnly ? parseDate(written) : new Date(written);
+}
+
 // ── DateRange Form Field (inline calendar) ──
 
 function DateRangeFormField({
@@ -1230,23 +1351,8 @@ function DateRangeFormField({
   const locale = useLocale();
   const gteKey = makeFilterKey(def.field, SearchOperator.GREATER_THAN_OR_EQUAL);
   const lteKey = makeFilterKey(def.field, SearchOperator.LESS_THAN_OR_EQUAL);
-  // Parse each committed boundary back for the calendar. A site-zone Instant
-  // column decodes into the site's wall clock; a date-only column parses the
-  // local yyyy-MM-dd; otherwise the boundary is a plain UTC ISO instant.
-  const from = state.values[gteKey]
-    ? (def.displayZone
-        ? decodeInstant(state.values[gteKey] as string, def.displayZone)
-        : def.dateOnly
-          ? parseDate(state.values[gteKey] as string)
-          : new Date(state.values[gteKey] as string))
-    : undefined;
-  const to = state.values[lteKey]
-    ? (def.displayZone
-        ? decodeInstant(state.values[lteKey] as string, def.displayZone)
-        : def.dateOnly
-          ? parseDate(state.values[lteKey] as string)
-          : new Date(state.values[lteKey] as string))
-    : undefined;
+  const from = boundDay(def, state.values[gteKey]);
+  const to = boundDay(def, state.values[lteKey]);
   const hasValue = from || to;
 
   const rangeText = useMemo(() => {

@@ -1,8 +1,8 @@
 export { Button, ButtonBase, buttonVariants } from "./button";
 export type { ButtonProps, ButtonVariants } from "./button";
 
-export { Calendar, CalendarBase } from "./calendar";
-export type { CalendarProps, DateRange } from "./calendar";
+export { Calendar, CalendarBase, focusCalendarDay } from "./calendar";
+export type { CalendarDayState, CalendarProps, DateRange } from "./calendar";
 
 export { Label, LabelBase } from "./label";
 export type { LabelProps } from "./label";

@@ -9,6 +9,8 @@ const fieldMessageVariants = slotClassNames(fieldMessageStyle);
 /** Props for the {@link FieldMessage} component. */
 export interface FieldMessageProps extends VariantProps<typeof fieldMessageVariants> {
   children: React.ReactNode;
+  /** Id a control names in its `aria-describedby`. */
+  id?: string;
   className?: string;
 }
 
@@ -26,12 +28,13 @@ const hasIcon = (variant: FieldMessageProps["variant"]) =>
  * <FieldMessage variant="info">Range: 1–1024</FieldMessage>
  * ```
  */
-export function FieldMessage({ variant, children, className }: FieldMessageProps) {
+export function FieldMessage({ variant, children, id, className }: FieldMessageProps) {
   const role =
     variant === "error" ? "alert" : variant === "warning" || variant === "info" ? "status" : undefined;
 
   return (
     <p
+      id={id}
       // Error and warning arrive on validation, so they ease in from just above rather than pop;
       // the duration token is 0 under reduced motion.
       className={cn(

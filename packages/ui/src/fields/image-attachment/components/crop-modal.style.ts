@@ -136,7 +136,15 @@ export const cropModalCancelStyle = defineSlotStyle({
 /** The save button. */
 export const cropModalSaveStyle = defineSlotStyle({
   slot: "crop-modal-save",
-  base: "px-4 rounded text-(length:--fs-body-sm) leading-(--lh-body-sm) font-semibold border-none bg-primary text-primary-foreground font-[inherit] transition-[background] hover:bg-[var(--primary-hover,var(--primary))]",
+  base: "px-4 rounded text-(length:--fs-body-sm) leading-(--lh-body-sm) font-semibold border-none bg-primary text-primary-foreground font-[inherit] transition-[background] hover:bg-[var(--primary-hover,var(--primary))] disabled:opacity-50 disabled:pointer-events-none",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** What stands on the dark stage where the picked file is no picture; the stage sets no line height of its own. */
+export const cropModalUnreadableStyle = defineSlotStyle({
+  slot: "crop-modal-unreadable",
+  base: "px-4 text-center text-(length:--fs-body-sm) leading-(--lh-body-sm) text-white",
   variants: {},
   defaultVariants: {},
 });

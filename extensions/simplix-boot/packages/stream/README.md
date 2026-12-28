@@ -170,6 +170,8 @@ Provides the SSE connection to descendant hooks. Opens a single `EventSource`, d
 
 A subscription sync request fails when its response is not 2xx or the request does not reach the server. The provider sends it again after 1 s, 2 s and 4 s, each time with the subscriptions registered at that moment, and reconnects when the fourth request in a row fails. A `401` or a `403` is neither sent again nor followed by a reconnect: turn `disabled` on when the sign-in has expired. A waiting retry is dropped when the connection closes, the session changes or the subscriptions change (the new sync starts its own sequence). In mock mode a failed request is not sent again.
 
+A page that is left holds no connection. On `pagehide` the provider closes its `EventSource` and stops its retry timer and its heartbeat watchdog, without counting a retry, since leaving is no failure. The browser keeps a page it navigated away from (the back/forward cache) without unmounting it, so the connection of such a page stayed open: over HTTP/1.1 a browser gives an origin six connections, six pages left behind held all of them and every request of the page in front waited, and over HTTP/2 each cached page still cost the server a connection and a session nobody reads. When the page is shown again from that cache (`pageshow` with `persisted`), the provider connects as its first connection did, with a new ticket and a new session that receives the subscriptions, and `connectionStatus` goes through `"reconnecting"` to `"connected"`, so a consumer that reads again after a reconnection reads again here too. A tab that is only hidden or minimized is not left and keeps its connection. Mock mode and a `disabled` provider listen to neither event.
+
 **Props:**
 
 | Prop | Type | Default | Description |
@@ -194,7 +196,7 @@ Returns the current `StreamContextValue` from the nearest `StreamProvider`. Thro
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped or unmounted) |
+| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped, unmounted, or the page left) |
 | `connectionStatus` | `ConnectionStatus` | Current connection state |
 | `lastHeartbeat` | `number` | Timestamp (ms) of the last heartbeat or activity |
 | `registerSubscription` | `(id: string, request: SubscriptionRequest) => void` | Register a subscription in the global registry |
@@ -222,7 +224,7 @@ Returns `{ connectionStatus, sessionId }` from the nearest `StreamProvider`; the
 | Field | Type | Description |
 | --- | --- | --- |
 | `connectionStatus` | `ConnectionStatus` | Current connection state |
-| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped or unmounted) |
+| `sessionId` | `string \| null` | Server-assigned session ID, set after the connected event and `null` again once that connection closes (disabled, dropped, unmounted, or the page left) |
 
 ### `useStreamSubscription(resource, options?)`
 

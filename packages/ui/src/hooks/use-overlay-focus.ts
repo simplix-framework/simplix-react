@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** Where the focus stood: the element, and what tells its place once the element itself is gone. */
+interface FocusPlace {
+  readonly element: HTMLElement;
+  /** From the element outward to the overlay: each parent, with the neighbour that came before. */
+  readonly trail: readonly { readonly parent: Element; readonly before: Element | null }[];
+}
+
+/** An overlay that is open now. */
+interface OpenOverlay {
+  readonly content: HTMLElement;
+  /** Puts the focus where it last stood in the overlay, or on the overlay where that is gone. */
+  readonly resume: () => void;
+}
+
+/** The modal overlays that are open, the one on top last. */
+const openOverlays: OpenOverlay[] = [];
+
+const TABBABLE = "a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
+
+/** Whether the element can take the focus now. */
+function takesFocus(element: Element): element is HTMLElement {
+  if (!(element instanceof HTMLElement) || !element.isConnected) return false;
+  if (element.matches(":disabled, input[type='hidden']") || element.closest("[hidden], [inert]")) return false;
+  return typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true });
+}
+
+function placeOf(element: HTMLElement, content: HTMLElement): FocusPlace {
+  const trail: { parent: Element; before: Element | null }[] = [];
+  for (let node: Element = element; node !== content && node.parentElement; node = node.parentElement) {
+    trail.push({ parent: node.parentElement, before: node.previousElementSibling });
+  }
+  return { element, trail };
+}
+
+/** Whether `element` comes after the place, for a reader who goes through the overlay with Tab. */
+function comesAfter(place: FocusPlace, element: Element): boolean {
+  const { element: held, trail } = place;
+  if (held.isConnected) return Boolean(held.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const level = trail.find(({ parent }) => parent.isConnected);
+  if (!level) return true;
+  const { parent, before } = level;
+  // What replaced the element stands where it stood: behind the neighbour that came before it, or
+  // at the head of the parent where it was the first.
+  if (before?.isConnected) {
+    return !before.contains(element) && Boolean(before.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+  return Boolean(parent.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+/** The next element Tab reaches from a place whose own element can no longer hold the focus. */
+function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boolean): HTMLElement | undefined {
+  const stops = [...content.querySelectorAll<HTMLElement>(TABBABLE)].filter((one) => one.tabIndex >= 0 && takesFocus(one));
+  if (!place) return backwards ? stops[stops.length - 1] : stops[0];
+  const after = stops.findIndex((one) => comesAfter(place, one));
+  // Past either end the round begins again, as it does in the overlay itself.
+  if (backwards) return after === -1 ? stops[stops.length - 1] : stops[after - 1] ?? stops[stops.length - 1];
+  return stops[after] ?? stops[0];
+}
+
+/**
+ * Keeps the keyboard inside a modal overlay when the element that held the focus goes away.
+ *
+ * Radix traps the focus by putting it back on the element that had it last. Where that element was
+ * removed or disabled meanwhile (the button that opened a second overlay and was gone when that one
+ * closed, a button that is processing), nothing holds the focus, and the next Tab goes to the page
+ * behind the overlay, whose buttons can then be pressed. Two moments are covered:
+ *
+ * - an overlay closes whose opener is gone: the focus goes to the overlay under it, never behind it;
+ * - Tab is pressed while nothing holds the focus: it goes on from the place where the focus stood.
+ *
+ * An overlay that works beside its page (`modal={false}` on its root) draws no backdrop, which is how
+ * it is told here: the keyboard may leave it, and closing it takes the focus from nothing the reader
+ * has moved on to.
+ *
+ * @returns the refs for the overlay's backdrop and content, and the handlers of its opening and closing
+ */
+export function useOverlayFocus(): {
+  readonly backdropRef: (backdrop: HTMLElement | null) => void;
+  readonly contentRef: (content: HTMLElement | null) => void;
+  readonly rememberOpener: () => void;
+  readonly returnFocus: (event: Event) => void;
+} {
+  const [backdrop, backdropRef] = useState<HTMLElement | null>(null);
+  const [content, contentRef] = useState<HTMLElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const modal = useRef(false);
+
+  useEffect(() => {
+    if (!content) return;
+    modal.current = backdrop !== null;
+    if (!backdrop) return;
+    let place: FocusPlace | null = null;
+    const entry: OpenOverlay = {
+      content,
+      resume: () => {
+        if (place && takesFocus(place.element)) place.element.focus();
+        else content.focus({ preventScroll: true });
+      },
+    };
+    openOverlays.push(entry);
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target !== content && content.contains(target)) place = placeOf(target, content);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (openOverlays[openOverlays.length - 1] !== entry) return;
+      const held = document.activeElement;
+      const lost = place !== null && !takesFocus(place.element);
+      if (held !== null && held !== document.body && !(held === content && lost)) return;
+      event.preventDefault();
+      // The trap of the overlay would take the same press for one made at the place moved to.
+      event.stopPropagation();
+      if (place && !lost) place.element.focus();
+      else (nextStop(content, place, event.shiftKey) ?? content).focus();
+    };
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== content && content.contains(document.activeElement)) {
+      place = placeOf(document.activeElement, content);
+    }
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      openOverlays.splice(openOverlays.indexOf(entry), 1);
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [backdrop, content]);
+
+  const rememberOpener = useCallback(() => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }, []);
+
+  const returnFocus = useCallback((event: Event) => {
+    const from = opener.current;
+    opener.current = null;
+    const held = document.activeElement;
+    if (event.defaultPrevented || (!modal.current && held !== null && held !== document.body)) return;
+    if (from && from !== document.body && takesFocus(from)) {
+      event.preventDefault();
+      from.focus();
+      return;
+    }
+    const under = openOverlays[openOverlays.length - 1];
+    if (!under) return;
+    event.preventDefault();
+    under.resume();
+  }, []);
+
+  return { backdropRef, contentRef, rememberOpener, returnFocus };
+}

@@ -1,24 +1,27 @@
 import type { ReactNode } from 'react'
 import { File, Image } from 'lucide-react'
 import {
-  DndContext,
-  closestCenter,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import type { LocaleConfig } from '@simplix-react/i18n'
 import { useTranslation } from '@simplix-react/i18n/react'
 import { formatBytes } from '../../../utils/format-bytes'
 import { slotAttributes } from '../../../design/slot-style'
+import { ReorderContext } from '../../../crud/reorder/reorder-context'
 import { FileListItem } from './file-list-item'
 import { FileTypeIcon } from '../atoms/file-type-icon'
 import { FileThumbnail } from '../atoms/file-thumbnail'
 import { FileActionButton } from './file-action-button'
+import { pickedFileKind } from './picked-file-viewer'
 import { useResolvedImageSrc } from '../use-resolved-image-src'
-import { downloadAttachment } from '../download-attachment'
+import { useAttachmentDownload } from '../use-attachment-download'
+import { shownDescription } from '../description-language'
 import type { FileAttachmentItem } from '../types'
 import {
   fileSectionCountStyle,
@@ -33,14 +36,16 @@ import {
 interface SortableFileListItemProps {
   /** No drag handle: the one file of a field that holds one has nothing to be moved past. */
   hideHandle?: boolean
-  /** The language of the description the row shows. */
+  /** The language the form edits in: the row shows the reader's language first (see `shownDescription`). */
   descriptionLanguage: string
+  languages?: readonly LocaleConfig[]
   item: FileAttachmentItem
   type: 'file' | 'image'
   onDelete: (localId: string) => void
   onEdit: (localId: string) => void
   onPreview?: (localId: string) => void
   onRetry: (localId: string) => void
+  onReplace?: (localId: string) => void
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
@@ -50,6 +55,7 @@ interface SortableFileListItemProps {
 
 function SortableFileListItem({
   descriptionLanguage,
+  languages,
   item,
   type,
   hideHandle,
@@ -57,12 +63,13 @@ function SortableFileListItem({
   onEdit,
   onPreview,
   onRetry,
+  onReplace,
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
   fetchDownloadUrl,
 }: SortableFileListItemProps) {
-  const { t } = useTranslation('simplix/ui')
+  const { t, locale } = useTranslation('simplix/ui')
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: item.localId,
     disabled: item.status !== 'completed',
@@ -78,7 +85,8 @@ function SortableFileListItem({
   const sizeBytes =
     item.attachment?.fileSize ?? item.file?.size
 
-  // The size is the row's caption once the upload is done; the state of the upload stands there before (brief §E)
+  // The size is the row's caption once the upload is done; before, the state of the upload stands there with
+  // the share and what was sent of the size (brief §E)
   const isInProgress = item.status === 'uploading' || item.status === 'pending'
   const sizeLabel = !isInProgress && sizeBytes != null ? formatBytes(sizeBytes) : undefined
 
@@ -91,6 +99,7 @@ function SortableFileListItem({
   // Only image rows fetch - passing no attachmentId for file rows stops the hook from
   // calling the (image-only) thumbnail endpoint, which 500s for non-image files.
   const isImageRow = type === 'image'
+  const download = useAttachmentDownload({ fetchBlobUrl, fetchDownloadUrl })
   const resolvedSrc = useResolvedImageSrc({
     preview: isImageRow ? item.preview : undefined,
     attachmentId: isImageRow ? item.attachment?.attachmentId : undefined,
@@ -128,32 +137,39 @@ function SortableFileListItem({
   // Per-state action buttons (brief §E):
   // - uploading/pending: cancel only (no delete, no size)
   // - completed + file: download, edit, delete
+  // - a PDF or a video picked in this edit: preview from the reader's own copy, whatever became of the
+  //   upload, and no download of what the reader already has
   // - completed + image: preview, edit, delete (no download)
-  // - error: retry, delete
+  // - error: retry, delete; a file the server refused is offered another one in the retry's place,
+  //   since the same file is refused again
+  const previewsPicked = type === 'file' && onPreview !== undefined && pickedFileKind(item.file) !== undefined
   const actions = (
     <>
+      {previewsPicked && item.status !== 'error' && (
+        <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
+      )}
       {isInProgress && (
         <FileActionButton kind="cancel" onClick={() => onCancel(item.localId)} />
       )}
       {item.status === 'completed' && type === 'image' && onPreview && (
         <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
-      {item.status === 'completed' && type === 'file' && (
-        <FileActionButton kind="download" onClick={() => {
-          void downloadAttachment({
-            attachmentId: item.attachment?.attachmentId,
-            fileName: item.attachment?.originalName ?? item.file?.name,
-            url: item.attachment?.url,
-            fetchBlobUrl,
-            fetchDownloadUrl,
-          })
-        }} />
+      {item.status === 'completed' && type === 'file' && !previewsPicked && (
+        <FileActionButton kind="download" onClick={() => download(item)} />
       )}
       {item.status === 'completed' && (
         <FileActionButton kind="edit" onClick={() => onEdit(item.localId)} />
       )}
       {item.status === 'error' && (
-        <FileActionButton kind="retry" onClick={() => onRetry(item.localId)} />
+        item.refused && onReplace ? (
+          <FileActionButton kind="replace" onClick={() => onReplace(item.localId)} />
+        ) : (
+          <FileActionButton kind="retry" onClick={() => onRetry(item.localId)} />
+        )
+      )}
+      {/* what a failed file waits for leads its row, and a refused save puts the focus there */}
+      {previewsPicked && item.status === 'error' && (
+        <FileActionButton kind="preview" onClick={() => onPreview(item.localId)} />
       )}
       {/* delete shown for completed and error only - NOT for uploading/pending (brief §E) */}
       {!isInProgress && (
@@ -167,7 +183,8 @@ function SortableFileListItem({
       <FileListItem
         name={name}
         sizeLabel={sizeLabel}
-        description={item.attachment?.descriptionI18n?.[descriptionLanguage]}
+        sizeBytes={sizeBytes}
+        description={shownDescription(item.attachment?.descriptionI18n, locale, descriptionLanguage, languages)}
         status={item.status}
         progress={item.progress}
         errorMessage={item.error}
@@ -192,14 +209,23 @@ export interface FileSectionProps {
   bare?: boolean
   type: 'file' | 'image'
   title?: string
-  /** The language of the description each row shows (see `descriptionLanguageOf`). */
+  /**
+   * The language the form edits in (see `descriptionLanguageOf`). A row shows its file's description
+   * in the reader's language, then in this one, then in the first of `languages` that holds one
+   * (see `shownDescription`).
+   */
   descriptionLanguage: string
+  /** The languages the field offers, in their order. */
+  languages?: readonly LocaleConfig[]
   items: FileAttachmentItem[]
   onReorder: (fromIndex: number, toIndex: number) => void
   onDelete: (localId: string) => void
   onEdit: (localId: string) => void
+  /** Shows an image, or a PDF or a video picked in this edit (its item still holds the `File`). */
   onPreview?: (localId: string) => void
   onRetry: (localId: string) => void
+  /** Offers another file in the place of one the server refused; without it such a row offers the retry. */
+  onReplace?: (localId: string) => void
   onCancel: (localId: string) => void
   onSetRepresentative?: (localId: string) => void
   fetchBlobUrl?: (attachmentId: string) => Promise<string>
@@ -225,19 +251,25 @@ export function FileSection({
   bare,
   title,
   descriptionLanguage,
+  languages,
   items,
   onReorder,
   onDelete,
   onEdit,
   onPreview,
   onRetry,
+  onReplace,
   onCancel,
   onSetRepresentative,
   fetchBlobUrl,
   fetchDownloadUrl,
 }: FileSectionProps) {
   const { t } = useTranslation('simplix/ui')
-  const sensors = useSensors(useSensor(PointerSensor))
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    // The handle is a button a keyboard reaches, and it moved nothing there.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
   if (items.length === 0) return null
 
@@ -265,7 +297,15 @@ export function FileSection({
       )}
 
       {/* Sortable list */}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <ReorderContext
+        ids={items.map((i) => i.localId)}
+        nameOf={(id) => {
+          const item = items.find((i) => i.localId === id)
+          return item?.attachment?.originalName ?? item?.file?.name
+        }}
+        sensors={sensors}
+        onDragEnd={handleDragEnd}
+      >
         <SortableContext
           items={items.map((i) => i.localId)}
           strategy={verticalListSortingStrategy}
@@ -278,10 +318,12 @@ export function FileSection({
                 type={type}
                 hideHandle={bare}
                 descriptionLanguage={descriptionLanguage}
+                languages={languages}
                 onDelete={onDelete}
                 onEdit={onEdit}
                 onPreview={onPreview}
                 onRetry={onRetry}
+                onReplace={onReplace}
                 onCancel={onCancel}
                 onSetRepresentative={onSetRepresentative}
                 fetchBlobUrl={fetchBlobUrl}
@@ -290,7 +332,7 @@ export function FileSection({
             ))}
           </div>
         </SortableContext>
-      </DndContext>
+      </ReorderContext>
     </div>
   )
 }

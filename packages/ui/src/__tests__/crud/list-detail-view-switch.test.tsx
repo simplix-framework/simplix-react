@@ -113,17 +113,17 @@ describe("ListDetailViewSwitch", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("renders null for edit view when renderEdit is not provided", () => {
+  it("draws the record for an edit view when no form edits it, so the pane is not empty", () => {
     const state = createState("edit", "7");
     const fade = createFade();
-    const { container } = render(
+    render(
       <ListDetailViewSwitch
         state={state}
         fade={fade}
-        renderDetail={() => <div>Detail</div>}
+        renderDetail={(id) => <div>Detail for {id}</div>}
       />,
     );
-    expect(container.innerHTML).toBe("");
+    expect(screen.getByText("Detail for 7")).toBeTruthy();
   });
 
   it("renders null for empty view", () => {

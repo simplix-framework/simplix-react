@@ -156,14 +156,14 @@ describe("ConfirmDialog destructive", () => {
     expect(document.activeElement?.textContent).toBe("Cancel");
   });
 
-  it("leads with any other confirmation, filled, and keeps Cancel in the standard group", () => {
+  it("stands any other confirmation beside Cancel, filled as a form's save", () => {
     render(
       <ConfirmDialog open onOpenChange={() => {}} title="Resume?" confirmLabel="Resume" cancelLabel="Cancel" onConfirm={() => {}} />,
     );
     const action = screen.getByRole("button", { name: "Resume" });
     const cancel = screen.getByRole("button", { name: "Cancel" });
-    expect(action.getAttribute("data-part-tone")).toBe("emphasis");
-    expect(action.parentElement).not.toBe(cancel.parentElement);
+    expect(action.getAttribute("data-part-tone")).toBe("confirm");
+    expect(action.parentElement).toBe(cancel.parentElement);
     expect(action.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.activeElement?.textContent).toBe("Cancel");
   });

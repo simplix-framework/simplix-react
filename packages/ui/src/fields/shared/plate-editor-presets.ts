@@ -1,6 +1,7 @@
-import { lazy } from "react";
+import { latePart } from "../../base/display/late-part";
 
-import type { PlateEditorBasic } from "../plate-editor/plate-editor-basic";
+/** How much of the editor a field draws: its toolbar and what can be put into the text. */
+export type PlateEditorVariant = "basic" | "standard" | "advanced";
 
 /**
  * Lazily-loaded Plate editor presets shared by {@link PlateEditorField} and
@@ -9,20 +10,8 @@ import type { PlateEditorBasic } from "../plate-editor/plate-editor-basic";
  * namespace, so the presets are code-split: forms without a rich-text field
  * never fetch it.
  */
-export type PlateEditorPresetComponent = typeof PlateEditorBasic;
-
-export const LAZY_PRESET_BY_VARIANT = {
-  basic: lazy(() =>
-    import("../plate-editor/plate-editor-basic").then((m) => ({ default: m.PlateEditorBasic })),
-  ),
-  standard: lazy(() =>
-    import("../plate-editor/plate-editor-standard").then((m) => ({
-      default: m.PlateEditorStandard,
-    })),
-  ),
-  advanced: lazy(() =>
-    import("../plate-editor/plate-editor-advanced").then((m) => ({
-      default: m.PlateEditorAdvanced,
-    })),
-  ),
+export const PLATE_EDITOR_PRESETS = {
+  basic: latePart(() => import("../plate-editor/plate-editor-basic").then((m) => m.PlateEditorBasic)),
+  standard: latePart(() => import("../plate-editor/plate-editor-standard").then((m) => m.PlateEditorStandard)),
+  advanced: latePart(() => import("../plate-editor/plate-editor-advanced").then((m) => m.PlateEditorAdvanced)),
 } as const;

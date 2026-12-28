@@ -7,9 +7,12 @@ import {
   serverMessage,
   statusOnlyMessage,
   getErrorCode,
+  getErrorKey,
   getHttpStatus,
+  isServerBreakdown,
   classifyError,
   createMutationErrorHandler,
+  unansweredRequest,
 } from "../index.js";
 
 describe("getValidationErrors", () => {
@@ -164,7 +167,7 @@ describe("serverMessage", () => {
   it("returns undefined for the status stand-in a client writes when the response stated nothing", () => {
     expect(serverMessage(new HttpError(500, statusOnlyMessage(500)))).toBeUndefined();
     expect(serverMessage(Object.assign(new Error("HTTP 502"), { status: 502 }))).toBeUndefined();
-    expect(serverMessage(new HttpError(500, "HTTP 500 from the gateway"))).toBe("HTTP 500 from the gateway");
+    expect(serverMessage(new HttpError(409, "HTTP 500 from the gateway"))).toBe("HTTP 500 from the gateway");
   });
 
   it("returns undefined rather than a stand-in when there is no sentence", () => {
@@ -172,6 +175,31 @@ describe("serverMessage", () => {
     expect(serverMessage({ status: 500 })).toBeUndefined();
     expect(serverMessage("text")).toBeUndefined();
     expect(serverMessage(null)).toBeUndefined();
+  });
+});
+
+describe("a server that broke", () => {
+  const generic = "An internal server error occurred";
+
+  it("states no sentence of its own, whatever body it answered", () => {
+    expect(serverMessage(new HttpError(500, generic, { type: "ERROR", message: generic }))).toBeUndefined();
+    expect(isServerBreakdown(new HttpError(500, generic))).toBe(true);
+    expect(isServerBreakdown(new HttpError(502, "Bad gateway"))).toBe(true);
+  });
+
+  it("keeps the sentence of a 5xx that names what it refused, by a key or a field", () => {
+    const keyed = new HttpError(500, "The mail server refused the address", { errorDetail: { key: "error.mail.refused" } });
+    expect(getErrorKey(keyed)).toBe("error.mail.refused");
+    expect(isServerBreakdown(keyed)).toBe(false);
+    expect(serverMessage(keyed)).toBe("The mail server refused the address");
+    expect(isServerBreakdown({ status: 500, message: "x", errorDetail: [{ field: "email", message: "x" }] })).toBe(false);
+  });
+
+  it("is no refusal of the caller and no transport failure", () => {
+    expect(isServerBreakdown(new HttpError(409, "Taken"))).toBe(false);
+    expect(isServerBreakdown(new TypeError("Failed to fetch"))).toBe(false);
+    expect(getErrorKey(new HttpError(409, "Taken"))).toBeUndefined();
+    expect(getErrorKey(null)).toBeUndefined();
   });
 });
 
@@ -342,5 +370,21 @@ describe("createMutationErrorHandler", () => {
     const handler = createMutationErrorHandler({});
     // Should not throw
     handler(new Error("random"));
+  });
+});
+
+describe("unansweredRequest", () => {
+  const lost = (request: object) => Object.assign(new TypeError("Failed to fetch"), request);
+
+  it("names the request a lost connection or a time limit left without an answer", () => {
+    expect(unansweredRequest(lost({ path: "/items", method: "post", timedOut: true }))).toEqual({ path: "/items", method: "POST", timedOut: true });
+    expect(unansweredRequest(lost({ path: "/items/1", method: "PUT" }))).toEqual({ path: "/items/1", method: "PUT", timedOut: false });
+  });
+
+  it("is null where the server answered or the failure names no request", () => {
+    expect(unansweredRequest(new HttpError(504, "Gateway Timeout"))).toBeNull();
+    expect(unansweredRequest(new TypeError("Failed to fetch"))).toBeNull();
+    expect(unansweredRequest(new DOMException("aborted", "AbortError"))).toBeNull();
+    expect(unansweredRequest(null)).toBeNull();
   });
 });

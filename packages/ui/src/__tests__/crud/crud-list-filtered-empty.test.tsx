@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 
@@ -53,6 +53,18 @@ describe("CrudList.Table empty states by reason", () => {
       </CrudList>,
     );
     expect(container.querySelector('[data-slot="crud-list-reason"]')?.getAttribute("data-bordered")).toBe("false");
+  });
+
+  it("offers to read again under a failed read, and under nothing else", () => {
+    const onRetry = vi.fn();
+    for (const emptyReason of ["error", "unavailable"] as const) {
+      renderEmpty({ emptyReason, onRetry });
+      fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+      cleanup();
+    }
+    expect(onRetry).toHaveBeenCalledTimes(2);
+    renderEmpty({ emptyReason: "no-search", onRetry });
+    expect(screen.queryByRole("button", { name: "common.retry" })).toBeNull();
   });
 
   it("draws the page's no-data state for no-data", () => {

@@ -163,6 +163,75 @@ describe("FilterBar faceted filter — server search", () => {
     expect(screen.getByText("Globex")).toBeTruthy();
   });
 
+  it("picks no row of an earlier search on Enter, and the first row of the answer after it", () => {
+    const setValue = vi.fn();
+    const state = { ...createMockState({ "customerId.in": ["c1"] }), setValue } as CrudListFilters;
+    const acme = { value: "c1", label: "Acme" };
+    const bar = (overrides: Partial<FacetedFilterDef>) => <FilterBar filters={[{ ...def, selectedOptions: [acme], ...overrides }]} state={state} />;
+    const def = serverFacet({ options: [acme] });
+    const { rerender } = render(bar({}));
+    openPopover();
+    openDropdown();
+    act(() => void vi.advanceTimersByTime(300));
+    const input = screen.getByPlaceholderText("Customer");
+    const enter = () => fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "ini" } });
+    enter();
+    act(() => void vi.advanceTimersByTime(300));
+    rerender(bar({ loading: true }));
+    enter();
+    expect(setValue).not.toHaveBeenCalled();
+    rerender(bar({ options: [{ value: "c9", label: "Initech" }], loading: false }));
+    // What is picked stands after the answer: at its head, Enter took it off.
+    expect(screen.getAllByRole("option").map((row) => row.textContent)).toEqual(["Initech", "Acme"]);
+    enter();
+    expect(setValue).toHaveBeenCalledWith("customerId.in", ["c1", "c9"]);
+  });
+
+  it("puts the reader in the search box as it opens, so what they type straight away narrows the list", () => {
+    render(<FilterBar filters={[serverFacet()]} state={createMockState()} />);
+    openPopover();
+    openDropdown();
+    act(() => void vi.advanceTimersByTime(0));
+    expect(document.activeElement).toBe(screen.getByPlaceholderText("Customer"));
+  });
+
+  describe("Enter pressed ahead of the answer", () => {
+    const searched = (rows: FacetedFilterDef["options"], before?: (input: HTMLElement) => void) => {
+      const setValue = vi.fn();
+      const state = { ...createMockState({ "customerId.in": ["c1"] }), setValue } as CrudListFilters;
+      const def = serverFacet({ options: [{ value: "c2", label: "Globex" }] });
+      const { rerender } = render(<FilterBar filters={[def]} state={state} />);
+      openPopover();
+      openDropdown();
+      act(() => void vi.advanceTimersByTime(300));
+      const input = screen.getByPlaceholderText("Customer");
+      fireEvent.change(input, { target: { value: "ini" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      before?.(input);
+      // The search is sent, and the rows on screen are still those of the search before it.
+      act(() => void vi.advanceTimersByTime(300));
+      expect(setValue).not.toHaveBeenCalled();
+      rerender(<FilterBar filters={[{ ...def, loading: true }]} state={state} />);
+      rerender(<FilterBar filters={[{ ...def, options: rows, loading: false }]} state={state} />);
+      return setValue;
+    };
+
+    it("takes the one row of the answer", () => {
+      expect(searched([{ value: "c9", label: "Initech" }])).toHaveBeenCalledWith("customerId.in", ["c1", "c9"]);
+    });
+
+    it("leaves several rows to the reader, and never takes a picked one off", () => {
+      expect(searched([{ value: "c9", label: "Initech" }, { value: "c8", label: "Inigo" }])).not.toHaveBeenCalled();
+      cleanup();
+      expect(searched([{ value: "c1", label: "Acme" }])).not.toHaveBeenCalled();
+    });
+
+    it("is forgotten once the reader types on", () => {
+      expect(searched([{ value: "c9", label: "Initech" }], (input) => void fireEvent.keyDown(input, { key: "t" }))).not.toHaveBeenCalled();
+    });
+  });
+
   it("shows a pending row while the search is in flight", () => {
     render(
       <FilterBar filters={[serverFacet({ loading: true })]} state={createMockState()} />,
@@ -261,5 +330,24 @@ describe("FilterBar faceted filter — server search", () => {
     // The eager "nothing to pick" notice must not replace the search input.
     expect(screen.queryByText("filter.noOptions")).toBeNull();
     expect(screen.getByPlaceholderText("Customer")).toBeTruthy();
+  });
+
+  it("says that this account cannot read the list where the control stood, and offers no search", () => {
+    render(<FilterBar filters={[serverFacet({ options: [], unread: "denied" })]} state={createMockState()} />);
+    openPopover();
+    expect(screen.getByText("field.optionsDenied")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Customer" })).toBeNull();
+    expect(screen.queryByText("filter.noResultsFound")).toBeNull();
+  });
+
+  it("says that the list could not be read, never that nothing was found, and asks again", () => {
+    const onRetry = vi.fn();
+    render(<FilterBar filters={[serverFacet({ options: [], unread: "failed", onRetry })]} state={createMockState()} />);
+    openPopover();
+    openDropdown();
+    expect(screen.getByRole("alert").textContent).toContain("field.optionsFailed");
+    expect(screen.queryByText("filter.noResultsFound")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

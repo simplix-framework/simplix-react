@@ -1,5 +1,7 @@
-import { type ComponentType, useEffect, useMemo, useState } from "react";
+import { type ComponentType, useMemo } from "react";
 import { useLocale } from "@simplix-react/i18n/react";
+
+import { createLazyData } from "./lazy-data";
 
 export interface CountryOption {
   code: string;
@@ -13,27 +15,16 @@ interface CountryData {
   flags: Record<string, ComponentType<{ className?: string }> | undefined>;
 }
 
-let cached: CountryData | null = null;
-let pending: Promise<CountryData> | null = null;
-
-function loadCountryData(): Promise<CountryData> {
-  if (cached) return Promise.resolve(cached);
-  pending ??= Promise.all([
-    import("country-flag-icons"),
-    import("country-flag-icons/react/3x2"),
-  ]).then(([{ countries }, flags]) => {
-    cached = {
-      countries,
-      flags: flags as unknown as CountryData["flags"],
-    };
-    return cached;
-  });
-  return pending;
-}
+const countryData = createLazyData<CountryData>(() =>
+  Promise.all([import("country-flag-icons"), import("country-flag-icons/react/3x2")]).then(([{ countries }, flags]) => ({
+    countries,
+    flags: flags as unknown as CountryData["flags"],
+  })),
+);
 
 /**
  * Country options (ISO code, localized/English names, flag component) for
- * pickers and display cells.
+ * pickers and display cells. A code the browser names in neither language is left out.
  *
  * The flag component catalog is a large payload, so it loads lazily: the hook
  * returns an empty list until the data arrives, then re-renders with the full
@@ -41,18 +32,7 @@ function loadCountryData(): Promise<CountryData> {
  */
 export function useCountryOptions(): CountryOption[] {
   const locale = useLocale();
-  const [data, setData] = useState(cached);
-
-  useEffect(() => {
-    if (data) return;
-    let mounted = true;
-    void loadCountryData().then((d) => {
-      if (mounted) setData(d);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [data]);
+  const data = countryData.useData();
 
   return useMemo(() => {
     if (!data) return [];
@@ -64,8 +44,12 @@ export function useCountryOptions(): CountryOption[] {
       const Flag = data.flags[code];
       if (!Flag) continue;
 
-      const localName = localDisplayNames.of(code) ?? code;
       const englishName = englishDisplayNames.of(code) ?? code;
+      const named = localDisplayNames.of(code) ?? code;
+      const localName = named === code ? englishName : named;
+      // The flag catalog holds codes a browser has no name for (XC, XO), which it names by the code
+      // itself. A reader cannot tell what "XC" is, so it is not offered.
+      if (localName === code) continue;
       options.push({ code, localName, englishName, Flag });
     }
 

@@ -1,3 +1,6 @@
+import { listSeparator } from "@simplix-react/i18n";
+import { useLocale } from "@simplix-react/i18n/react";
+
 import type { CommonDetailFieldProps } from "../../crud/shared/types";
 import { useFlatUIComponents } from "../../provider";
 import { slotAttributes } from "../../design/slot-style";
@@ -39,6 +42,7 @@ export function DetailListField({
   className,
 }: DetailListFieldProps) {
   const { Badge } = useFlatUIComponents();
+  const locale = useLocale();
 
   if (value == null || value.length === 0) {
     return (
@@ -71,7 +75,7 @@ export function DetailListField({
           ))}
         </span>
       )}
-      {mode === "comma" && <span>{value.join(", ")}</span>}
+      {mode === "comma" && <span>{value.join(listSeparator(locale))}</span>}
       {mode === "bullet" && (
         <ul className="list-inside list-disc" {...slotAttributes(detailListFieldBulletsStyle, {})}>
           {value.map((item) => (

@@ -20,7 +20,7 @@ export const timeSelectControlStyle = defineSlotStyle({
  */
 export const timeSelectRowStyle = defineSlotStyle({
   slot: "time-select-row",
-  base: "rounded-md border border-input bg-background focus-within:border-foreground",
+  base: "rounded-md border border-input bg-background focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive",
   variants: {
     disabled: { true: "opacity-50", false: "" },
   },

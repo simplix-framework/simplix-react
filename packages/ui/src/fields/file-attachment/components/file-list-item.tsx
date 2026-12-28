@@ -6,6 +6,7 @@ import { slotAttributes } from '../../../design/slot-style'
 import { DragHandleCell } from '../../../crud/reorder/drag-handle'
 import { UploadProgressBar } from '../atoms/upload-progress-bar'
 import type { AttachmentStatus } from '../types'
+import { uploadCaption } from '../upload-caption'
 import {
   fileListItemActionsStyle,
   fileListItemBodyStyle,
@@ -24,6 +25,11 @@ import {
 export interface FileListItemProps {
   name: string
   sizeLabel?: string
+  /**
+   * The file's whole size in bytes. While the file is uploaded the row states the share and what
+   * was sent of it beside the bar (see `uploadCaption`); a stored file's row shows `sizeLabel`.
+   */
+  sizeBytes?: number
   /** The file's description, after its facts on the same line with the whole text as its title; none draws nothing. */
   description?: string
   status: AttachmentStatus
@@ -44,7 +50,8 @@ export interface FileListItemProps {
  * File/image list row atom: the file's mark, its name over one line of facts and description, and its actions.
  * The row is as tall with a description as without one.
  * Status-branching display: an upload turns a mark beside the name and moves a bar along the row's lower edge, in the
- * upload colour; a failed one takes the destructive tone and shows the error panel.
+ * upload colour, and its caption states the share and the size sent once the transport reports them; a failed one
+ * takes the destructive tone and shows the error panel.
  *
  * Carries className="group" for file-thumbnail hover-star cooperation (plan §5.5-3).
  * DragHandleCell reused from crud/reorder (DEC-5).
@@ -54,6 +61,7 @@ export interface FileListItemProps {
 export function FileListItem({
   name,
   sizeLabel,
+  sizeBytes,
   description,
   status,
   progress = 0,
@@ -68,7 +76,11 @@ export function FileListItem({
   const { t } = useTranslation('simplix/ui')
   const busy = status === 'uploading' || status === 'pending'
   const failed = status === 'error'
-  const caption = busy ? t('file.status.uploading') : failed ? t('file.status.failed') : sizeLabel
+  const upload = busy ? uploadCaption(progress, sizeBytes) : undefined
+  const caption = upload ? t(upload.key, upload.values) : failed ? t('file.status.failed') : sizeLabel
+  // The caption is announced when the upload starts and when it fails. Its numbers are not: they
+  // change at every step, and the bar carries them (`aria-valuenow`) for a reader who asks.
+  const announced = failed || (busy && upload?.values === undefined)
 
   return (
     <div
@@ -83,6 +95,7 @@ export function FileListItem({
       <div className="flex items-center" {...slotAttributes(fileListItemRowStyle, {})}>
         {!hideHandle && (
           <DragHandleCell
+            name={name}
             disabled={status !== 'completed'}
             disabledLabel={t('file.handle.reorderDisabled')}
             listeners={dragListeners}
@@ -100,7 +113,7 @@ export function FileListItem({
               {caption && (
                 <span
                   className={description ? "shrink-0" : "min-w-0 truncate"}
-                  aria-live={busy || failed ? 'polite' : undefined}
+                  aria-live={announced ? 'polite' : undefined}
                   {...slotAttributes(fileListItemCaptionStyle, { tone: failed ? 'failed' : busy ? 'upload' : 'muted' })}
                 >
                   {caption}
@@ -125,8 +138,9 @@ export function FileListItem({
         )}
       </div>
 
-      {/* Error expansion: per-item error body (UD-6) */}
-      {failed && errorMessage && (
+      {/* Error expansion: per-item error body (UD-6). Where the server gave no reason, the message is
+          the caption's own words, which the row already says. */}
+      {failed && errorMessage && errorMessage !== caption && (
         <div className="flex items-center" {...slotAttributes(fileListItemErrorStyle, {})}>
           <TriangleAlert size={12} className="shrink-0" aria-hidden="true" {...slotAttributes(fileListItemErrorIconStyle, {})} />
           <span {...slotAttributes(fileListItemErrorMessageStyle, {})}>{errorMessage}</span>

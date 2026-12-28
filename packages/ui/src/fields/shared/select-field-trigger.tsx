@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { FieldChevron } from "../../base/inputs/field-chevron";
 import { useFlatUIComponents } from "../../provider/ui-provider";
@@ -16,6 +16,8 @@ export interface SelectFieldTriggerProps {
   id?: string;
   /** Id of the label element, for `aria-labelledby`. */
   labelId?: string;
+  /** Ids of what the field says under the control, for `aria-describedby`. */
+  describedBy?: string;
   /** Accessible name for a field that renders no visible label. */
   ariaLabel?: string;
   /** Whether the popover is open. */
@@ -44,6 +46,10 @@ export interface SelectFieldTriggerProps {
  * press belongs to, and the guesses disagree. The trigger reserves the width the
  * siblings overlay so a long value never runs under them.
  *
+ * The clear button goes with the value it clears and would take the focus with
+ * it, so the trigger takes the focus over: a keyboard goes on from the field,
+ * and a screen reader hears that it is empty.
+ *
  * @example
  * ```tsx
  * <SelectFieldTrigger id={id} labelId={labelId} open={open} clearAction={clearButton}>
@@ -54,6 +60,7 @@ export interface SelectFieldTriggerProps {
 export function SelectFieldTrigger({
   id,
   labelId,
+  describedBy,
   ariaLabel,
   open,
   disabled,
@@ -65,7 +72,14 @@ export function SelectFieldTrigger({
   children,
 }: SelectFieldTriggerProps) {
   const { PopoverTrigger } = useFlatUIComponents();
-  const trailingCount = (clearAction ? 1 : 0) + (expandAction ? 1 : 0);
+  const clearable = Boolean(clearAction);
+  const trailingCount = (clearable ? 1 : 0) + (expandAction ? 1 : 0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const actionPressed = useRef(false);
+  useLayoutEffect(() => {
+    if (!clearable && actionPressed.current) trigger.current?.focus();
+    actionPressed.current = false;
+  }, [clearable]);
 
   return (
     <div
@@ -74,12 +88,15 @@ export function SelectFieldTrigger({
     >
       <PopoverTrigger asChild>
         <button
+          ref={trigger}
           type="button"
           id={id}
           role="combobox"
           aria-expanded={open}
           aria-labelledby={labelId}
+          aria-describedby={describedBy}
           aria-label={ariaLabel}
+          aria-invalid={error ? true : undefined}
           disabled={disabled}
           className="flex h-8 w-full min-w-0 items-center"
           {...slotAttributes(selectFieldTriggerStyle, { disabled: !!disabled, invalid: !!error })}
@@ -99,6 +116,9 @@ export function SelectFieldTrigger({
       {trailingCount > 0 && (
         <span
           className="absolute right-8 flex items-center"
+          onClick={() => {
+            actionPressed.current = true;
+          }}
           {...slotAttributes(selectFieldTriggerActionsStyle, {})}
         >
           {clearAction}

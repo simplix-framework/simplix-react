@@ -27,7 +27,7 @@ describe("ComboboxField inside a dialog", () => {
     await act(async () => {
       fireEvent.click(trigger);
     });
-    const search = screen.getByRole("searchbox");
+    const search = screen.getByRole("combobox");
     expect(document.activeElement).toBe(search);
     fireEvent.change(search, { target: { value: "alp" } });
     expect(onSearch).toHaveBeenLastCalledWith("alp");

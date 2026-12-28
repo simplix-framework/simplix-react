@@ -1,6 +1,7 @@
 import type {
   AuthConfig,
   AuthInstance,
+  SessionAccount,
   TokenPair,
   TokenStore,
 } from "@simplix-react/auth";
@@ -13,6 +14,7 @@ import {
   createActivityTracker,
   createAuthFetch,
   createCrossTabSync,
+  createSessionAccount,
   bearerScheme,
   localStorageStore,
 } from "@simplix-react/auth";
@@ -34,8 +36,22 @@ export interface BootAuthOptions {
   refreshBeforeExpiry?: number;
   onRefreshFailure?: (error: Error) => void;
   maxRetries?: number;
+  /**
+   * Reads the account's id out of the answer of `userInfoEndpoint`. With it, one page stands for one
+   * account: a sign-in asks the server whose tokens it was issued, since an encrypted token says
+   * nothing to the browser, and stores the id beside them. A tab that finds another account's tokens
+   * sends nothing more and calls {@link onAccountChanged}. Without it every changed token is taken
+   * for a refresh.
+   */
+  accountIdOf?: (userInfo: unknown) => string | null | undefined;
+  /**
+   * Called when another account signed in on this browser while this page was drawn for the one
+   * before; the page is left here. Answer `false` to go on as the new account, on a page that draws
+   * nothing of an account. Defaults to loading the page anew.
+   */
+  onAccountChanged?: () => boolean | void;
   /** Raw fetch options for non-Boot specs (401 retry included, Boot error handling excluded) */
-  rawFetchOptions?: { baseUrl?: string };
+  rawFetchOptions?: Pick<BootFetchOptions, "baseUrl" | "answerWithin">;
   /** Background token auto-refresh. Defaults to true. */
   autoSchedule?: boolean;
   /** Cross-tab logout/token sync and a cross-tab single-flight refresh. Defaults to true. */
@@ -82,6 +98,11 @@ export interface BootAuthResult {
   /** Auth-wrapped fetch WITH Boot envelope unwrapping (for Boot domain packages) */
   bootMutator: FetchFn;
   getToken: () => string | null;
+  /**
+   * Names the account of a session stored before accounts were kept with the tokens, from the first
+   * answer that names it. Does nothing where the account is known, or without `accountIdOf`.
+   */
+  settleAccount: (accountId: string) => void;
   /**
    * XHR-based multipart upload with real progress, auth headers, 401
    * refresh-retry, and Boot envelope unwrapping. Returns the unwrapped body.
@@ -143,6 +164,8 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
   const userOnRefreshFailure =
     options.onRefreshFailure ?? (() => { window.location.href = "/login"; });
   const onRefreshFailure = (error: Error) => {
+    // Refused while somebody else signed in: the tokens in the store are theirs, and the page is left.
+    if (account?.check()) return;
     // scheme is captured by reference — assigned below but always
     // available by the time this callback fires.
     scheme.clear();
@@ -156,8 +179,12 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
       ? createActivityTracker()
       : undefined;
 
+  const account: SessionAccount | undefined = options.accountIdOf
+    ? createSessionAccount({ store, onChanged: options.onAccountChanged ?? (() => window.location.reload()) })
+    : undefined;
+
   // Extract bearer scheme for reuse
-  const scheme = bearerScheme({
+  const bearer = bearerScheme({
     store,
     token: () => store.get("access_token"),
     refresh: {
@@ -177,6 +204,8 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
         ),
     },
   });
+  // Every way to the server (the fetches, an upload, a file) asks this scheme for its headers.
+  const scheme = account ? account.guard(bearer) : bearer;
 
   // Shared auth config for both createAuth and createAuthFetch
   const authFetchConfig = {
@@ -188,6 +217,7 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
   const auth = createAuth({
     ...authFetchConfig,
     store,
+    account,
     fetchFn: baseFetch,
   });
 
@@ -196,6 +226,7 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
   if (options.rawFetchOptions) {
     const rawBaseFetch = createFetch({
       baseUrl: options.rawFetchOptions.baseUrl,
+      answerWithin: options.rawFetchOptions.answerWithin,
       getToken: () => store.get("access_token"),
     });
     rawAuthFetch = createAuthFetch(
@@ -208,16 +239,43 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
 
   // Cross-tab sync
   if (crossTab) {
+    // Another tab refreshed: re-time this tab's schedule against the expiry it stored. Tokens of
+    // another account are no refresh, and the page is left for them.
+    const onTokensStored = () => {
+      if (!account?.check()) scheme.tokensChanged?.();
+    };
     const sync = createCrossTabSync({
       storageKey: `${prefix}access_token`,
       onExternalLogout: () => {
+        // A tab that slept hears of a sign-out after somebody signed in again. Clearing the store
+        // now would sign that person out.
+        if (account && store.get("access_token") !== null) {
+          onTokensStored();
+          return;
+        }
         auth.clear();
         options.onExternalLogout?.();
       },
-      // Another tab refreshed: re-time this tab's schedule against the expiry it stored.
-      onExternalTokenUpdate: () => scheme.tokensChanged?.(),
+      onExternalTokenUpdate: onTokensStored,
+      onWake: account ? () => void account.check() : undefined,
     });
     sync.start();
+  }
+
+  const userInfoPath = `${basePath}${options.userInfoEndpoint ?? "/user/me"}`;
+
+  /** Whose the tokens are, as the server answers for those very tokens; undefined where it did not. */
+  async function accountOf(accessToken: string): Promise<string | undefined> {
+    try {
+      const envelope = await baseFetch<BootEnvelope>(userInfoPath, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return options.accountIdOf?.(unwrapEnvelope(envelope)) ?? undefined;
+    } catch {
+      // The sign-in stands all the same; the page names the account from its first read of it.
+      return undefined;
+    }
   }
 
   const authClient: BootAuthClient = {
@@ -238,7 +296,8 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
           },
         },
       );
-      return parseTokenResponse(raw);
+      const pair = parseTokenResponse(raw);
+      return account ? { ...pair, accountId: await accountOf(pair.accessToken) } : pair;
     },
     refreshFn,
     revokeFn: async () => {
@@ -257,14 +316,15 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
     },
     userInfoFn: async () => {
       const envelope = await (auth.fetchFn as FetchFn)<BootEnvelope>(
-        `${basePath}${options.userInfoEndpoint ?? "/user/me"}`,
+        userInfoPath,
         { method: "GET" },
       );
       return unwrapEnvelope(envelope);
     },
   };
 
-  const getToken = () => store.get("access_token");
+  // A caller that builds its own request sends none of another account's tokens either.
+  const getToken = () => (account?.check() ? null : store.get("access_token"));
 
   // Boot mutator: auth.fetchFn + envelope unwrapping (for Boot domain packages)
   const bootMutator = (async (url: string, options?: RequestInit) => {
@@ -391,6 +451,10 @@ export function createBootAuth(options: BootAuthOptions = {}): BootAuthResult {
     rawAuthFetch,
     bootMutator,
     getToken,
+    settleAccount: (accountId) => {
+      account?.settle(accountId);
+      account?.check();
+    },
     uploadWithProgress,
     fetchAttachmentBlob,
   };

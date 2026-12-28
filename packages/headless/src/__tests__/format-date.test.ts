@@ -10,6 +10,7 @@ import {
   formatDateTime,
   formatRelativeTime,
   formatDateRange,
+  joinRange,
 } from "../format-date";
 
 describe("toBcp47", () => {
@@ -184,18 +185,17 @@ describe("formatDateRange", () => {
     expect(result).toContain("Mar");
   });
 
-  it("formats range with only from", () => {
-    const from = new Date(2026, 2, 3);
-    const result = formatDateRange(from, undefined, "en-US");
-    expect(result).toContain("\u2013");
-    expect(result).toContain("...");
+  it("keeps the mark at the end a range is open at", () => {
+    expect(formatDateRange(new Date(2026, 2, 3), undefined, "en-US")).toBe("Mar 3 \u2013");
+    expect(formatDateRange(undefined, new Date(2026, 2, 27), "en-US")).toBe("\u2013 Mar 27");
+    expect(formatDateRange(new Date(2026, 2, 3), undefined, "ko-KR")).toBe("3월 3일 ~");
   });
 
-  it("formats range with only to", () => {
-    const to = new Date(2026, 2, 27);
-    const result = formatDateRange(undefined, to, "en-US");
-    expect(result).toContain("...");
-    expect(result).toContain("\u2013");
+  it("joins the ends as the reader's language joins them", () => {
+    expect(joinRange("1", "2", "ko")).toBe("1 ~ 2");
+    expect(joinRange("1", "2", "ja-JP")).toBe("1 \u301c 2");
+    expect(joinRange("1", "2", "en-GB")).toBe("1 \u2013 2");
+    expect(joinRange("1", "2")).toBe("1 \u2013 2");
   });
 
   it("returns null when both from and to are undefined", () => {
@@ -204,21 +204,21 @@ describe("formatDateRange", () => {
 
   it("omits the year when both ends are in the current year", () => {
     const result = formatDateRange(new Date(2026, 0, 1), new Date(2026, 11, 31), "ko-KR");
-    expect(result).toBe("1월 1일 \u2013 12월 31일");
+    expect(result).toBe("1월 1일 ~ 12월 31일");
   });
 
   it("writes the year on both ends when the range is in another year", () => {
     const result = formatDateRange(new Date(2024, 0, 1), new Date(2024, 11, 31), "ko-KR");
-    expect(result).toBe("2024년 1월 1일 \u2013 2024년 12월 31일");
+    expect(result).toBe("2024년 1월 1일 ~ 2024년 12월 31일");
   });
 
   it("writes the year on both ends when the range crosses new year", () => {
     const result = formatDateRange(new Date(2025, 11, 20), new Date(2026, 0, 5), "ko-KR");
-    expect(result).toBe("2025년 12월 20일 \u2013 2026년 1월 5일");
+    expect(result).toBe("2025년 12월 20일 ~ 2026년 1월 5일");
   });
 
   it("writes the year on an open range whose one end is in another year", () => {
-    expect(formatDateRange(new Date(2024, 2, 3), undefined, "ko-KR")).toBe("2024년 3월 3일 \u2013 ...");
-    expect(formatDateRange(undefined, new Date(2026, 2, 3), "ko-KR")).toBe("... \u2013 3월 3일");
+    expect(formatDateRange(new Date(2024, 2, 3), undefined, "ko-KR")).toBe("2024년 3월 3일 ~");
+    expect(formatDateRange(undefined, new Date(2026, 2, 3), "ko-KR")).toBe("~ 3월 3일");
   });
 });

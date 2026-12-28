@@ -32,10 +32,13 @@ export const plateEditorWrapperStyle = defineSlotStyle({
  * fields). Block and mark typography lives on the node components (heading, list, ...), not on
  * this container. `outline-none` with nothing put back: this is the writing surface, where the
  * caret is what says the keyboard is here. A ring around the page would frame the document.
+ *
+ * <p>The placeholder takes the ink of every other field's. The editor library writes a third of the
+ * text's opacity on it inline, which read at 2.1:1 on white, so the opacity is stated over it.
  */
 export const plateEditorStyle = defineSlotStyle({
   slot: "plate-editor",
-  base: "outline-none text-sm [&_*::selection]:bg-primary/20",
+  base: "outline-none text-sm [&_*::selection]:bg-primary/20 [&_[data-slate-placeholder=true]]:text-muted-foreground [&_[data-slate-placeholder=true]]:opacity-100!",
   variants: {
     padding: { default: "p-4", none: "p-0" },
   },

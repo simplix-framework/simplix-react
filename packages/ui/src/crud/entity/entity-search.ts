@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { adaptOrvalGet, useDebouncedValue } from "@simplix-react/headless";
+import { LIST_READ_META, adaptOrvalGet, useDebouncedValue } from "@simplix-react/headless";
 
 import { shortEntityId, type EntityOption } from "./entity-options";
+import { optionsUnread, retryOptions, type OptionsUnread } from "./options-read";
 
 /** How long the operator must stop typing before the query reaches the server. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -23,12 +24,16 @@ interface EntityPage<TItem> {
 export interface EntitySearch {
   /** The current result page — not the whole directory — with the pick at its head. */
   options: EntityOption[];
-  /** Whether the search behind `onSearch` is in flight. */
+  /** Whether the typed search is not answered yet: held back until the reader pauses, or in flight. */
   loading: boolean;
   /** True when the server holds more matches than the fetched page. */
   hasMore: boolean;
   /** Receives the operator's search text; debounced before it reaches the server. */
   onSearch: (query: string) => void;
+  /** Why the list could not be read; undefined where it was answered or is on its way. */
+  unread?: OptionsUnread;
+  /** Asks again for a read that failed. */
+  retry?: () => void;
 }
 
 /** Configuration for {@link createEntitySearch}. */
@@ -39,7 +44,7 @@ export interface EntitySearchConfig<
   TArg,
 > {
   /** The domain's Orval list hook (called unconditionally inside the returned hook). */
-  useList: (params: TParams, options?: { query?: { enabled?: boolean } }) => TQuery;
+  useList: (params: TParams, options?: { query?: { enabled?: boolean; meta?: Record<string, unknown> } }) => TQuery;
   /**
    * Params for one page of search results. Include `page` and `size` together, the
    * label sort, and the `<field>.contains` key the typed text goes into. An empty
@@ -65,9 +70,14 @@ export interface EntitySearchConfig<
   getValue: (item: TItem) => string | undefined;
   /** Display label per row; receives the caller arg so it can add discriminators. */
   getLabel: (item: TItem, arg: TArg) => string;
+  /** A sentence under the name in the open list, for records a name alone does not tell apart; empty draws none. */
+  getDescription?: (item: TItem, arg: TArg) => string | null | undefined;
   /** Optional row predicate (exclude-self, active-only). */
   filter?: (item: TItem, arg: TArg) => boolean;
-  /** Optional gate hook — skips every request when it returns false (e.g. a permission check). */
+  /**
+   * Optional gate hook: false for an account that may not read the list. No request is sent then
+   * and the hook answers `unread: "denied"`, which the picker says to its reader.
+   */
   useEnabled?: () => boolean;
 }
 
@@ -82,6 +92,9 @@ const ALWAYS_ENABLED = () => true;
  * list is silently short and a row that exists cannot be found. This one asks the server
  * per query instead, and resolves the picked id separately so a selection keeps its name
  * once the search text moves past it.
+ *
+ * <p>A read that fails is told by the picker (`unread`, with `retry`), so the requests carry the
+ * meta that keeps an app's global error dialog away from them.
  *
  * <p>The list-filter counterpart is {@link createEntityFacet}; the two differ only in that
  * a filter picks several ids and a form picks one.
@@ -106,11 +119,11 @@ export function createEntitySearch<
     const a = arg as TArg;
 
     const primaryQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
-      cfg.useList(cfg.searchParams(query, a), { query: { enabled } }),
+      cfg.useList(cfg.searchParams(query, a), { query: { enabled, meta: LIST_READ_META } }),
     );
     const alternateQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
       cfg.useList((alternateSearchParams ?? cfg.searchParams)(query, a), {
-        query: { enabled: enabled && !!alternateSearchParams },
+        query: { enabled: enabled && !!alternateSearchParams, meta: LIST_READ_META },
       }),
     );
 
@@ -132,30 +145,37 @@ export function createEntitySearch<
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [primaryRows, alternateRows, a]);
 
-    // The picked row keeps its name even when the search text has moved past it —
-    // otherwise editing a record blanks the field it was about to leave untouched.
+    // The picked row keeps its name when the first page does not hold it, otherwise editing a record
+    // blanks the field it was about to leave untouched. It is no answer to a typed search that does not
+    // find it: at the head of one, Enter picked it again in place of the record found. The field keeps
+    // the name of what is picked by itself then.
     const selectedInRows = !!value && rows.some((item) => cfg.getValue(item) === value);
     const selectionQuery = adaptOrvalGet<EntityPage<TItem>, TQuery>(
       cfg.useList(cfg.selectionParams(value || NO_SELECTION), {
-        query: { enabled: enabled && !!value && !selectedInRows },
+        query: { enabled: enabled && !!value && !selectedInRows, meta: LIST_READ_META },
       }),
     );
     const selectedRow = selectionQuery.data?.content?.[0];
 
+    // The name last read for what is picked. A page that no longer holds the row asks for it by its id,
+    // and the id would stand in place of a name the reader has just seen.
+    const pickedRow = value ? (rows.find((item) => cfg.getValue(item) === value) ?? selectedRow) : undefined;
+    const pickedLabel = pickedRow ? cfg.getLabel(pickedRow, a) : undefined;
+    const [named, setNamed] = useState<{ readonly value: string; readonly label: string } | null>(null);
+    if (pickedLabel !== undefined && (named?.value !== value || named.label !== pickedLabel)) setNamed({ value, label: pickedLabel });
+    const selectedLabel = pickedLabel ?? (named?.value === value ? named.label : shortEntityId(value));
+
     const options = useMemo<EntityOption[]>(() => {
-      const base = rows.map((item) => ({
-        label: cfg.getLabel(item, a),
-        value: cfg.getValue(item)!,
-      }));
-      if (value && !selectedInRows) {
-        base.unshift({
-          label: selectedRow ? cfg.getLabel(selectedRow, a) : shortEntityId(value),
-          value,
-        });
+      const base = rows.map((item): EntityOption => {
+        const description = cfg.getDescription?.(item, a)?.trim();
+        return { label: cfg.getLabel(item, a), value: cfg.getValue(item)!, ...(description ? { description } : {}) };
+      });
+      if (value && !selectedInRows && query === "") {
+        base.unshift({ label: selectedLabel, value });
       }
       return base;
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows, value, selectedInRows, selectedRow, a]);
+    }, [rows, value, selectedInRows, selectedLabel, a, query]);
 
     const hasMore =
       (primaryQuery.data?.totalElements ?? 0) > (primaryRows?.length ?? 0) ||
@@ -164,11 +184,16 @@ export function createEntitySearch<
 
     const onSearch = useCallback((next: string) => setTyped(next), []);
 
+    // The picked row's own read is not among them: its name falls back to its id and the list stands.
+    const reads = [primaryQuery, alternateQuery];
+
     return {
       options,
-      loading: primaryQuery.isLoading || alternateQuery.isLoading || selectionQuery.isLoading,
+      loading: typed.trim() !== query || primaryQuery.isLoading || alternateQuery.isLoading || selectionQuery.isLoading,
       hasMore,
       onSearch,
+      unread: optionsUnread(enabled, reads),
+      retry: () => retryOptions(reads),
     };
   };
 }

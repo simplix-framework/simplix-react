@@ -32,6 +32,9 @@
     "test": "vitest run --passWithNoTests",
     "clean": "rm -rf dist .turbo"
   },
+  "dependencies": {
+    "@simplix-react/headless": "workspace:*"
+  },
   "peerDependencies": {
     "@simplix-react/contract": "workspace:*",
     "react": ">=18.0.0"

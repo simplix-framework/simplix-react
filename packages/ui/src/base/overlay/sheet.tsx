@@ -1,10 +1,12 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { type ComponentPropsWithRef, forwardRef } from "react";
+import { type ComponentPropsWithRef, forwardRef, useCallback } from "react";
 
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { cn } from "../../utils/cn";
+import { assignRefs } from "../../utils/compose-refs";
 import {
   sheetCloseStyle,
   sheetContentStyle,
@@ -14,6 +16,7 @@ import {
   sheetOverlayStyle,
   sheetTitleStyle,
 } from "./sheet.style";
+import { keepOpenForToast } from "./press-on-toast";
 
 // Root - pass through
 export const Sheet = DialogPrimitive.Root;
@@ -72,17 +75,34 @@ export const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(
       children,
       side = "right",
       showCloseButton = true,
+      onOpenAutoFocus,
+      onCloseAutoFocus,
+      onInteractOutside,
       ...rest
     },
     ref,
   ) => {
     const { t } = useTranslation("simplix/ui");
+    const { backdropRef, contentRef, rememberOpener, returnFocus } = useOverlayFocus();
+    const composedRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, contentRef, ref), [contentRef, ref]);
 
     return (
       <DialogPrimitive.Portal>
-        <SheetOverlay />
+        <SheetOverlay ref={backdropRef} />
         <DialogPrimitive.Content
-          ref={ref}
+          ref={composedRef}
+          onOpenAutoFocus={(event) => {
+            rememberOpener();
+            onOpenAutoFocus?.(event);
+          }}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            returnFocus(event);
+          }}
+          onInteractOutside={(event) => {
+            keepOpenForToast(event);
+            onInteractOutside?.(event);
+          }}
           className={cn(
             "fixed z-50 flex flex-col",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",

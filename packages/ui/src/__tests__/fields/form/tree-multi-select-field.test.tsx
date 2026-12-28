@@ -70,9 +70,9 @@ function openTree() {
   fireEvent.click(screen.getByRole("combobox"));
 }
 
-/** Expands every collapsed branch so its leaves render. */
+/** Expands every collapsed branch so its leaves render. Rendered without a provider, so a name is its key. */
 function expandAll() {
-  screen.getAllByRole("button", { name: "Expand" }).forEach((b) => fireEvent.click(b));
+  screen.getAllByRole("button", { name: "tree.expand" }).forEach((b) => fireEvent.click(b));
 }
 
 function value() {
@@ -200,7 +200,7 @@ describe("TreeMultiSelectField · node (default)", () => {
     }
     render(<Fresh />);
     openTree();
-    fireEvent.click(screen.getAllByRole("button", { name: "Expand" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "tree.expand" })[0]!);
     expect(screen.getByText("2층")).toBeTruthy();
     fireEvent.click(screen.getByText("again"));
     expect(screen.getByText("2층")).toBeTruthy();
@@ -304,14 +304,15 @@ describe("TreeMultiSelectField · node rules", () => {
     expect(screen.getByRole("checkbox", { name: "Sales" }).getAttribute("data-state")).toBe("checked");
   });
 
-  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
+  it("an item with a reason is disabled and says it beside its name, where a touch screen reads it too", () => {
     renderEn(<Staff />);
     openTree();
     expandEvery();
     const lee = screen.getByRole("checkbox", { name: "Lee" }) as HTMLButtonElement;
     expect(lee.disabled).toBe(true);
-    expect(rowOf(lee).getAttribute("title")).toBe("No channel");
-    expect(screen.queryByText("No channel")).toBeNull();
+    expect(rowOf(lee).querySelector('[data-slot="field-tree-reason"]')?.textContent).toBe("No channel");
+    expect(rowOf(lee).getAttribute("title")).toBeNull();
+    expect(lee.getAttribute("aria-description")).toBe("No channel");
   });
 
   it("an empty folder is disabled without row text", () => {
@@ -363,6 +364,9 @@ describe("TreeMultiSelectField · node rules", () => {
     renderEn(<Staff foldersPick={false} />);
     openTree();
     expect(screen.queryByRole("checkbox", { name: "HQ" })).toBeNull();
+    // HQ is the tree's only root, so it stands open; its name closes it and opens it again.
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    expect(screen.queryByRole("button", { name: "Sales" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     fireEvent.click(screen.getByRole("button", { name: "Sales" }));
     expect(screen.getByRole("checkbox", { name: "Kim" })).toBeDefined();

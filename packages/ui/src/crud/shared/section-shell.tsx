@@ -1,4 +1,5 @@
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible";
+import { useTranslation } from "@simplix-react/i18n/react";
 import { type ReactNode, useState } from "react";
 
 import { Flex } from "../../primitives";
@@ -101,6 +102,7 @@ export function SectionShell({
   children,
 }: SectionShellProps) {
   const { Button } = useFlatUIComponents();
+  const { t } = useTranslation("simplix/ui");
   const [open, setOpen] = useState(defaultOpen);
 
   const TitleTag = sectionTitle ? "h4" : "h3";
@@ -120,7 +122,7 @@ export function SectionShell({
                   variant="ghost"
                   size="icon-xs"
                   className="size-6"
-                  aria-label={open ? "Collapse" : "Expand"}
+                  aria-label={t(open ? "common.collapse" : "common.expand")}
                 >
                   <CaretDownIcon
                     className={cn("h-4 w-4", !open && "-rotate-90")}

@@ -5,7 +5,7 @@ import { cn } from "../../utils/cn";
 import { formatDateMedium, formatDateRange } from "../../utils/format-date";
 import { CalendarDotIcon, CalendarDotsIcon, XIcon, CaretDownIcon } from "../shared/icons";
 import { Flex } from "../../primitives/flex";
-import type { DateRange } from "../../base/controls/calendar";
+import { focusCalendarDay, type DateRange } from "../../base/controls/calendar";
 import { Separator } from "../../base/display/separator";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import type { SearchOperator } from "./filter-types";
@@ -185,7 +185,7 @@ export function DateFilter({
             <XIcon className="h-3 w-3" />
           </button>
         </span>
-        <PopoverContent flush className="w-auto" align="start">
+        <PopoverContent flush className="w-auto" align="start" onOpenAutoFocus={focusCalendarDay}>
           <Calendar {...calendarProps} />
         </PopoverContent>
       </Popover>

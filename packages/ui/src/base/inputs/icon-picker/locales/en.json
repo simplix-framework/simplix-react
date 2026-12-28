@@ -1,8 +1,7 @@
 {
   "triggerPlaceholder": "Select icon",
-  "searchPlaceholder": "Search by name or tag",
+  "searchPlaceholder": "Search by name (e.g. truck)",
   "noIconsFound": "No icons found",
-  "randomIcons": "Random",
   "iconsCount": "{{count}} icons",
   "iconsInCategory": "{{count}} icons in \"{{category}}\"",
   "selectCategory": "Select an icon",

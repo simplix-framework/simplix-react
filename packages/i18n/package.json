@@ -63,6 +63,7 @@
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "dependencies": {
+    "@simplix-react/headless": "workspace:*",
     "zustand": "catalog:"
   }
 }

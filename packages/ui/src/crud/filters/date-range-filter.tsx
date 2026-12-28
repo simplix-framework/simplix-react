@@ -4,7 +4,7 @@ import { slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { formatDateRange } from "../../utils/format-date";
 import { CalendarDotsIcon, XIcon } from "../shared/icons";
-import type { DateRange } from "../../base/controls/calendar";
+import { focusCalendarDay, type DateRange } from "../../base/controls/calendar";
 import { Separator } from "../../base/display/separator";
 import { useFlatUIComponents } from "../../provider/ui-provider";
 import { crudFieldClearButtonStyle } from "./field-clear-button.style";
@@ -115,7 +115,7 @@ export function DateRangeFilter({
           <XIcon className="h-3 w-3" />
         </button>
       </span>
-      <PopoverContent flush className="w-auto" align="start">
+      <PopoverContent flush className="w-auto" align="start" onOpenAutoFocus={focusCalendarDay}>
         <Calendar
           mode="range"
           selectedRange={{ from, to }}

@@ -11,10 +11,12 @@ import {
 import { useFlatUIComponents } from '../../provider/ui-provider'
 import { useFileAttachment } from '../file-attachment/use-file-attachment'
 import { useResolvedImageSrc } from '../file-attachment/use-resolved-image-src'
-import { downloadAttachment } from '../file-attachment/download-attachment'
+import { useAttachmentDownload } from '../file-attachment/use-attachment-download'
 import { ImageViewerModal } from '../file-attachment/components/image-viewer-modal'
 import { DescriptionEditDialog } from '../file-attachment/components/description-edit-dialog'
-import { descriptionLanguageOf } from '../file-attachment/description-language'
+import { descriptionLanguageOf, shownDescription } from '../file-attachment/description-language'
+import { HeldRemovals } from '../file-attachment/components/held-removals'
+import { useReplacePick } from '../file-attachment/use-replace-pick'
 import { DeleteConfirmDialog } from '../file-attachment/components/delete-confirm-dialog'
 import { FileActionButton } from '../file-attachment/components/file-action-button'
 import { FileThumbnail } from '../file-attachment/atoms/file-thumbnail'
@@ -90,7 +92,7 @@ export function ImageField({
   className,
   ...variantProps
 }: ImageFieldProps) {
-  const { t } = useTranslation('simplix/ui')
+  const { t, locale } = useTranslation('simplix/ui')
   // Precedence Y: injected server policy wins per field, instance config fills gaps.
   const config = useResolvedFileFieldConfig(configProp)
   const {
@@ -107,6 +109,10 @@ export function ImageField({
     items,
     addFiles,
     removeItem,
+    replaceFile,
+    heldRemovals,
+    canRestore,
+    restoreItem,
     retryUpload,
     reorderItems,
     updateDescription,
@@ -131,6 +137,7 @@ export function ImageField({
 
   // Per-item dialog state
   const [previewTarget, setPreviewTarget] = useState<FileAttachmentItem | null>(null)
+  const download = useAttachmentDownload(api)
   const [editTarget, setEditTarget] = useState<FileAttachmentItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FileAttachmentItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -223,6 +230,16 @@ export function ImageField({
     setCropFile(null)
   }
 
+  // Another image in the place of a refused one: a field of one image crops it first, as every image it takes.
+  const replace = useReplacePick('image/*', (localId, file) => {
+    if (maxCount >= 2) {
+      void replaceFile(localId, file)
+      return
+    }
+    void removeItem(localId)
+    setCropFile(file)
+  })
+
   // Delete flow
   async function removeAndMoveActive(item: FileAttachmentItem) {
     await removeItem(item.localId)
@@ -233,10 +250,11 @@ export function ImageField({
     }
   }
 
-  // A stored image of a field that defers deletion to the save is only dropped from the value, so
-  // the "deleted immediately" confirmation would be false and is skipped.
+  // Only a deletion that happens now is asked about, as on FileField: a stored image of a field that
+  // defers deletion to the save stands in HeldRemovals, and an image that could not be uploaded is
+  // nowhere but in its row.
   function requestDelete(item: FileAttachmentItem) {
-    if (config?.deleteOnSave === true && !item.file) {
+    if (item.status === 'error' || (config?.deleteOnSave === true && !item.file)) {
       void removeAndMoveActive(item)
       return
     }
@@ -272,6 +290,7 @@ export function ImageField({
   // ThumbStrip items derived from imageItems
   const thumbItems: ThumbItem[] = imageItems.map((item) => ({
     localId: item.localId,
+    name: item.attachment?.originalName ?? item.file?.name,
     // Local preview only while uploading; once completed use the small server thumbnail
     // (avoids holding full-size originals — e.g. large GIFs — at 74px in the strip).
     preview: item.status === 'completed' ? undefined : item.preview,
@@ -314,7 +333,11 @@ export function ImageField({
     if (item.status === 'error') {
       return (
         <>
-          <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
+          {item.refused ? (
+            <FileActionButton kind="replace" onClick={() => replace.open(item.localId)} />
+          ) : (
+            <FileActionButton kind="retry" onClick={() => void retryUpload(item.localId)} />
+          )}
           <FileActionButton kind="delete" onClick={() => requestDelete(item)} />
         </>
       )
@@ -446,7 +469,8 @@ export function ImageField({
                     ? formatBytes(activeItem.attachment.fileSize)
                     : undefined
                 }
-                description={activeItem.attachment?.descriptionI18n?.[descriptionLanguageOf(selectedLanguage, languages)]}
+                sizeBytes={activeItem.attachment?.fileSize ?? activeItem.file?.size}
+                description={shownDescription(activeItem.attachment?.descriptionI18n, locale, descriptionLanguageOf(selectedLanguage, languages), languages)}
                 status={activeItem.status}
                 progress={activeItem.progress}
                 errorMessage={activeItem.error}
@@ -510,6 +534,9 @@ export function ImageField({
           />
         )}
 
+        <HeldRemovals items={heldRemovals} canRestore={canRestore} disabled={disabled} onRestore={restoreItem} />
+        {replace.input}
+
         {/* Common dialogs */}
         <ImageViewerModal
           open={!!previewTarget}
@@ -537,14 +564,7 @@ export function ImageField({
           }
           onDownload={
             previewTarget?.attachment?.attachmentId || previewTarget?.attachment?.url
-              ? () =>
-                  void downloadAttachment({
-                    attachmentId: previewTarget.attachment?.attachmentId,
-                    fileName:
-                      previewTarget.attachment?.originalName ?? previewTarget.file?.name,
-                    url: previewTarget.attachment?.url,
-                    fetchBlobUrl: api.fetchBlobUrl,
-                  })
+              ? () => download(previewTarget)
               : undefined
           }
         />
@@ -555,6 +575,7 @@ export function ImageField({
           onSave={async (dto) => {
             if (editTarget) await updateDescription(editTarget.localId, { descriptionI18n: dto })
           }}
+          keptForSave={config?.deleteOnSave === true}
           fileName={editTarget?.attachment?.originalName ?? editTarget?.file?.name}
           initialValue={editTarget?.attachment?.descriptionI18n ?? {}}
           languages={languages ?? []}

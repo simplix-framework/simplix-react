@@ -199,6 +199,12 @@ export interface FileAttachmentItem {
   status: AttachmentStatus
   /** Human-readable error message when status === 'error'. */
   error?: string
+  /**
+   * With status === 'error': the server answered that it does not take this file (its size, its type
+   * or its content), so sending the same file again ends the same way and the field offers another
+   * one in its place. Left unset where the upload did not arrive.
+   */
+  refused?: boolean
 }
 
 /**
@@ -267,6 +273,19 @@ export interface FileFieldProps extends CommonFieldProps {
    */
   onUploadingChange?: (uploading: boolean) => void
   /**
+   * Called with the number of files that stand in the field and could not be uploaded, each time the
+   * number changes: such a file is not in the value, so a form uses it to hold its save until the reader
+   * sent the file again or removed it. A file being sent again is not counted. When the field unmounts
+   * over a failed file it is called with `0`. It is not called for a field no upload failed in.
+   */
+  onFailedCountChange?: (count: number) => void
+  /**
+   * Called with the number of stored files taken out of a field with `deleteOnSave` that can still be put
+   * back, each time the number changes. The way back stands in the field alone, so a form keeps the field
+   * mounted while there is one, as over a hidden tab. When the field unmounts over one it is called with `0`.
+   */
+  onHeldRemovalsChange?: (count: number) => void
+  /**
    * Seed for the hook's internal items state (DEC-1/UD-8).
    * Pass the pre-fetched attachment list from the server here.
    * The hook will NOT call api.list() on mount.
@@ -284,7 +303,8 @@ export interface FileFieldProps extends CommonFieldProps {
   /**
    * The language the description dialog opens on, the one the form edits in. With
    * `onLanguageChange` it is a controlled pair, as on `I18nTextField`. Omitted, the dialog opens
-   * on the first of `languages`.
+   * on the first of `languages`. A file's row shows its description in the reader's language
+   * first, then in this one (see `shownDescription`).
    */
   selectedLanguage?: LocaleCode
   /** Told when the reader switches the description dialog's language. */
@@ -298,10 +318,26 @@ export interface UseFileAttachmentReturn {
   isUploading: boolean
   /** Count of items with status === 'completed'. */
   completedCount: number
+  /** Count of items whose upload failed and that still stand in the field. */
+  failedCount: number
   /** Validation errors from the last addFiles() call. */
   validationErrors: string[]
   addFiles: (files: File[]) => Promise<void>
   removeItem: (localId: string) => Promise<void>
+  /**
+   * Uploads another file in the place of one that could not be uploaded. The row stands until the
+   * new file passes the field's own check of its size and type.
+   */
+  replaceFile: (localId: string, file: File) => Promise<void>
+  /**
+   * The stored files taken out of a field that defers deletion to the save (`deleteOnSave`), in the
+   * order they were taken out: the save deletes them, and {@link restoreItem} puts one back.
+   */
+  heldRemovals: FileAttachmentItem[]
+  /** Whether a held removal can be put back: the field holds fewer files than it takes. */
+  canRestore: boolean
+  /** Puts a stored file of {@link heldRemovals} back where it stood. */
+  restoreItem: (localId: string) => void
   retryUpload: (localId: string) => Promise<void>
   reorderItems: (fromIndex: number, toIndex: number) => Promise<void>
   updateDescription: (localId: string, dto: AttachmentDescriptionUpdate) => Promise<void>

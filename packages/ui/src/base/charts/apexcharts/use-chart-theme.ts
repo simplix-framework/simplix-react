@@ -80,17 +80,43 @@ export function hideGridRect(chart: ApexCharts) {
   if (rect) rect.setAttribute("stroke", "none");
 }
 
+/**
+ * What of the document element decides a theme colour: the scheme (`class`), the design and the
+ * colour theme a stylesheet is written for, and a value written on the element itself.
+ */
+const THEME_ATTRIBUTES = ["class", "data-design", "data-color-theme", "style"];
+
+/** One theme's colours, told apart by their values. */
+type ChartTheme = ReturnType<typeof resolveTheme>;
+
+const sameTheme = (one: ChartTheme, other: ChartTheme) =>
+  (Object.keys(one) as (keyof ChartTheme)[]).every((key) => one[key] === other[key]);
+
+/**
+ * The theme's colours as a chart takes them, read again whenever the document element's theme
+ * changes.
+ *
+ * <p>A design is put on the document element only once its stylesheets have loaded
+ * (`UIProvider`), so a chart drawn before that read the colours of no design. It was told of a
+ * change of the scheme alone and kept them until the screen was left.
+ */
 export function useChartTheme() {
   const [theme, setTheme] = useState(resolveTheme);
 
   useEffect(() => {
-    const update = () => setTheme(resolveTheme());
+    const update = () =>
+      setTheme((shown) => {
+        const next = resolveTheme();
+        return sameTheme(shown, next) ? shown : next;
+      });
 
     const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: THEME_ATTRIBUTES });
 
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", update);
+    // What changed between the first draw and this effect is reported by nothing.
+    update();
 
     return () => {
       observer.disconnect();

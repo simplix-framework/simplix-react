@@ -15,6 +15,8 @@ import { draggableRowHandleCellStyle, draggableRowStyle } from "./draggable-row.
 interface DraggableRowProps<T> {
   row: Row<T>;
   rowId: string;
+  /** What the row is called, for its handle. */
+  name?: string;
   isActive?: boolean;
   isSelected?: boolean;
   isDragEnabled: boolean;
@@ -27,6 +29,7 @@ interface DraggableRowProps<T> {
 export function DraggableRow<T>({
   row,
   rowId,
+  name,
   isActive,
   isSelected,
   isDragEnabled,
@@ -68,6 +71,7 @@ export function DraggableRow<T>({
     >
       <TableCell className="w-10" {...rowClickIgnoreProps} {...partAttributes(draggableRowHandleCellStyle, {})}>
         <DragHandleCell
+          name={name}
           disabled={!canDrag}
           listeners={listeners}
           attributes={attributes}

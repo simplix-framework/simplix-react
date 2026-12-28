@@ -7,6 +7,8 @@ import { dragHandleGripStyle, dragHandleHeaderStyle, dragHandleStyle } from "./d
 import { useFlatUIComponents } from "../../provider/ui-provider";
 
 interface DragHandleCellProps {
+  /** What the member is called, which the handle is named by: every handle of a list read the same without it. */
+  name?: string;
   disabled?: boolean;
   /**
    * Why the handle is inert, from the caller that knows. Nothing here can say it: a file list
@@ -39,7 +41,7 @@ function GripIcon({ muted }: { muted?: boolean }) {
   );
 }
 
-export function DragHandleCell({ disabled, disabledLabel, listeners, attributes }: DragHandleCellProps) {
+export function DragHandleCell({ name, disabled, disabledLabel, listeners, attributes }: DragHandleCellProps) {
   const { t } = useTranslation("simplix/ui");
 
   if (disabled) {
@@ -56,10 +58,12 @@ export function DragHandleCell({ disabled, disabledLabel, listeners, attributes 
   return (
     <button
       type="button"
-      aria-label={t("file.handle.reorder")}
+      aria-label={name ? t("tree.reorderItem", { name }) : t("file.handle.reorder")}
       className="inline-flex cursor-grab items-center justify-center"
       {...listeners}
       {...attributes}
+      // The library calls every handle "sortable", in English; the name says what the button does.
+      aria-roledescription={undefined}
       {...slotAttributes(dragHandleStyle, {})}
     >
       <GripIcon />

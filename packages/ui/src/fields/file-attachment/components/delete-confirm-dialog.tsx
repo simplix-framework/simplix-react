@@ -40,13 +40,7 @@ export function DeleteConfirmDialog({
         <DialogHeader>
           <DialogTitle>{t('file.remove.title')}</DialogTitle>
           <DialogDescription>
-            {fileName ? (
-              <>
-                {t('file.remove.message', { fileName })}
-              </>
-            ) : (
-              t('file.remove.message', { fileName: '' })
-            )}
+            {fileName ? t('file.remove.messageNamed', { fileName }) : t('file.remove.message')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

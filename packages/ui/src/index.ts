@@ -75,6 +75,7 @@ export {
   Stepline,
   buttonVariants,
   Calendar,
+  focusCalendarDay,
   Command,
   CommandEmpty,
   CommandGroup,
@@ -177,6 +178,7 @@ export {
   ToastContainer,
   addToast,
   removeToast,
+  toastHoldProps,
   useToastStore,
   Map,
   MapAutoFit,
@@ -224,6 +226,7 @@ export type {
   BooleanBadgeProps,
   ButtonProps,
   ButtonVariants,
+  CalendarDayState,
   CalendarProps,
   DateRange,
   CheckboxProps,
@@ -347,7 +350,7 @@ export type {
 } from "./crud/shared";
 
 // CRUD layout components
-export { adaptOrvalGet, adaptOrvalList, decodeAddressedFilters, encodeAddressedFilters, filtersToRequestParams, LIST_READ_META, listSearchParams, SEARCHABLE_KEYWORD_PARAM, CardList, CrudList, useCrudList, useKeyboardNav, useMediaQuery, useOrvalOptions, useServerSearchOptions } from "./crud/list";
+export { adaptOrvalGet, adaptOrvalList, decodeAddressedFilters, encodeAddressedFilters, filtersToRequestParams, LIST_READ_META, listSearchParams, SEARCHABLE_KEYWORD_PARAM, CardList, CrudList, useCrudList, useKeyboardNav, useMediaQuery, useOrvalOptions, useRowSelection, useServerSearchOptions } from "./crud/list";
 export type { AddressedFilters, DecodeAddressedFiltersOptions, FilterControl, FiltersToRequestParamsOptions, ListSearchParamsOptions } from "./crud/list";
 export type {
   ActionType,
@@ -369,6 +372,7 @@ export type {
   ListSearchProps,
   ListTableProps,
   ListTableSlots,
+  RowSelection,
   ListToolbarProps,
   OrvalGetResultLike,
   OrvalListHookLike,
@@ -600,6 +604,12 @@ export type { ColumnInfo } from "./crud/shared";
 // Column context
 export { CrudListColumnContext, useCrudListColumns } from "./crud/shared";
 export type { CrudListColumnContextValue, CrudListViewMode } from "./crud/shared";
+export { browserColumnChoices, ColumnChoiceProvider } from "./crud/shared";
+export type { ColumnChoice, ColumnChoiceProviderProps, ColumnChoiceStore } from "./crud/shared";
+export { ListPlaceProvider } from "./crud/shared";
+export type { ListPlace, ListPlaceProviderProps, ListPlaceStore, OpenedListPlace } from "./crud/shared";
+export { browserPageSizes, PageSizeProvider } from "./crud/shared";
+export type { PageSizeProviderProps, PageSizeStore } from "./crud/shared";
 
 // Section shell
 export { SectionShell } from "./crud/shared";
@@ -610,8 +620,9 @@ export { ConfirmDialog } from "./crud/shared";
 export type { ConfirmDialogProps } from "./crud/shared";
 
 // Query fallback
-export { QueryFallback } from "./crud/shared";
-export type { QueryFallbackProps } from "./crud/shared";
+export { QueryFallback, QueryFallbackPaneProvider } from "./crud/shared";
+export { createdRecordId } from "./crud/shared";
+export type { QueryFallbackPane, QueryFallbackProps } from "./crud/shared";
 
 // Table card frame
 export { TableCardFrame, TableCardFrameContext, useTableCardFrame } from "./crud/shared";
@@ -635,13 +646,15 @@ export { I18nText } from "./fields/detail/i18n-text-field";
 export type { I18nTextProps } from "./fields/detail/i18n-text-field";
 
 // Router adapters
-export { CrudProvider, createReactRouterAdapter, createTanstackRouterAdapter, flatSearch, RouterContext, useRouter } from "./adapters";
-export type { CrudProviderProps, ReactRouterHooks, RouterAdapter, RouterBlockDecision, RouterBlockRequest, TanstackRouterLike } from "./adapters";
+export { CrudProvider, createReactRouterAdapter, createTanstackListPlaces, createTanstackRouterAdapter, flatSearch, RouterContext, useRouter } from "./adapters";
+export type { CrudProviderProps, ReactRouterHooks, RouterAdapter, RouterBlockDecision, RouterBlockRequest, TanstackHistoryLike, TanstackListPlaces, TanstackRouterLike } from "./adapters";
 
 // CRUD patterns
-export { ListDetail, ListDetailRoot, DETAIL_PANEL_WIDTH, ListDetailViewSwitch, useCrudNavigation, useCrudPageState, useFadeTransition, useListDetailState, validateCrudSearch, parseCrudSearch, buildCrudSearch } from "./crud/patterns";
+export { ListDetail, ListDetailRoot, DETAIL_PANEL_WIDTH, ListDetailViewSwitch, useCrudNavigation, useCrudPageState, useFadeTransition, useListDetailState, validateCrudSearch, parseCrudSearch, buildCrudSearch, drawnCrudView, openFormOf, useHoldRecordPlace, useRecordOnPhone } from "./crud/patterns";
 export type {
+  CrudForms,
   CrudNavigateOptions,
+  CrudNavigationOptions,
   CrudSearch,
   CrudSearchFilters,
   CrudView,
@@ -652,6 +665,7 @@ export type {
   ListDetailProps,
   ListDetailVariant,
   ListDetailViewSwitchProps,
+  RecordOnPhone,
   UseCrudNavigationResult,
   UseCrudPageStateResult,
   UseFadeTransitionOptions,
@@ -725,7 +739,7 @@ export {
   startOfYear,
   subDays,
 } from "./utils/date-math";
-export { formatDateShort, formatDateMedium, formatDateTime, formatRelativeTime, formatDateRange, toLocalDateString } from "./utils/format-date";
+export { formatDateShort, formatDateMedium, formatDateTime, formatRelativeTime, formatDateRange, joinRange, toLocalDateString } from "./utils/format-date";
 export { asPlainDate, parseDate } from "./utils/parse-date";
 export type { DateLike } from "./utils/parse-date";
 export {
@@ -743,6 +757,10 @@ export { sanitizeHtml } from "./utils/sanitize";
 // The boot fills an app installs once for a page outside a secure context (a plain-HTTP LAN
 // address), so an app's polyfills reach them through the package it already depends on.
 export { installClipboardFallback, installRandomUUIDFallback } from "@simplix-react/headless";
+// The browser's storage, asked for without the throw of a browser that blocks site data: a
+// preference goes through `browserStorage`, a sign-in through `pageStorage`.
+export { browserStorage, pageStorage, storageRefused } from "@simplix-react/headless";
+export type { BrowserStorageKind, StorageArea } from "@simplix-react/headless";
 // What a list sends for its filters, for a read that counts under the same conditions (a status
 // count, a count per slice of a time window) and has to send them the same way.
 export { buildSearchableParams } from "@simplix-react/headless";
@@ -751,7 +769,9 @@ export { buildSearchableParams } from "@simplix-react/headless";
 // wanting the same helper has no other door — `@simplix-react/headless` is not a dependency an
 // application declares. Three of them were written, used internally, and never reached this line,
 // so a screen that needed one either hand-rolled it or reached past the package.
+export { asciiDigits } from "./utils/ascii-digits";
 export { formatBytes } from "./utils/format-bytes";
+export { isApplePlatform, keyHint } from "./utils/key-hint";
 export { generateLocalId } from "./utils/local-id";
 export {
   to12Hour,
@@ -767,8 +787,13 @@ export {
   clampTimeValue,
 } from "./utils/time-select";
 export { countryFromTimezone } from "./utils/timezone-country-map";
+export { createLazyData } from "./utils/lazy-data";
+export type { LazyData } from "./utils/lazy-data";
 export { useCountryOptions } from "./utils/use-country-options";
 export { usePhoneNumber } from "./utils/use-phone-number";
+// The reading of a typed number `usePhoneNumber` is built on, for a phone field of an app's own.
+export { nationalDigits, readCallingCode } from "@simplix-react/headless";
+export type { NumberWithCallingCode, PhoneNumberReader } from "@simplix-react/headless";
 export { usePhoneText } from "./utils/use-phone-text";
 export type { PhoneCountryOption, PhoneNumberState, UsePhoneNumberOptions } from "./utils/use-phone-number";
 export type { CountryOption } from "./utils/use-country-options";
@@ -821,8 +846,13 @@ export {
   configureAttachmentTransport,
   getAttachmentTransport,
 } from "./fields/file-attachment";
+// What a file's row says, for a part that states a stored file outside a field (a record's file)
+export { shownDescription, uploadCaption } from "./fields/file-attachment";
+export type { UploadCaption } from "./fields/file-attachment";
 // Saving bytes the client holds (an export, a report) as a file
 export { saveBlob } from "./fields/file-attachment/download-attachment";
+// The name a stored file is saved under, and the bytes of an answer that carry theirs
+export { namedBlobOf, savedFileName } from "./fields/file-attachment/file-name";
 export type { AttachmentTransport } from "./fields/file-attachment";
 
 // App-level config provider (host-injected queries; reserved `filePolicy` key
@@ -842,6 +872,8 @@ export { createEntityOptions, shortEntityId } from "./crud/entity/entity-options
 export type { EntityOption, EntityOptionsConfig } from "./crud/entity/entity-options";
 export { createEntitySearch } from "./crud/entity/entity-search";
 export type { EntitySearch, EntitySearchConfig } from "./crud/entity/entity-search";
-export { adaptForcedList, filtersOutsideForced, forcedScope, withForced } from "./crud/entity/forced-list";
+export { optionsUnread } from "./crud/entity/options-read";
+export type { OptionsUnread } from "./crud/entity/options-read";
+export { adaptForcedList, filtersOutsideForced, forcedScope, pendingForced, withForced } from "./crud/entity/forced-list";
 export type { UnderForced } from "./crud/entity/forced-list";
 export { dismissAllErrors, dismissError, dispatchError, useErrorStore } from "./hooks/error-store";

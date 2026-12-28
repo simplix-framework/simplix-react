@@ -1,5 +1,5 @@
 import { statusOnlyMessage } from "@simplix-react/api";
-import type { FetchFn } from "@simplix-react/contract";
+import type { CreateFetchOptions, FetchFn } from "@simplix-react/contract";
 import { createFetch } from "@simplix-react/contract";
 import { ApiResponseError } from "./api-response-error.js";
 import type { BootEnvelope } from "./envelope.js";
@@ -32,6 +32,8 @@ function toBootError(body: unknown, status: number): Error {
 export interface BootFetchOptions {
   baseUrl?: string;
   getToken?: () => string | null;
+  /** How long a request waits for its answer (`createFetch`); left out, as long as the browser does. */
+  answerWithin?: CreateFetchOptions["answerWithin"];
 }
 
 /** HTTP + Boot error conversion only (no envelope unwrap) */
@@ -39,6 +41,7 @@ export function createBootHttpFetch(options?: BootFetchOptions): FetchFn {
   return createFetch({
     baseUrl: options?.baseUrl,
     getToken: options?.getToken,
+    answerWithin: options?.answerWithin,
     onError: ({ status, body }) => {
       throw toBootError(body, status);
     },

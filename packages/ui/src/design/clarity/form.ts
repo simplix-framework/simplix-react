@@ -56,7 +56,7 @@ export const formSlots: Record<string, string> = {
   "select-trigger": `${control} focus:border-[var(--ring)]! focus:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)] data-[state=open]:shadow-[var(--focus-halo)] aria-[invalid=true]:border-[var(--destructive)] disabled:opacity-100 disabled:bg-[var(--surface-2)] disabled:text-muted-foreground [&[data-state=open]_[data-slot=field-chevron]]:rotate-180`,
   "field-chevron": "opacity-60 transition-transform duration-[var(--dur-base)] ease-[var(--ease)]",
   "field-multiselect-box": `${control} focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)]`,
-  "date-picker-trigger": `${control} focus-visible:ring-0 focus-visible:border-[var(--ring)]! focus-visible:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)]! data-[state=open]:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100`,
+  "date-picker-trigger": `${control} focus-visible:ring-0 focus-visible:border-[var(--ring)]! focus-visible:shadow-[var(--focus-halo)] data-[state=open]:border-[var(--ring)]! data-[state=open]:shadow-[var(--focus-halo)] [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100 aria-[invalid=true]:border-[var(--destructive)]`,
   // The calendar glyph of the range trigger is drawn like the single date trigger's: the muted ink at full
   // opacity, so an empty field's glyph keeps 3:1 on the field ground in both schemes.
   "date-range-picker-trigger": "[&>svg:first-child]:text-muted-foreground [&>svg:first-child]:opacity-100",

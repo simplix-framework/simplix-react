@@ -51,8 +51,10 @@ import { useDefaultDisplayZone } from "../shared/display-zone-context";
 import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
+import { columnOrder, type ColumnSizing } from "../list/column-widths";
 import type { ListColumnProps } from "../list/crud-list";
 import { useContainerWidth } from "../list/use-container-width";
+import { measureTableNeed } from "../list/table-need";
 import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
@@ -350,6 +352,11 @@ export interface TreeTableProps<T> {
   onSortChange?: (sort: SortState) => void;
   onRowClick?: (row: T) => void;
   activeRowId?: string | null;
+  /**
+   * What a row is called on the buttons it draws as a glyph, its 「⋯」 menu among them. Left out, the
+   * first column's field answers, which is the column that names a node.
+   */
+  rowName?: (row: T) => string | undefined;
   actions?: RowActionDef<T>[];
   actionVariant?: ActionVariant;
   headerActions?: ReactNode;
@@ -379,6 +386,7 @@ function TreeTable<T>({
   onSortChange,
   onRowClick,
   activeRowId,
+  rowName,
   actions,
   actionVariant: actionVariantProp,
   headerActions,
@@ -476,16 +484,17 @@ function TreeTable<T>({
   // out at the container's width, so a deep name ends in an ellipsis instead of pushing the actions
   // off the side. Learned from the drawn table as `CrudList` learns its fold: the width the full
   // table was measured at is kept, and the tree draws in full again once the container holds it.
+  // The width is kept for good, so it is learned only from a table measured against the width its
+  // container has at that moment (`measureTableNeed`), never from one stretched over a pane that
+  // grew before `containerWidth` followed.
   const containerRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
   useLayoutEffect(() => {
-    if (narrow || containerWidth === 0) return;
-    const drawn = containerRef.current?.querySelector("table");
-    if (!drawn) return;
-    const need = Math.ceil(drawn.getBoundingClientRect().width);
-    if (need <= containerWidth + 1 || (fullWidth ?? 0) >= need) return;
+    if (narrow) return;
+    const need = measureTableNeed(containerRef.current, containerWidth);
+    if (need === null || (fullWidth ?? 0) >= need) return;
     setFullWidth(need);
   });
 
@@ -525,6 +534,17 @@ function TreeTable<T>({
       }
     },
     [sort, onSortChange],
+  );
+
+  const nameField = declaredColumnDefs[0]?.field;
+  const rowNameOf = useCallback(
+    (row: T): string | undefined => {
+      const own = rowName?.(row);
+      if (own) return own;
+      const value = nameField ? (row as Record<string, unknown>)[nameField] : undefined;
+      return typeof value === "string" && value.trim() !== "" ? value : undefined;
+    },
+    [rowName, nameField],
   );
 
   const tanstackColumns = useMemo((): ColumnDef<T & TreeNodeMetadata>[] => {
@@ -605,6 +625,7 @@ function TreeTable<T>({
           return cellContent;
         },
         size: colDef.width,
+        ...(colDef.sortable && colDef.field ? { meta: { sorted: columnOrder(colDef.field, sort) } satisfies ColumnSizing } : {}),
       });
     }
 
@@ -617,6 +638,7 @@ function TreeTable<T>({
         cell: ({ row }) => (
           <RowActionCell
             row={row.original}
+            name={rowNameOf(row.original)}
             actions={actions as RowActionDef<T & TreeNodeMetadata>[]}
             variant={actionVariant}
             size="sm"
@@ -636,7 +658,7 @@ function TreeTable<T>({
     }
 
     return stabilizeColumnRenderers(cols);
-  }, [columnDefs, sort, handleSortChange, actions, actionVariant, headerActions, idField, toggleExpand, narrow]);
+  }, [columnDefs, sort, handleSortChange, actions, actionVariant, rowNameOf, headerActions, idField, toggleExpand, narrow]);
 
   const table = useReactTable({
     data: flatRows,
@@ -673,6 +695,7 @@ function TreeTable<T>({
                 <TableHead
                   key={header.id}
                   className="truncate"
+                  aria-sort={(header.column.columnDef.meta as ColumnSizing | undefined)?.sorted}
                   style={header.column.getSize() !== 150 ? { width: header.column.getSize() } : undefined}
                 >
                   {header.isPlaceholder

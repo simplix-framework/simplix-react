@@ -29,6 +29,11 @@ export {
 } from './attachment-transport'
 export type { AttachmentTransport } from './attachment-transport'
 
+// What a row says: the description in the reader's language, and the progress of an upload
+export { descriptionLanguageOf, shownDescription } from './description-language'
+export { uploadCaption } from './upload-caption'
+export type { UploadCaption } from './upload-caption'
+
 // Atoms
 export { FileDropzone } from './atoms/file-dropzone'
 export type { FileDropzoneProps } from './atoms/file-dropzone'

@@ -88,7 +88,7 @@ export const { adapter, i18nReady } = createI18nConfig({
 | `defaultLocale` | `"en"` | 감지한 로케일이 없을 때 활성화할 로케일 |
 | `fallbackLocale` | `"en"` | 키가 없을 때 대신 사용할 로케일 |
 | `supportedLocales` | `DEFAULT_LOCALES` | 로케일 코드 또는 `LocaleConfig` 객체. 코드는 `DEFAULT_LOCALES`에서 찾음 |
-| `detection` | 없음 | `{ order: ("localStorage" \| "navigator")[], storageKey? }`. `order`에 `"localStorage"`가 있으면 로케일을 바꿀 때마다 `storageKey`(`"i18n:locale"`)에 저장 |
+| `detection` | 없음 | `{ order: ("localStorage" \| "navigator")[], storageKey? }`. `order`에 `"localStorage"`가 있으면 로케일을 바꿀 때마다 `storageKey`(`"i18n:locale"`)에 저장. 브라우저가 저장소를 거부하면 페이지를 다시 불러올 때까지만 유지 |
 | `moduleTranslations` | `[]` | `buildModuleTranslations`로 만든 모듈 번역 |
 | `debug` | `false` | i18next 디버그 로그 |
 
@@ -383,6 +383,16 @@ function OrderSummary({ total, date }: { total: number; date: Date }) {
     </dl>
   );
 }
+```
+
+### 한 줄로 나열하는 이름의 구분 기호
+
+`listSeparator(locale)`은 여러 값을 한 줄에 나열할 때 사이에 넣을 구분 기호를 반환합니다. 일본어와 중국어에서는 `、`이고, 다른 언어에서는 쉼표와 공백입니다. 사용자가 읽는 이름, 레이블, 값을 `join`으로 이을 때 사용합니다. 프로그램이 다시 나누어 읽는 문자열에는 언어에 따라 바뀌지 않는 구분 기호를 사용합니다.
+
+```ts
+import { listSeparator } from "@simplix-react/i18n";
+
+const text = names.join(listSeparator(locale));
 ```
 
 ### 도메인 번역과 엔티티 레이블

@@ -22,13 +22,19 @@ export interface DescriptionEditDialogProps {
    * open with the text typed and says why, in the server's sentence when the error carries one.
    */
   onSave: (i18n: Record<string, string>) => Promise<void>
+  /**
+   * The description is kept in the field and stored by the form's save (`deleteOnSave`): the button
+   * then applies it, and the dialog says when it is stored.
+   */
+  keptForSave?: boolean
   fileName?: string
   initialValue?: Record<string, string>
   languages: LocaleConfig[]
   initialLang?: LocaleCode
   /**
    * The language the form edits in. With `onLanguageChange` it is a controlled pair, as on
-   * `I18nTextField`: the dialog opens on it and reports a switch.
+   * `I18nTextField`: the dialog opens on it, reports a switch while it is open, and hands the
+   * form's language back when it closes, so what is typed next goes where the form showed it would.
    */
   selectedLanguage?: LocaleCode
   onLanguageChange?: (language: LocaleCode) => void
@@ -44,6 +50,7 @@ export function DescriptionEditDialog({
   open,
   onClose,
   onSave,
+  keptForSave = false,
   fileName,
   initialValue,
   languages,
@@ -68,7 +75,10 @@ export function DescriptionEditDialog({
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const shownLang = selectedLanguage ?? currentLang
+  // The language the form edited in when a switch was first made here.
+  const formLang = useRef<LocaleCode | undefined>(undefined)
   const changeLang = (language: LocaleCode) => {
+    formLang.current ??= shownLang
     setCurrentLang(language)
     onLanguageChange?.(language)
   }
@@ -82,8 +92,12 @@ export function DescriptionEditDialog({
       setCurrentLang(initialLang ?? firstLang)
       setFailure(null)
     }
+    if (!open && formLang.current !== undefined) {
+      onLanguageChange?.(formLang.current)
+      formLang.current = undefined
+    }
     wasOpen.current = open
-  }, [open, initialValue, initialLang, firstLang])
+  }, [open, initialValue, initialLang, firstLang, onLanguageChange])
 
   async function handleSave() {
     setSaving(true)
@@ -120,8 +134,8 @@ export function DescriptionEditDialog({
               <X size={16} aria-hidden="true" />
             </Button>
           </div>
-          <DialogDescription className="sr-only">
-            {t('file.description.placeholder')}
+          <DialogDescription className={keptForSave ? undefined : 'sr-only'}>
+            {t(keptForSave ? 'file.description.keptForSave' : 'file.description.placeholder')}
           </DialogDescription>
         </DialogHeader>
 
@@ -142,7 +156,7 @@ export function DescriptionEditDialog({
 
         <DialogFooter>
           <ActionBar
-            confirm={{ label: t('file.description.save'), onClick: () => void handleSave(), loading: saving }}
+            confirm={{ label: t(keptForSave ? 'file.description.apply' : 'file.description.save'), onClick: () => void handleSave(), loading: saving }}
             exit={{ label: t('file.description.cancel'), onClick: onClose }}
           />
         </DialogFooter>

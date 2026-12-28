@@ -149,7 +149,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ban" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(1);
@@ -169,7 +169,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ap" } });
     expect(onSearch).toHaveBeenCalledWith("ap");
   });
@@ -201,7 +201,7 @@ describe("ComboboxField", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "zzz" } });
     expect(screen.getByText("Nothing found")).toBeDefined();
   });
@@ -975,7 +975,7 @@ describe("DateTimeField", () => {
     expect(result.getMinutes()).toBe(45);
   });
 
-  it("clamps hour input to 0-23", () => {
+  it("takes no hour a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(
@@ -987,11 +987,12 @@ describe("DateTimeField", () => {
     });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.select" }));
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getHours()).toBe(23);
+    // 23 would be a time nobody typed.
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getHours() ?? 10).toBe(10);
   });
 
-  it("clamps minute input to 0-59", () => {
+  it("takes no minute a clock does not show", () => {
     const onChange = vi.fn();
     const date = new Date("2024-06-15T10:30:00");
     render(
@@ -1003,8 +1004,8 @@ describe("DateTimeField", () => {
     });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.select" }));
-    const result = onChange.mock.calls[0][0] as Date;
-    expect(result.getMinutes()).toBe(59);
+    const result = onChange.mock.calls[0]?.[0] as Date | undefined;
+    expect(result?.getMinutes() ?? 30).toBe(30);
   });
 
   it("does not call onChange when hour changes without a date selected", () => {
@@ -1144,7 +1145,16 @@ describe("MultiSelectField", () => {
     expect(onChange).toHaveBeenCalledWith(["vue"]);
   });
 
-  it("opens popover and shows options when trigger is focused", () => {
+  it("opens no list for the focus alone, which a form gives a refused field, and opens for typing", () => {
+    render(<MultiSelectField label="Tags" value={[]} onChange={vi.fn()} options={options} error="Pick one" />);
+    const input = screen.getByTestId("form-field-tags").querySelector("input")!;
+    fireEvent.focus(input);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(input, { target: { value: "v" } });
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").length).toBeGreaterThan(0);
+  });
+
+  it("opens popover and shows options when trigger is pressed", () => {
     render(
       <MultiSelectField
         label="Tags"
@@ -1155,7 +1165,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     expect(screen.getByRole("listbox")).toBeDefined();
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(4);
@@ -1173,7 +1183,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Click "Vue" to add it
     fireEvent.click(opts[1]);
@@ -1192,7 +1202,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Click "React" to remove it
     fireEvent.click(opts[0]);
@@ -1212,7 +1222,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     // Try to add "Angular" — should be blocked
     fireEvent.click(opts[2]);
@@ -1230,7 +1240,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: "rea" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts.length).toBe(1);
@@ -1248,7 +1258,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: "zzz" } });
     // The mocked translator echoes the key, so the line is proven to come from i18n.
     expect(screen.getByText("field.noResults")).toBeDefined();
@@ -1279,7 +1289,7 @@ describe("MultiSelectField", () => {
     );
     const fieldset = screen.getByTestId("form-field-tags");
     const input = fieldset.querySelector("input")!;
-    fireEvent.focus(input);
+    fireEvent.click(input);
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(opts[0].getAttribute("aria-selected")).toBe("true");
     expect(opts[1].getAttribute("aria-selected")).toBe("false");

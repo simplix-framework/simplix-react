@@ -68,6 +68,9 @@ interface TreeItemProps<T> {
   item: T;
   depth: number;
   config: TreeMoveConfig<T>;
+  /** The name of the button that opens a branch, and of the one that closes it. */
+  expandLabel: string;
+  collapseLabel: string;
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
@@ -79,6 +82,8 @@ function TreeItem<T>({
   item,
   depth,
   config,
+  expandLabel,
+  collapseLabel,
   disabledIds,
   selectedId,
   expandedIds,
@@ -112,7 +117,7 @@ function TreeItem<T>({
         <button
           type="button"
           tabIndex={hasChildren ? 0 : -1}
-          aria-label={hasChildren ? (isExpanded ? "Collapse" : "Expand") : undefined}
+          aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn("inline-flex h-5 w-5 shrink-0 items-center justify-center", !hasChildren && "invisible")}
           {...slotAttributes(treeMoveToggleStyle, { branch: hasChildren })}
           onClick={() => {
@@ -142,6 +147,8 @@ function TreeItem<T>({
           item={child}
           depth={depth + 1}
           config={config}
+          expandLabel={expandLabel}
+          collapseLabel={collapseLabel}
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
@@ -299,6 +306,8 @@ export function TreeMoveDialog<T>({
                   item={item}
                   depth={1}
                   config={config}
+                  expandLabel={t("tree.expand")}
+                  collapseLabel={t("tree.collapse")}
                   disabledIds={disabledIds}
                   selectedId={selectedParentId}
                   expandedIds={expandedIds}

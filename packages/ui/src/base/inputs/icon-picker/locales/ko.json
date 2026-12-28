@@ -1,8 +1,7 @@
 {
   "triggerPlaceholder": "아이콘 선택",
-  "searchPlaceholder": "이름 또는 태그로 검색",
+  "searchPlaceholder": "영어 이름으로 검색 (예: truck)",
   "noIconsFound": "아이콘을 찾을 수 없습니다",
-  "randomIcons": "무작위",
   "iconsCount": "{{count}}개 아이콘",
   "iconsInCategory": "\"{{category}}\" 카테고리 {{count}}개",
   "selectCategory": "아이콘을 선택하세요",

@@ -1,12 +1,16 @@
-import { type ComponentPropsWithRef, forwardRef, useMemo, useState } from "react";
+import { type ComponentPropsWithRef, forwardRef, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { listSeparator } from "@simplix-react/i18n";
 import { useTranslation } from "@simplix-react/i18n/react";
 
 import { slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import {
+  calendarDayMarkStyle,
   calendarDayStyle,
   calendarGridStyle,
   calendarHeaderStyle,
+  calendarLegendDaysStyle,
+  calendarLegendStyle,
   calendarMonthGridStyle,
   calendarMonthPanelStyle,
   calendarMonthStyle,
@@ -17,6 +21,7 @@ import {
   calendarTitleStyle,
   calendarWeekdayStyle,
 } from "./calendar.style";
+import { useDefaultDisplayZone, useToday } from "../../crud/shared/display-zone-context";
 import { createSelfResolving } from "../../provider/self-resolving";
 import {
   endOfWeek as endOfWeekFn,
@@ -24,6 +29,7 @@ import {
   isSameWeek,
   startOfWeek as startOfWeekFn,
 } from "../../utils/date-math";
+import { isDayOut, monthsOut } from "../../utils/calendar-bounds";
 import { getMonthNames } from "../../utils/format-date";
 
 export interface DateRange {
@@ -31,12 +37,29 @@ export interface DateRange {
   to: Date | undefined;
 }
 
+/** What a caller says of one day of a calendar. */
+export interface CalendarDayState {
+  /** The day cannot be picked. Without it the day is only marked, and is picked as any other. */
+  readonly disabled?: boolean;
+  /** Why the day is closed, or what it is marked for, in the reader's language ("Holiday"). */
+  readonly reason: string;
+}
+
 export interface CalendarProps
   extends Omit<ComponentPropsWithRef<"div">, "onSelect"> {
   selected?: Date;
   onSelect?: (date: Date) => void;
+  /** The first day that can be pressed. The way to the months before it stops at its own (the years, in `month` mode). */
   minDate?: Date;
+  /** The last day that can be pressed. The way to the months after it stops at its own (the years, in `month` mode). */
   maxDate?: Date;
+  /**
+   * The state of a day, asked for every day shown (at its local midnight): `undefined` for an
+   * ordinary day. A closed day (`disabled`) is drawn dim and takes no press by pointer or keyboard,
+   * a marked one carries a dot, and either tells its reason to assistive technology and in a line
+   * under the month, since a touch screen shows no tooltip. Not read in `month` mode.
+   */
+  dayState?: (date: Date) => CalendarDayState | undefined;
   mode?: "single" | "range" | "week" | "month";
   selectedRange?: DateRange;
   onSelectRange?: (range: DateRange) => void;
@@ -47,10 +70,36 @@ export interface CalendarProps
   month?: Date;
   /** Callback when the displayed month changes (controlled mode). */
   onMonthChange?: (date: Date) => void;
+  /**
+   * The day marked as today, and the one the calendar opens on where nothing is chosen. By default the
+   * day it is in the zone of `DisplayZoneProvider`, which is not the browser's for a reader abroad.
+   */
+  today?: Date;
   /** Hide built-in prev/next navigation (for parent-controlled navigation). */
   hideNavigation?: boolean;
   /** Hide month/year header row. */
   hideHeader?: boolean;
+}
+
+/** How many days each arrow key moves the focus by. */
+const DAYS_OF_ARROW: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+/** How many months a page key moves the focus by. */
+const MONTHS_OF_PAGE: Readonly<Record<string, number>> = { PageUp: -1, PageDown: 1 };
+/** Every key a day answers beside Enter and Space. */
+const DAY_KEYS: ReadonlySet<string> = new Set([...Object.keys(DAYS_OF_ARROW), ...Object.keys(MONTHS_OF_PAGE), "Home", "End"]);
+
+/**
+ * Puts the focus on the calendar's day that stands in the Tab order, for the `onOpenAutoFocus` of an
+ * overlay that opens for a calendar. Left to itself the overlay focuses its first control, which is the
+ * button of the month before. An overlay without a day grid is left to itself.
+ */
+export function focusCalendarDay(event: Event): void {
+  const overlay = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  const day = overlay?.querySelector<HTMLElement>(`[data-slot="${calendarDayStyle.slot}"][tabindex="0"]`);
+  if (!day) return;
+  event.preventDefault();
+  // The overlay may not have its place yet: a scroll to the day would move the page under it.
+  day.focus({ preventScroll: true });
 }
 
 function getWeekdayNames(locale?: string): string[] {
@@ -69,14 +118,25 @@ function getFirstDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-function isDateDisabled(
-  date: Date,
-  minDate?: Date,
-  maxDate?: Date,
-): boolean {
-  if (minDate && date < minDate) return true;
-  if (maxDate && date > maxDate) return true;
-  return false;
+/** The day one of {@link DAY_KEYS} goes to from a day, or undefined where it stays. */
+function dayOfKey(key: string, from: Date, minDate?: Date, maxDate?: Date): Date | undefined {
+  const [year, month, day] = [from.getFullYear(), from.getMonth(), from.getDate()];
+  const step = DAYS_OF_ARROW[key];
+  if (step !== undefined) {
+    const next = new Date(year, month, day + step);
+    return isDayOut(next, minDate, maxDate) ? undefined : next;
+  }
+  const turn = MONTHS_OF_PAGE[key];
+  let to = turn === undefined
+    // The ends of the row the day stands in, which begins on Sunday, whatever week a choice covers.
+    ? new Date(year, month, day - from.getDay() + (key === "Home" ? 0 : 6))
+    // The same day of the other month, or its last one where it is shorter.
+    : new Date(year, month + turn, Math.min(day, getDaysInMonth(year, month + turn)));
+  // A bound on the way there is as far as the key goes.
+  const back = to < from ? 1 : -1;
+  while (!isSameDay(to, from) && isDayOut(to, minDate, maxDate)) to = new Date(to.getFullYear(), to.getMonth(), to.getDate() + back);
+  // A page key turns the month or does nothing.
+  return isSameDay(to, from) || (turn !== undefined && to.getMonth() === month) ? undefined : to;
 }
 
 function isInRange(date: Date, from: Date | undefined, to: Date | undefined): boolean {
@@ -110,6 +170,27 @@ function buildMonthDays(year: number, month: number): Array<Date | null> {
   return cells;
 }
 
+/** The most days a line of the legend names before it is cut. */
+const LEGEND_DAYS = 3;
+
+/** One line of a month's legend per reason, in the order of the days: the days it speaks of and the reason. */
+function legendOf(
+  days: readonly (Date | null)[],
+  dayState: CalendarProps["dayState"],
+  locale: string | undefined,
+): { readonly reason: string; readonly days: string }[] {
+  if (!dayState) return [];
+  const byReason = new Map<string, number[]>();
+  for (const day of days) {
+    const reason = day ? dayState(day)?.reason : undefined;
+    if (day && reason) byReason.set(reason, [...(byReason.get(reason) ?? []), day.getDate()]);
+  }
+  return [...byReason].map(([reason, dates]) => ({
+    reason,
+    days: dates.slice(0, LEGEND_DAYS).join(listSeparator(locale)) + (dates.length > LEGEND_DAYS ? " …" : ""),
+  }));
+}
+
 // ── Chevron icons (shared across modes) ──
 
 function ChevronLeft({ className }: { className?: string }) {
@@ -137,6 +218,7 @@ function MonthGrid({
   locale,
   minDate,
   maxDate,
+  today,
 }: {
   year: number;
   selectedRange?: DateRange;
@@ -144,6 +226,7 @@ function MonthGrid({
   locale?: string;
   minDate?: Date;
   maxDate?: Date;
+  today: Date;
 }) {
   const monthNames = useMemo(() => getMonthNames(locale ?? "en"), [locale]);
 
@@ -152,21 +235,20 @@ function MonthGrid({
       {monthNames.map((name, i) => {
         const mStart = new Date(year, i, 1);
         const mEnd = new Date(year, i + 1, 0);
-        const disabled =
-          (minDate != null && mEnd < minDate) ||
-          (maxDate != null && mStart > maxDate);
+        const disabled = monthsOut(year, i, 1, minDate, maxDate) !== undefined;
         const isSelected =
           selectedRange?.from != null &&
           selectedRange.from.getFullYear() === year &&
           selectedRange.from.getMonth() === i;
         const isCurrentMonth =
-          new Date().getFullYear() === year && new Date().getMonth() === i;
+          today.getFullYear() === year && today.getMonth() === i;
 
         return (
           <button
             key={i}
             type="button"
             disabled={disabled}
+            aria-pressed={isSelected || undefined}
             onClick={() => onSelectMonth({ from: mStart, to: mEnd })}
             className="flex h-8 items-center justify-center disabled:pointer-events-none"
             {...slotAttributes(calendarMonthStyle, {
@@ -182,6 +264,25 @@ function MonthGrid({
   );
 }
 
+/**
+ * The reasons under one month. It takes the width of the grid and wraps in it (`w-0 min-w-full`): a
+ * long reason must not widen the calendar.
+ */
+function CalendarLegend({ days, dayState, locale }: { days: readonly (Date | null)[]; dayState: CalendarProps["dayState"]; locale?: string }) {
+  const lines = legendOf(days, dayState, locale);
+  if (lines.length === 0) return null;
+  return (
+    // Every day tells its own reason to assistive technology already.
+    <ul aria-hidden="true" className="flex w-0 min-w-full flex-wrap" {...slotAttributes(calendarLegendStyle, {})}>
+      {lines.map((line) => (
+        <li key={line.reason} className="min-w-0 max-w-full break-words">
+          <span {...slotAttributes(calendarLegendDaysStyle, {})}>{line.days}</span> {line.reason}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ── Main Calendar ──
 
 export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
@@ -192,6 +293,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       onSelect,
       minDate,
       maxDate,
+      dayState,
       mode = "single",
       selectedRange,
       onSelectRange,
@@ -199,6 +301,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       locale: localeProp,
       month: controlledMonth,
       onMonthChange,
+      today: todayGiven,
       hideNavigation = false,
       hideHeader = false,
       ...rest
@@ -207,10 +310,12 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
   ) => {
     const { t, locale: i18nLocale } = useTranslation("simplix/ui");
     const locale = localeProp ?? i18nLocale;
+    const todayInZone = useToday(useDefaultDisplayZone());
+    const today = todayGiven ?? todayInZone;
 
     const [uncontrolledMonth, setUncontrolledMonth] = useState(() => {
       if ((mode === "range" || mode === "week") && selectedRange?.from) return selectedRange.from;
-      return selected ?? new Date();
+      return selected ?? today;
     });
 
     const viewDate = controlledMonth ?? uncontrolledMonth;
@@ -226,7 +331,21 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const [rangeStart, setRangeStart] = useState<Date | undefined>(undefined);
     const [hoveredDate, setHoveredDate] = useState<Date | undefined>(undefined);
 
+    // The day the focus was on last, with the choice that stood then.
+    const [lastDay, setLastDay] = useState<{ readonly day: Date; readonly choice: number | undefined } | undefined>(undefined);
+
+    // The day a key moved to. Its button may stand in a month that is drawn only with the next render.
+    const movedTo = useRef<Date | undefined>(undefined);
+    const dayButtons = useRef(new Map<number, HTMLButtonElement>());
+    useEffect(() => {
+      if (!movedTo.current) return;
+      dayButtons.current.get(movedTo.current.getTime())?.focus();
+      movedTo.current = undefined;
+    });
+
     const weekdayNames = useMemo(() => getWeekdayNames(locale), [locale]);
+    // The accessible name of a day that carries a reason: its number alone would read as "25, holiday".
+    const longDay = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full" }), [locale]);
 
     const baseYear = viewDate.getFullYear();
     const baseMonth = viewDate.getMonth();
@@ -278,6 +397,22 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       }
     }
 
+    // A key moves the focus and chooses nothing: a day is chosen by Enter, Space or a press.
+    function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: Date) {
+      if (!DAY_KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // Taken at a bound too: the page or the overlay would scroll under the day otherwise.
+      event.preventDefault();
+      const next = dayOfKey(event.key, date, minDate, maxDate);
+      if (!next) return;
+      const shown = dayButtons.current.get(next.getTime());
+      if (shown) {
+        shown.focus();
+        return;
+      }
+      movedTo.current = next;
+      navigateMonth(next < date ? -1 : 1);
+    }
+
     function handleMonthSelect(range: DateRange) {
       onSelectRange?.(range);
     }
@@ -294,6 +429,28 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
       return undefined;
     })();
 
+    const isChosen = (date: Date): boolean =>
+      mode === "single"
+        ? selected != null && isSameDay(date, selected)
+        : isRangeStart(date, rangeFrom)
+          || isRangeEnd(date, rangeTo)
+          || isInRange(date, rangeFrom, rangeTo)
+          || (mode === "week" && selectedRange?.from != null && isSameWeek(date, selectedRange.from));
+
+    // The one day in the Tab order: the day the focus was on, else the chosen one, today, or the first that can be
+    // pressed. A new choice takes the place back from a day it does not cover ("Now", a ready-made range).
+    const choice = (mode === "single" ? selected : rangeFrom)?.getTime();
+    const tabStop = (() => {
+      if (mode === "month") return undefined;
+      const days = months.flatMap((shown) => shown.days).filter((day): day is Date => day !== null && !isDayOut(day, minDate, maxDate));
+      const stood = lastDay && (lastDay.choice === choice || isChosen(lastDay.day)) ? lastDay.day : undefined;
+      return (stood && days.find((day) => isSameDay(day, stood)))
+        ?? days.find(isChosen)
+        ?? days.find((day) => isSameDay(day, today))
+        ?? days.find((day) => !dayState?.(day)?.disabled)
+        ?? days[0];
+    })();
+
     // Week mode hover range
     const hoverWeekFrom = mode === "week" && hoveredDate ? startOfWeekFn(hoveredDate) : undefined;
     const hoverWeekTo = mode === "week" && hoveredDate ? endOfWeekFn(hoveredDate) : undefined;
@@ -304,6 +461,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
     const nextLabel = isMonthMode ? t("date.nextYear") : t("date.nextMonth");
     const handlePrev = isMonthMode ? () => navigateYear(-1) : () => navigateMonth(-1);
     const handleNext = isMonthMode ? () => navigateYear(1) : () => navigateMonth(1);
+    // The way stops where nothing beyond it can be pressed; a view outside the bounds can still come back to them.
+    const prevStops = (isMonthMode ? monthsOut(baseYear - 1, 0, 12, minDate, maxDate) : monthsOut(baseYear, baseMonth - 1, 1, minDate, maxDate)) === "before";
+    const nextStops = (isMonthMode ? monthsOut(baseYear + 1, 0, 12, minDate, maxDate) : monthsOut(baseYear, baseMonth + numberOfMonths, 1, minDate, maxDate)) === "after";
 
     // Header label
     const headerLabel = isMonthMode
@@ -329,7 +489,9 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               <button
                 type="button"
                 className="inline-flex h-7 w-7 items-center justify-center"
-                onClick={handlePrev}
+                // Not `disabled`: the press that reaches the last month would lose the focus with it.
+                aria-disabled={prevStops || undefined}
+                onClick={prevStops ? undefined : handlePrev}
                 aria-label={prevLabel}
                 {...slotAttributes(calendarNavButtonStyle, {})}
               >
@@ -349,7 +511,8 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               <button
                 type="button"
                 className="inline-flex h-7 w-7 items-center justify-center"
-                onClick={handleNext}
+                aria-disabled={nextStops || undefined}
+                onClick={nextStops ? undefined : handleNext}
                 aria-label={nextLabel}
                 {...slotAttributes(calendarNavButtonStyle, {})}
               >
@@ -375,6 +538,7 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
               year={baseYear}
               selectedRange={selectedRange}
               onSelectMonth={handleMonthSelect}
+              today={today}
               locale={locale}
               minDate={minDate}
               maxDate={maxDate}
@@ -418,8 +582,10 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                     }
 
                     const isSelected = mode === "single" && selected ? isSameDay(date, selected) : false;
-                    const isToday = isSameDay(date, new Date());
-                    const disabled = isDateDisabled(date, minDate, maxDate);
+                    const isToday = isSameDay(date, today);
+                    const disabled = isDayOut(date, minDate, maxDate);
+                    const state = dayState?.(date);
+                    const closed = state?.disabled === true;
 
                     // Range/week highlighting
                     const useRange = mode === "range" || mode === "week";
@@ -447,11 +613,28 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         key={date.toISOString()}
                         type="button"
                         disabled={disabled}
-                        onClick={() => handleDayClick(date)}
+                        // Not `disabled`: the focus has to reach a closed day for its reason to be read.
+                        aria-disabled={closed || undefined}
+                        // The chosen days are coloured alone otherwise, which neither a screen reader nor forced colors tells.
+                        aria-pressed={isChosen(date) || undefined}
+                        aria-current={isToday ? "date" : undefined}
+                        // The bare number says neither the weekday nor the month of the day it stands for.
+                        aria-label={state ? `${longDay.format(date)}, ${state.reason}` : longDay.format(date)}
+                        title={state?.reason}
+                        tabIndex={tabStop && isSameDay(date, tabStop) ? 0 : -1}
+                        ref={(button) => {
+                          if (button) dayButtons.current.set(date.getTime(), button);
+                          else dayButtons.current.delete(date.getTime());
+                        }}
+                        onFocus={() => setLastDay({ day: date, choice })}
+                        onClick={closed ? undefined : () => handleDayClick(date)}
+                        onKeyDown={(event) => handleDayKeyDown(event, date)}
                         onMouseEnter={mode === "week" ? () => setHoveredDate(date) : undefined}
                         onMouseLeave={mode === "week" ? () => setHoveredDate(undefined) : undefined}
-                        className="flex h-11 w-full items-center justify-center disabled:pointer-events-none md:h-9"
+                        className="relative flex h-11 w-full items-center justify-center disabled:pointer-events-none md:h-9"
                         {...slotAttributes(calendarDayStyle, {
+                          // A stored day that has been closed since still reads as the chosen one.
+                          closed: closed && !isSelected && !isStart && !isEnd,
                           today: isToday,
                           selected: isSelected,
                           inrange: inRange,
@@ -462,10 +645,18 @@ export const CalendarBase = forwardRef<HTMLDivElement, CalendarProps>(
                         })}
                       >
                         {date.getDate()}
+                        {state && !closed ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2"
+                            {...slotAttributes(calendarDayMarkStyle, {})}
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
                 </div>
+                <CalendarLegend days={days} dayState={dayState} locale={locale} />
               </div>
             ))}
           </div>

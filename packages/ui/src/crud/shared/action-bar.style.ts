@@ -27,8 +27,29 @@ export const actionBarGroupStyle = defineSlotStyle({
   base: "flex min-w-0",
   variants: {
     fill: { true: "w-full [&>*]:min-w-fit [&>*]:flex-1", false: "shrink-0" },
+    // A first action with a cut label takes what the menu leaves of the line, so its group gives way.
+    cut: { true: "!shrink", false: "" },
+    // The caller's nodes stand on a line of their own over the buttons.
+    wrap: { true: "flex-wrap" },
   },
-  defaultVariants: { fill: false },
+  defaultVariants: { fill: false, cut: false },
+});
+
+/**
+ * What a caller draws ahead of the leading group's buttons (a count of changes, a button of its own): no button of the
+ * group, so it stands on their line and, with buttons after it, apart from the first of them. A lead whose one
+ * node is empty now (a live region with no change to count) keeps no distance, so the first button stands at the
+ * bar's edge. `alone` gives it a line of its own, where its text wraps, and `over` a distance from the buttons under it.
+ */
+export const actionBarLeadStyle = defineSlotStyle({
+  slot: "action-bar-lead",
+  base: "!flex-none flex items-center gap-2",
+  variants: {
+    apart: { true: "[&:not(:has(>:only-child:empty))]:pr-3" },
+    alone: { true: "!w-full !min-w-0 !shrink", false: "" },
+    over: { true: "pb-2" },
+  },
+  defaultVariants: { alone: false },
 });
 
 /** The rule between the two lines of a stacked bar. */
@@ -54,7 +75,7 @@ export const actionBarRuleStyle = defineSlotStyle({
 export const actionBarButtonStyle = defineSlotStyle({
   slot: "action-bar-button",
   as: "part",
-  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground",
+  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md [[data-slot=action-bar-lead]+&]:ml-0 [[data-slot=action-bar-lead]+&]:rounded-l-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
   variants: {
     tone: {
       remove:
@@ -66,8 +87,10 @@ export const actionBarButtonStyle = defineSlotStyle({
       caution: "border-input bg-background text-[var(--action-remove-ink)] hover:text-[var(--action-remove-ink)]",
       plain: "border-input bg-background",
     },
+    // Its label is wider than the line: it takes what the menu button leaves of it.
+    cut: { true: "!min-w-0 !shrink !grow-[99]", false: "" },
   },
-  defaultVariants: { tone: "plain" },
+  defaultVariants: { tone: "plain", cut: false },
 });
 
 /** An action folded into the bar's 「⋯」 menu: its glyph, then its name. */
@@ -83,6 +106,14 @@ export const actionBarMenuItemStyle = defineSlotStyle({
 export const actionBarMenuItemReasonStyle = defineSlotStyle({
   slot: "action-bar-menu-item-reason",
   base: "text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The label of an action wider than its line: cut at its end, whole in the button's title. */
+export const actionBarLabelStyle = defineSlotStyle({
+  slot: "action-bar-label",
+  base: "min-w-0 truncate",
   variants: {},
   defaultVariants: {},
 });

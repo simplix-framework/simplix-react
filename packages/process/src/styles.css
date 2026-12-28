@@ -80,6 +80,12 @@
     word-break: keep-all;
   }
 
+  /* Japanese and Chinese write no spaces, so under `keep-all` a clause is one word: they break by their own rules. */
+  [data-process-slot]:is(:lang(ja), :lang(zh)) {
+    word-break: normal;
+    line-break: strict;
+  }
+
   /* ── Lane toggles and section links ─────────────────────────────────────── */
 
   [data-process-slot="lane-filter"],

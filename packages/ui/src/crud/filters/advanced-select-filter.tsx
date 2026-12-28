@@ -53,6 +53,7 @@ export function AdvancedSelectFilter({
 }: AdvancedSelectFilterProps) {
   const { Badge, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandSeparator } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  const searchName = label ? t("field.searchIn", { label }) : t("field.searchOption");
   const allowMultiple = selectOperatorConfig[operator]?.allowMultiple ?? false;
   const currentOp = operatorConfig[operator];
 
@@ -179,10 +180,10 @@ export function AdvancedSelectFilter({
             </button>
           )}
         </span>
-        <PopoverContent flush className="w-50" align="start">
-          <Command>
-            <CommandInput placeholder={`Search ${label ?? ""}...`} />
-            <CommandList>
+        <PopoverContent flush className="w-50" align="start" aria-label={label || t("field.optionList")}>
+          <Command label={searchName}>
+            <CommandInput placeholder={searchName} />
+            <CommandList label={label || undefined}>
               <CommandEmpty>{t("filter.noResultsFound")}</CommandEmpty>
               <CommandGroup>
                 {options.map((option) => {

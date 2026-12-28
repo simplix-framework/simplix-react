@@ -120,6 +120,7 @@ function UserListPage() {
       stateMode: "server",
       defaultSort: { field: "name", direction: "asc" },
       defaultPageSize: 20,
+      rowId: (row) => String(row.id),
     });
 
   return (
@@ -188,11 +189,20 @@ function UserListPage() {
 | `error` | Error object if query failed |
 | `isPaused` | Query is in flight but stalled (React Query `fetchStatus === "paused"`) |
 | `failureCount` | Consecutive failed fetch attempts; `> 0` with `error === null` means a retry is pending |
+| `isReadingAnew` | `data` still answers the question before: a search, a filter, a sort or a page was changed and the new request has not answered |
+| `isCountingAnew` | `pagination.total` does too. `false` after a turned page or a changed sort, which leave the total as it is |
 | `filters` | `{ search, setSearch, values, setValue, setValues, setAll, clear, apply, isPending, committedValues, commitValue, commitValues }` |
 | `sort` | `{ field, direction, setSort, toggleSort }` |
 | `pagination` | `{ page, pageSize, total, totalPages, setPage, setPageSize }` |
 | `selection` | `{ selected, toggle, toggleAll, clear, isSelected }` |
 | `emptyReason` | `"no-data"`, `"no-filter"`, `"no-search"`, `"error"`, `"unavailable"`, or `null` |
+
+`selection.selected` holds where the selected rows stand on the page that is drawn. With `rowId` the
+selection is kept by the record: a row that moved stays selected, and one that is drawn no longer is
+let go, so an action never runs on a row nobody selected. Without `rowId` a selection is of positions
+and is let go whenever the page, the sort, the search or a filter changes; give `rowId` to every list
+that acts on its selected rows. A list that draws its own rows takes the same selection from
+`useRowSelection(rows, rowId)`.
 
 A query that is neither settled successfully nor settled with an error (paused,
 or waiting to retry after a failed attempt) reports `emptyReason:
@@ -202,12 +212,82 @@ browser reports offline, and such a query exposes `isLoading: false` with
 empty when the server never answered. `CrudList` renders "the list could not be
 loaded" for that reason instead.
 
+A list keeps its rows while a changed request is in flight, so nothing goes blank.
+Say so once the wait can be noticed: `busy` of `CrudList.Table` sets the kept rows
+one step back and marks them `aria-busy`, and they stay pressable. Wait some 300 ms
+before setting it, so an answer that comes at once changes nothing on the way, and
+announce it outside the table, since a screen reader holds back what a busy region
+says. The same request sent again, one that failed and one that is turned off
+report neither flag.
+
 `CrudList.Table` draws a page's own words for the empty reasons a page can speak to.
 `emptyState` (`{ icon, title, description, action }`) replaces the table for `"no-data"`, a list with
 no rows yet. `filteredEmptyState` (the same shape) replaces the framework's "No matching items"
 card for `"no-filter"`, filters that matched nothing, so a page can say what its own filter or chip
 means. Without either, the framework's text stays; `"no-search"`, `"error"` and `"unavailable"`
 always draw the framework's card. `slots.empty` replaces all of them, whatever the reason.
+
+The filter bar of a list offers a menu of its columns. It stays open while columns are pressed, and
+where something was changed its last entry brings the list's first look back. `hideable={false}` on a
+`CrudList.Column` keeps the reader from switching that column off, which suits the one that names the
+row.
+
+What a reader changes lasts as long as the list is on screen, unless the list has a name and the
+application gives a store:
+
+```tsx
+import { useMemo } from "react";
+import { browserColumnChoices, ColumnChoiceProvider, CrudList } from "@simplix-react/ui";
+
+function App({ accountId }: { accountId?: string }) {
+  // One store for one reader; none while the account is not known yet.
+  const store = useMemo(
+    () => (accountId ? browserColumnChoices(`my-app.columns:${accountId}`) : undefined),
+    [accountId],
+  );
+  return <ColumnChoiceProvider store={store}>{/* the lists */}</ColumnChoiceProvider>;
+}
+
+<CrudList listKey="user">{/* ... */}</CrudList>;
+```
+
+`browserColumnChoices(prefix)` keeps one entry per list in the browser's local storage. Keep the
+prefix outside that of the token store, which clears its keys when the reader signs out. An
+application that keeps them elsewhere hands in its own `ColumnChoiceStore`, with `read(listKey)`,
+which answers at once, and `write(listKey, choice)`. What is kept is the reader's changes, the
+columns switched off and the ones switched on that the width had dropped. A column added to the list
+later is therefore drawn as its screen meant it, and one taken out is passed over. A column switched
+on against the width is kept with the width the list had then: the list scrolls sideways for it, and
+a much narrower list, such as the same one beside an open record, leaves it out as it would by itself.
+
+#### Rows per page and the search box
+
+`PageSizeProvider` keeps the page size a reader chose in the same way, with `browserPageSizes(prefix)`
+as its store in this browser. It is kept by the size the lists start with and not by the list, so
+fifty rows chosen on one list hold on the next one that starts with the same size, and a short list
+inside a record keeps its own.
+
+`CrudList.Search` calls `onChange` once the typing pauses for 300 ms, and at once on Enter, when the
+field is left and when it is emptied. `pause` sets another length, and `pause={0}` hands every letter
+over.
+
+#### The way back to a list
+
+A list that keeps its filters in the address opens with them when the reader goes back to it.
+`ListPlaceProvider` adds what the address does not hold: the search, the order and the page. The store
+for TanStack Router is `createTanstackListPlaces(router.history)`:
+
+```tsx
+const places = useMemo(() => createTanstackListPlaces(router.history), [accountId]);
+useEffect(() => places.follow(), [places]);
+<ListPlaceProvider store={places}>{screens}</ListPlaceProvider>
+```
+
+The place belongs to an entry of the history. Going back or forward to the entry opens the list as it
+was left, and a list opened from the menu or by a link starts anew. The store holds the places in memory
+alone, since a search holds names and phone numbers: a page loaded again has none, and one store per
+signed-in reader leaves none to the next. Another router hands in its own `ListPlaceStore`, whose
+`open(list)` answers the place that list was left at and the function that keeps the one it stands at.
 
 ### Step 3: Build a Create/Edit Form
 
@@ -334,19 +414,31 @@ import { Button } from "@simplix-react/ui";
 
 When `loading=true`: shows spinner, replaces text with `loadingText` (or keeps original), auto-disables, sets `aria-busy`.
 
+### Why a Button Cannot Be Pressed
+
+Pass `disabledReason` beside `disabled` when the reader can do something about it:
+
+```tsx
+<Button disabled={!approved} disabledReason="Only an approved visit can be checked in">
+  Check in
+</Button>
+```
+
+A button with a reason is `aria-disabled` rather than natively disabled: it stays in the tab order, shows the reason in a tooltip on hover, focus and press, and a press does nothing (no form is submitted and the row it stands on does not open). Without a reason, `disabled` is the native attribute as before. In CSS and in tests, select both with `:is(:disabled, [aria-disabled="true"])`.
+
 Available form field components:
 
 | Component | Value Type | Key Props |
 | --- | --- | --- |
 | `FormFields.TextField` | `string` | `type`, `placeholder`, `maxLength` |
 | `FormFields.TextareaField` | `string` | `rows`, `maxLength`, `resize` |
-| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step` |
+| `FormFields.NumberField` | `number \| null` | `min`, `max`, `step`, `outOfRange` |
 | `FormFields.SelectField` | `T` (a string type) | `options`, `placeholder` |
 | `FormFields.SwitchField` | `boolean` | `switchProps` |
 | `FormFields.CheckboxField` | `boolean` | `checkboxProps` |
-| `FormFields.RadioGroupField` | `T` (a string type) | `options`, `direction` |
-| `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `locale`, `placeholder` |
-| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading` |
+| `FormFields.RadioGroupField` | `T` (a string type) | `options` (`label`, `value`, `description`, `disabled`), `direction` |
+| `FormFields.DateField` | `Date \| string \| number \| null` in, `Date \| null` out | `minDate`, `maxDate`, `dayState`, `locale`, `placeholder` |
+| `FormFields.ComboboxField` | `T \| null` | `options`, `onSearch`, `loading`, `picked` |
 | `FormFields.PasswordField` | `string` | `placeholder`, `maxLength` |
 | `FormFields.ColorField` | `string` (hex) | `presetColors`, `showCustomPicker`, `clearable` |
 | `FormFields.SliderField` | `number` | `min`, `max`, `step`, `showValue` |
@@ -355,7 +447,23 @@ Available form field components:
 
 All fields share common props: `label`, `error`, `description`, `required`, `disabled`, `className`.
 
+`dayState` of a date field answers, for one day, why it cannot be picked (`{ disabled: true, reason }`) or what it is marked for (`{ reason }`). A closed day is drawn dim and takes no press, a marked one carries a dot, and the reasons stand under the month. `Calendar`, `DatePicker`, `DateRangePicker`, `DateTimeField` and `DateRangeField` take the same property. The server still judges the date it is sent.
+
+`DateField` takes a day by its press: the day reaches `onChange` and the calendar closes. The day already chosen closes it and calls nothing. The calendar opens with the focus on the chosen day, or on today. The arrow keys move between the days, Home and End go to the ends of the week's row, PageUp and PageDown to the month before and after, and Enter or Space chooses. One day of a calendar stands in the Tab order, so Tab leaves the days in one press. With `minDate` or `maxDate` the way to another month stops at the last month that holds a day to press. An overlay of your own that opens for a `Calendar` starts there with `onOpenAutoFocus={focusCalendarDay}`. `DateTimeField` and `DateRangeField` hand over what was picked when 「Select」 is pressed.
+
+`NumberField` never changes a typed value. A value outside `min` and `max` stays in the box and reaches `onChange` as typed, and the field states the limit as its error (「Enter a value from 1 to 500」) until the value is inside the bounds again; an `error` the form gives is shown in its place. The spinner buttons still stop at the bounds. `outOfRange="clamp"` brings a typed value back inside the bounds without a word, which suits a box that has nowhere to say what is wrong; the bare `NumberInput` clamps unless it is given `outOfRange="keep"`.
+
+`ComboboxField` holds one value and closes its list when it is picked. A field that collects several values passes `picked`, the values it has so far: the list then stays open after a pick with what was typed kept, marks the picked rows, and reports a picked row again through `onChange` when it is pressed again, so the caller adds a value at the first press and takes it back at the second. Escape, a press outside and the field's own toggle close the list. Such a field keeps `value` at `null` and draws what was picked itself, as chips under the field or as rows of a table.
+
+An option may carry a `description`, a sentence drawn under its label in the open list for choices a name alone does not tell apart. The chosen value keeps the label alone. `createEntitySearch` fills it from `getDescription`, and draws no line for a record that answers an empty text.
+
+The open list of a searched field lies outside the field, so it carries the field's `label` itself: the panel and the list are named by it, and the search box by 「Search {{label}}」 (`field.searchIn`). A field given no `label` has to go by 「Options」 and 「Search...」, so give one and hide it with `layout="hidden"` where the screen already names the field. Once the reader stops typing, a screen reader is told how many rows are left (`field.listedCount`) or the sentence the list draws for none (`emptyMessage`). Nothing is told while `loading` is set, so a caller that asks a server with `serverSearch` sets it for as long as the rows do not answer the typed text. Enter picks no row meanwhile: it waits for the answer and picks where that is one row, so a hook with a pause before it asks sets `loading` from the first key on, as `createEntitySearch` does. A list built from `Command` tells the same through `CommandList`, and marks such rows with `aria-busy`.
+
 `FormFields` also has `CountryField`, `CurrencyField`, `DateRangeField`, `DateTimeField`, `FileField`, `GroupedToggleField`, `IconField`, `ImageField`, `LocationPickerField`, `PhoneField`, `PlateEditorField`, `StaticField`, `TimeField`, `TimezoneField` and `TreeMultiSelectField`.
+
+A file's row in `FileField` and `ImageField` is read, not edited, so it follows the screen. Its description is shown in the reader's language (the locale of the screen); when that language holds none, in the language the form edits in (`selectedLanguage`), so a text just typed in that language alone is seen on the row; and otherwise in the first of `languages` that holds one. While a file is uploaded, the row states the share and what was sent of the file's size beside its bar (「Uploading · 42% · 3.4 / 8 MB」) once the transport reports progress. A transport that reports nothing until the upload is complete leaves 「Uploading」 and a bar that moves without a value.
+
+The fields that hold one value per language (`I18nTextField`, `I18nTextareaField`, `PlateEditorI18nField`) draw their language selector where the installation puts it: `UIProvider` `defaults.languageSelectorPlacement`, or the field's own `languageSelectorPlacement`. Under `"label"` (the default) the selector stands in the label row. Under `"inset"` it stands inside the control, at its inline end: a field of one line draws a select there, and a field of many lines, the editor included, draws the column of languages, so one form shows the same selector for the same kind of field. The editor's toolbar names a shortcut as the reader's keyboard labels it, through `keyHint` (`keyHint("mod+b")` is 「Ctrl+B」 on Windows and Linux and 「Cmd+B」 on a Mac).
 
 ### Step 4: Build a Detail View
 
@@ -372,12 +480,19 @@ import {
 import { projectHooks } from "./hooks.js";
 
 function UserDetailPage({ userId }: { userId: string }) {
-  const { data: user, isLoading } = projectHooks.user.useGet(userId);
+  const { data: user, isLoading, isError, refetch } = projectHooks.user.useGet(userId);
   const deleteMutation = projectHooks.user.useDelete();
   const del = useCrudDeleteDetail();
 
   if (isLoading || !user) {
-    return <QueryFallback isLoading={isLoading} notFoundMessage="User not found." />;
+    return (
+      <QueryFallback
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
+        notFoundMessage="User not found."
+      />
+    );
   }
 
   return (
@@ -416,6 +531,8 @@ function UserDetailPage({ userId }: { userId: string }) {
   );
 }
 ```
+
+`QueryFallback` tells three states apart: the read is running (a spinner), the read answered with no record (`notFoundMessage`, or the dialog `onNotFound` opens), and the read failed (`isError`). A failed read says that the data could not be loaded and, where `onRetry` is given, offers "Try again"; it is never told as a record that does not exist. A page that opens the record a create answered with reads its id with `createdRecordId(created, "userId")`, which answers `undefined` when the create named no record, so the page falls back to its list. The screens `simplix-react scaffold` generates do both.
 
 Available detail field components:
 
@@ -742,6 +859,20 @@ address bar. Narrow `search.filters` to the keys the list declares before passin
 filter over a field a tab forces. Where a tile means a tab's own set ("Suspended" on a list whose
 tabs are statuses), link to `?tab=` instead of a filter. See `packages/ui/README.md`, "CRUD search
 params", for the full contract.
+
+### A List Page Without a Form
+
+A page that draws no new form or no edit form tells the navigation, so an address that names one
+never opens an empty pane:
+
+```tsx
+const nav = useCrudNavigation(search, onNavigate, { forms: { new: false, edit: false } });
+```
+
+`?mode=new` then opens the list and `?id=7&mode=edit` the record's detail, from the first render, and
+the address is rewritten to match with `replace`, so Back does not return to it. A key left out of
+`forms` reads as `true`. Pages laid down by `simplix-react scaffold` state it for an entity that has
+no create or no update operation.
 
 ### Router Adapter
 

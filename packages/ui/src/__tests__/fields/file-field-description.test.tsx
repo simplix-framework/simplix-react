@@ -51,7 +51,7 @@ async function typeAndSave(dialog: HTMLElement, text: string) {
     fireEvent.change(input(dialog), { target: { value: text } });
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "file.description.save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^file\.description\.(save|apply)$/ }));
   });
 }
 
@@ -103,6 +103,9 @@ describe.each<Kind>(["file", "image"])("%s field description", (kind) => {
     const updateDescription = vi.fn<NonNullable<FileFieldApi["updateDescription"]>>();
     const { record, onChange } = setup(kind, updateDescription, { selectedLanguage: "ko", deleteOnSave: true });
     const dialog = await openDialog();
+    // The button applies the text and the dialog says when it is stored: 「저장」 read as stored already.
+    expect(screen.queryByRole("button", { name: "file.description.save" })).toBeNull();
+    expect(dialog.querySelector('[data-slot="dialog-description"]:not(.sr-only)')?.textContent).toBe("file.description.keptForSave");
 
     await typeAndSave(dialog, "안내 영상");
 
@@ -128,7 +131,9 @@ describe("the description on a file's row", () => {
     expect(line.className).toContain("truncate");
   });
 
-  it("shows a stored description of the edit language only", () => {
+  // The reader's language is English in this file and holds no description here: the row's order of
+  // languages is held by file-description-reader-language.test.tsx.
+  it("shows a stored description of the edit language when the reader's language holds none", () => {
     setup("file", vi.fn(), { selectedLanguage: "ja", descriptionI18n: { ko: "한국어", ja: "日本語" } });
 
     expect(screen.getByText("日本語").getAttribute("data-slot")).toBe("file-list-item-description");
@@ -170,9 +175,11 @@ describe("the description dialog while the form's language changes", () => {
       fireEvent.change(input(dialog), { target: { value: "案内書" } });
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "file.description.save" }));
+      fireEvent.click(screen.getByRole("button", { name: "file.description.apply" }));
     });
 
     expect(onChange).toHaveBeenLastCalledWith([{ ...record, descriptionI18n: { en: "Guide", ja: "案内書" } }]);
+    // The form is back on the language it edited in, so its next text is not typed into another one.
+    expect(language).toBe("en");
   });
 });

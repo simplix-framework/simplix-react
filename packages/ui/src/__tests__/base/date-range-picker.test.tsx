@@ -45,6 +45,17 @@ describe("DateRangePicker", () => {
     expect(screen.getAllByRole("combobox").length).toBe(2);
   });
 
+  it("states both days in the field of one month, and a single day once", () => {
+    const { container, rerender } = render(
+      <DateRangePicker value={range} onChange={vi.fn()} numberOfMonths={1} />,
+    );
+    const field = () => container.querySelector("button")?.textContent ?? "";
+    expect(field()).toContain("Jul 7, 2026");
+    expect(field()).toContain("Aug 27, 2026");
+    rerender(<DateRangePicker value={{ from: range.from, to: range.from }} onChange={vi.fn()} numberOfMonths={1} />);
+    expect(field().match(/Jul 7, 2026/g)).toHaveLength(1);
+  });
+
   it("shows the second calendar one month after the first", () => {
     const { container } = render(
       <DateRangePicker value={range} onChange={vi.fn()} />,

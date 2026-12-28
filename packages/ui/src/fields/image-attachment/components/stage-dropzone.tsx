@@ -6,19 +6,16 @@ import {
   stageDropzoneConstraintsStyle,
   stageDropzoneCountStyle,
   stageDropzoneCtaStyle,
-  stageDropzoneExtensionsStyle,
   stageDropzoneIconStyle,
   stageDropzoneOutlineStyle,
   stageDropzonePillIconStyle,
   stageDropzonePillStyle,
   stageDropzoneStyle,
   stageDropzoneTitleStyle,
-  stageDropzoneTooltipArrowStyle,
-  stageDropzoneTooltipStyle,
-  stageDropzoneTooltipTitleStyle,
 } from './stage-dropzone.style'
 import { PillDot } from '../../shared/pill-dot'
 import { useDropzoneDrag } from '../../shared/use-dropzone-drag'
+import { takenTypes } from '../../file-attachment/taken-types'
 
 export interface StageDropzoneProps {
   onDrop: (file: File) => void
@@ -50,10 +47,7 @@ export function StageDropzone({
     onFiles: handleFiles,
   })
 
-  const extensionsLabel =
-    allowedExtensions && allowedExtensions.length > 0
-      ? allowedExtensions.map((e) => `.${e}`).join(', ')
-      : null
+  const extensionsLabel = allowedExtensions?.length ? takenTypes({ allowedExtensions }) : null
 
   // A drop target and a mouse shortcut, not a control: the CTA inside it is the control, and a
   // control nested in a control leaves the keyboard and assistive technology to guess which of the
@@ -120,7 +114,7 @@ export function StageDropzone({
                   <path d="m2 17 10 5 10-5" />
                   <path d="m2 12 10 5 10-5" />
                 </svg>
-                {t('file.dropzone.maxFiles', { max: maxFiles })}
+                {t('file.dropzone.maxFiles', { max: maxFiles, count: maxFiles })}
                 {currentCount != null ? (
                   <span {...slotAttributes(stageDropzoneCountStyle, {})}>
                     {t('file.dropzone.count', { current: currentCount, max: maxFiles })}
@@ -156,12 +150,7 @@ export function StageDropzone({
             ) : null}
 
             {extensionsLabel ? (
-              <span
-                className="group relative inline-flex items-center cursor-help pointer-events-auto"
-                tabIndex={0}
-                {...slotAttributes(stageDropzoneExtensionsStyle, {})}
-                onClick={(e) => e.stopPropagation()}
-              >
+              <span className="inline-flex items-center" {...slotAttributes(stageDropzonePillStyle, {})}>
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -176,23 +165,7 @@ export function StageDropzone({
                   <path d="M14 2v6h6" />
                   <path d="m9 15 2 2 4-4" />
                 </svg>
-                {t('file.stage.extensions')}
-                {/* Tooltip */}
-                <span
-                  className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-max max-w-[260px] pointer-events-none z-50 invisible group-hover:visible group-focus-within:visible"
-                  role="tooltip"
-                  {...slotAttributes(stageDropzoneTooltipStyle, {})}
-                >
-                  <strong className="block" {...slotAttributes(stageDropzoneTooltipTitleStyle, {})}>
-                    {t('file.stage.extensionsTitle')}
-                  </strong>
-                  {extensionsLabel}
-                  <span
-                    className="absolute bottom-[-3px] left-1/2 w-[9px] h-[9px] rotate-45"
-                    aria-hidden="true"
-                    {...slotAttributes(stageDropzoneTooltipArrowStyle, {})}
-                  />
-                </span>
+                {extensionsLabel}
               </span>
             ) : null}
           </div>

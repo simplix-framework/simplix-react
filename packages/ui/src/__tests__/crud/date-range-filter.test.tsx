@@ -218,4 +218,10 @@ describe("DateRangeFilter", () => {
     const clearBtn = screen.getByLabelText("filter.clearDateRange");
     expect(clearBtn.getAttribute("tabindex")).toBe("0");
   });
+
+  it("opens on the first day of the range, not on the month before", () => {
+    render(<DateRangeFilter label="Created" from={new Date(2026, 0, 9)} to={new Date(2026, 0, 31)} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByText("Created"));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Friday, January 9, 2026");
+  });
 });

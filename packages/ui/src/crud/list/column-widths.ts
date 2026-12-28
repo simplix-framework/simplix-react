@@ -1,3 +1,4 @@
+import { browserStorage } from "@simplix-react/headless";
 import { partAttributes } from "../../design/slot-style";
 import { crudListPinnedCellStyle } from "./crud-list.style";
 /**
@@ -40,7 +41,7 @@ export const KEYBOARD_STEP = 16;
  */
 export function readColumnWidths(listKey: string): ColumnWidths {
   try {
-    const raw = localStorage.getItem(STORE_NAMESPACE + listKey);
+    const raw = browserStorage()?.getItem(STORE_NAMESPACE + listKey);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
@@ -52,7 +53,7 @@ export function readColumnWidths(listKey: string): ColumnWidths {
     }
     return widths;
   } catch {
-    /* storage unavailable or the entry is not JSON: the screen's own widths stand */
+    /* the entry is not JSON: the screen's own widths stand */
     return {};
   }
 }
@@ -64,15 +65,9 @@ export function readColumnWidths(listKey: string): ColumnWidths {
  * @param widths the widths to keep; an empty set removes the entry rather than storing `{}`
  */
 export function writeColumnWidths(listKey: string, widths: ColumnWidths): void {
-  try {
-    if (Object.keys(widths).length === 0) {
-      localStorage.removeItem(STORE_NAMESPACE + listKey);
-      return;
-    }
-    localStorage.setItem(STORE_NAMESPACE + listKey, JSON.stringify(widths));
-  } catch {
-    /* storage unavailable: the widths last this visit, which beats refusing the drag */
-  }
+  // Where the browser refuses the storage the widths last this visit, which beats refusing the drag.
+  if (Object.keys(widths).length === 0) browserStorage()?.removeItem(STORE_NAMESPACE + listKey);
+  else browserStorage()?.setItem(STORE_NAMESPACE + listKey, JSON.stringify(widths));
 }
 
 /**
@@ -168,6 +163,24 @@ export interface ColumnSizing {
    * actions, which a reader needs on every row whatever column they have scrolled to).
    */
   readonly pinned?: "end";
+  /** The list has no room for the column and draws it because the reader switched it on. */
+  readonly asked?: boolean;
+  /** For a column the reader can sort by: which way its rows stand now. Absent on any other column. */
+  readonly sorted?: ColumnOrder;
+}
+
+/** Which way the rows stand by a column, in the words of `aria-sort`. */
+export type ColumnOrder = "ascending" | "descending" | "none";
+
+/**
+ * Which way the rows of a list stand by one column.
+ *
+ * @param field the column's field, absent for a column that shows none
+ * @param sort the order the list is read in
+ */
+export function columnOrder(field: string | undefined, sort: { readonly field: string; readonly direction: "asc" | "desc" } | null | undefined): ColumnOrder {
+  if (field === undefined || !sort || sort.field !== field) return "none";
+  return sort.direction === "desc" ? "descending" : "ascending";
 }
 
 /**

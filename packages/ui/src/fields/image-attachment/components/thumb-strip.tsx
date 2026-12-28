@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Star, ImageOff } from 'lucide-react'
 import { useTranslation } from '@simplix-react/i18n/react'
 import {
-  DndContext,
-  closestCenter,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -14,12 +13,14 @@ import {
   SortableContext,
   useSortable,
   horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useResolvedImageSrc } from '../../file-attachment/use-resolved-image-src'
 import { THUMB_STRIP_SIZE } from '../lib/thumbnail-sizes'
 import { cn } from '../../../utils/cn'
 import { slotAttributes } from '../../../design/slot-style'
+import { ReorderContext } from '../../../crud/reorder/reorder-context'
 import {
   thumbStripClipStyle,
   thumbStripErrorOverlayStyle,
@@ -61,6 +62,8 @@ export type ThumbState = 'complete' | 'uploading' | 'error'
 
 export interface ThumbItem {
   localId: string
+  /** The file's name: what the thumbnail is called, since its picture carries no text. */
+  name?: string
   /** Local object URL for a not-yet-uploaded file (takes precedence). */
   preview?: string
   /** Server attachment id - resolved via fetchBlobUrl (authenticated thumbnail). */
@@ -132,10 +135,11 @@ function ThumbButton({ item, isActive, label, onActivate, sortable, fetchBlobUrl
         draggable && 'cursor-grab active:cursor-grabbing',
         isDragging && 'z-10',
       )}
-      aria-label={isError ? label : undefined}
+      aria-label={isError && label ? [item.name, label].filter(Boolean).join(': ') : item.name}
       onClick={() => onActivate(item.localId)}
       {...attributes}
       {...listeners}
+      aria-roledescription={undefined}
       {...slotAttributes(thumbStripItemStyle, {
         tone: isActive ? (isError ? 'active-error' : 'active') : isError ? 'error' : 'idle',
         dragging: isDragging,
@@ -244,6 +248,11 @@ export function ThumbStrip({ items, activeId, onActivate, onReorder, fetchBlobUr
   const sensors = useSensors(
     // distance constraint keeps plain clicks (onActivate) working alongside drag-to-reorder
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // Space alone picks a thumbnail up: Enter shows it, as a press does.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter', 'Tab'] },
+    }),
   )
 
   function handleDragEnd(event: DragEndEvent) {
@@ -273,9 +282,11 @@ export function ThumbStrip({ items, activeId, onActivate, onReorder, fetchBlobUr
   if (!sortable) return strip
 
   return (
-    <DndContext
+    <ReorderContext
+      ids={items.map((i) => i.localId)}
+      nameOf={(id) => items.find((i) => i.localId === id)?.name}
+      instructions={t('file.thumb.reorderInstructions')}
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
       // Lock to horizontal + clamp within the strip so the dragged thumb can't drift
       // vertically or escape the container (smoother than manual transform zeroing).
@@ -287,6 +298,6 @@ export function ThumbStrip({ items, activeId, onActivate, onReorder, fetchBlobUr
       <SortableContext items={items.map((i) => i.localId)} strategy={horizontalListSortingStrategy}>
         {strip}
       </SortableContext>
-    </DndContext>
+    </ReorderContext>
   )
 }

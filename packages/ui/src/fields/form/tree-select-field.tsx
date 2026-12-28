@@ -1,6 +1,7 @@
 import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import type { OptionsUnread } from "../../crud/entity/options-read";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import type { TreeConfig } from "../../crud/tree/tree-types";
 import { filterTreeWithAncestors, getDescendantIds } from "../../crud/tree/tree-utils";
@@ -11,19 +12,22 @@ import { cn } from "../../utils/cn";
 import { fieldClearButtonStyle } from "../shared/field-parts.style";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
+import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
 import {
   treeSelectCheckEndStyle,
   treeSelectCheckStyle,
   treeSelectChooseStyle,
   treeSelectIconStyle,
-  treeSelectNameStyle,
   treeSelectRowStyle,
   treeSelectToggleStyle,
   treeSelectValueStyle,
 } from "./tree-select-field.style";
-import { isBranchNode, type TreeNodeRules } from "./tree-node-rules";
+import { TreeNodeName } from "./tree-node-name";
+import { isBranchNode, soleRootId, treeNodeCount, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
+import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
 // ── Icons ──
 
@@ -83,9 +87,14 @@ interface TreeSelectItemProps<T> {
   rules: TreeNodeRules<T>;
   /** The tooltip of a folder with nothing to open or pick. */
   emptyTip: string;
+  /** The name of the button that opens a branch, and of the one that closes it. */
+  expandLabel: string;
+  collapseLabel: string;
   disabledIds: Set<string>;
   selectedId: string | null;
   expandedIds: Set<string>;
+  /** Whether the node's own name holds the search text; false while nothing is searched. */
+  named: (item: T) => boolean;
   onSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
@@ -105,9 +114,12 @@ function TreeSelectItem<T>({
   getDisplayName,
   rules,
   emptyTip,
+  expandLabel,
+  collapseLabel,
   disabledIds,
   selectedId,
   expandedIds,
+  named,
   onSelect,
   onToggleExpand,
 }: TreeSelectItemProps<T>) {
@@ -122,7 +134,7 @@ function TreeSelectItem<T>({
   // A node that only opens but has nothing under it (a department with no staff) reads as shut,
   // so it never looks like a control that does nothing.
   const shut = !selectable && !hasChildren && !isDisabled;
-  // Why the row is shut is its tooltip, never row text: the shut look already says it cannot be picked.
+  // Why this one cannot be picked is said beside its name; that a folder holds nothing is its tooltip.
   const tip = reason || (shut && isBranchNode(item, childrenField, rules) ? emptyTip : undefined);
   const isSelected = selectedId === id;
 
@@ -134,18 +146,22 @@ function TreeSelectItem<T>({
           to, and the guesses disagree. */}
       <span
         className="flex w-full items-center"
-        title={tip}
+        title={reason ? undefined : tip}
         {...slotAttributes(treeSelectRowStyle, {
           selected: isSelected,
           hoverable: !isSelected && !isDisabled && !shut,
           disabled: isDisabled || shut,
+          dim: reason ? "muted" : isDisabled || shut ? "faint" : "none",
         })}
+        {...treeRowAttributes(depth, hasChildren ? (isExpanded ? "open" : "closed") : undefined, !selectable || isDisabled ? undefined : named(item) ? "match" : "yes")}
       >
         <span className="shrink-0" style={{ width: depth * 16 }} />
         <button
           type="button"
-          tabIndex={hasChildren ? 0 : -1}
-          aria-label={hasChildren ? (isExpanded ? "Collapse" : "Expand") : undefined}
+          // The left and right arrows of the row open and close it, so Tab passes over it.
+          tabIndex={-1}
+          data-tree-toggle=""
+          aria-label={hasChildren ? (isExpanded ? collapseLabel : expandLabel) : undefined}
           className={cn(
             "inline-flex h-4 w-4 shrink-0 items-center justify-center",
             !hasChildren && "invisible",
@@ -163,6 +179,7 @@ function TreeSelectItem<T>({
           aria-disabled={shut || undefined}
           aria-description={tip}
           aria-expanded={!selectable && hasChildren ? isExpanded : undefined}
+          aria-current={isSelected || undefined}
           onClick={() => {
             if (isDisabled) return;
             if (selectable) onSelect(id);
@@ -172,7 +189,7 @@ function TreeSelectItem<T>({
           {...slotAttributes(treeSelectChooseStyle, {})}
         >
           <NodeIcon item={item} rules={rules} />
-          <span className="truncate" {...slotAttributes(treeSelectNameStyle, {})}>{getDisplayName(item)}</span>
+          <TreeNodeName name={getDisplayName(item)} reason={reason} />
           {isSelected && (
             <span className="shrink-0" {...slotAttributes(treeSelectCheckEndStyle, {})}><CheckIcon /></span>
           )}
@@ -188,9 +205,12 @@ function TreeSelectItem<T>({
           getDisplayName={getDisplayName}
           rules={rules}
           emptyTip={emptyTip}
+          expandLabel={expandLabel}
+          collapseLabel={collapseLabel}
           disabledIds={disabledIds}
           selectedId={selectedId}
           expandedIds={expandedIds}
+          named={named}
           onSelect={onSelect}
           onToggleExpand={onToggleExpand}
         />
@@ -204,11 +224,29 @@ function TreeSelectItem<T>({
 export interface TreeSelectFieldProps<T> extends CommonFieldProps, TreeNodeRules<T> {
   value: string | null;
   onChange: (value: string | null) => void;
+  /**
+   * The nodes to pick from. A tree with one root opens with that root expanded, since nothing
+   * under it can be picked until it is opened; a tree of several roots stands closed.
+   */
   treeData: T[];
   isLoading?: boolean;
+  /**
+   * Why the nodes could not be read (`optionsUnread`), as on `ComboboxField`. `denied` closes the
+   * field and says under it that this account may not read the list; `failed` says so in the open
+   * list, with a retry where `onRetry` is given. Neither is drawn as "no results", and a value whose
+   * node is not there is not told as its id meanwhile.
+   */
+  unread?: OptionsUnread;
+  onRetry?: () => void;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
   disabledItemId?: string;
+  /**
+   * What the closed field reads while nothing is picked. It defaults to the package's
+   * `field.selectOption` ("Select..."), the prompt a closed combobox shows, since a closed field
+   * is pressed to pick and not to search: pass the sentence that says what is picked here. The
+   * search box of the open tree reads `tree.searchPlaceholder`.
+   */
   placeholder?: string;
 }
 
@@ -217,6 +255,8 @@ export function TreeSelectField<T>({
   onChange,
   treeData,
   isLoading,
+  unread,
+  onRetry,
   config,
   getDisplayName: getDisplayNameProp,
   disabledItemId,
@@ -230,12 +270,15 @@ export function TreeSelectField<T>({
   error,
   description,
   required,
-  disabled,
+  disabled: disabledProp,
+  warning,
   className,
   ...variantProps
 }: TreeSelectFieldProps<T>) {
   const { Input, Popover, PopoverContent } = useFlatUIComponents();
   const { t } = useTranslation("simplix/ui");
+  // A list this account may not read opens nothing: there is no search to offer.
+  const disabled = disabledProp || unread === "denied";
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -281,37 +324,51 @@ export function TreeSelectField<T>({
     }
     return find(treeData);
   }, [value, treeData, idField, childrenField]);
-  const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (value ?? "");
+  // A stored value whose node is not here is told as its id only once the tree was read: before that nobody can name it.
+  const unnamed = isLoading ? t("common.loading") : unread === "failed" ? t("field.optionsFailed") : unread === "denied" ? "" : undefined;
+  const selectedLabel = selectedItem ? getDisplayName(selectedItem) : (unnamed ?? value ?? "");
   const selectedIcon = selectedItem ? getIcon?.(selectedItem) : undefined;
+
+  const named = useCallback(
+    (item: T) => search.trim() !== "" && String(getDisplayName(item) ?? "").toLowerCase().includes(search.trim().toLowerCase()),
+    [search, getDisplayName],
+  );
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return treeData;
-    const lower = search.toLowerCase();
     return filterTreeWithAncestors(
       treeData,
-      (item) => String(getDisplayName(item) ?? "").toLowerCase().includes(lower),
+      named,
       { idField: idField as keyof T & string, childrenField: childrenField as keyof T & string },
       // A search that names a folder shows what is in it: the people of an organization.
       { withDescendants: true },
     );
-  }, [treeData, search, getDisplayName, idField, childrenField]);
+  }, [treeData, search, named, idField, childrenField]);
+  const foundCount = useMemo(() => treeNodeCount(filteredData, childrenField), [filteredData, childrenField]);
+
+  // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
+  // several roots the tree stands closed and the reader chooses which to open.
+  const openRootId = useMemo(() => soleRootId(treeData, idField, childrenField) ?? "", [treeData, idField, childrenField]);
+  const searching = search.trim() !== "";
+  // Told apart by its ids and not by the array: a form hands over a new array at every render, and
+  // the branches the reader had opened were closed by each of them.
+  const foundKey = useMemo(() => {
+    if (!searching) return "";
+    const ids: string[] = [];
+    const collectIds = (items: T[]) => {
+      for (const item of items) {
+        ids.push(String((item as Record<string, unknown>)[idField]));
+        collectIds(((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? []);
+      }
+    };
+    collectIds(filteredData);
+    return ids.join("\u0000");
+  }, [searching, filteredData, idField, childrenField]);
 
   useEffect(() => {
-    if (!search.trim()) {
-      setExpandedIds(new Set());
-      return;
-    }
-    const allIds = new Set<string>();
-    function collectIds(items: T[]) {
-      for (const item of items) {
-        allIds.add(String((item as Record<string, unknown>)[idField]));
-        const children = ((item as Record<string, unknown>)[childrenField] as T[]) ?? [];
-        if (children.length > 0) collectIds(children);
-      }
-    }
-    collectIds(filteredData);
-    setExpandedIds(allIds);
-  }, [filteredData, search, idField, childrenField]);
+    if (searching) setExpandedIds(new Set(foundKey.split("\u0000")));
+    else setExpandedIds(new Set(openRootId ? [openRootId] : []));
+  }, [searching, foundKey, openRootId]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpandedIds((prev) => {
@@ -341,17 +398,19 @@ export function TreeSelectField<T>({
       label={label}
       labelKey={labelKey}
       error={error}
+      warning={unread === "denied" ? t("field.optionsDenied") : warning}
       description={description}
       required={required}
       disabled={disabled}
       className={className}
       {...variantProps}
     >
-      {({ id, labelId }) => (
+      {({ id, labelId, describedBy }) => (
         <Popover open={open} onOpenChange={(v) => { if (disabled) return; setOpen(v); }}>
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
+            describedBy={describedBy}
             open={open}
             disabled={disabled}
             error={error}
@@ -372,23 +431,25 @@ export function TreeSelectField<T>({
             {selectedIcon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{selectedIcon}</span> : null}
             <span
               className="flex-1 truncate"
-              {...slotAttributes(treeSelectValueStyle, { empty: !value })}
+              {...slotAttributes(treeSelectValueStyle, { empty: !value || (!selectedItem && unnamed !== undefined) })}
             >
-              {value ? selectedLabel : (placeholder ?? t("tree.searchPlaceholder"))}
+              {value ? selectedLabel : (placeholder ?? t("field.selectOption"))}
             </span>
           </SelectFieldTrigger>
           <PopoverContent
             flush
             className="w-[var(--radix-popover-trigger-width)]"
             align="start"
+            aria-label={label || t("field.optionList")}
             onOpenAutoFocus={focusSearchUnlessTouch}
           >
-            <Stack gap="none" {...partAttributes(comboboxPanelStyle, {})}>
+            <Stack gap="none" onKeyDown={treeKeyDown} {...partAttributes(comboboxPanelStyle, {})}>
               <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("tree.searchPlaceholder")}
+                aria-label={label ? t("field.searchIn", { label }) : t("tree.searchPlaceholder")}
                 {...partAttributes(comboboxSearchStyle, {})}
               />
               <div className="max-h-60 overflow-y-auto">
@@ -397,9 +458,11 @@ export function TreeSelectField<T>({
                     {t("common.loading")}
                   </p>
                 ) : filteredData.length === 0 ? (
-                  <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
-                    {t("list.noResults")}
-                  </p>
+                  unread === undefined ? (
+                    <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
+                      {t("list.noResults")}
+                    </p>
+                  ) : null
                 ) : (
                   filteredData.map((item) => (
                     <TreeSelectItem
@@ -411,15 +474,20 @@ export function TreeSelectField<T>({
                       getDisplayName={getDisplayName}
                       rules={rules}
                       emptyTip={t("tree.nothingToPick")}
+                      expandLabel={t("tree.expand")}
+                      collapseLabel={t("tree.collapse")}
                       disabledIds={disabledIds}
                       selectedId={value}
                       expandedIds={expandedIds}
+                      named={named}
                       onSelect={handleSelect}
                       onToggleExpand={toggleExpand}
                     />
                   ))
                 )}
               </div>
+              <SearchedListStatus query={search} count={foundCount} none={t("list.noResults")} unanswered={isLoading || unread !== undefined} />
+              {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
             </Stack>
           </PopoverContent>
         </Popover>

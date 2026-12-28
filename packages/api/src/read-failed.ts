@@ -1,4 +1,4 @@
-import { getHttpStatus } from "./error-utils.js";
+import { getErrorCode, getHttpStatus } from "./error-utils.js";
 
 /**
  * Whether a read failed because the record is not there.
@@ -10,11 +10,20 @@ import { getHttpStatus } from "./error-utils.js";
  * separate them — the server can, and does: a record that is not there answers 404 with its own
  * sentence, and everything else is the read failing.
  *
+ * <p>A SimpliX controller says the same thing without the status: a read that found nothing answers
+ * 200 with an envelope of type `FAILURE`, its sentence and no code, where a refusal or a breakdown is
+ * an `ERROR` that names its code. That envelope is read as a record that is not there too.
+ *
  * @param error whatever the query handed back
  * @returns whether the server said the record is not there
  */
 export function recordIsAbsent(error: unknown): boolean {
-  return getHttpStatus(error) === 404;
+  return getHttpStatus(error) === 404 || (envelopeType(error) === "FAILURE" && getErrorCode(error) === null);
+}
+
+/** The type of the envelope an error was made from, for a client that keeps it on the error. */
+function envelopeType(error: unknown): unknown {
+  return typeof error === "object" && error !== null ? (error as { type?: unknown }).type : undefined;
 }
 
 /**

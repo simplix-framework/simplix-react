@@ -173,6 +173,8 @@ SimpliX Boot 인증 구성을 만듭니다. Bearer 방식 `AuthInstance`, 토큰
 | `rawFetchOptions` | `{ baseUrl?: string }` | - | 지정하면 Boot가 아닌 명세용 `rawAuthFetch`를 만듭니다(401 재시도 포함, Boot 오류 처리 제외) |
 | `autoSchedule` | `boolean` | `true` | 백그라운드 자동 토큰 갱신 |
 | `crossTabSync` | `boolean` | `true` | 탭 간 로그아웃·토큰 동기화와 탭 전체가 공유하는 갱신 한 번 |
+| `accountIdOf` | `(userInfo: unknown) => string \| null \| undefined` | - | `userInfoEndpoint`의 응답에서 계정 ID를 읽습니다. 지정하면 한 페이지가 한 계정만 대표합니다(아래 참고) |
+| `onAccountChanged` | `() => boolean \| void` | 새로고침 | 이 브라우저에서 다른 계정이 로그인했을 때 호출합니다. 여기서 페이지를 떠나거나, 새 계정으로 계속하려면 `false`를 반환하세요 |
 | `activityAware` | `boolean` | 브라우저에서 `true` | 사용자가 페이지에서 활동하는 동안에만 백그라운드 갱신 실행 |
 | `onExternalLogout` | `() => void` | - | 다른 탭에서 로그아웃해 이 탭의 토큰을 지운 뒤 호출 |
 | `tokenClient` | `ExternalTokenClient` | - | 외부 발급자가 발급한 토큰을 갱신·폐기합니다. 지정하면 `loginFn`이 오류를 발생시킵니다 |
@@ -183,6 +185,7 @@ SimpliX Boot 인증 구성을 만듭니다. Bearer 방식 `AuthInstance`, 토큰
 - `onRefreshFailure`는 사용자 콜백보다 먼저 만료된 토큰을 지우도록 감싸므로, 페이지를 다시 불러와도 갱신이 끝없이 반복되지 않습니다.
 - `rawFetchOptions`를 생략하면 `rawAuthFetch`는 `baseFetch`와 같습니다.
 - `crossTabSync`를 켜면 다른 탭의 로그아웃이 이 인스턴스의 토큰을 지운 뒤 `onExternalLogout`을 호출합니다.
+- `accountIdOf`를 지정하면 계정 ID를 토큰과 함께 저장합니다. 로그인할 때 방금 발급된 토큰으로 `userInfoEndpoint`를 조회해 ID를 얻습니다. 탭이 `storage` 이벤트를 받거나 다시 보이게 되거나 요청을 보내기 전에 다른 계정의 토큰을 발견하면, 요청을 더 보내지 않고(요청은 코드 `ACCOUNT_CHANGED`의 `AuthError`로 거부됩니다) `onAccountChanged`를 호출합니다. `accountIdOf`가 없으면 바뀐 토큰을 모두 갱신으로 봅니다.
 - `tokenClient`를 지정하면 `refreshFn`은 Boot 엔드포인트 대신 `tokenClient.refresh(refreshToken)`을, `revokeFn`은 `tokenClient.revoke(refreshToken)`을 호출합니다.
 
 **반환값(`BootAuthResult`):**
@@ -196,6 +199,7 @@ SimpliX Boot 인증 구성을 만듭니다. Bearer 방식 `AuthInstance`, 토큰
 | `rawAuthFetch` | `FetchFn` | Boot 오류 처리 없이 인증을 거치는 fetch 함수(401 재시도와 만료 전 갱신 포함) |
 | `bootMutator` | `FetchFn` | 인증을 거치고 Boot 응답 봉투를 푸는 fetch 함수(Boot 도메인 패키지용) |
 | `getToken` | `() => string \| null` | 저장소에서 현재 액세스 토큰을 읽습니다 |
+| `settleAccount` | `(accountId: string) => void` | 계정 ID 없이 저장된 이전 세션의 계정을, 계정을 알려 준 첫 응답으로 정합니다 |
 | `uploadWithProgress` | `<T>(url: string, formData: FormData, opts?: { onProgress?: (percent: number) => void; signal?: AbortSignal }) => Promise<T>` | 진행률, 인증 헤더, 401 갱신 후 재시도, 응답 봉투 풀기를 갖춘 XHR 멀티파트 업로드 |
 | `fetchAttachmentBlob` | `(url: string) => Promise<Blob>` | 401 갱신 후 재시도를 갖춘 인증 Blob 내려받기 |
 
@@ -324,7 +328,7 @@ interface BootAuthClient {
 }
 ```
 
-`loginFn`은 Basic 인증 자격 증명을 현재 요청 로케일(`Accept-Language`)과 함께 `${basePath}/auth/token/issue`로 POST 요청하고, 파싱한 `TokenPair`를 반환합니다. 토큰을 저장하지는 않으므로 `auth.set(...)`을 호출해 저장하세요. `revokeFn`은 리프레시 토큰을 `X-Refresh-Token`에 담아 `${basePath}/auth/token/revoke`로 POST 요청합니다. `userInfoFn`은 `${basePath}${userInfoEndpoint}`(기본값 `/api/v1/user/me`)를 조회해 봉투를 푼 본문을 반환합니다.
+`loginFn`은 Basic 인증 자격 증명을 현재 요청 로케일(`Accept-Language`)과 함께 `${basePath}/auth/token/issue`로 POST 요청하고, 파싱한 `TokenPair`를 반환합니다. `accountIdOf`를 지정했으면 `accountId`도 담습니다. 토큰을 저장하지는 않으므로 `auth.set(...)`을 호출해 저장하세요. `revokeFn`은 리프레시 토큰을 `X-Refresh-Token`에 담아 `${basePath}/auth/token/revoke`로 POST 요청합니다. `userInfoFn`은 `${basePath}${userInfoEndpoint}`(기본값 `/api/v1/user/me`)를 조회해 봉투를 푼 본문을 반환합니다.
 
 ### `ExternalTokenClient`
 

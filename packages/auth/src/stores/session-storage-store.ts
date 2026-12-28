@@ -1,10 +1,16 @@
+import { pageStorage } from "@simplix-react/headless/storage";
 import type { TokenStore } from "../types.js";
+import { createWebStorageStore } from "./create-web-storage-store.js";
 
 /**
  * Creates a {@link TokenStore} backed by `sessionStorage`.
  *
  * All keys are automatically prefixed to avoid collisions.
  * Tokens persist only for the current browser tab/session.
+ *
+ * Where the browser refuses the storage (site data blocked, a full storage) the tokens are held in
+ * memory: the reader stays signed in until the page is reloaded, and `storageRefused("session")`
+ * says so.
  *
  * @param prefix - Key prefix. Defaults to `"auth:"`.
  *
@@ -16,21 +22,5 @@ import type { TokenStore } from "../types.js";
  * ```
  */
 export function sessionStorageStore(prefix = "auth:"): TokenStore {
-  return {
-    get: (key) => sessionStorage.getItem(`${prefix}${key}`),
-    set: (key, value) => sessionStorage.setItem(`${prefix}${key}`, value),
-    remove: (key) => sessionStorage.removeItem(`${prefix}${key}`),
-    clear: () => {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const key = sessionStorage.key(i);
-        if (key?.startsWith(prefix)) {
-          keysToRemove.push(key);
-        }
-      }
-      for (const key of keysToRemove) {
-        sessionStorage.removeItem(key);
-      }
-    },
-  };
+  return createWebStorageStore(pageStorage("session"), prefix);
 }

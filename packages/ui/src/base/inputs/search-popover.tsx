@@ -149,16 +149,16 @@ export function SearchPopover<T>({
           size="sm"
           variant="outline"
           disabled={disabled}
-          title={disabled ? disabledReason : undefined}
+          disabledReason={disabledReason}
         >
           <PlusIcon />
           {triggerText}
         </Button>
       </PopoverTrigger>
-      <PopoverContent flush className="w-60" align={align}>
-        <Command>
+      <PopoverContent flush className="w-60" align={align} aria-label={triggerText}>
+        <Command label={searchPlaceholder}>
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
+          <CommandList label={triggerText}>
             <CommandEmpty>{noResultsMessage}</CommandEmpty>
             {items ? (
               <CommandGroup>

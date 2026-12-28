@@ -125,6 +125,16 @@ describe("useCrudNavigation and the list filters", () => {
     expect(onNavigate.mock.calls.at(-1)).toHaveLength(1);
   });
 
+  // Back from a record that was just created opened the form again, empty, as if nothing had been saved.
+  it("leaves a new form in place of its history entry, for the record it made and for the list", () => {
+    const onNavigate = vi.fn();
+    const { result } = renderHook(() => useCrudNavigation({ mode: "new", tab: "t", filters }, onNavigate));
+    act(() => result.current.showDetail("7"));
+    expect(onNavigate).toHaveBeenLastCalledWith({ id: "7", tab: "t", filters }, { replace: true });
+    act(() => result.current.showList());
+    expect(onNavigate).toHaveBeenLastCalledWith({ tab: "t", filters }, { replace: true });
+  });
+
   it("keeps its callbacks while the filters stay the same content", () => {
     const onNavigate = vi.fn();
     const { result, rerender } = renderHook(({ search }) => useCrudNavigation(search, onNavigate), {
@@ -206,5 +216,64 @@ describe("useCrudPageState", () => {
       useCrudPageState("panel", nav),
     );
     expect(result.current.fade).toBeDefined();
+  });
+});
+
+describe("useCrudNavigation on a page without a form", () => {
+  const noForms = { forms: { new: false, edit: false } };
+
+  it("reads mode=new as the list, from the first render, and replaces the address", () => {
+    const onNavigate = vi.fn();
+    const { result } = renderHook(() => useCrudNavigation({ mode: "new", tab: "t", filters: { "status.in": ["LOST"] } }, onNavigate, noForms));
+    expect(result.current.view).toBe("list");
+    expect(result.current.selectedId).toBeUndefined();
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith({ id: undefined, mode: undefined, tab: "t", filters: { "status.in": ["LOST"] } }, { replace: true });
+  });
+
+  it("reads mode=edit as the record's detail and replaces the address, keeping the record", () => {
+    const onNavigate = vi.fn();
+    const { result } = renderHook(() => useCrudNavigation({ id: "7", mode: "edit", tab: "t" }, onNavigate, noForms));
+    expect(result.current.view).toBe("detail");
+    expect(result.current.selectedId).toBe("7");
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith({ id: "7", mode: undefined, tab: "t" }, { replace: true });
+  });
+
+  it("keeps every other key of a wider address", () => {
+    const onNavigate = vi.fn();
+    renderHook(() => useCrudNavigation({ mode: "new", q: "card" } as { mode: "new"; q: string }, onNavigate, noForms));
+    expect(onNavigate).toHaveBeenCalledWith({ id: undefined, mode: undefined, q: "card" }, { replace: true });
+  });
+
+  it("corrects once for an address, however often the page renders before the router answers", () => {
+    const onNavigate = vi.fn();
+    const { rerender } = renderHook(() => useCrudNavigation({ mode: "new" }, onNavigate, noForms));
+    rerender();
+    rerender();
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("judges each form apart: a page with a new form and no edit form opens new as addressed", () => {
+    const onNavigate = vi.fn();
+    const onlyNew = { forms: { edit: false } };
+    expect(renderHook(() => useCrudNavigation({ mode: "new" }, onNavigate, onlyNew)).result.current.view).toBe("new");
+    expect(renderHook(() => useCrudNavigation({ id: "7", mode: "edit" }, onNavigate, onlyNew)).result.current.view).toBe("detail");
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a page that draws both forms, and one that says nothing, as they were", () => {
+    const onNavigate = vi.fn();
+    expect(renderHook(() => useCrudNavigation({ mode: "new" }, onNavigate, { forms: { new: true, edit: true } })).result.current.view).toBe("new");
+    expect(renderHook(() => useCrudNavigation({ id: "7", mode: "edit" }, onNavigate, {})).result.current.view).toBe("edit");
+    expect(renderHook(() => useCrudNavigation({ id: "7", mode: "edit" }, onNavigate)).result.current.view).toBe("edit");
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("leaves the list and an open record alone", () => {
+    const onNavigate = vi.fn();
+    expect(renderHook(() => useCrudNavigation({}, onNavigate, noForms)).result.current.view).toBe("list");
+    expect(renderHook(() => useCrudNavigation({ id: "7" }, onNavigate, noForms)).result.current.view).toBe("detail");
+    expect(onNavigate).not.toHaveBeenCalled();
   });
 });

@@ -21,15 +21,26 @@ export interface TreeNodeRules<T> {
    */
   isSelectable?: (item: T) => boolean;
   /**
-   * Why a node that could be picked cannot be picked now. The node is drawn shut and the reason
-   * is its tooltip, never row text; an empty string shuts it with no tooltip, and `undefined`
-   * leaves it open.
+   * Why a node that could be picked cannot be picked now. The node is drawn shut with the reason
+   * in small text beside its name, since a tooltip is not there for a touch screen; an empty
+   * string shuts it with no word, and `undefined` leaves it open.
    */
   getDisabledReason?: (item: T) => string | undefined;
 }
 
 function childrenOf<T>(item: T, childrenField: string): T[] {
   return ((item as Record<string, unknown>)[childrenField] as T[] | undefined) ?? [];
+}
+
+/**
+ * The id of the tree's only root, when it has nodes under it. A tree with one root shows nothing
+ * to pick until that root is opened, so a tree select field opens it from the start; over several
+ * roots the reader chooses which to open, and `undefined` is returned.
+ */
+export function soleRootId<T>(items: T[], idField: string, childrenField: string): string | undefined {
+  const [root] = items;
+  if (items.length !== 1 || root === undefined || childrenOf(root, childrenField).length === 0) return undefined;
+  return String((root as Record<string, unknown>)[idField]);
 }
 
 /** Whether `item` is a folder under `rules`. */
@@ -47,4 +58,9 @@ export function pickableItemIds<T>(item: T, idField: string, childrenField: stri
     return pickable ? [String((item as Record<string, unknown>)[idField])] : [];
   }
   return childrenOf(item, childrenField).flatMap((child) => pickableItemIds(child, idField, childrenField, rules));
+}
+
+/** How many nodes a tree holds, the branches included: the rows a search leaves, which it draws open. */
+export function treeNodeCount<T>(items: readonly T[], childrenField: string): number {
+  return items.reduce((count, item) => count + 1 + treeNodeCount(childrenOf(item, childrenField), childrenField), 0);
 }

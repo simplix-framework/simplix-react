@@ -57,7 +57,8 @@ interface {{EntityPascal}}FormProps {
   defaultParentId?: string | null;
 {{/if}}
   onClose?: () => void;
-  onSuccess?: () => void;
+  /** Called with what the save answered: the created record, for a page that opens it. */
+  onSuccess?: (saved?: unknown) => void;
   onCancel?: () => void;
   onBack?: () => void;
 }
@@ -72,14 +73,16 @@ export function {{EntityPascal}}Form({ {{#if hasUpdate}}{{entity}}Id, {{/if}}{{#
 {{#if hasUpdate}}
 {{#if hookGetForEdit}}
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, isLoading } = isEdit ? ({{hookGetForEdit}}({{entity}}Id as any, { query: { gcTime: 0 } }) as any) : { data: null, isLoading: false };
+  const { data, isLoading, isError, refetch } = isEdit ? ({{hookGetForEdit}}({{entity}}Id as any, { query: { gcTime: 0 } }) as any) : { data: null, isLoading: false, isError: false, refetch: () => {} };
 {{else if hookGet}}
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, isLoading } = isEdit ? ({{hookGet}}({{entity}}Id as any, { query: { gcTime: 0 } }) as any) : { data: null, isLoading: false };
+  const { data, isLoading, isError, refetch } = isEdit ? ({{hookGet}}({{entity}}Id as any, { query: { gcTime: 0 } }) as any) : { data: null, isLoading: false, isError: false, refetch: () => {} };
 {{else}}
   // TODO: Wire up useGet hook from your domain package
   const data = null;
   const isLoading = false;
+  const isError = false;
+  const refetch = () => {};
 {{/if}}
 {{/if}}
 
@@ -133,7 +136,8 @@ export function {{EntityPascal}}Form({ {{#if hasUpdate}}{{entity}}Id, {{/if}}{{#
   const { t } = useTranslation("{{moduleNamespace}}/widgets");
 
 {{#if hasUpdate}}
-  if (isEdit && (isLoading || !data)) return <QueryFallback isLoading={isLoading} notFoundMessage="{{EntityPascal}} not found." />;
+  // A read that failed says so and offers to read again; it is not told as a record that does not exist.
+  if (isEdit && (isLoading || !data)) return <QueryFallback isLoading={isLoading} isError={isError} onRetry={() => void refetch()} notFoundMessage="{{EntityPascal}} not found." />;
 
   return <{{EntityPascal}}FormInner {{#if hasTree}}{{entity}}Id={ {{entity}}Id} defaultParentId={defaultParentId} {{/if}}defaultValues={isEdit ? data ?? undefined : undefined} onSubmit={handleSubmit} fieldErrors={fieldErrors} isPending={isPending} isEdit={isEdit} onClose={onClose} onCancel={onCancel} onBack={onBack} />;
 {{else}}

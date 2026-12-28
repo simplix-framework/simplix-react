@@ -19,6 +19,9 @@
     "notFound": "찾을 수 없습니다.",
     "notFoundTitle": "데이터 없음",
     "notFoundDescription": "요청하신 데이터를 찾을 수 없습니다. 삭제되었거나 존재하지 않는 항목입니다.",
+    "loadFailedTitle": "불러오지 못했습니다",
+    "loadFailedDescription": "잠시 후 다시 시도해 주세요.",
+    "retry": "다시 시도",
     "deleting": "삭제 중...",
     "save": "저장",
     "saving": "저장 중...",
@@ -32,10 +35,13 @@
     "select": "선택",
     "duplicate": "복제",
     "moreActions": "더보기",
+    "rowAction": "{{name}} {{action}}",
     "increase": "증가",
     "decrease": "감소",
     "maximize": "최대화",
     "restore": "이전 크기로 복원",
+    "expand": "펼치기",
+    "collapse": "접기",
     "detail": "상세",
     "detailWidth": "상세 너비",
     "showPassword": "비밀번호 보기",
@@ -67,7 +73,7 @@
     "selectAll": "전체 선택",
     "selected": "{{count, number}}개 선택됨",
     "deleteTitle": "{{entity}} 삭제",
-    "deleteDescription": "이 {{entity}}을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "deleteDescription": "이 {{entity}} 1건을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
     "selectAllRows": "모든 행 선택",
     "selectRow": "{{index}}번째 행 선택",
     "pageSize": "페이지 크기",
@@ -75,6 +81,7 @@
     "nextPage": "다음 페이지",
     "pageNumber": "{{page, number}} 페이지",
     "toggleColumns": "열 표시 전환",
+    "resetColumns": "기본 열로 되돌리기",
     "sortByDisplayOrder": "표시 순서로 정렬",
     "resizeColumn": "열 너비 조절"
   },
@@ -107,7 +114,7 @@
     "window": "기간",
     "zoomOut": "프리셋 기간으로 축소",
     "roleDescription": "기간 히트맵",
-    "loadError": "불러오기 실패",
+    "loadError": "건수를 불러오지 못했습니다",
     "retry": "다시 시도",
     "units": {
       "m": "분",
@@ -118,6 +125,9 @@
     }
   },
   "field": {
+    "numberOutOfRange": "{{min}}~{{max}} 범위로 입력해 주세요",
+    "numberBelowMin": "{{min}} 이상으로 입력해 주세요",
+    "numberAboveMax": "{{max}} 이하로 입력해 주세요",
     "selectCountry": "국가 선택",
     "searchCountry": "국가 검색...",
     "selectCurrency": "통화 선택",
@@ -138,8 +148,12 @@
     "clickOrDragToSelect": "지도를 클릭하거나 마커를 드래그하여 위치를 선택하세요",
     "selectOption": "선택...",
     "searchOption": "검색...",
+    "searchIn": "{{label}} 검색",
+    "listedCount": "목록에 {{count, number}}개",
     "optionList": "선택 목록",
     "noResults": "결과를 찾을 수 없습니다.",
+    "optionsDenied": "이 계정은 이 목록을 볼 권한이 없습니다.",
+    "optionsFailed": "목록을 불러오지 못했습니다.",
     "noValue": "값 없음",
     "expandSearch": "전체 검색",
     "moreResults": "일치하는 항목이 더 있습니다. 계속 입력해 범위를 좁히세요",
@@ -155,7 +169,7 @@
     "selectLanguage": "언어 선택",
     "previousLanguage": "이전 언어",
     "nextLanguage": "다음 언어",
-    "switchToLanguage": "{{language}}(으)로 전환",
+    "switchToLanguage": "{{language}} 입력으로 전환",
     "clearSignature": "서명 지우기",
     "latitude": "위도",
     "longitude": "경도",
@@ -232,6 +246,8 @@
     "custom": "사용자 지정",
     "hour": "시",
     "minute": "분",
+    "hourUnreadable": "시는 0부터 23까지 입력할 수 있습니다.",
+    "minuteUnreadable": "분은 0부터 59까지 입력할 수 있습니다.",
     "am": "오전",
     "pm": "오후",
     "now": "현재",
@@ -255,6 +271,8 @@
     "reset": "초기화",
     "year": "년",
     "month": "월",
+    "selectYear": "연도 선택",
+    "selectMonth": "월 선택",
     "previousMonth": "이전 달",
     "nextMonth": "다음 달",
     "previousYear": "이전 해",
@@ -263,6 +281,9 @@
     "nextDay": "다음 날"
   },
   "plateEditor": {
+    "loadFailed": "편집기를 불러오지 못했습니다. 이 항목에 저장된 내용과 다른 항목에 입력한 내용은 그대로 있습니다.",
+    "loadFailedAgain": "편집기를 다시 불러오지 못했습니다. 시스템이 업데이트되었으면 페이지를 새로 고쳐야 편집기가 열립니다. 새로 고치면 이 화면에 입력하고 저장하지 않은 내용은 사라집니다.",
+    "reloadPage": "페이지 새로 고침",
     "toolbar": {
       "bold": "굵게",
       "italic": "기울임",
@@ -349,9 +370,7 @@
       "maxFiles": "최대 {{max}}개",
       "count": "({{current}}/{{max}})",
       "maxSize": "개당 {{size}}",
-      "extensions": "허용 확장자",
-      "extensionsTitle": "업로드 가능 확장자",
-      "extensionsAll": "전체 허용"
+      "extensionsAll": "모든 확장자 허용"
     },
     "section": {
       "files": "파일",
@@ -363,6 +382,7 @@
       "delete": "삭제",
       "preview": "미리보기",
       "retry": "재업로드",
+      "replace": "다른 파일 선택",
       "cancel": "업로드 취소"
     },
     "handle": {
@@ -379,6 +399,8 @@
       "label": "설명",
       "placeholder": "설명을 입력하세요",
       "save": "저장",
+      "apply": "적용",
+      "keptForSave": "입력한 설명은 이 화면에서 저장할 때 함께 저장됩니다.",
       "cancel": "취소",
       "close": "닫기",
       "saveFailed": "설명을 저장하지 못했습니다."
@@ -388,14 +410,20 @@
       "size": "용량",
       "dimension": "크기",
       "close": "닫기",
-      "download": "다운로드"
+      "download": "다운로드",
+      "notShown": "미리보기를 지원하지 않는 형식입니다. 원본 파일을 직접 열어 확인하세요."
     },
     "remove": {
       "title": "파일 삭제",
       "message": "이 파일을 삭제하시겠습니까? 되돌릴 수 없습니다.",
+      "messageNamed": "{{fileName}} 파일을 삭제하시겠습니까? 되돌릴 수 없습니다.",
       "confirm": "삭제",
       "cancel": "취소",
       "deleting": "삭제 중..."
+    },
+    "held": {
+      "message": "{{fileName}} 파일은 저장하면 삭제됩니다.",
+      "restore": "되돌리기"
     },
     "validation": {
       "title": "업로드할 수 없는 파일",
@@ -403,13 +431,16 @@
       "maxAttachments": "첨부 파일은 최대 {{max}}개입니다.",
       "maxFileSize": "파일이 {{size}} 제한을 초과했습니다.",
       "extensionNotAllowed": "\".{{ext}}\" 확장자는 허용되지 않습니다.",
-      "mimeNotAllowed": "\"{{mime}}\" 형식은 허용되지 않습니다."
+      "mimeNotAllowed": "\"{{mime}}\" 형식은 허용되지 않습니다.",
+      "taken": "올릴 수 있는 형식: {{types}}"
     },
     "uploadFailed": "업로드 실패",
+    "downloadFailed": "파일을 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "unknownFile": "알 수 없는 파일",
     "crop": {
       "title": "이미지 자르기",
       "altText": "자를 이미지",
+      "unreadable": "이 파일은 이미지로 열 수 없습니다. 다른 파일을 고르세요.",
       "areaLabel": "자르기 영역",
       "aspectLabel": "비율",
       "ratioFree": "자유",
@@ -431,15 +462,16 @@
       "emptyTitle": "업로드된 이미지가 없습니다",
       "emptyDesc": "이미지를 추가해 주세요",
       "dropTitle": "이미지를 끌어다 놓거나 클릭하여 선택",
-      "dropCta": "이미지 선택",
-      "extensions": "허용 확장자",
-      "extensionsTitle": "업로드 가능 확장자"
+      "dropCta": "이미지 선택"
     },
     "thumb": {
+      "reorderInstructions": "스페이스 키로 이미지를 집고, 화살표 키로 옮긴 뒤 스페이스나 엔터 키로 놓습니다. Esc 키를 누르면 취소합니다. 집지 않은 이미지에서 엔터 키를 누르면 그 이미지를 봅니다.",
       "uploadFailed": "업로드 실패"
     },
     "status": {
       "uploading": "업로드 중",
+      "uploadingPercent": "업로드 중 · {{percent}}%",
+      "uploadingProgress": "업로드 중 · {{percent}}% · {{sent}} / {{total}}",
       "failed": "업로드 실패"
     }
   },

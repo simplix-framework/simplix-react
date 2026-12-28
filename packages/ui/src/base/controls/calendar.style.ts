@@ -19,7 +19,7 @@ export const calendarHeaderStyle = defineSlotStyle({
 /** The previous and next buttons. */
 export const calendarNavButtonStyle = defineSlotStyle({
   slot: "calendar-nav-button",
-  base: "rounded-md text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]",
+  base: "rounded-md text-sm not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]",
   variants: {},
   defaultVariants: {},
 });
@@ -85,6 +85,8 @@ export const calendarDayStyle = defineSlotStyle({
   slot: "calendar-day",
   base: "rounded-md text-lg font-normal text-foreground/80 md:text-(length:--fs-title-sm) md:leading-(--lh-title-sm) hover:bg-accent hover:text-accent-foreground focus-visible:outline-none disabled:opacity-50 focus-visible:shadow-[var(--focus-halo)]",
   variants: {
+    // A day its caller closed: dim as a day out of the bounds is, and still reached by the focus, which reads why.
+    closed: { true: "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-foreground/80", false: "" },
     today: { true: "bg-accent/50 font-semibold", false: "" },
     // Single mode selection.
     selected: {
@@ -107,6 +109,7 @@ export const calendarDayStyle = defineSlotStyle({
     weekhover: { true: "bg-accent/50 rounded-none", false: "" },
   },
   defaultVariants: {
+    closed: false,
     today: false,
     selected: false,
     inrange: false,
@@ -115,6 +118,30 @@ export const calendarDayStyle = defineSlotStyle({
     weekselected: false,
     weekhover: false,
   },
+});
+
+/** The dot under the number of a day its caller marked. It takes the number's ink, so it stands out on a chosen day too. */
+export const calendarDayMarkStyle = defineSlotStyle({
+  slot: "calendar-day-mark",
+  base: "rounded-full bg-current",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The lines under a month that say why its days are closed or marked. */
+export const calendarLegendStyle = defineSlotStyle({
+  slot: "calendar-legend",
+  base: "mt-2 gap-x-3 gap-y-1 border-t border-border pt-2 text-sm text-muted-foreground md:text-xs",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The days a line of the legend speaks of, ahead of the reason. */
+export const calendarLegendDaysStyle = defineSlotStyle({
+  slot: "calendar-legend-days",
+  base: "font-medium tabular-nums text-foreground",
+  variants: {},
+  defaultVariants: {},
 });
 
 /** The month grid of `month` mode. */

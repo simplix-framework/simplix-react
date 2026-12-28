@@ -4,6 +4,7 @@ import { type ComponentPropsWithRef, type CSSProperties, forwardRef, useRef } fr
 import { CaretDownIcon } from "../../crud/shared/icons";
 import { cn } from "../../utils/cn";
 import { slotAttributes } from "../../design/slot-style";
+import { leaveOnWheel } from "./leave-on-wheel";
 import {
   numberInputFieldStyle,
   numberInputSpinnerStyle,
@@ -26,6 +27,16 @@ export interface NumberInputProps extends Omit<ComponentPropsWithRef<"input">, "
    * measure without every screen stating one.
    */
   digits?: number;
+  /**
+   * What becomes of a typed value outside `min` and `max`.
+   *
+   * - `clamp` (the default): the value is brought back inside the bounds, as described below. Right
+   *   for a control with nowhere to say what is wrong, such as a table cell.
+   * - `keep`: the value stays as typed and reaches `onChange` unchanged, so whatever holds the
+   *   control states the limit, as {@link NumberField} does. The spinner buttons still land inside
+   *   the bounds, since a press is no typed value.
+   */
+  outOfRange?: "clamp" | "keep";
 }
 
 /**
@@ -34,18 +45,22 @@ export interface NumberInputProps extends Omit<ComponentPropsWithRef<"input">, "
  * @remarks
  * The native browser spinners (which only appear on hover/focus and differ
  * across browsers) are hidden and replaced with the same spinner buttons the
- * time picker uses. Keyboard stepping (ArrowUp/ArrowDown) still works.
+ * time picker uses. Keyboard stepping (ArrowUp/ArrowDown) still works. The wheel
+ * scrolls the page and never steps the value.
  *
  * <p><b>The bounds apply when a value is settled, not while it is typed.</b> The upper bound is
  * held on every keystroke, since no digit added later brings a value back under it. The lower
  * bound is held when the field loses focus, when Enter is pressed and when a spinner is pressed:
  * a field that clamps each keystroke makes a minimum of 60 unreachable by typing, because the
- * first digit typed is raised to 60 before the second can be typed.
+ * first digit typed is raised to 60 before the second can be typed. With `outOfRange="keep"` no
+ * typed value is changed at all.
  */
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
-  ({ className, min, max, step, onChange, onBlur, onKeyDown, disabled, suffix, digits, ...rest }, ref) => {
+  ({ className, min, max, step, onChange, onBlur, onKeyDown, onWheel, disabled, suffix, digits, outOfRange = "clamp", ...rest }, ref) => {
     const innerRef = useRef<HTMLInputElement | null>(null);
     const { t } = useTranslation("simplix/ui");
+    // A typed value is left as it is: only a spinner press is held to the bounds.
+    const keeps = outOfRange === "keep";
 
     const clamp = (v: number) => {
       const minVal = typeof min === "number" ? min : -Infinity;
@@ -54,10 +69,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     };
 
     // The lower bound is left out of a value that is still being typed.
-    const capped = (v: number) => Math.min(typeof max === "number" ? max : Infinity, v);
+    const capped = (v: number) => (keeps ? v : Math.min(typeof max === "number" ? max : Infinity, v));
 
     /** Raises a typed value that is below the minimum to it, once the typing is over. */
     const settle = (el: HTMLInputElement) => {
+      if (keeps) return;
       const typed = parseFloat(el.value);
       if (Number.isNaN(typed)) return;
       const settled = clamp(typed);
@@ -131,6 +147,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             if (e.key === "Enter") settle(e.currentTarget);
             onKeyDown?.(e);
           }}
+          onWheel={leaveOnWheel(onWheel)}
           className={cn(
             "min-w-0",
             digits === undefined ? "flex-1" : "shrink",

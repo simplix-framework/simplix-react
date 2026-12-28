@@ -122,3 +122,20 @@ describe("createLocalQueryStore", () => {
     });
   });
 });
+
+describe("createLocalQueryStore in a browser that refuses its storage", () => {
+  it("is made, and keeps nothing", () => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      },
+    });
+    try {
+      const store = createLocalQueryStore({ version: "1", storageKey: "app:cache" });
+      expect(store.persistOptions.persister.restoreClient()).toBeUndefined();
+    } finally {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+});

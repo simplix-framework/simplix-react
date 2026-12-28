@@ -26,6 +26,21 @@ describe("ComboboxField (extended coverage)", () => {
     expect(onChange).toHaveBeenCalledWith("banana");
   });
 
+  it("gives the field the focus the clear button takes with it, and only then", () => {
+    const { rerender } = render(<ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />);
+    const clear = screen.getByLabelText("field.clearSelection");
+    clear.focus();
+    fireEvent.click(clear);
+    rerender(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+
+    // A value emptied by another field leaves the focus where the reader is.
+    (document.activeElement as HTMLElement).blur();
+    rerender(<ComboboxField label="Fruit" value="banana" onChange={vi.fn()} options={options} />);
+    rerender(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("does not open popover when disabled", () => {
     render(
       <ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} disabled />,
@@ -42,6 +57,18 @@ describe("ComboboxField (extended coverage)", () => {
     const text = Array.from(label.children).find((child) => child.textContent === "Apple") as HTMLElement;
     expect(text.className.split(/\s+/)).toContain("truncate");
     expect(drawnClasses(label as HTMLElement)).toContain("min-w-0");
+  });
+
+  it("says what tells an option from the others under its label in the open list, and not on the field", () => {
+    render(
+      <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={[{ label: "Apple", value: "apple", description: "Sweet and crisp" }, { label: "Banana", value: "banana" }]} />,
+    );
+    const field = screen.getByTestId("form-field-fruit");
+    expect(field.textContent).not.toContain("Sweet and crisp");
+    fireEvent.click(field.querySelector("span[class]")!);
+    const opts = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(within(opts[0]!).getByText("Sweet and crisp").getAttribute("data-slot")).toBe("field-option-hint");
+    expect(opts[1]!.querySelector("[data-slot='field-option-hint']")).toBeNull();
   });
 
   it("shows checkmark on selected option in listbox", () => {
@@ -63,7 +90,7 @@ describe("ComboboxField (extended coverage)", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "ban" } });
     const opts = within(screen.getByRole("listbox")).getAllByRole("option");
     fireEvent.click(opts[0]);
@@ -76,7 +103,7 @@ describe("ComboboxField (extended coverage)", () => {
     );
     const trigger = screen.getByTestId("form-field-fruit").querySelector("span[class]")!;
     fireEvent.click(trigger);
-    const searchInput = screen.getByRole("searchbox");
+    const searchInput = screen.getByRole("combobox");
     fireEvent.change(searchInput, { target: { value: "zzz" } });
     // Should show i18n key "field.noResults" as placeholder
     expect(screen.getByText("field.noResults")).toBeDefined();

@@ -1,4 +1,4 @@
-import { closestCenter, DndContext, type Announcements, type DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, type UniqueIdentifier, useSensor, useSensors } from "@dnd-kit/core";
+import { type DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { ActionBar } from "../shared/action-bar";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -16,6 +16,7 @@ import {
   treeReorderListStyle,
 } from "./tree-reorder-dialog.style";
 import { useFlatUIComponents } from "../../provider/ui-provider";
+import { ReorderContext } from "../reorder/reorder-context";
 import type { TreeReorderConfig } from "./tree-types";
 
 // ── Grip icon ──
@@ -64,6 +65,7 @@ function SortableItem({ id, label, name }: SortableItemProps) {
         className="cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
+        aria-roledescription={undefined}
         {...slotAttributes(treeReorderGripStyle, {})}
       >
         <GripIcon />
@@ -126,18 +128,10 @@ export function TreeReorderDialog<T>({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  // A row is announced by the name the list shows, never by its key, and by its place where the name is not text.
-  const nameOf = (id: UniqueIdentifier): string => {
-    const at = items.findIndex((item) => item.id === String(id));
-    const shown = at === -1 ? undefined : getDisplayName(items[at]!.data);
-    return typeof shown === "string" && shown !== "" ? shown : t("tree.reorderPlace", { position: at + 1 });
-  };
-  const placeOf = (id: UniqueIdentifier): number => items.findIndex((item) => item.id === String(id)) + 1;
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => t("tree.reorderPicked", { name: nameOf(active.id), position: placeOf(active.id), total: items.length }),
-    onDragOver: ({ active, over }) => (over ? t("tree.reorderMoved", { name: nameOf(active.id), position: placeOf(over.id), total: items.length }) : undefined),
-    onDragEnd: ({ active, over }) => (over ? t("tree.reorderDropped", { name: nameOf(active.id), position: placeOf(over.id), total: items.length }) : t("tree.reorderCancelled", { name: nameOf(active.id) })),
-    onDragCancel: ({ active }) => t("tree.reorderCancelled", { name: nameOf(active.id) }),
+  // A row is called by the name the list shows; one whose name is not text is called by its place.
+  const textOf = (item: T): string | undefined => {
+    const shown = getDisplayName(item);
+    return typeof shown === "string" && shown !== "" ? shown : undefined;
   };
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
@@ -173,25 +167,28 @@ export function TreeReorderDialog<T>({
           {items.length <= 1 ? (
             <p {...slotAttributes(treeReorderEmptyStyle, {})}>{t("tree.reorderEmpty")}</p>
           ) : (
-            <DndContext
+            <ReorderContext
+              ids={sortableIds}
+              nameOf={(id) => {
+                const item = items.find((one) => one.id === id);
+                return item && textOf(item.data);
+              }}
               sensors={sensors}
-              collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}
-              accessibility={{ announcements, screenReaderInstructions: { draggable: t("tree.reorderInstructions") } }}
             >
               <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
                 <Stack gap="xs">
-                  {items.map((item) => (
+                  {items.map((item, index) => (
                     <SortableItem
                       key={item.id}
                       id={item.id}
                       label={getDisplayName(item.data)}
-                      name={nameOf(item.id)}
+                      name={textOf(item.data) ?? t("tree.reorderPlace", { position: index + 1 })}
                     />
                   ))}
                 </Stack>
               </SortableContext>
-            </DndContext>
+            </ReorderContext>
           )}
         </div>
         <DialogFooter>

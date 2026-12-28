@@ -139,7 +139,8 @@ The `mswPlugin()` Vite plugin from `@simplix-react/mock/vite` serves `mockServic
 A service worker outlives the dev server that installed it. `stopMocking({ storePrefix? })` unregisters a worker left by an earlier mock-mode run, reloads a page that the worker still controls, and drops the stored auth tokens under `storePrefix`. Call it in the branch that decides not to start the worker; it resolves `true` when it triggered a reload.
 
 ```ts
-import { setupMockWorker, stopMocking } from "@simplix-react/mock";
+import { setupMockWorker } from "@simplix-react/mock";
+import { stopMocking } from "@simplix-react/mock/stop-mocking";
 
 if (import.meta.env.VITE_ENABLE_MOCK === "true") {
   await setupMockWorker({ domains });

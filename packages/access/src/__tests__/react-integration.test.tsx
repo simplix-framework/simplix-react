@@ -466,6 +466,24 @@ describe("requireAccess", () => {
     }).toThrow(AccessDeniedError);
   });
 
+  it("denies, and does not fail on the storage, where reading its name throws", () => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      },
+    });
+    const policy = createPolicy([]);
+
+    expect(() => {
+      requireAccess(policy, {
+        action: "view",
+        subject: "Admin",
+        storageFallback: { key: "simplix-access", check: () => true },
+      });
+    }).toThrow(AccessDeniedError);
+  });
+
   it("includes action and subject in the thrown error", () => {
     const policy = createPolicy([]);
 

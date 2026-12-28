@@ -6,7 +6,7 @@ afterEach(cleanup);
 
 vi.mock("@simplix-react/i18n/react", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, values?: { fileName?: string }) => (values?.fileName ? `${key}(${values.fileName})` : key),
     locale: "en",
     exists: () => true,
   }),
@@ -20,5 +20,12 @@ describe("DeleteConfirmDialog", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).not.toContain("max-sm:inset-4");
     expect(dialog.className).not.toContain("max-sm:max-h-none");
+  });
+
+  it("names the file it asks about, and asks of a file with no name in general", () => {
+    const { rerender } = render(<DeleteConfirmDialog open onClose={vi.fn()} onConfirm={vi.fn()} fileName="a.pdf" />);
+    expect(screen.getByText("file.remove.messageNamed(a.pdf)")).toBeDefined();
+    rerender(<DeleteConfirmDialog open onClose={vi.fn()} onConfirm={vi.fn()} />);
+    expect(screen.getByText("file.remove.message")).toBeDefined();
   });
 });

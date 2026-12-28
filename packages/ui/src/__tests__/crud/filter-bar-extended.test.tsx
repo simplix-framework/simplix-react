@@ -158,6 +158,29 @@ describe("FilterBar (extended)", () => {
     });
   });
 
+  // Written for a zone on each side of the reader's, whichever that is: one of them has another day.
+  it.each([
+    ["Pacific/Kiritimati", "2026-12-22T10:00:00.000Z", "2026-12-23T09:59:59.999Z"],
+    ["Pacific/Pago_Pago", "2026-12-23T11:00:00.000Z", "2026-12-24T10:59:59.999Z"],
+  ])("names a range by the days of its own zone (%s)", (displayZone, from, to) => {
+    const vals = { "createdAt.greaterThanOrEqualTo": from, "createdAt.lessThanOrEqualTo": to };
+    render(<FilterBar filters={[{ ...dateRangeFilter, displayZone } as FilterDef]} state={createMockState(vals, vals)} />);
+    expect(screen.getByText("Created:").parentElement?.textContent).toBe("Created:Dec 23 – Dec 23");
+  });
+
+  it("names a range of days without a zone by those days", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      const vals = { "createdAt.greaterThanOrEqualTo": "2026-12-30", "createdAt.lessThanOrEqualTo": "2026-12-30" };
+      render(<FilterBar filters={[{ ...dateRangeFilter, dateOnly: true } as FilterDef]} state={createMockState(vals, vals)} />);
+      expect(screen.getByText("Created:").parentElement?.textContent).toBe("Created:Dec 30 – Dec 30");
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("renders column toggle dropdown", () => {
     const state = createMockState();
     render(<FilterBar filters={[]} state={state} />);

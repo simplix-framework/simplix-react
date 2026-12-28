@@ -63,9 +63,10 @@ function openTree() {
   fireEvent.click(screen.getByRole("combobox"));
 }
 
+// Rendered without a provider, so a name is its key.
 function expandAll() {
   for (let round = 0; round < 3; round += 1) {
-    screen.queryAllByRole("button", { name: "Expand" }).forEach((b) => fireEvent.click(b));
+    screen.queryAllByRole("button", { name: "tree.expand" }).forEach((b) => fireEvent.click(b));
   }
 }
 
@@ -88,21 +89,46 @@ describe("TreeSelectField · node rules", () => {
   it("a folder that is not selectable opens instead of picking", () => {
     render(<Staff />);
     openTree();
+    // HQ is the tree's only root, so it stands open; its name closes it and opens it again.
+    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
+    expect(screen.queryByRole("button", { name: "Sales" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     fireEvent.click(screen.getByRole("button", { name: "Sales" }));
     expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
     expect(value()).toBe("");
   });
 
-  it("an item with a reason is disabled with the reason as its tooltip, never row text", () => {
+  it("an opened branch stays open when the form hands over a new array of the same tree", () => {
+    function Form() {
+      const [renders, setRenders] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setRenders(renders + 1)}>draw again</button>
+          <TreeSelectField<Node> label="Host" value={null} onChange={() => {}} treeData={TREE.map((node) => ({ ...node }))} getDisplayName={(n) => n.name} isBranch={(n) => n.kind === "org"} isSelectable={(n) => n.kind === "staff"} />
+        </>
+      );
+    }
+    render(<Form />);
+    openTree();
+    fireEvent.click(screen.getByRole("button", { name: "Sales" }));
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+    fireEvent.click(screen.getByText("draw again"));
+    expect(screen.getByRole("button", { name: "Kim" })).toBeDefined();
+  });
+
+  it("an item with a reason is disabled and says it beside its name, where a touch screen reads it too", () => {
     render(<Staff />);
     openTree();
     expandAll();
     const lee = screen.getByRole("button", { name: "Lee" });
     expect((lee as HTMLButtonElement).disabled).toBe(true);
-    expect(lee.closest('[data-slot="field-tree-row"]')?.getAttribute("title")).toBe("No channel");
+    const row = lee.closest('[data-slot="field-tree-row"]');
+    expect(row?.querySelector('[data-slot="field-tree-reason"]')?.textContent).toBe("No channel");
+    // Once for the eye and once for the ear: no tooltip repeats it, and the name stays the name.
+    expect(row?.getAttribute("title")).toBeNull();
     expect(lee.getAttribute("aria-description")).toBe("No channel");
-    expect(screen.queryByText("No channel")).toBeNull();
+    // The words are not dimmed with the row.
+    expect(row?.getAttribute("data-dim")).toBe("muted");
     fireEvent.click(lee);
     expect(value()).toBe("");
   });
@@ -148,7 +174,6 @@ describe("TreeSelectField · node rules", () => {
       </I18nProvider>,
     );
     openTree();
-    fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     const general = screen.getByRole("button", { name: "General" });
     const row = general.closest('[data-slot="field-tree-row"]');
     expect(general.getAttribute("aria-disabled")).toBe("true");

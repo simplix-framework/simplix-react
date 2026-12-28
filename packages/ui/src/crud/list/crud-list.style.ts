@@ -84,6 +84,27 @@ export const crudListRequiredMarkStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
+/**
+ * The value of a column a narrow list has no room for, under the value of the column that takes it in. The value
+ * takes the next line whole where the label leaves it no room, and only one wider than the cell is broken.
+ */
+export const crudListFoldedStyle = defineSlotStyle({
+  slot: "crud-list-folded",
+  as: "part",
+  base: "mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground",
+  variants: {},
+  defaultVariants: {},
+});
+
+/** The label or the value of a folded column. A table cell keeps its text on one line, and this one does not. */
+export const crudListFoldedTextStyle = defineSlotStyle({
+  slot: "crud-list-folded-text",
+  as: "part",
+  base: "min-w-0 max-w-full whitespace-normal break-words",
+  variants: {},
+  defaultVariants: {},
+});
+
 /** The row holding the select-all checkbox above a card list. */
 export const crudListSelectAllRowStyle = defineSlotStyle({
   slot: "crud-list-select-all-row",
@@ -105,11 +126,17 @@ export const crudListSelectAllStyle = defineSlotStyle({
 export const crudListViewStyle = defineSlotStyle({
   slot: "crud-list-view",
   // A list too narrow for its table draws each row as a card, inset in the list card.
-  base: "duration-[var(--dur-base)] [&:not(:has(table))]:p-2.5",
-  // A view drawn as the grid of cards. A design or a host that flattens the stacked cards into
-  // ruled rows leaves the grid's cards boxed, and tells the two apart by this attribute.
-  variants: { grid: { true: "", false: "" } },
-  defaultVariants: { grid: false },
+  base: "duration-[var(--dur-base)] transition-none [&:not(:has(table))]:p-2.5",
+  variants: {
+    // A view drawn as the grid of cards. A design or a host that flattens the stacked cards into
+    // ruled rows leaves the grid's cards boxed, and tells the two apart by this attribute.
+    grid: { true: "", false: "" },
+    // The rows are the answer to the question before (`busy` of the table). They step back and stay
+    // readable, since a deeper fade takes the muted ink of the shipped themes under 3:1. Only the step
+    // back is a motion: the answer is drawn at once.
+    busy: { true: "opacity-80 transition-opacity", false: "" },
+  },
+  defaultVariants: { grid: false, busy: false },
 });
 
 /** The message shown in a card list that has no cards. */
@@ -397,16 +424,20 @@ export const crudListStyle = defineSlotStyle({
 
 /**
  * A cell of the column pinned to the table's end edge (the row's actions): it stays in view while
- * the rest of a table wider than its list scrolls sideways. It is opaque, so the columns scroll
- * under it, and it takes the row's tint through `--pin-tint`, which a row state sets. While more of
- * the table lies past it (the scroll region's `data-scroll-edge` is `end` or `both`), the content
- * scrolling under it fades out over the 16px before it, into the row's own colour; the cell itself
- * casts nothing and the region draws no fade over it, so its button stays sharp.
+ * the rest of a table wider than its list scrolls sideways. While more of the table lies past it (the
+ * scroll region's `data-scroll-edge` is `end` or `both`) it is opaque, so the columns scroll under it,
+ * in the row's tint through `--pin-tint`, which a row state sets, and the content under it fades out
+ * over the 16px before it, into the row's own colour: the strip there takes the cell's own face and is
+ * faded whole by a mask, since two fades one over the other let the card's colour through as a pale band
+ * between the row and the cell. The cell itself casts nothing and the region draws
+ * no fade over it, so its button stays sharp. Where nothing lies under it, it draws no face of its own:
+ * the borders of a collapsed table are painted under a sticky cell, whose face hid the line between two
+ * rows for the width of the buttons.
  */
 export const crudListPinnedCellStyle = defineSlotStyle({
   slot: "crud-list-pinned-cell",
   as: "part",
-  base: "sticky right-0 z-[1] bg-card bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:pointer-events-none [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:absolute [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:inset-y-0 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:right-full [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:w-4 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:content-[''] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:bg-[linear-gradient(to_right,transparent,var(--pin-tint,transparent)),linear-gradient(to_right,transparent,var(--card))]",
+  base: "sticky right-0 z-[1] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:bg-card [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:bg-clip-padding [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:bg-[linear-gradient(var(--pin-tint,transparent),var(--pin-tint,transparent))] [tr:hover>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_40%,transparent)] [tr[data-part-selected=true]>&]:[--pin-tint:var(--muted)] [tr[data-part-active=true]>&]:[--pin-tint:color-mix(in_oklab,var(--muted)_50%,transparent)] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:pointer-events-none [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:absolute [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:inset-y-0 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:right-full [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:w-4 [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:content-[''] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:[background:inherit] [:is([data-scroll-edge=end],[data-scroll-edge=both])_&]:before:[mask-image:linear-gradient(to_right,transparent,black)]",
   variants: {},
   defaultVariants: {},
 });

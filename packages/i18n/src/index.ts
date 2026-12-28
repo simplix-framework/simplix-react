@@ -83,6 +83,7 @@ export {
   localeParticle,
 } from "./app/korean-particle.js";
 export type { KoreanParticle } from "./app/korean-particle.js";
+export { listSeparator } from "./app/list-separator.js";
 export { messageLength } from "./app/message-length.js";
 export type { MessageLength } from "./app/message-length.js";
 export { unitAmount } from "./app/unit-amount.js";

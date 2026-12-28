@@ -380,6 +380,29 @@ describe("createAuthFetch", () => {
     });
   });
 
+  describe("a refresh that met no answer", () => {
+    it("ends no session and is told as a lost connection of no request of the caller's", async () => {
+      store.set("access_token", "token");
+      store.set("refresh_token", "refresh");
+      const onRefreshFailure = vi.fn();
+      const lost = Object.assign(new TypeError("Failed to fetch"), { path: "/auth/token/refresh", method: "POST" });
+      const refreshFn = vi.fn().mockRejectedValue(lost);
+      const authFetch = createAuthFetch(
+        { schemes: [bearerScheme({ store, token: () => store.get("access_token"), refresh: { refreshFn } })], onRefreshFailure },
+        mockBaseFetch,
+      );
+      (mockBaseFetch as ReturnType<typeof vi.fn>).mockRejectedValue(new ApiError(401, "Unauthorized"));
+
+      const error = await authFetch("/api/data", { method: "PUT" }).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error).toMatchObject({ message: "Failed to fetch", cause: lost });
+      expect(error).not.toHaveProperty("method");
+      expect(onRefreshFailure).not.toHaveBeenCalled();
+      expect(store.get("refresh_token")).toBe("refresh");
+    });
+  });
+
   describe("multiple schemes", () => {
     it("merges headers from multiple schemes", async () => {
       store.set("access_token", "bearer-token");

@@ -1,12 +1,12 @@
-import { Suspense } from "react";
 import type { Value } from "platejs";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { isPlateEditorEmpty, parsePlateValue } from "../shared/plate-editor-helpers";
 import { EMPTY_EDITOR_VALUE } from "../plate-editor/types";
-import { LAZY_PRESET_BY_VARIANT } from "../shared/plate-editor-presets";
+import type { PlateEditorVariant } from "../shared/plate-editor-presets";
+import { PlateEditorSlot } from "../shared/plate-editor-slot";
 import { FieldWrapper } from "../shared/field-wrapper";
 
-export type PlateEditorVariant = "basic" | "standard" | "advanced";
+export type { PlateEditorVariant };
 
 export interface PlateEditorFieldProps extends CommonFieldProps {
   value: string;
@@ -46,8 +46,6 @@ export function PlateEditorField({
     onChange(isPlateEditorEmpty(v) ? "" : JSON.stringify(v));
   };
 
-  const PresetComponent = LAZY_PRESET_BY_VARIANT[variant];
-
   return (
     <FieldWrapper
       label={label}
@@ -60,21 +58,24 @@ export function PlateEditorField({
       className={className}
       {...variantProps}
     >
-      {({ labelId }) => (
-        <Suspense fallback={null}>
-          <PresetComponent
-            aria-labelledby={labelId}
-            value={plateValue}
-            onChange={handleChange}
-            placeholder={placeholder}
-            readOnly={disabled}
-            disabled={disabled}
-            defaultHeight={defaultHeight}
-            minHeight={minHeight}
-            maxHeight={maxHeight}
-            resizable={resizable}
-          />
-        </Suspense>
+      {({ labelId, describedBy }) => (
+        <PlateEditorSlot variant={variant} defaultHeight={defaultHeight}>
+          {(Preset) => (
+            <Preset
+              aria-labelledby={labelId}
+              aria-describedby={describedBy}
+              value={plateValue}
+              onChange={handleChange}
+              placeholder={placeholder}
+              readOnly={disabled}
+              disabled={disabled}
+              defaultHeight={defaultHeight}
+              minHeight={minHeight}
+              maxHeight={maxHeight}
+              resizable={resizable}
+            />
+          )}
+        </PlateEditorSlot>
       )}
     </FieldWrapper>
   );
