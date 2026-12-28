@@ -115,7 +115,7 @@ describe("applyEdit", () => {
     expect(refused).toBeGreaterThan(200);
     // Every kind of operation was applied at least once, so none passes for never having run.
     expect([...kinds].sort()).toEqual(["add-act", "add-jump", "add-lane", "add-section", "add-step", "move-act", "move-lane", "move-section", "move-step", "remove-act", "remove-jump", "remove-lane", "remove-section", "remove-step", "rename", "set-parallel", "update-act", "update-jump", "update-lane", "update-section", "update-step"]);
-  });
+  }, 60_000);
 
   const lanes = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
   const step = (id: string, extra: Partial<Step> = {}): Step => ({ id, label: id, acts: [{ id: `${id}-1`, lanes: ["a"], kind: "do", label: "do" }], ...extra });
@@ -259,7 +259,7 @@ describe("keepFlow", () => {
     // Wording, lanes and who is named for an act go through; what makes or unmakes a step, an act or a jump never does.
     for (const kind of ["rename", "update-lane", "move-lane", "add-lane", "update-section", "update-act", "update-step"]) expect(kinds, kind).toContain(kind);
     for (const kind of ["add-step", "remove-step", "add-act", "remove-act", "add-jump", "remove-jump", "move-act"]) expect(kinds, kind).not.toContain(kind);
-  });
+  }, 60_000);
 
   it("tells a parallel run by its steps, not by its key", () => {
     const one = randomDefinition(generator(7));

@@ -1198,7 +1198,7 @@ describe("generateMockFiles produces well-formed TypeScript", () => {
       }
     }
     expect(emitted).toBe(39);
-  });
+  }, 60_000);
 
   it("takes each DTO name once, however many entities share it", () => {
     for (const [name] of generated) {

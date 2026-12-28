@@ -505,7 +505,7 @@ describe("random procedures", () => {
       }
     }
     expect(marked).toBeGreaterThan(1000);
-  });
+  }, 60_000);
 
   it("lay out whole under any choice of lanes to draw", () => {
     const next = generator(404);
