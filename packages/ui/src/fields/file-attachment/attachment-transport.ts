@@ -30,9 +30,11 @@ export interface AttachmentTransport {
    * Reject when the storage answers outside 2xx, and with an `AbortError` when
    * `opts.signal` aborts. The file row shows an error's `message` only where
    * `serverMessage` (`@simplix-react/api`) reads it as a response's own
-   * sentence, and the translated `file.uploadFailed` otherwise: an error for a
-   * storage status carries `status` and `statusOnlyMessage(status)` as its
-   * message, and an error without a response carries no `status`. When omitted, {@link createFileFieldApi} sends the
+   * sentence, and a translated text otherwise. An error for a storage status
+   * carries `status` and `statusOnlyMessage(status)` as its message, which the
+   * row reads as a refusal (`file.uploadFailed`). An error without a response
+   * carries no `status`: the row then says that the connection failed and names
+   * the button that sends the file again (`file.uploadUnreached`). When omitted, {@link createFileFieldApi} sends the
    * file with `fetch`, which reports no progress until the upload is complete.
    */
   put?: (

@@ -48,6 +48,15 @@ function isFileRefused(error: unknown): boolean {
   return status !== null && FILE_REFUSED_STATUSES.has(status)
 }
 
+/**
+ * What a failed upload says under its file: the server's own sentence where its answer carried one. An error
+ * without a status met no answer, so the row says that the file is not what is wrong and how it is sent again.
+ */
+function uploadFailure(error: unknown, t: (key: string) => string): string {
+  const unanswered = error instanceof Error && getHttpStatus(error) === null
+  return serverMessage(error) ?? t(unanswered ? 'file.uploadUnreached' : 'file.uploadFailed')
+}
+
 /** Image classification used for preview creation and section sorting (UD-8). */
 function isImageMime(mimeType: string | undefined): boolean {
   return !!mimeType?.startsWith('image/')
@@ -255,8 +264,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           if (controller.signal.aborted) {
             // no-op
           } else {
-            // The server's own sentence when the response carried one, else the translated text.
-            const message = serverMessage(error) ?? t('file.uploadFailed')
+            const message = uploadFailure(error, t)
             setItems((prev) =>
               prev.map((i) =>
                 i.localId === localId
@@ -358,7 +366,7 @@ export function useFileAttachment(options: UseFileAttachmentOptions): UseFileAtt
           ),
         )
       } catch (error) {
-        const message = serverMessage(error) ?? t('file.uploadFailed')
+        const message = uploadFailure(error, t)
         setItems((prev) =>
           prev.map((i) =>
             i.localId === localId

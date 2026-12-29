@@ -443,6 +443,7 @@
       "taken": "Accepted types: {{types}}"
     },
     "uploadFailed": "Upload failed",
+    "uploadUnreached": "The connection failed, so the file was not uploaded. Check the connection, then press “Retry upload”.",
     "downloadFailed": "The file could not be downloaded. Try again in a moment.",
     "unknownFile": "Unknown file",
     "crop": {

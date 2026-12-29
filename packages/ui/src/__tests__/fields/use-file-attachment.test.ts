@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { takenTypes } from "../../fields/file-attachment/taken-types";
 import { useFileAttachment } from "../../fields/file-attachment/use-file-attachment";
 import type { FileFieldApi } from "../../fields/file-attachment/types";
+import en from "../../locales/en.json";
+import ja from "../../locales/ja.json";
+import ko from "../../locales/ko.json";
 
 const RECORD = { attachmentId: "att-1", originalName: "intro.mp4", fileSize: 5, mimeType: "video/mp4" };
 
@@ -51,8 +54,13 @@ describe("useFileAttachment upload failure", () => {
     expect(await failedRow(envelope)).toBe("용량 한도를 넘었습니다");
   });
 
-  it("shows the translated text for a transport's error that no response stated", async () => {
-    expect(await failedRow(new Error("The file did not reach the storage"))).toBe("file.uploadFailed");
+  it("says that the connection failed, and how to send the file again, for an error that met no response", async () => {
+    expect(await failedRow(new Error("The file did not reach the storage"))).toBe("file.uploadUnreached");
+    expect(await failedRow(new TypeError("Failed to fetch"))).toBe("file.uploadUnreached");
+  });
+
+  it("names the button that sends the file again as the row does", () => {
+    for (const words of [en, ja, ko]) expect(words.file.uploadUnreached).toContain(words.file.action.retry);
   });
 
   it("shows the translated text for a response that stated its status alone", async () => {
@@ -77,7 +85,7 @@ describe("useFileAttachment upload failure", () => {
     await act(() => result.current.retryUpload(result.current.items[0].localId));
 
     expect(result.current.items[0].status).toBe("error");
-    expect(result.current.items[0].error).toBe("file.uploadFailed");
+    expect(result.current.items[0].error).toBe("file.uploadUnreached");
   });
 });
 
