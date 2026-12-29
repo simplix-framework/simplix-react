@@ -14,6 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Fixed
 
 - **ui**: the language selector of `I18nTextField`, `I18nTextareaField` and `PlateEditorI18nField` stays open while the field is disabled. It changes which language is shown and no value, and closed with the field it left a reader who may only read a form with one language of it. A caller's own `prefixControl` or `suffixControl` of `I18nTextField` is still closed with the field.
+- **ui**: the summary of a one-day period in the date range picker reads `1 day` in English, where it read `1 days`. The unit words `unit.days` and `unit.persons` have a singular too, for a caller that hands their `count`.
 
 ## [0.3.23] - 2026-12-29
 

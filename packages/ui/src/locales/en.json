@@ -180,9 +180,11 @@
   "unit": {
     "minutes": "min",
     "hours": "hr",
+    "days_one": "day",
     "days": "days",
     "months": "mo",
     "years": "yr",
+    "persons_one": "person",
     "persons": "persons",
     "multiplier": "×"
   },
@@ -257,7 +259,8 @@
     "now": "Now",
     "startDate": "Start",
     "endDate": "End",
-    "daysCount": "{{count, number}} days",
+    "daysCount_one": "{{count, number}} day",
+    "daysCount_other": "{{count, number}} days",
     "today": "Today",
     "yesterday": "Yesterday",
     "thisWeek": "This Week",
