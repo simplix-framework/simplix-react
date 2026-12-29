@@ -42,7 +42,8 @@ export function useInvalidateEntity(apiPrefix: string): InvalidateEntity {
     (settled?: unknown) => {
       const isRead = readsUnder(apiPrefix);
       if (!isDeletedRecord(settled)) return queryClient.invalidateQueries({ predicate: isRead });
-      const isGone = readsOfRecord(`${apiPrefix}/${settled.deletedId}`);
+      const isOfRecord = readsOfRecord(`${apiPrefix}/${settled.deletedId}`, String(settled.deletedId));
+      const isGone = (query: Query) => isRead(query) && isOfRecord(query);
       void queryClient.invalidateQueries({ predicate: isGone, refetchType: "none" });
       return queryClient.invalidateQueries({ predicate: (query) => isRead(query) && !isGone(query) });
     },
@@ -56,10 +57,22 @@ export interface InvalidateEntity {
   (deleted: DeletedRecord | undefined): Promise<void>;
 }
 
-/** Whether a query reads one record: at its own address, or at one below it (`/edit`, `/usages`). */
-function readsOfRecord(recordPath: string): (query: Query) => boolean {
-  return ({ queryKey: [address] }) =>
-    typeof address === "string" && (address === recordPath || address.startsWith(`${recordPath}/`));
+/**
+ * Whether a query reads one record: at its own address, at one below it (`/edit`, `/usages`), or at an address
+ * of the entity that takes the record's key as a parameter, as the question before a delete asks what it takes away
+ * (`/deletion-impact?petIds=…`).
+ */
+function readsOfRecord(recordPath: string, id: string): (query: Query) => boolean {
+  return ({ queryKey: [address, params] }) =>
+    typeof address === "string" && (address === recordPath || address.startsWith(`${recordPath}/`) || namesRecord(params, id));
+}
+
+/** A parameter that carries keys: `id`, `petId`, `petIds`, with or without an operator (`petId.equals`). A number under any other name is no key. */
+const KEY_PARAMETER = /(?:^id|Id)s?(?:\.|$)/;
+
+function namesRecord(params: unknown, id: string): boolean {
+  if (typeof params !== "object" || params === null) return false;
+  return Object.entries(params).some(([name, value]) => KEY_PARAMETER.test(name) && [value].flat().some((one) => String(one) === id));
 }
 
 /** A mutation's own `onSettled` hands its answer where a delete names its record, so the argument is judged by its shape. */
