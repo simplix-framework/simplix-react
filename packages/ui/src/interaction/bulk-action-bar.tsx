@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "@simplix-react/i18n/react";
 
 import { Button } from "../base/controls/button";
 import { slotAttributes } from "../design/slot-style";
@@ -7,8 +8,13 @@ import { bulkActionBarActionsStyle, bulkActionBarCountStyle, bulkActionBarStyle 
 export interface BulkActionBarProps {
   /** How many rows are selected; the bar shows while this is above 0. */
   count: number;
-  /** The sentence beside the count, e.g. 「건 선택됨」. */
-  countLabel: ReactNode;
+  /** Says how many are selected, the number in the sentence; the framework's own words when left out. */
+  selectedLabel?: (count: number) => ReactNode;
+  /**
+   * @deprecated No longer drawn. It was the words beside the number, and a sentence of two pieces fits no
+   * language's spacing (`1selected`). Leave it out, or word the sentence with {@link selectedLabel}.
+   */
+  countLabel?: ReactNode;
   /** The actions the selection can take, as buttons. */
   children: ReactNode;
   /** Clears the selection. */
@@ -25,7 +31,8 @@ export interface BulkActionBarProps {
  * hidden from assistive technology and takes no pointer. Escape clears the selection from
  * anywhere in the bar.
  */
-export function BulkActionBar({ count, countLabel, children, onClear, clearLabel, className }: BulkActionBarProps) {
+export function BulkActionBar({ count, selectedLabel, children, onClear, clearLabel, className }: BulkActionBarProps) {
+  const { t } = useTranslation("simplix/ui");
   const open = count > 0;
   return (
     <div
@@ -38,8 +45,7 @@ export function BulkActionBar({ count, countLabel, children, onClear, clearLabel
       className={`flex items-center ${className ?? ""}`.trim()}
       {...slotAttributes(bulkActionBarStyle, { open })}
     >
-      <span {...slotAttributes(bulkActionBarCountStyle, {})}>{count}</span>
-      <span>{countLabel}</span>
+      <span {...slotAttributes(bulkActionBarCountStyle, {})}>{selectedLabel ? selectedLabel(count) : t("list.selected", { count })}</span>
       <span className="flex flex-1 flex-wrap items-center justify-end" {...slotAttributes(bulkActionBarActionsStyle, {})}>
         {children}
       </span>
