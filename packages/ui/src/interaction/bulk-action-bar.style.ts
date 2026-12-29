@@ -10,7 +10,7 @@ export const bulkActionBarStyle = defineSlotStyle({
   defaultVariants: { open: false },
 });
 
-/** The selected count at the start of the bar. */
+/** The sentence at the start of the bar that says how many are selected. */
 export const bulkActionBarCountStyle = defineSlotStyle({
   slot: "bulk-action-bar-count",
   base: "font-semibold tabular-nums",

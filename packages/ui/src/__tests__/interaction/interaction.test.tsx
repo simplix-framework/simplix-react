@@ -58,13 +58,13 @@ describe("BulkActionBar", () => {
   it("is hidden while nothing is selected and clears on Escape", () => {
     const onClear = vi.fn();
     const { rerender } = render(
-      <BulkActionBar count={0} countLabel="건 선택됨" onClear={onClear} clearLabel="선택 해제">
+      <BulkActionBar count={0} onClear={onClear} clearLabel="선택 해제">
         <button type="button">정지</button>
       </BulkActionBar>,
     );
     expect(screen.getByRole("toolbar", { hidden: true }).getAttribute("data-open")).toBe("false");
     rerender(
-      <BulkActionBar count={3} countLabel="건 선택됨" onClear={onClear} clearLabel="선택 해제">
+      <BulkActionBar count={3} onClear={onClear} clearLabel="선택 해제">
         <button type="button">정지</button>
       </BulkActionBar>,
     );
