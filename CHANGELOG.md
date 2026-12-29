@@ -18,6 +18,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: a file whose upload met no response says that the connection failed and names the button that sends it again (`file.uploadUnreached`), where the row said "Upload failed" as for a file the server refused. A refusal keeps the server's own sentence, or "Upload failed" where it gave none.
 - **ui**: `BulkActionBar` says how many rows are selected in one sentence of its own (`list.selected`), where it set the number and the caller's words side by side and read `1selected` in English. `selectedLabel` words the sentence for a caller that names what is selected; `countLabel` is deprecated and drawn no longer.
 - **ui**: a `Dialog` with nothing between its header and its footer (a refusal, a confirmation) is as tall as its words on a phone-width window. Stretched to the screen as a dialog with a body is, it stood as a blank page under its buttons.
+- **ui**, **headless**: a record just deleted is not read again. `adaptOrvalDelete` hands `onSettled` the key of the record that is gone (`DeletedRecord`), and the callback of `useInvalidateEntity` marks that record's reads as stale without refetching them: the record still stood on screen at that moment, and each of its reads ended in a "not found" nobody had caused.
 
 ## [0.3.23] - 2026-12-29
 

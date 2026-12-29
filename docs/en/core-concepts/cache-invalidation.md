@@ -181,6 +181,24 @@ adaptOrvalCreate(_create, { onSettled: invalidate });
 adaptOrvalUpdate(_update, "id", { onSettled: invalidate });
 ```
 
+### After a Delete
+
+The record that was just deleted still stands on screen when its delete answers. Refetching it there ends in a "not found" nobody caused, so `adaptOrvalDelete` hands `onSettled` the key of the record that is gone and the callback marks its reads (`/api/v1/pet/5` and everything under it) as stale without refetching them:
+
+```ts
+adaptOrvalDelete(_delete, "id", { onSettled: invalidate });
+```
+
+A delete called without the adapter names the record itself. A refused delete names none, and every read is refetched:
+
+```ts
+useDeletePet({
+  mutation: {
+    onSettled: (_data, error, { petId }) => invalidate(error ? undefined : { deletedId: petId }),
+  },
+});
+```
+
 ### Awaiting (Inline Editors)
 
 When the component stays mounted after save and resets local state, the invalidation **must** be awaited to prevent a brief flash of stale cached data:

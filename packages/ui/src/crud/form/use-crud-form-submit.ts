@@ -7,7 +7,7 @@ import {
 import type { CrudMutation } from "@simplix-react/headless";
 import { prepareValues, type DeclaredFields } from "./prepare-values";
 
-export type { CrudMutation } from "@simplix-react/headless";
+export type { CrudMutation, DeletedRecord } from "@simplix-react/headless";
 
 /** Options for the {@link useCrudFormSubmit} hook. */
 export interface UseCrudFormSubmitOptions<T, TId = unknown> {

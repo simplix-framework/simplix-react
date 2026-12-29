@@ -181,6 +181,24 @@ adaptOrvalCreate(_create, { onSettled: invalidate });
 adaptOrvalUpdate(_update, "id", { onSettled: invalidate });
 ```
 
+### 삭제한 뒤
+
+삭제가 끝나는 순간에는 지운 기록이 아직 화면에 있습니다. 그때 다시 가져오면 아무도 일으키지 않은 「찾을 수 없음」 오류가 납니다. 그래서 `adaptOrvalDelete`는 지운 기록의 키를 `onSettled`에 전달하고, 콜백은 그 기록의 쿼리(`/api/v1/pet/5`와 그 아래 주소)를 다시 가져오지 않고 오래된 값으로만 표시합니다.
+
+```ts
+adaptOrvalDelete(_delete, "id", { onSettled: invalidate });
+```
+
+어댑터 없이 삭제를 호출하면 지운 기록을 직접 전달합니다. 서버가 삭제를 거절하면 아무것도 전달하지 않고, 이때는 쿼리를 모두 다시 가져옵니다.
+
+```ts
+useDeletePet({
+  mutation: {
+    onSettled: (_data, error, { petId }) => invalidate(error ? undefined : { deletedId: petId }),
+  },
+});
+```
+
 ### 기다리는 호출(인라인 편집기)
 
 저장 후에도 컴포넌트가 마운트된 상태로 로컬 상태를 초기화하면, 오래된 캐시 데이터가 잠깐 표시되지 않도록 무효화를 **반드시** 기다려야 합니다.

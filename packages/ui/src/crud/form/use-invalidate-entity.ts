@@ -1,3 +1,4 @@
+import type { DeletedRecord } from "@simplix-react/headless";
 import { type Query, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
@@ -30,11 +31,38 @@ export function readsUnder(apiPrefix: string): (query: Query) => boolean {
  *
  * A Meta-generated domain exports each entity's prefix as `<entity>EntityPath`; pass that rather
  * than typing the route.
+ *
+ * After a delete, name the record that is gone: its reads are only marked as old, since the record
+ * still stands on screen at that moment and the server would answer that it is not found.
+ * `adaptOrvalDelete(…, { onSettled: invalidate })` names it by itself.
  */
-export function useInvalidateEntity(apiPrefix: string): () => Promise<void> {
+export function useInvalidateEntity(apiPrefix: string): InvalidateEntity {
   const queryClient = useQueryClient();
   return useCallback(
-    () => queryClient.invalidateQueries({ predicate: readsUnder(apiPrefix) }),
+    (settled?: unknown) => {
+      const isRead = readsUnder(apiPrefix);
+      if (!isDeletedRecord(settled)) return queryClient.invalidateQueries({ predicate: isRead });
+      const isGone = readsOfRecord(`${apiPrefix}/${settled.deletedId}`);
+      void queryClient.invalidateQueries({ predicate: isGone, refetchType: "none" });
+      return queryClient.invalidateQueries({ predicate: (query) => isRead(query) && !isGone(query) });
+    },
     [queryClient, apiPrefix],
   );
+}
+
+/** Asks for the reads of an entity again: all of them, or all but those of a record just deleted. */
+export interface InvalidateEntity {
+  (): Promise<void>;
+  (deleted: DeletedRecord | undefined): Promise<void>;
+}
+
+/** Whether a query reads one record: at its own address, or at one below it (`/edit`, `/usages`). */
+function readsOfRecord(recordPath: string): (query: Query) => boolean {
+  return ({ queryKey: [address] }) =>
+    typeof address === "string" && (address === recordPath || address.startsWith(`${recordPath}/`));
+}
+
+/** A mutation's own `onSettled` hands its answer where a delete names its record, so the argument is judged by its shape. */
+function isDeletedRecord(settled: unknown): settled is DeletedRecord {
+  return typeof settled === "object" && settled !== null && "deletedId" in settled;
 }

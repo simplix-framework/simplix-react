@@ -3,7 +3,7 @@ export type { SortState, PaginationState, FilterState, EmptyReason } from "./sha
 export type { ListHook, ListHookResult } from "./list-types";
 export { resolveEmptyReason } from "./resolve-empty-reason";
 export type { ResolveEmptyReasonInput } from "./resolve-empty-reason";
-export type { CrudMutation } from "./crud-mutation";
+export type { CrudMutation, DeletedRecord } from "./crud-mutation";
 
 // ── Searchable param serialization ──
 export { buildSearchableParams, SEARCHABLE_KEYWORD_PARAM } from "./build-searchable-params";
