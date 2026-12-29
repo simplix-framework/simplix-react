@@ -180,9 +180,11 @@
   "unit": {
     "minutes": "min",
     "hours": "hr",
+    "days_one": "day",
     "days": "days",
     "months": "mo",
     "years": "yr",
+    "persons_one": "person",
     "persons": "persons",
     "multiplier": "×"
   },
@@ -257,7 +259,8 @@
     "now": "Now",
     "startDate": "Start",
     "endDate": "End",
-    "daysCount": "{{count, number}} days",
+    "daysCount_one": "{{count, number}} day",
+    "daysCount_other": "{{count, number}} days",
     "today": "Today",
     "yesterday": "Yesterday",
     "thisWeek": "This Week",
@@ -440,6 +443,7 @@
       "taken": "Accepted types: {{types}}"
     },
     "uploadFailed": "Upload failed",
+    "uploadUnreached": "The connection failed, so the file was not uploaded. Check the connection, then press “Retry upload”.",
     "downloadFailed": "The file could not be downloaded. Try again in a moment.",
     "unknownFile": "Unknown file",
     "crop": {

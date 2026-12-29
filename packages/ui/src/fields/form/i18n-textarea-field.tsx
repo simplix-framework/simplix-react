@@ -71,13 +71,15 @@ export function I18nTextareaField({
   const currentPlaceholder =
     typeof placeholder === "object" ? placeholder[currentLang] : placeholder;
 
+  // Not closed with the field: it changes which language is shown and no value, and a reader who may only
+  // read the field reads the other languages by it. The wrapper is not told of `disabled` for the same
+  // reason, since its fieldset closes every control inside it; the control that writes is closed by its own.
   const languageSelector = languages.length > 1 ? (
     <LanguageSelector
       languages={languages}
       value={currentLang}
       onChange={handleLangChange}
       filledLanguages={filledLanguages}
-      disabled={disabled}
       placement={placement}
       control="textarea"
     />
@@ -93,7 +95,6 @@ export function I18nTextareaField({
       warning={warning}
       description={description}
       required={required}
-      disabled={disabled}
       className={className}
       {...variantProps}
     >
