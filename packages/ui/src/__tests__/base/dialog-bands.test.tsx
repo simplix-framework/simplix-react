@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@simplix-react/i18n/react", () => ({
@@ -65,6 +65,31 @@ describe("DialogContent bands", () => {
     const content = screen.getByRole("dialog");
     expect(content.querySelector("[data-slot=dialog-body]")).toBeNull();
     expect(content.getAttribute("data-bodiless")).toBe("true");
+  });
+
+  it("fills a phone's screen only with a body, which is what takes the height", () => {
+    const drawn = (body: ReactNode) => {
+      render(
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogHeader>
+              <DialogTitle>Request error</DialogTitle>
+            </DialogHeader>
+            {body}
+            <DialogFooter>
+              <button type="button">Close</button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>,
+      );
+      const { className } = screen.getByRole("dialog");
+      cleanup();
+      return className;
+    };
+    expect(drawn(<p>A list of what is refused</p>)).toContain("max-sm:inset-4");
+    const alone = drawn(null);
+    expect(alone).not.toContain("max-sm:");
+    expect(alone).toContain("max-w-[calc(100%-2rem)]");
   });
 
   it("keeps an explicit DialogBody instead of wrapping it in a second one", () => {

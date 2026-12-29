@@ -17,6 +17,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: the summary of a one-day period in the date range picker reads `1 day` in English, where it read `1 days`. The unit words `unit.days` and `unit.persons` have a singular too, for a caller that hands their `count`.
 - **ui**: a file whose upload met no response says that the connection failed and names the button that sends it again (`file.uploadUnreached`), where the row said "Upload failed" as for a file the server refused. A refusal keeps the server's own sentence, or "Upload failed" where it gave none.
 - **ui**: `BulkActionBar` says how many rows are selected in one sentence of its own (`list.selected`), where it set the number and the caller's words side by side and read `1selected` in English. `selectedLabel` words the sentence for a caller that names what is selected; `countLabel` is deprecated and drawn no longer.
+- **ui**: a `Dialog` with nothing between its header and its footer (a refusal, a confirmation) is as tall as its words on a phone-width window. Stretched to the screen as a dialog with a body is, it stood as a blank page under its buttons.
 
 ## [0.3.23] - 2026-12-29
 
