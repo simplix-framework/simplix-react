@@ -105,4 +105,16 @@ describe("the language selector of the per-language editor", () => {
     expect(container.querySelector('[data-slot="field-language-inset"]')).toBeNull();
     expect(container.querySelector('[data-testid="editor"]')).not.toBeNull();
   });
+
+  it.each(["label", "inset"] as const)("stays open on an editor that is only read, at %s", (placement) => {
+    const onLanguageChange = vi.fn();
+    const { container } = render(
+      <PlateEditorI18nField label="Body" value={{}} onChange={() => {}} languages={languages} selectedLanguage={"en" as never} onLanguageChange={onLanguageChange} languageSelectorPlacement={placement} disabled />,
+    );
+    const press = container.querySelector<HTMLButtonElement>(placement === "label" ? 'button[aria-label="field.nextLanguage"]' : '[role="radio"][aria-checked="false"]')!;
+    expect(press.disabled).toBe(false);
+    expect(press.closest("fieldset")?.disabled).toBe(false);
+    fireEvent.click(press);
+    expect(onLanguageChange).toHaveBeenCalledWith("ko");
+  });
 });

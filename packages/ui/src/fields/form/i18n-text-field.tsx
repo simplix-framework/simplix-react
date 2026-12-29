@@ -45,6 +45,17 @@ export interface I18nTextFieldProps extends CommonFieldProps {
   onColorChange?: (value: string) => void;
 }
 
+/** A caller's own control beside the input, closed with the field; without a box, so the row lays it out as before. */
+function heldWith(disabled: boolean | undefined, control: ReactNode): ReactNode {
+  return disabled && control ? (
+    <fieldset disabled className="contents">
+      {control}
+    </fieldset>
+  ) : (
+    control
+  );
+}
+
 export function I18nTextField({
   value,
   onChange,
@@ -90,23 +101,25 @@ export function I18nTextField({
   const currentPlaceholder =
     typeof placeholder === "object" ? placeholder[currentLang] : placeholder;
 
+  // Not closed with the field: it changes which language is shown and no value, and a reader who may only
+  // read the field reads the other languages by it. The wrapper is not told of `disabled` for the same
+  // reason, since its fieldset closes every control inside it; the controls that write are closed by its own.
   const languageSelector = languages.length > 1 ? (
     <LanguageSelector
       languages={languages}
       value={currentLang}
       onChange={handleLangChange}
       filledLanguages={filledLanguages}
-      disabled={disabled}
       placement={placement}
       control="input"
     />
   ) : undefined;
   const insetSelector = placement === "inset" ? languageSelector : undefined;
 
-  const resolvedPrefix = prefixControl ?? (onIconChange ? (
+  const resolvedPrefix = heldWith(disabled, prefixControl) ?? (onIconChange ? (
     <InlineIconPickerTrigger value={iconValue} onChange={onIconChange} disabled={disabled} />
   ) : undefined);
-  const resolvedSuffix = suffixControl ?? (onColorChange ? (
+  const resolvedSuffix = heldWith(disabled, suffixControl) ?? (onColorChange ? (
     <ColorPicker value={colorValue ?? ""} onChange={onColorChange} disabled={disabled} />
   ) : undefined);
 
@@ -119,7 +132,6 @@ export function I18nTextField({
       warning={warning}
       description={description}
       required={required}
-      disabled={disabled}
       prefixControl={resolvedPrefix}
       suffixControl={resolvedSuffix}
       className={className}

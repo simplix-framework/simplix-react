@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -189,4 +189,47 @@ describe("inset placement, textarea", () => {
     const { container } = renderInset("textarea");
     expect(container.querySelector("textarea")?.className).toMatch(/resize-none/);
   });
+});
+
+/** Whether a press reaches a control: neither it nor a fieldset around it is disabled. */
+function pressable(control: HTMLElement): boolean {
+  if ((control as HTMLButtonElement).disabled) return false;
+  for (let at = control.closest("fieldset"); at; at = at.parentElement?.closest("fieldset") ?? null) if (at.disabled) return false;
+  return true;
+}
+
+describe.each(["input", "textarea"] as const)("the languages of a field that is only read (%s)", (kind) => {
+  it.each(["label", "inset"] as const)("shows the text of another language, with the selector at %s", (placement) => {
+    const onChange = vi.fn();
+    const props = { label: "Name", value: { en: "Head office", ko: "본사" }, onChange, languages, languageSelectorPlacement: placement, disabled: true };
+    const { container } = render(kind === "input" ? <I18nTextField {...props} /> : <I18nTextareaField {...props} />);
+    const control = () => container.querySelector<HTMLInputElement | HTMLTextAreaElement>(kind)!;
+    expect(control().disabled).toBe(true);
+    expect(control().value).toBe("Head office");
+
+    if (placement === "inset" && kind === "input") {
+      const trigger = screen.getByRole("combobox", { name: "field.selectLanguage" });
+      expect(pressable(trigger)).toBe(true);
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("option", { name: "Korean" }), { key: "Enter" });
+    } else {
+      const press = placement === "label" ? screen.getByRole("button", { name: "field.nextLanguage" }) : screen.getByRole("radio", { name: "Korean" });
+      expect(pressable(press)).toBe(true);
+      fireEvent.click(press);
+    }
+
+    expect(control().value).toBe("본사");
+    expect(control().disabled).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+it("closes a caller's own control beside the input with the field", () => {
+  const field = (disabled: boolean) => (
+    <I18nTextField label="Name" value={{ en: "", ko: "" }} onChange={() => {}} languages={languages} disabled={disabled} suffixControl={<button type="button">Pick</button>} />
+  );
+  const { rerender } = render(field(true));
+  expect(pressable(screen.getByRole("button", { name: "Pick" }))).toBe(false);
+  rerender(field(false));
+  expect(pressable(screen.getByRole("button", { name: "Pick" }))).toBe(true);
 });

@@ -85,13 +85,15 @@ export function PlateEditorI18nField({
   // The editor holds many lines, so inside its frame it draws what a multi-line field draws: the
   // column of languages. One form then shows one selector for a field of one line and one for a
   // field of many, wherever the installation puts them.
+  // Not closed with the field: it changes which language is shown and no value, and a reader who may only
+  // read the field reads the other languages by it. The wrapper is not told of `disabled` for the same
+  // reason, since its fieldset closes every control inside it; the control that writes is closed by its own.
   const languageSelector = languages.length > 1 ? (
     <LanguageSelector
       languages={languages}
       value={currentLang}
       onChange={handleLangChange}
       filledLanguages={filledLanguages}
-      disabled={disabled}
       placement={placement}
       control="textarea"
     />
@@ -107,7 +109,6 @@ export function PlateEditorI18nField({
       warning={warning}
       description={description}
       required={required}
-      disabled={disabled}
       className={className}
       {...variantProps}
     >
