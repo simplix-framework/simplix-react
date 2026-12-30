@@ -45,6 +45,17 @@ beforeEach(() => {
   // The box of a link stands at the caret, which has no place on a page nobody laid out.
   Range.prototype.getBoundingClientRect = () => new DOMRect();
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  // A browser keeps the caret of a text that takes the focus back. jsdom puts it at the start of the text, and the editor
+  // reads it from the page a moment later: the caret then left the link, and with it went the box.
+  const focus = HTMLElement.prototype.focus;
+  vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement, options) {
+    const selection = document.getSelection()!;
+    const kept = selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+    focus.call(this, options);
+    if (!kept || !this.contains(kept.startContainer) || this === kept.startContainer) return;
+    selection.removeAllRanges();
+    selection.addRange(kept);
+  });
   // jsdom knows no editable content, by which the editor tells its own events.
   Object.defineProperty(HTMLElement.prototype, "isContentEditable", {
     configurable: true,
@@ -55,6 +66,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(HTMLElement.prototype, "isContentEditable");
   Reflect.deleteProperty(window.navigator, "platform");
