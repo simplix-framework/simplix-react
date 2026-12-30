@@ -62,8 +62,9 @@ export const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(
       <SelectPrimitive.Content
         ref={ref}
         // Entry and exit motion is tw-animate-css, which the design stylesheet cannot @apply; it stays
-        // on the element, the same in every design.
-        className={cn("relative z-50 max-h-96 min-w-[8rem] overflow-hidden", SELECT_CONTENT_MOTION, className)}
+        // on the element, the same in every design. The list is never taller than the room it opens into: in a low
+        // window one of 384px stood half above the screen, where no scroll reaches.
+        className={cn("relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height,24rem))] min-w-[8rem] overflow-hidden", SELECT_CONTENT_MOTION, className)}
         position={position}
         {...rest}
         {...slotAttributes(selectContentStyle, { position })}
