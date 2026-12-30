@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { act, cleanup, render, screen as page } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen as page } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Dialog, DialogContent, DialogTitle } from "../../base/overlay/dialog";
+import { UIProvider } from "../../provider/ui-provider";
 import { useOpenedScreen, useScreenFocus } from "../../hooks/use-screen-focus";
 import { focusAsBrowsersDo } from "../helpers/browser-focus";
+
+vi.mock("@simplix-react/i18n/react", () => ({ useTranslation: () => ({ t: (key: string) => key, locale: "en", exists: () => true }), useLocale: () => "en" }));
 
 /** Where the focus goes once a reader opens another screen from the menu, or by a link of the one before. */
 
@@ -126,6 +130,62 @@ describe("a screen that is opened", () => {
     act(() => show("/plain"));
     act(() => void vi.advanceTimersByTime(6000));
     expect(held()?.tagName).toBe("MAIN");
+  });
+
+  it("gives up what it took as a whole once the focus leaves it, so a press on its ground takes none", async () => {
+    vi.useFakeTimers();
+    render(<Console screens={{}} />);
+    act(() => show("/plain"));
+    act(() => void vi.advanceTimersByTime(6000));
+    expect(held()?.tagName).toBe("MAIN");
+    act(() => page.getByText("Menu").focus());
+    expect(document.querySelector("main")?.hasAttribute("tabindex")).toBe(false);
+  });
+
+  describe("with a form in a dialog over it", () => {
+    /** A form that another screen leads to, drawn over its list. */
+    function FormOver() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>New entry</DialogTitle>
+            <input aria-label="Reason" defaultValue="Taken over from the record" />
+          </DialogContent>
+        </Dialog>
+      );
+    }
+    const openForm = () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      render(<UIProvider><Console screens={{ "/visits": <button type="button">Add to the list</button>, "/new": <FormOver /> }} /></UIProvider>);
+      act(() => page.getByText("Add to the list").focus());
+      act(() => page.getByText("Add to the list").click());
+      act(() => show("/new"));
+      act(() => void vi.advanceTimersByTime(20));
+      act(() => page.getByLabelText("Reason").focus());
+    };
+
+    it("leaves the focus in the form however long the reader looks at it", () => {
+      openForm();
+      const moved: string[] = [];
+      document.addEventListener("focusin", (event) => moved.push((event.target as HTMLElement).tagName));
+      act(() => void vi.advanceTimersByTime(20_000));
+      expect(moved).toEqual([]);
+      expect(held()).toBe(page.getByLabelText("Reason"));
+    });
+
+    it.each([
+      ["at once", () => undefined],
+      ["after the reader typed in it", () => void fireEvent.keyDown(document.activeElement!, { key: "a" })],
+      ["long after", () => act(() => void vi.advanceTimersByTime(20_000))],
+    ])("takes the focus on its heading as the form is closed: %s", (_name, meanwhile) => {
+      openForm();
+      meanwhile();
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      act(() => void vi.advanceTimersByTime(1500));
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(held()?.textContent).toBe("new");
+    });
   });
 
   it("takes none where nobody opened it", async () => {

@@ -40,6 +40,11 @@ const TREE: Node[] = [
     ],
   },
 ];
+/** An organization whose only person cannot be picked now stands ahead of one with a person who can. */
+const REFUSED: Node[] = [
+  { id: "a", name: "Kim Bureau", org: true, children: [{ id: "u8", name: "Kim Yuna" }] },
+  { id: "b", name: "Kim Office", org: true, children: [{ id: "u9", name: "Kim Jihun" }] },
+];
 const common = { label: "Host", treeData: TREE, getDisplayName: (node: Node) => node.name, isBranch: (node: Node) => node.org === true, isSelectable: (node: Node) => node.org !== true };
 const picked = vi.fn();
 const FIELDS = [
@@ -95,6 +100,15 @@ describe.each(FIELDS)("the arrows after a search: %s", (_name, field) => {
     fireEvent.click(screen.getByText("Sales"));
     expect(screen.getByText("Kim Minji")).toBeTruthy();
     expect(picked).not.toHaveBeenCalled();
+  });
+
+  it("stay at an organization with nobody to pick, whose Enter leads to no other one", () => {
+    render(<I18nProvider adapter={adapter}><TreeSelectField<Node> {...common} treeData={REFUSED} getDisabledReason={(node) => (node.id === "u8" ? "On leave" : undefined)} value={null} onChange={picked} /></I18nProvider>);
+    search("kim");
+    act(() => screen.getByText("Kim Bureau").closest("button")!.focus());
+    press("Enter");
+    expect(at()).toBe("Kim Bureau");
+    expect(screen.getByText("Kim Yuna")).toBeTruthy();
   });
 
   it("go over every row while nothing is typed", () => {
