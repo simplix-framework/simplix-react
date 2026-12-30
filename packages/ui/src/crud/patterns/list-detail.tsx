@@ -496,6 +496,16 @@ export interface PanelProps {
 /** A row the list marks active: a table or tree row, or a card. */
 const ACTIVE_ROW = '[data-part-active="true"], [data-slot="crud-card"][data-active="true"]';
 
+/**
+ * For how many milliseconds the reader's row is kept in sight after the detail opened or closed: over
+ * the 320ms the columns take to reach their width, and what the list draws anew at that width. It is
+ * a time and no number of frames, which a fast screen would be through before the columns are.
+ */
+const KEPT_FOR = 1000;
+
+/** What a reader does that says where the list is to stand: the row is not brought back any more. */
+const READER_ACTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
 const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, ref) => {
   const { variant, activePanel } = useListDetail();
   const own = useRef<HTMLElement | null>(null);
@@ -537,17 +547,26 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
       const id = remembered.id;
       return [...(own.current?.querySelectorAll<HTMLElement>("[data-testid]") ?? [])].find((one) => one.getAttribute("data-testid") === id) ?? null;
     };
-    find()?.scrollIntoView({ block: "nearest" });
-    // The narrower or wider column can switch rows and cards once it is measured, after this
-    // layout; the row is brought back once more when that has been drawn.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => find()?.scrollIntoView({ block: "nearest" }));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
+    // The list reaches its new width over a moment, and its rows change on the way: columns come and
+    // go, a cell takes another line, rows turn into cards. What stands above the list may open out as
+    // well. Brought back once, the row was pushed past the foot of the page again, so it is kept in
+    // sight until that is over, or until the reader moves the list.
+    let frame = 0;
+    let until: number | undefined;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      for (const act of READER_ACTS) window.removeEventListener(act, stop, true);
     };
+    const keep = (now: number) => {
+      find()?.scrollIntoView({ block: "nearest" });
+      until ??= now + KEPT_FOR;
+      if (now < until) frame = requestAnimationFrame(keep);
+      else stop();
+    };
+    for (const act of READER_ACTS) window.addEventListener(act, stop, { capture: true, passive: true });
+    find()?.scrollIntoView({ block: "nearest" });
+    frame = requestAnimationFrame(keep);
+    return stop;
   }, [columnScrolls]);
 
   return (

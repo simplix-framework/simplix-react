@@ -19,6 +19,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: `BulkActionBar` says how many rows are selected in one sentence of its own (`list.selected`), where it set the number and the caller's words side by side and read `1selected` in English. `selectedLabel` words the sentence for a caller that names what is selected; `countLabel` is deprecated and drawn no longer.
 - **ui**: a `Dialog` with nothing between its header and its footer (a refusal, a confirmation) is as tall as its words on a phone-width window. Stretched to the screen as a dialog with a body is, it stood as a blank page under its buttons.
 - **ui**, **headless**: a record just deleted is not read again. `adaptOrvalDelete` hands `onSettled` the key of the record that is gone (`DeletedRecord`), and the callback of `useInvalidateEntity` marks that record's reads, at its own address or with its key as a parameter, as stale without refetching them: the record still stood on screen at that moment, and each of its reads ended in a "not found" nobody had caused.
+- **ui**: the row of a record that is closed beside its list (`ListDetail`) ends whole in sight. It was brought back two frames after the close, while the list was still taking its width back; rows that took another line on the way pushed it past the foot of the page. The row is kept in sight for a second, or until the reader moves the list.
 
 ## [0.3.23] - 2026-12-29
 

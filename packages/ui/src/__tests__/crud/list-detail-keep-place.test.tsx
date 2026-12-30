@@ -49,6 +49,56 @@ describe("ListDetail keeps the reader's row in sight", () => {
     expect(scrollIntoView.mock.contexts.at(-1)).toHaveProperty("textContent", "B");
   });
 
+  /** Runs the callbacks asked for, a frame at a time, on a screen of that many frames a second. */
+  const frames = (rate = 60) => {
+    let due: FrameRequestCallback[] = [];
+    let now = 5000;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => due.push(callback));
+    vi.stubGlobal("cancelAnimationFrame", () => {
+      due = [];
+    });
+    return (count: number) => {
+      for (let at = 0; at < count; at++) {
+        const asked = due;
+        due = [];
+        now += 1000 / rate;
+        for (const callback of asked) callback(now);
+      }
+    };
+  };
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it.each([60, 240])("keeps the closed row in sight while the list takes its width back, and lets go of it after that (%i frames a second)", (rate) => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const run = frames(rate);
+    const view = render(screenWith("detail"));
+    view.rerender(screenWith("list"));
+    scrollIntoView.mockClear();
+    // The columns take 320ms, and what the list draws at its full width comes after that.
+    const whileMoving = rate * 0.5;
+    run(whileMoving);
+    expect(scrollIntoView).toHaveBeenCalledTimes(whileMoving);
+    expect(new Set(scrollIntoView.mock.contexts.map((one) => (one as HTMLElement).dataset.testid))).toEqual(new Set(["row-b"]));
+    run(rate);
+    const settled = scrollIntoView.mock.calls.length;
+    run(10);
+    expect(scrollIntoView.mock.calls.length).toBe(settled);
+  });
+
+  it.each(["wheel", "touchstart", "pointerdown", "keydown"])("leaves the list to the reader who moves it meanwhile (%s)", (act) => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const run = frames();
+    const view = render(screenWith("detail"));
+    view.rerender(screenWith("list"));
+    run(2);
+    scrollIntoView.mockClear();
+    window.dispatchEvent(new Event(act));
+    run(10);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it("does nothing when no row is active", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
