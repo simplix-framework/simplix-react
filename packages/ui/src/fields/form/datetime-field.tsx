@@ -1,3 +1,4 @@
+import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useMemo } from "react";
 
 import type { ReactNode } from "react";
@@ -85,6 +86,7 @@ export function DateTimeField({
   className,
   ...variantProps
 }: DateTimeFieldProps) {
+  const { t } = useTranslation("simplix/ui");
   // Zone logic applies only when a time is shown; date-only mode is zone-neutral.
   const zone = hideTime ? undefined : displayZone;
 
@@ -120,6 +122,7 @@ export function DateTimeField({
           id={id}
           aria-describedby={describedBy}
           aria-invalid={!!error}
+          clearLabel={label ? t("filter.clearField", { label }) : undefined}
           value={parsed}
           onChange={handleChange}
           minDate={minDate}

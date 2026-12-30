@@ -10,6 +10,7 @@ import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Stack } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { SearchedListStatus } from "../../base/inputs/searched-list-status";
@@ -30,7 +31,7 @@ import {
   treeSelectToggleStyle,
 } from "./tree-select-field.style";
 import { TreeNodeName } from "./tree-node-name";
-import { isBranchNode, pickableItemIds, soleRootId, treeNodeCount, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, pickableItemIds, soleRootId, treePickCount, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
@@ -178,6 +179,8 @@ interface TreeMultiSelectItemProps<T> {
   Checkbox: ReturnType<typeof useFlatUIComponents>["Checkbox"];
   /** Whether the node's own name holds the search text; false while nothing is searched. */
   named: (item: T) => boolean;
+  /** Whether something is typed, so that the rows are what was found. */
+  searching: boolean;
   onToggleSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
@@ -196,6 +199,7 @@ function TreeMultiSelectItem<T>({
   selectionMode,
   Checkbox,
   named,
+  searching,
   onToggleSelect,
   onToggleExpand,
 }: TreeMultiSelectItemProps<T>) {
@@ -255,7 +259,8 @@ function TreeMultiSelectItem<T>({
             aria-disabled={info.disabled || undefined}
             aria-expanded={hasChildren ? isExpanded : undefined}
             onClick={() => {
-              if (hasChildren) onToggleExpand(id);
+              // A press on the name of an organization folds nothing away that a search has found; its arrow does.
+              if (hasChildren && !(searching && isExpanded)) onToggleExpand(id);
             }}
             className="flex min-w-0 flex-1 items-center"
             {...slotAttributes(treeSelectChooseStyle, {})}
@@ -311,6 +316,7 @@ function TreeMultiSelectItem<T>({
           selectionMode={selectionMode}
           Checkbox={Checkbox}
           named={named}
+          searching={searching}
           onToggleSelect={onToggleSelect}
           onToggleExpand={onToggleExpand}
         />
@@ -522,7 +528,11 @@ export function TreeMultiSelectField<T>({
       { withDescendants: true },
     );
   }, [treeData, search, named, idField, childrenField]);
-  const foundCount = useMemo(() => treeNodeCount(filteredData, childrenField), [filteredData, childrenField]);
+  // A branch that only stands for the items under it (`leaf-cascade`) is counted by them.
+  const foundCount = useMemo(
+    () => treePickCount(filteredData, childrenField, cascade ? { ...rules, isSelectable: (item) => !isBranchNode(item, childrenField, rules) && (rules.isSelectable?.(item) ?? true) } : rules),
+    [filteredData, childrenField, rules, cascade],
+  );
 
   // The branches above the node the reader came for, from the root down; none when it is not in the tree.
   const revealPath = useMemo(() => {
@@ -697,7 +707,7 @@ export function TreeMultiSelectField<T>({
                     {unnamed}
                   </span>
                 )}
-                {chips.map((chip) => (
+                {chips.map((chip, index) => (
                   <Badge
                     key={chip.key}
                     data-testid="tree-chip"
@@ -706,7 +716,7 @@ export function TreeMultiSelectField<T>({
                   {...partAttributes(multiSelectChipStyle, {})}
                   >
                     {chip.icon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{chip.icon}</span> : null}
-                    {chip.label}
+                    <span id={`${id}-chosen-${index}`}>{chip.label}</span>
                     {!disabled && (
                       <button
                         type="button"
@@ -729,7 +739,8 @@ export function TreeMultiSelectField<T>({
                   role="combobox"
                   aria-expanded={open}
                   aria-labelledby={labelId}
-                  aria-describedby={describedBy}
+                  // The chips stand beside the control, so what was chosen is its description.
+                  aria-describedby={describedByIds(...chips.map((_, index) => `${id}-chosen-${index}`), describedBy)}
                   aria-label={variantProps.layout === "hidden" ? label : undefined}
                   aria-invalid={error ? true : undefined}
                   disabled={disabled}
@@ -790,6 +801,7 @@ export function TreeMultiSelectField<T>({
                       selectionMode={selectionMode}
                       Checkbox={Checkbox}
                       named={named}
+                      searching={searching}
                       onToggleSelect={toggleSelect}
                       onToggleExpand={toggleExpand}
                     />

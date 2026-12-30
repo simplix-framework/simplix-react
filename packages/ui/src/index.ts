@@ -724,7 +724,7 @@ export type { Bounds, GeoPoint, HasCoords, MapFitOptions, MapFitPadding, WithVal
 
 // Hooks
 export { usePulseOnUpdate } from "./hooks/use-pulse-on-update";
-export { useScreenFocus } from "./hooks/use-screen-focus";
+export { useOpenedScreen, useScreenFocus } from "./hooks/use-screen-focus";
 
 // Utilities
 export { cn, toTestId } from "./utils/cn";

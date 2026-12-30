@@ -833,10 +833,13 @@ function FilterFormField({ def, state, operators, onOperatorChange, className }:
 // ── Text Form Field ──
 
 function OperatorIcon({
+  label,
   operators,
   currentOp,
   onOperatorChange,
 }: {
+  /** The filter the operator belongs to. */
+  label: string;
   operators: SearchOperator[];
   currentOp: SearchOperator;
   onOperatorChange?: (op: SearchOperator) => void;
@@ -847,7 +850,7 @@ function OperatorIcon({
 
   return (
     <Select value={currentOp} onValueChange={(v) => onOperatorChange?.(v as SearchOperator)}>
-      <SelectTrigger className="h-8 w-8 shrink-0 justify-center [&>svg]:hidden" aria-label={t("filter.selectOperator")}>
+      <SelectTrigger className="h-8 w-8 shrink-0 justify-center [&>svg]:hidden" aria-label={t("filter.selectOperatorOf", { label })}>
         <span className="flex items-center justify-center">
           <meta.icon className="h-3.5 w-3.5" />
         </span>
@@ -900,6 +903,7 @@ function TextFormField({
         {...slotAttributes(crudFilterBarOperatorRowStyle, {})}
       >
         <OperatorIcon
+          label={def.label}
           operators={def.operators}
           currentOp={currentOp}
           onOperatorChange={(op) => onOperatorChange(def, op)}
@@ -992,6 +996,7 @@ function NumberFormField({
         {...slotAttributes(crudFilterBarOperatorRowStyle, {})}
       >
         <OperatorIcon
+          label={def.label}
           operators={def.operators}
           currentOp={currentOp}
           onOperatorChange={(op) => onOperatorChange(def, op)}

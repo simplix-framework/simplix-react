@@ -58,14 +58,14 @@ describe("ComboboxField", () => {
     render(
       <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />,
     );
-    expect(screen.getByLabelText("field.clearSelection")).toBeDefined();
+    expect(screen.getByLabelText("filter.clearField")).toBeDefined();
   });
 
   it("does not show clear button when value is null", () => {
     render(
       <ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />,
     );
-    expect(screen.queryByLabelText("field.clearSelection")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("calls onChange with null when clear is clicked", () => {
@@ -73,7 +73,7 @@ describe("ComboboxField", () => {
     render(
       <ComboboxField label="Fruit" value="apple" onChange={onChange} options={options} />,
     );
-    fireEvent.click(screen.getByLabelText("field.clearSelection"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
@@ -81,7 +81,7 @@ describe("ComboboxField", () => {
     render(
       <ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} disabled />,
     );
-    expect(screen.queryByLabelText("field.clearSelection")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("shows error", () => {
@@ -1401,7 +1401,7 @@ describe("TreeSelectField", () => {
         treeData={treeData}
       />,
     );
-    expect(screen.getByLabelText("field.clearSelection")).toBeDefined();
+    expect(screen.getByLabelText("filter.clearField")).toBeDefined();
   });
 
   it("does not show clear button when value is null", () => {
@@ -1413,7 +1413,7 @@ describe("TreeSelectField", () => {
         treeData={treeData}
       />,
     );
-    expect(screen.queryByLabelText("field.clearSelection")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("calls onChange with null when clear is clicked", () => {
@@ -1426,7 +1426,7 @@ describe("TreeSelectField", () => {
         treeData={treeData}
       />,
     );
-    fireEvent.click(screen.getByLabelText("field.clearSelection"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
@@ -1440,7 +1440,7 @@ describe("TreeSelectField", () => {
         disabled
       />,
     );
-    expect(screen.queryByLabelText("field.clearSelection")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("shows error", () => {
@@ -1679,15 +1679,15 @@ describe("CountryField", () => {
     render(
       <CountryField label="Country" value="US" onChange={vi.fn()} />,
     );
-    // The clear button uses i18n key "field.clear"
-    expect(screen.getByLabelText("field.clear")).toBeDefined();
+    // The clear button uses i18n key "filter.clearField"
+    expect(screen.getByLabelText("filter.clearField")).toBeDefined();
   });
 
   it("does not show clear button when value is empty", () => {
     render(
       <CountryField label="Country" value="" onChange={vi.fn()} />,
     );
-    expect(screen.queryByLabelText("field.clear")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("calls onChange with empty string when clear is clicked", () => {
@@ -1695,7 +1695,7 @@ describe("CountryField", () => {
     render(
       <CountryField label="Country" value="US" onChange={onChange} />,
     );
-    fireEvent.click(screen.getByLabelText("field.clear"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith("");
   });
 
@@ -1706,7 +1706,7 @@ describe("CountryField", () => {
     );
     // Enter and Space reach it through the platform's own button activation,
     // which is the point of not hand-rolling the control out of a span.
-    expect(screen.getByLabelText("field.clear").tagName).toBe("BUTTON");
+    expect(screen.getByLabelText("filter.clearField").tagName).toBe("BUTTON");
   });
 
   it("shows detect button when not disabled", () => {
@@ -1761,7 +1761,7 @@ describe("CountryField", () => {
     );
     // The handleSelect toggles: if same value, calls onChange("")
     // This is tested indirectly through the clear button test
-    fireEvent.click(screen.getByLabelText("field.clear"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith("");
   });
 });
@@ -1793,14 +1793,14 @@ describe("TimezoneField", () => {
     render(
       <TimezoneField label="Timezone" value="Asia/Seoul" onChange={vi.fn()} />,
     );
-    expect(screen.getByLabelText("field.clear")).toBeDefined();
+    expect(screen.getByLabelText("filter.clearField")).toBeDefined();
   });
 
   it("does not show clear button when value is empty", () => {
     render(
       <TimezoneField label="Timezone" value="" onChange={vi.fn()} />,
     );
-    expect(screen.queryByLabelText("field.clear")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 
   it("calls onChange with empty string when clear is clicked", () => {
@@ -1808,7 +1808,7 @@ describe("TimezoneField", () => {
     render(
       <TimezoneField label="Timezone" value="Asia/Seoul" onChange={onChange} />,
     );
-    fireEvent.click(screen.getByLabelText("field.clear"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith("");
   });
 
@@ -1819,7 +1819,7 @@ describe("TimezoneField", () => {
     );
     // Enter and Space reach it through the platform's own button activation,
     // which is the point of not hand-rolling the control out of a span.
-    expect(screen.getByLabelText("field.clear").tagName).toBe("BUTTON");
+    expect(screen.getByLabelText("filter.clearField").tagName).toBe("BUTTON");
   });
 
   it("shows detect button when not disabled", () => {
@@ -1871,6 +1871,6 @@ describe("TimezoneField", () => {
     render(
       <TimezoneField label="Timezone" value="UTC" onChange={vi.fn()} disabled />,
     );
-    expect(screen.queryByLabelText("field.clear")).toBeNull();
+    expect(screen.queryByLabelText("filter.clearField")).toBeNull();
   });
 });

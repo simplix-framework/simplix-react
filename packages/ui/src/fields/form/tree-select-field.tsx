@@ -25,7 +25,7 @@ import {
   treeSelectValueStyle,
 } from "./tree-select-field.style";
 import { TreeNodeName } from "./tree-node-name";
-import { isBranchNode, soleRootId, treeNodeCount, type TreeNodeRules } from "./tree-node-rules";
+import { isBranchNode, soleRootId, treePickCount, type TreeNodeRules } from "./tree-node-rules";
 import { focusSearchUnlessTouch } from "./popover-search-focus";
 import { treeKeyDown, treeRowAttributes } from "./tree-keys";
 
@@ -95,6 +95,8 @@ interface TreeSelectItemProps<T> {
   expandedIds: Set<string>;
   /** Whether the node's own name holds the search text; false while nothing is searched. */
   named: (item: T) => boolean;
+  /** Whether something is typed, so that the rows are what was found. */
+  searching: boolean;
   onSelect: (id: string) => void;
   onToggleExpand: (id: string) => void;
 }
@@ -120,6 +122,7 @@ function TreeSelectItem<T>({
   selectedId,
   expandedIds,
   named,
+  searching,
   onSelect,
   onToggleExpand,
 }: TreeSelectItemProps<T>) {
@@ -183,7 +186,8 @@ function TreeSelectItem<T>({
           onClick={() => {
             if (isDisabled) return;
             if (selectable) onSelect(id);
-            else if (hasChildren) onToggleExpand(id);
+            // A press on the name of an organization folds nothing away that a search has found; its arrow does.
+            else if (hasChildren && !(searching && isExpanded)) onToggleExpand(id);
           }}
           className={cn("flex min-w-0 flex-1 items-center", isDisabled && "cursor-not-allowed")}
           {...slotAttributes(treeSelectChooseStyle, {})}
@@ -211,6 +215,7 @@ function TreeSelectItem<T>({
           selectedId={selectedId}
           expandedIds={expandedIds}
           named={named}
+          searching={searching}
           onSelect={onSelect}
           onToggleExpand={onToggleExpand}
         />
@@ -351,7 +356,7 @@ export function TreeSelectField<T>({
       { withDescendants: true },
     );
   }, [treeData, search, named, idField, childrenField]);
-  const foundCount = useMemo(() => treeNodeCount(filteredData, childrenField), [filteredData, childrenField]);
+  const foundCount = useMemo(() => treePickCount(filteredData, childrenField, rules), [filteredData, childrenField, rules]);
 
   // A tree with one root shows nothing to pick until that root is opened, so it starts open; over
   // several roots the tree stands closed and the reader chooses which to open.
@@ -428,7 +433,7 @@ export function TreeSelectField<T>({
                   onClick={handleClear}
                   className="flex h-5 w-5 shrink-0 items-center justify-center"
                   {...slotAttributes(fieldClearButtonStyle, {})}
-                  aria-label={t("field.clearSelection")}
+                  aria-label={label ? t("filter.clearField", { label }) : t("field.clearSelection")}
                 >
                   <ClearIcon />
                 </button>
@@ -487,6 +492,7 @@ export function TreeSelectField<T>({
                       selectedId={value}
                       expandedIds={expandedIds}
                       named={named}
+                      searching={searching}
                       onSelect={handleSelect}
                       onToggleExpand={toggleExpand}
                     />

@@ -91,6 +91,7 @@
     "clearFilter": "フィルターをクリア",
     "clearFilters": "フィルターをクリア",
     "selectOperator": "演算子を選択",
+    "selectOperatorOf": "{{label}}の演算子を選択",
     "noResultsFound": "結果が見つかりません。",
     "noOptions": "選択できる項目がありません。",
     "numberPlaceholder": "数値",
@@ -98,7 +99,7 @@
     "clearDateRange": "日付範囲をクリア",
     "clearDate": "日付をクリア",
     "removeFilter": "{{label}} フィルターを削除",
-    "clearField": "{{label}} をクリア",
+    "clearField": "{{label}}をクリア",
     "clearAll": "フィルターをクリア"
   },
   "timeRange": {
@@ -129,6 +130,7 @@
     "numberBelowMin": "{{min}}以上で入力してください",
     "numberAboveMax": "{{max}}以下で入力してください",
     "selectCountry": "国を選択",
+    "selectCountryOf": "{{label}}の国を選択",
     "searchCountry": "国を検索...",
     "selectCurrency": "通貨を選択",
     "searchCurrency": "通貨を検索...",

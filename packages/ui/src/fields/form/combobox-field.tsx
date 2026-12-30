@@ -24,6 +24,7 @@ import { FieldWrapper } from "../shared/field-wrapper";
 import { OptionsFailure } from "./options-failure";
 import { SelectFieldTrigger } from "../shared/select-field-trigger";
 import { SearchedListStatus } from "../../base/inputs/searched-list-status";
+import { describedByIds } from "../../utils/described-by";
 import { usePointerMoved } from "../../utils/use-pointer-moved";
 
 
@@ -40,6 +41,11 @@ export interface ComboboxFieldProps<T extends string = string>
    * own toggle close the list. Omitted, the field holds one value and closes when it is picked.
    */
   picked?: readonly T[];
+  /**
+   * The ids of what the caller draws of the field beside it, read as its description ahead of its error and its help: the
+   * names of the values `picked`, which the closed field does not say.
+   */
+  describedBy?: string;
   /** The choices. `description` is a sentence under the label in the open list, for choices a name alone does not tell apart. */
   options: Array<{ label: string; value: T; icon?: React.ReactNode; description?: string }>;
   onSearch?: (query: string) => void;
@@ -86,6 +92,7 @@ export function ComboboxField<T extends string = string>({
   value,
   onChange,
   picked,
+  describedBy: describedByCaller,
   options,
   onSearch,
   loading = false,
@@ -272,7 +279,7 @@ export function ComboboxField<T extends string = string>({
           <SelectFieldTrigger
             id={id}
             labelId={labelId}
-            describedBy={describedBy}
+            describedBy={describedByIds(describedByCaller, describedBy)}
             open={open}
             disabled={closed}
             error={error}
@@ -283,7 +290,7 @@ export function ComboboxField<T extends string = string>({
                   onClick={handleClear}
                   className="flex h-5 w-5 shrink-0 items-center justify-center"
                   {...slotAttributes(fieldClearButtonStyle, {})}
-                  aria-label={t("field.clearSelection")}
+                  aria-label={label ? t("filter.clearField", { label }) : t("field.clearSelection")}
                 >
                   <svg
                     width="15"

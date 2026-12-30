@@ -28,7 +28,7 @@ describe("ComboboxField (extended coverage)", () => {
 
   it("gives the field the focus the clear button takes with it, and only then", () => {
     const { rerender } = render(<ComboboxField label="Fruit" value="apple" onChange={vi.fn()} options={options} />);
-    const clear = screen.getByLabelText("field.clearSelection");
+    const clear = screen.getByLabelText("filter.clearField");
     clear.focus();
     fireEvent.click(clear);
     rerender(<ComboboxField label="Fruit" value={null} onChange={vi.fn()} options={options} />);

@@ -62,7 +62,7 @@ describe("ComboboxField — serverSearch prop", () => {
         serverSearch
       />,
     );
-    const clearBtn = screen.getByRole("button", { name: "field.clearSelection" });
+    const clearBtn = screen.getByRole("button", { name: "filter.clearField" });
     fireEvent.click(clearBtn);
     expect(onChange).toHaveBeenCalledWith(null);
     expect(onSearch).toHaveBeenCalledWith("");
@@ -246,7 +246,7 @@ describe("ComboboxField — serverSearch prop", () => {
         onSearch={onSearch}
       />,
     );
-    const clearBtn = screen.getByRole("button", { name: "field.clearSelection" });
+    const clearBtn = screen.getByRole("button", { name: "filter.clearField" });
     fireEvent.click(clearBtn);
     expect(onChange).toHaveBeenCalledWith(null);
     expect(onSearch).not.toHaveBeenCalled();

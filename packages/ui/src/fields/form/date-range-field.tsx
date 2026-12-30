@@ -1,3 +1,4 @@
+import { useTranslation } from "@simplix-react/i18n/react";
 import type { CommonFieldProps } from "../../crud/shared/types";
 import { DateRangePicker, type DateRangePickerProps } from "../../base/inputs/date-range-picker";
 import type { DateRange } from "../../base/controls/calendar";
@@ -48,6 +49,7 @@ export function DateRangeField({
   className,
   ...variantProps
 }: DateRangeFieldProps) {
+  const { t } = useTranslation("simplix/ui");
   return (
     <FieldWrapper
       label={label}
@@ -64,6 +66,7 @@ export function DateRangeField({
           id={id}
           aria-describedby={describedBy}
           aria-invalid={!!error}
+          clearLabel={label ? t("filter.clearField", { label }) : undefined}
           value={value}
           onChange={onChange}
           locale={locale}

@@ -14,12 +14,16 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - **ui**: `useScreenFocus(region)` keeps the focus on the screens drawn in an element when a command takes the control away that held it.
+- **ui**: `useOpenedScreen(region, screen)` puts the focus on the heading of each screen the reader opens in an element, so a screen reader says where they are. A screen that opens at a field or a record keeps the focus there.
 - **ui**: `folded` of `CrudTree.Table` draws the tree as one too narrow for its table whatever its rows ask for: the first two columns, and the actions of a row in one menu. A tree learns to fold from a table that is wider than its pane, and one whose names go on over more lines, as on a phone, never is: it kept a row of small buttons there.
 - **ui**: `emptyMessage` of `TreeSelectField` and `TreeMultiSelectField` says in the open tree what a search that found nothing means, as it does on `EntitySearchCombobox`: a tree that holds some of the people a reader knows left a missing name reading as a misspelled one.
 - **headless**, **ui**: a list whose last read failed over an earlier answer says when that answer was read: `answeredAt` of `ListHookResult`, which `adaptOrvalList` fills, and of `useCrudList`, beside the `retry` that reads it again. The rows stand as if they were the present ones otherwise. `retry` answers what `refetch` does, so a button can wait for it.
 
 ### Fixed
 
+- **ui**: a button inside a field is called by its field for a screen reader: the button that empties a date, a period, a list or a place ("Clear Visit date"), the country of a phone number, which also reads the country it is set to, and the operator in the filter form of a list. They were all called "Clear", "Select country" and "Select operator". `DatePicker` and `DateRangePicker` take `clearLabel` for it.
+- **ui**: a field of several choices (`MultiSelectField`, `TreeMultiSelectField`) reads out what was chosen as its description. The chips stand beside the control, so it was read as an empty field. `ComboboxField`, whose caller draws the picks, takes their ids as `describedBy`.
+- **ui**: a search in `TreeSelectField` and `TreeMultiSelectField` leads to what can be picked. The down arrow goes to the first node the text names and the arrows pass over a node that only opens, as the organization a found person stands under; `Enter` or a press on the name of such a node folds nothing away while something is typed, and the number that is read out counts what can be picked. The arrow went to the organization, and `Enter` there hid the person who had been found.
 - **ui**: an invalid field shows the keyboard focus as every control does. The focus drew `--invalid-halo` in its place, the look a refused field has at rest in clarity, so after a refused save nothing said which field the keyboard was in. The button of a danger `AlertPanel` shows the same focus.
 - **ui**: the filter form of a list is used from the keyboard and read aloud. Every switch, box and period is named by its filter, the label of a switch turns it, and the focus stays on the first control while the form widens to two columns; it was lost to the page, and the first Tab went past that control.
 - **ui**: the buttons of `ConfirmDialog`, of the question about unsaved changes and of `ActionBar` show the keyboard focus. The group they stand in cleared the focus halo with the button's shadow, so nothing on screen said whether Enter would delete or cancel.
@@ -44,6 +48,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: the focus stays on the screen when the control that held it leaves with what a command changed. A dialog whose opener is gone by the time it closes (a verb the record no longer offers, a row that was decided) hands the focus to the row in its place, else to the same control where its form was drawn anew, else to the heading of the record or the one its place stands under. An application whose screens are drawn in one element calls `useScreenFocus` there once, and the same holds where no dialog stood between. The focus fell to the page, and the next `Tab` began at the first control of the window.
 - **ui**: a `Button` that is drawn anew while it is off, as the save button of a form that was just saved, can be given the focus the one before it held. It is `aria-disabled` until the focus leaves it, as a button is that goes off under the focus.
 - **ui**: a `Popover` whose press took the reader somewhere on the page leaves the focus there, as a `DropdownMenu` does.
+- **ui**: the box of the hour and the minute (`TimePicker`, the time of a `DatePicker`) shows the keyboard focus with the halo every field draws, and in clarity it has the border, the hover and the refused look of the other fields. Its border alone turned dark, and in an empty box only the caret said where the keyboard was.
 
 ## [0.3.23] - 2026-12-29
 

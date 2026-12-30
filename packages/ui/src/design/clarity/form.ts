@@ -65,6 +65,9 @@ export const formSlots: Record<string, string> = {
   "date-picker-clear": `${clearButton} [&>svg]:opacity-100`,
   "date-range-picker-clear": `${clearButton} [&>svg]:opacity-100`,
   "number-input": `${control} hover:border-[var(--muted-2)] focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)]`,
+  // The box of the hour and the minute, drawn as the number input beside it is.
+  "time-select-row": `${control} hover:border-[var(--muted-2)] focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)]`,
+  "time-select-row disabled=true": "opacity-100 bg-[var(--surface-2)] text-muted-foreground hover:border-[var(--border-strong)]",
   "number-input disabled=true": "opacity-100 bg-[var(--surface-2)] text-muted-foreground hover:border-[var(--border-strong)]",
   "number-input-spinner": "border-[var(--border)]",
   "number-input-step": "text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-[var(--surface-2)] hover:text-foreground active:bg-[var(--surface-3)]",

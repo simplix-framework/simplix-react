@@ -24,6 +24,11 @@ const depthOf = (row: Element) => Number(row.getAttribute("data-tree-row"));
  * End move, the right and left arrows open and close a branch or go to its first child and its
  * parent, and the up arrow from the first row returns to the search box. A key pressed while an
  * input method composes is left to it.
+ *
+ * With something typed the rows are what was found: the down arrow goes to the first node the search
+ * names, and the up and down arrows, Home and End pass over a row that only opens, as the organization
+ * a found person stands under. The left arrow still goes to it, and Enter on it goes to the first
+ * node under it that can be picked, where it would fold away what was found.
  */
 export function treeKeyDown(e: KeyboardEvent<HTMLElement>): void {
   if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -35,16 +40,19 @@ export function treeKeyDown(e: KeyboardEvent<HTMLElement>): void {
   };
 
   const searchBox = panel.querySelector<HTMLInputElement>('input[type="search"]');
+  const searching = searchBox !== null && searchBox.value.trim() !== "";
+  const picks = rows.filter((row) => row.hasAttribute("data-tree-pick"));
+  const matches = rows.filter((row) => row.getAttribute("data-tree-pick") === "match");
+  const found = matches[0] ?? picks[0] ?? rows[0];
   if (target === searchBox) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      go(rows[0]);
+      go(searching ? found : rows[0]);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (searchBox.value.trim() === "") return;
-      const matches = rows.filter((row) => row.getAttribute("data-tree-pick") === "match");
+      if (!searching) return;
       if (matches.length === 1) controlOf(matches[0]!)?.click();
-      else go(matches[0] ?? rows.find((row) => row.hasAttribute("data-tree-pick")) ?? rows[0]);
+      else go(found);
     }
     return;
   }
@@ -54,11 +62,20 @@ export function treeKeyDown(e: KeyboardEvent<HTMLElement>): void {
   if (!row) return;
   const branch = row.getAttribute("data-tree-branch");
   const press = () => row.querySelector<HTMLElement>("[data-tree-toggle]")?.click();
+  // The rows the arrows go over: what can be picked while something was found, else every row.
+  const stops = searching && picks.length > 0 ? picks : rows;
+  const below = stops.find((one) => rows.indexOf(one) > at);
+  const above = stops.filter((one) => rows.indexOf(one) < at).at(-1);
+  if (searching && e.key === "Enter" && branch === "open" && !row.hasAttribute("data-tree-pick") && controlOf(row) === target) {
+    e.preventDefault();
+    go(below);
+    return;
+  }
   const moves: Record<string, () => void> = {
-    ArrowDown: () => go(rows[at + 1]),
-    ArrowUp: () => (at === 0 ? searchBox?.focus() : go(rows[at - 1])),
-    Home: () => go(rows[0]),
-    End: () => go(rows[rows.length - 1]),
+    ArrowDown: () => go(below),
+    ArrowUp: () => (above ? go(above) : searchBox?.focus()),
+    Home: () => go(stops[0]),
+    End: () => go(stops.at(-1)),
     ArrowRight: () => {
       const next = rows[at + 1];
       if (branch === "closed") press();

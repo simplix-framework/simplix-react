@@ -86,7 +86,8 @@ export function PhoneField({
                   invalid: !!error,
                   empty: !selected,
                 })}
-                aria-label={t("field.selectCountry")}
+                aria-label={label ? t("field.selectCountryOf", { label }) : t("field.selectCountry")}
+                aria-description={selected ? `${selected.localName} +${selected.callingCode}` : undefined}
               >
                 {selected ? (
                   <>

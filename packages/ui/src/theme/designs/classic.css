@@ -4594,7 +4594,7 @@
     @apply hover:bg-primary hover:text-primary-foreground;
   }
   :where([data-slot="time-select-row"])[data-s-time-select-row] {
-    @apply focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive;
+    @apply focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)];
   }
   :where([data-slot="time-spinner-step"])[data-s-time-spinner-step] {
     @apply hover:bg-accent hover:text-accent-foreground;

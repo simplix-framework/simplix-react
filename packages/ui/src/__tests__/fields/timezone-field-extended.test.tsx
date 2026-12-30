@@ -52,7 +52,7 @@ describe("TimezoneField handleClear", () => {
   it("clears via X button click", () => {
     const onChange = vi.fn();
     render(<TimezoneField label="Timezone" value="Asia/Seoul" onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText("field.clear"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith("");
   });
 
@@ -61,7 +61,7 @@ describe("TimezoneField handleClear", () => {
     render(<TimezoneField label="Timezone" value="Asia/Seoul" onChange={onChange} />);
     // Enter and Space reach it through the platform's own button activation,
     // which is the point of not hand-rolling the control out of a span.
-    expect(screen.getByLabelText("field.clear").tagName).toBe("BUTTON");
+    expect(screen.getByLabelText("filter.clearField").tagName).toBe("BUTTON");
   });
 });
 
