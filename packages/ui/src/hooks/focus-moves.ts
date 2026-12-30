@@ -39,7 +39,8 @@ export function focusTaken(overlay: EventTarget | null): boolean {
  */
 export function focusNow(): HTMLElement | undefined {
   const held = typeof document === "undefined" ? null : document.activeElement;
-  return held instanceof HTMLElement && held !== document.body ? held : undefined;
+  // A page drawn on the server has no elements, nor a name for their kind.
+  return held && held instanceof HTMLElement && held !== document.body ? held : undefined;
 }
 
 /**
