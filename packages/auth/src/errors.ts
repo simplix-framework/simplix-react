@@ -54,6 +54,9 @@ export class AuthError extends Error {
    */
   readonly issuerError?: { readonly error: string; readonly description?: string };
 
+  /** The HTTP status the issuer answered a token request with, where it answered at all. */
+  readonly issuerStatus?: number;
+
   /** Why a sign-in could not be finished; set on `SIGN_IN_FAILED` from the OIDC client only. */
   readonly signInFailure?: SignInFailure;
 
@@ -62,10 +65,11 @@ export class AuthError extends Error {
     public readonly code: AuthErrorCode,
     message: string,
     /** Original error that caused this failure, the issuer's refusal when there was one, and why a sign-in failed. */
-    options?: { cause?: unknown; issuerError?: { error: string; description?: string }; signInFailure?: SignInFailure },
+    options?: { cause?: unknown; issuerError?: { error: string; description?: string }; issuerStatus?: number; signInFailure?: SignInFailure },
   ) {
     super(message, options);
     this.issuerError = options?.issuerError;
+    this.issuerStatus = options?.issuerStatus;
     this.signInFailure = options?.signInFailure;
   }
 }
