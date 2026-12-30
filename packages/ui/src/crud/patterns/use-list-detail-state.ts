@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+import type { RecordPaneFocus } from "./use-record-focus";
+
 /** Possible views in a list-detail layout. */
 export type DetailView = "empty" | "detail" | "new" | "edit";
 
@@ -11,6 +13,8 @@ export interface UseListDetailStateResult {
   showList: () => void;
   showNew: () => void;
   showEdit: (id: string) => void;
+  /** Moves the keyboard with the record; {@link useCrudPageState} fills it, and {@link ListDetailViewSwitch} hands it to the pane. */
+  pane?: RecordPaneFocus;
 }
 
 /** Options for {@link useListDetailState}. */

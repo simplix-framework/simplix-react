@@ -70,7 +70,8 @@ describe("BulkActionBar", () => {
     );
     const bar = screen.getByRole("toolbar");
     expect(bar.getAttribute("data-open")).toBe("true");
-    fireEvent.keyDown(bar, { key: "Escape" });
+    // The press is spent: a record the bar stands in closes with an Escape nobody took.
+    expect(fireEvent.keyDown(bar, { key: "Escape" })).toBe(false);
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -674,6 +674,7 @@ export type {
   UseFadeTransitionResult,
   UseListDetailStateOptions,
   UseListDetailStateResult,
+  RecordPaneFocus,
 } from "./crud/patterns";
 
 // CRUD list hooks
@@ -723,6 +724,7 @@ export type { Bounds, GeoPoint, HasCoords, MapFitOptions, MapFitPadding, WithVal
 
 // Hooks
 export { usePulseOnUpdate } from "./hooks/use-pulse-on-update";
+export { useScreenFocus } from "./hooks/use-screen-focus";
 
 // Utilities
 export { cn, toTestId } from "./utils/cn";

@@ -157,7 +157,7 @@ function DetailRoot({ isLoading, onClose, header, footer, variant = "default", a
             // The designs draw it as the corner button every panel and overlay shares, at the
             // body's inset and on the head's first line, so the way out sits in the same place on
             // every surface and level with the controls a head holds at its top.
-            <Button type="button" variant="outline" size="icon-xs" aria-label={t("common.close")} onClick={onClose}>
+            <Button type="button" variant="outline" size="icon-xs" aria-label={t("common.close")} onClick={onClose} data-crud-slot="close">
               <XIcon className="h-3 w-3" aria-hidden />
             </Button>
           )}

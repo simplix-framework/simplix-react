@@ -2,6 +2,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { type ComponentPropsWithRef, forwardRef } from "react";
 
 import { slotAttributes } from "../../design/slot-style";
+import { focusTaken } from "../../hooks/focus-moves";
 import { cn } from "../../utils/cn";
 import { popoverContentStyle } from "./popover.style";
 
@@ -35,7 +36,7 @@ export type PopoverContentProps = ComponentPropsWithRef<
  * own column (`flex flex-col overflow-hidden`) and scrolls the list alone.
  */
 export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ className, align = "center", sideOffset = 4, collisionPadding = 8, flush = false, ...rest }, ref) => (
+  ({ className, align = "center", sideOffset = 4, collisionPadding = 8, flush = false, onCloseAutoFocus, ...rest }, ref) => (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         ref={ref}
@@ -43,6 +44,11 @@ export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn("z-50 max-h-(--radix-popover-content-available-height) w-72 overflow-y-auto", CONTENT_MOTION, className)}
+        // A press in the panel that took the reader somewhere, as to the record it opened, leaves them there.
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented && focusTaken(event.currentTarget)) event.preventDefault();
+        }}
         {...rest}
         {...slotAttributes(popoverContentStyle, { flush })}
       />

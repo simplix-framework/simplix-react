@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { holdFocus } from "../base/controls/use-kept-focus";
+import { openerFor, takesFocus } from "./focus-moves";
+import { landFocus, type ScreenPlace, screenPlaceOf } from "./use-screen-focus";
+
 /** Where the focus stood: the element, and what tells its place once the element itself is gone. */
 interface FocusPlace {
   readonly element: HTMLElement;
   /** From the element outward to the overlay: each parent, with the neighbour that came before. */
   readonly trail: readonly { readonly parent: Element; readonly before: Element | null }[];
+}
+
+/** What an overlay was opened from, and where that stood on its screen, for a command that takes it away. */
+interface Opener {
+  readonly control: HTMLElement;
+  readonly place: ScreenPlace | undefined;
 }
 
 /** An overlay that is open now. */
@@ -13,7 +23,7 @@ interface OpenOverlay {
   /** Puts the focus where it last stood in the overlay, or on the overlay where that is gone. */
   readonly resume: () => void;
   /** Hands it what an overlay under it was opened from, which it gives the focus back to where its own opener is gone. */
-  readonly inherit: (opener: HTMLElement) => void;
+  readonly inherit: (opener: Opener) => void;
 }
 
 /** The modal overlays that are open, the one on top last. */
@@ -21,28 +31,11 @@ const openOverlays: OpenOverlay[] = [];
 
 const TABBABLE = "a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
 
-/** Whether the element can take the focus now. */
-function takesFocus(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement) || !element.isConnected) return false;
-  if (element.matches(":disabled, input[type='hidden']") || element.closest("[hidden], [inert]")) return false;
-  return typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true });
-}
-
-/**
- * What an overlay opened from this control is given back to. The entry of a menu goes away with its menu, whose button
- * stays; the entry of a submenu leads there through the entry that opened the submenu.
- */
-function openerFor(control: HTMLElement): HTMLElement {
-  const menu = control.closest('[role="menu"]');
-  const button = menu && document.getElementById(menu.getAttribute("aria-labelledby") ?? "");
-  return button && !menu.contains(button) ? openerFor(button) : control;
-}
-
 /** Whether the focus can go back to what an overlay was opened from. */
-const takesFocusBack = (opener: HTMLElement | null): opener is HTMLElement => opener !== null && opener !== document.body && takesFocus(opener);
+const takesFocusBack = ({ control }: Opener): boolean => takesFocus(control);
 
 /** Whether an overlay has nothing it was opened from. A button that is off for a moment, as while its work is saved, is still there. */
-const openerGone = (opener: HTMLElement | null): boolean => opener === null || opener === document.body || !opener.isConnected;
+const openerGone = (opener: Opener | null): boolean => opener === null || !opener.control.isConnected;
 
 function placeOf(element: HTMLElement, content: HTMLElement): FocusPlace {
   const trail: { parent: Element; before: Element | null }[] = [];
@@ -93,6 +86,9 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  * overlay went away, as a field that was refused. The second takes over what the first was opened
  * from: a refusal that opens over a confirmation is left for the button that asked it.
  *
+ * Where the opener went away with what the overlay changed (a verb the record no longer offers, a row that was decided)
+ * and no overlay stands under this one, the screen says what takes its place ({@link landFocus}).
+ *
  * An overlay opened from an entry of a menu is given back to the button of that menu, which is known
  * as it opens: the entry goes away with the menu. The menu hands the focus to its button by itself a
  * moment later, but the trap of the overlay takes it back before the button is told of it.
@@ -117,7 +113,7 @@ export function useOverlayFocus(): {
 } {
   const [backdrop, backdropRef] = useState<HTMLElement | null>(null);
   const [content, contentRef] = useState<HTMLElement | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const opener = useRef<Opener | null>(null);
   const modal = useRef(false);
 
   useEffect(() => {
@@ -166,7 +162,9 @@ export function useOverlayFocus(): {
   }, [backdrop, content]);
 
   const rememberOpener = useCallback(() => {
-    opener.current = document.activeElement instanceof HTMLElement ? openerFor(document.activeElement) : null;
+    const held = document.activeElement;
+    const control = held instanceof HTMLElement && held !== document.body ? openerFor(held) : undefined;
+    opener.current = control ? { control, place: screenPlaceOf(control) } : null;
   }, []);
 
   const openAtTop = useCallback((event: Event) => {
@@ -195,17 +193,21 @@ export function useOverlayFocus(): {
     if (held !== null && held !== document.body && (!modal.current || !under || under.content.contains(held))) {
       if (modal.current) event.preventDefault();
       // What stands in the overlay under this one goes away with it, and is nothing it could go back to.
-      if (modal.current && takesFocusBack(from) && !under?.content.contains(from)) under?.inherit(from);
+      if (modal.current && from && takesFocusBack(from) && !under?.content.contains(from.control)) under?.inherit(from);
       return;
     }
-    if (takesFocusBack(from)) {
+    if (from && takesFocusBack(from)) {
       event.preventDefault();
-      from.focus();
+      from.control.focus();
       return;
     }
-    if (!under) return;
-    event.preventDefault();
-    under.resume();
+    if (under) {
+      event.preventDefault();
+      under.resume();
+      return;
+    }
+    // A button that is off while its work is saved is still what the overlay was opened from.
+    if (from && ((from.control.isConnected && holdFocus(from.control)) || landFocus(from.place))) event.preventDefault();
   }, []);
 
   return { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus };

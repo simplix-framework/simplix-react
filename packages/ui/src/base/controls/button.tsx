@@ -1,11 +1,12 @@
 import { Slot } from "@radix-ui/react-slot";
 import type { VariantProps } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
-import { type ComponentPropsWithRef, type ReactNode, forwardRef } from "react";
+import { type ComponentPropsWithRef, type ReactNode, forwardRef, useCallback } from "react";
 
 import { slotAttributes, slotClassNames } from "../../design/slot-style";
 import { buttonCaretStyle, buttonSpinnerStyle, buttonStyle } from "./button.style";
 import { HeldButton } from "./held-button";
+import { assignRefs } from "../../utils/compose-refs";
 import { useKeptFocus } from "./use-kept-focus";
 import { createSelfResolving } from "../../provider/self-resolving";
 
@@ -57,7 +58,8 @@ export const ButtonBase = forwardRef<HTMLButtonElement, ButtonProps>(
     // tone, justify and fill are not passed through: they take their declared defaults, as the
     // class-string form of this button always drew them.
     const slot = slotAttributes(buttonStyle, { variant, size });
-    const off = useKeptFocus(Boolean(loading || disabled), rest);
+    const [off, heldBy] = useKeptFocus(Boolean(loading || disabled), rest);
+    const composedRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, heldBy, ref), [heldBy, ref]);
 
     // Composition mode: render the consumer's element with button styling.
     // Slot accepts a single child, so the loading spinner is not composed here.
@@ -103,7 +105,7 @@ export const ButtonBase = forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <button
-        ref={ref}
+        ref={composedRef}
         // Default to type="button": an untyped <button> inside a <form> is an implicit
         // submit button per the HTML spec. An explicit `type` in rest overrides this.
         type="button"

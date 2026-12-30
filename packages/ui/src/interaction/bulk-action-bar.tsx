@@ -40,7 +40,10 @@ export function BulkActionBar({ count, selectedLabel, children, onClear, clearLa
       aria-hidden={!open}
       inert={!open}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClear();
+        if (e.key !== "Escape") return;
+        // The press is spent: a record the bar stands in would close with it.
+        e.preventDefault();
+        onClear();
       }}
       className={`flex items-center ${className ?? ""}`.trim()}
       {...slotAttributes(bulkActionBarStyle, { open })}
