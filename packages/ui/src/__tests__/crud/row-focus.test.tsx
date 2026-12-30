@@ -17,6 +17,7 @@ import { CrudList } from "../../crud/list/crud-list";
 import { ConfirmDialog } from "../../crud/shared/confirm-dialog";
 import type { RowActionDef } from "../../crud/shared/row-actions";
 import { CrudTree } from "../../crud/tree/crud-tree";
+import { Dialog, DialogContent, DialogTitle } from "../../base/overlay/dialog";
 import { UIProvider } from "../../provider/ui-provider";
 
 interface Row {
@@ -51,6 +52,8 @@ const tree = ({ rows, actions }: Shown): ReactNode => (
 /** The server: the delete under way, and the rows the next read answers. */
 let answer: { readonly taken: () => void; readonly refused: () => void };
 let read: (rows: Row[], reading?: boolean) => void;
+/** Opens the window that tells what the server refused, as an application draws it over everything else. */
+let refuse: (open: boolean) => void;
 
 function Page({ draw, rows: first }: { readonly draw: (shown: Shown) => ReactNode; readonly rows: Row[] }) {
   const [{ rows, reading }, show] = useState<{ readonly rows: Row[]; readonly reading: boolean }>({ rows: first, reading: false });
@@ -60,11 +63,19 @@ function Page({ draw, rows: first }: { readonly draw: (shown: Shown) => ReactNod
     labels: { title: (target) => `Delete ${target.name}?`, description: () => "It is gone for good.", cancel: "Cancel", delete: "Delete", deleting: "Deleting" },
   });
   const ask = (one: Row) => requestDelete({ id: one.id, name: one.name });
+  const [refusal, setRefusal] = useState(false);
+  refuse = setRefusal;
   return (
     <UIProvider>
       <input aria-label="Search" />
       {draw({ rows, reading, actions: [{ type: "view", onClick: vi.fn() }, { type: "delete", onClick: ask }] })}
       {deleteDialog}
+      <Dialog open={refusal} onOpenChange={setRefusal}>
+        <DialogContent>
+          <DialogTitle>Still referred to</DialogTitle>
+          <button type="button" onClick={() => setRefusal(false)}>OK</button>
+        </DialogContent>
+      </Dialog>
     </UIProvider>
   );
 }
@@ -153,6 +164,19 @@ describe.each([
     act(() => answer.refused());
     await settle();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(held()).toBe(opener);
+  });
+
+  it("gives it back once the refusal is closed that opened before the confirmation went away", async () => {
+    const opener = await ask("b");
+    await press(button("Delete"));
+    act(() => refuse(true));
+    act(() => button("OK").focus());
+    act(() => answer.refused());
+    await settle();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(document.activeElement).toBe(button("OK"));
+    await press(button("OK"));
     expect(held()).toBe(opener);
   });
 

@@ -12,6 +12,8 @@ interface OpenOverlay {
   readonly content: HTMLElement;
   /** Puts the focus where it last stood in the overlay, or on the overlay where that is gone. */
   readonly resume: () => void;
+  /** Hands it what an overlay under it was opened from, which it gives the focus back to where its own opener is gone. */
+  readonly inherit: (opener: HTMLElement) => void;
 }
 
 /** The modal overlays that are open, the one on top last. */
@@ -75,7 +77,8 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  *
  * Where a second overlay opens in the same press that closes the first, the first has no focus to
  * give back: it stays where the second opened. So it does with whatever took the focus while the
- * overlay went away, as a field that was refused.
+ * overlay went away, as a field that was refused. The second takes over what the first was opened
+ * from: a refusal that opens over a confirmation is left for the button that asked it.
  *
  * An overlay opened from an entry of a menu has its opener go away as it opens. The menu hands the
  * focus to its own button a moment later, and the overlay gives it back to that.
@@ -113,6 +116,9 @@ export function useOverlayFocus(): {
       resume: () => {
         if (place && takesFocus(place.element)) place.element.focus();
         else content.focus({ preventScroll: true });
+      },
+      inherit: (from) => {
+        if (!takesFocusBack(opener.current)) opener.current = from;
       },
     };
     openOverlays.push(entry);
@@ -175,6 +181,7 @@ export function useOverlayFocus(): {
     // Another overlay opened as this one closed and holds the focus, or something on the page took it.
     if (held !== null && held !== document.body && (!modal.current || !under || under.content.contains(held))) {
       if (modal.current) event.preventDefault();
+      if (modal.current && takesFocusBack(from)) under?.inherit(from);
       return;
     }
     if (takesFocusBack(from)) {
