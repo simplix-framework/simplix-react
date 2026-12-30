@@ -60,7 +60,10 @@ export function pickableItemIds<T>(item: T, idField: string, childrenField: stri
   return childrenOf(item, childrenField).flatMap((child) => pickableItemIds(child, idField, childrenField, rules));
 }
 
-/** How many nodes a tree holds, the branches included: the rows a search leaves, which it draws open. */
-export function treeNodeCount<T>(items: readonly T[], childrenField: string): number {
-  return items.reduce((count, item) => count + 1 + treeNodeCount(childrenOf(item, childrenField), childrenField), 0);
+/**
+ * How many nodes a tree holds that are there to be picked, the branches included where they are: what a search is said to
+ * have found. An organization that only opens is the way to the people under it and no result.
+ */
+export function treePickCount<T>(items: readonly T[], childrenField: string, rules: TreeNodeRules<T>): number {
+  return items.reduce((count, item) => count + ((rules.isSelectable?.(item) ?? true) ? 1 : 0) + treePickCount(childrenOf(item, childrenField), childrenField, rules), 0);
 }
