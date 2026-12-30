@@ -64,6 +64,9 @@ export const actionBarRuleStyle = defineSlotStyle({
  * A button inside a group. Joined to its neighbours: square inner corners, the line it shares with
  * the one before drawn once (`-ml-px`, with a coloured line raised over a neutral one).
  *
+ * <p>The group clears the button's own shadow, so it states the halo of the keyboard focus itself: cleared with the
+ * rest, a confirm dialog showed nobody whether Enter would delete or cancel.
+ *
  * <p>A held button keeps its line (`!border-input`, over a design that clears a disabled button's
  * border), so it stays as large as its neighbours in the group.
  *
@@ -75,7 +78,7 @@ export const actionBarRuleStyle = defineSlotStyle({
 export const actionBarButtonStyle = defineSlotStyle({
   slot: "action-bar-button",
   as: "part",
-  base: "relative rounded-none border shadow-none [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md [[data-slot=action-bar-lead]+&]:ml-0 [[data-slot=action-bar-lead]+&]:rounded-l-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
+  base: "relative rounded-none border shadow-none focus-visible:shadow-[var(--focus-halo)] [&:not(:first-child)]:-ml-px first:rounded-l-md last:rounded-r-md [[data-slot=action-bar-lead]+&]:ml-0 [[data-slot=action-bar-lead]+&]:rounded-l-md focus-visible:z-[2] disabled:!opacity-100 disabled:!border-input disabled:bg-muted disabled:text-muted-foreground aria-disabled:!opacity-100 aria-disabled:!border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground",
   variants: {
     tone: {
       remove:
