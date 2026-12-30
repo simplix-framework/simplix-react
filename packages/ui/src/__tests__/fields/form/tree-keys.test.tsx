@@ -158,8 +158,7 @@ describe("the keys of an open tree picker", () => {
     expect(value()).toBe("u1");
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: "kim" } });
-    key("ArrowDown");
-    key("ArrowDown");
+    // The organizations over the people who were found are passed over.
     key("ArrowDown");
     expect(focused()).toContain("Kim Minji");
   });
