@@ -49,9 +49,9 @@ function actionsOf(onDelete = vi.fn()): RowActionDef<Node>[] {
   ];
 }
 
-const tree = (actions: RowActionDef<Node>[]) => (
+const tree = (actions: RowActionDef<Node>[], folded?: boolean) => (
   <CrudTree>
-    <CrudTree.Table data={data} actions={actions}>
+    <CrudTree.Table data={data} actions={actions} folded={folded}>
       <CrudTree.Column<Node> field="name" header="Name" />
       <CrudTree.Column<Node> field="kind" header="Kind" />
       <CrudTree.Column<Node> field="code" header="Code" />
@@ -135,6 +135,25 @@ describe("a tree whose table fits", () => {
       expect(screen.getByRole("button", { name: "Head office common.delete" })).toBeTruthy();
       expect(tableOf().className).toContain("table-auto");
       expect(tableOf().closest("[data-narrow]")).toBeNull();
+    } finally {
+      rect.mockRestore();
+    }
+  });
+});
+
+describe("a tree told to fold", () => {
+  it("folds where its table would fit, and draws in full again once it is no longer told to", () => {
+    // The names of a phone's tree go on over more lines, so the table takes the width it is given.
+    mockContainerWidth = 600;
+    const rect = measureTable();
+    try {
+      const { rerender } = render(tree(actionsOf(), true));
+      expect(screen.queryByText("Code")).toBeNull();
+      expect(tableOf().className).toContain("table-fixed");
+      expect(screen.getAllByRole("button", { name: /common\./ })).toEqual([screen.getByRole("button", { name: "Head office common.moreActions" })]);
+      rerender(tree(actionsOf()));
+      expect(screen.getByText("Code")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Head office common.delete" })).toBeTruthy();
     } finally {
       rect.mockRestore();
     }

@@ -28,6 +28,16 @@ function takesFocus(element: Element): element is HTMLElement {
   return typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true });
 }
 
+/**
+ * What an overlay opened from this control is given back to. The entry of a menu goes away with its menu, whose button
+ * stays; the entry of a submenu leads there through the entry that opened the submenu.
+ */
+function openerFor(control: HTMLElement): HTMLElement {
+  const menu = control.closest('[role="menu"]');
+  const button = menu && document.getElementById(menu.getAttribute("aria-labelledby") ?? "");
+  return button && !menu.contains(button) ? openerFor(button) : control;
+}
+
 /** Whether the focus can go back to what an overlay was opened from. */
 const takesFocusBack = (opener: HTMLElement | null): opener is HTMLElement => opener !== null && opener !== document.body && takesFocus(opener);
 
@@ -83,8 +93,9 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  * overlay went away, as a field that was refused. The second takes over what the first was opened
  * from: a refusal that opens over a confirmation is left for the button that asked it.
  *
- * An overlay opened from an entry of a menu has its opener go away as it opens. The menu hands the
- * focus to its own button a moment later, and the overlay gives it back to that.
+ * An overlay opened from an entry of a menu is given back to the button of that menu, which is known
+ * as it opens: the entry goes away with the menu. The menu hands the focus to its button by itself a
+ * moment later, but the trap of the overlay takes it back before the button is told of it.
  *
  * It also keeps an overlay at its top as it opens. Radix puts the focus on the first control without
  * scrolling, but a group of choices hands it on to the choice that is set, and that scrolls: with
@@ -129,7 +140,6 @@ export function useOverlayFocus(): {
       const target = event.target;
       if (!(target instanceof HTMLElement) || target === content) return;
       if (content.contains(target)) place = placeOf(target, content);
-      else if (openerGone(opener.current)) opener.current = target;
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
@@ -156,7 +166,7 @@ export function useOverlayFocus(): {
   }, [backdrop, content]);
 
   const rememberOpener = useCallback(() => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener.current = document.activeElement instanceof HTMLElement ? openerFor(document.activeElement) : null;
   }, []);
 
   const openAtTop = useCallback((event: Event) => {

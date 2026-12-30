@@ -18,6 +18,7 @@ import { SheetContent } from "../../base/overlay/sheet";
 import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { READER_ACTS } from "../shared/keep-in-sight";
 import { REVEALED_ROW } from "../tree/use-revealed-row";
 import { ListDetailContext, type ListDetailContextValue, type ListDetailVariant } from "./list-detail-context";
 import { useRecordOnPhone } from "./use-record-on-phone";
@@ -503,9 +504,6 @@ const ACTIVE_ROW = '[data-part-active="true"], [data-slot="crud-card"][data-acti
  * a time and no number of frames, which a fast screen would be through before the columns are.
  */
 const KEPT_FOR = 1000;
-
-/** What a reader does that says where the list is to stand: the row is not brought back any more. */
-const READER_ACTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, ref) => {
   const { variant, activePanel } = useListDetail();
