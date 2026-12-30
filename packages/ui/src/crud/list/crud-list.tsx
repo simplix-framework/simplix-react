@@ -1987,6 +1987,7 @@ function ListTable<T>({
                       {...slotAttributes(crudCardStyle, { selected: isSelected, active: isActive })}
                       onClick={rowClickHandler(row, onRowClick)}
                       data-testid={`list-row-${rid}`}
+                      aria-current={isActive || undefined}
                     >
                       {cardTitle && (
                         <Flex align="center" justify="between" wrap gap="xs" {...partAttributes(crudListCardHeaderStyle, {})}>
@@ -2156,6 +2157,8 @@ function ListTable<T>({
                             )}
                             onClick={rowClickHandler(row.original, onRowClick)}
                             data-testid={`list-row-${rid}`}
+                            // The record that is open, said beside the mark that is only seen.
+                            aria-current={isActive || undefined}
                             {...partAttributes(crudListRowStyle, {
                               selected: !!selectedIndices?.has(row.index),
                               active: isActive,

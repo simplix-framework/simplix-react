@@ -8,6 +8,7 @@ import type { UseListDetailStateResult } from "./use-list-detail-state";
 import { addressedFiltersKey } from "../list/addressed-filters";
 import { buildCrudSearch, drawnCrudView, parseCrudSearch } from "./crud-search";
 import { useFadeTransition } from "./use-fade-transition";
+import { useRecordFocus } from "./use-record-focus";
 
 // ── useCrudNavigation ──
 
@@ -128,6 +129,9 @@ export interface UseCrudPageStateResult {
 /**
  * Composes fade transition and list-detail state from navigation result.
  *
+ * <p>The state carries what moves the keyboard with the record (`pane`): a record the reader opens beside the list or in its
+ * place takes the focus on its heading, `Escape` in it closes it, and closing it gives the focus back to what it was opened from.
+ *
  * @example
  * ```tsx
  * const nav = useCrudNavigation(search, onNavigate);
@@ -144,6 +148,7 @@ export function useCrudPageState(
     active: view === "detail",
     targetId: selectedId ?? null,
   });
+  const pane = useRecordFocus({ view, selectedId, displayedId: fade.displayedId, close: showList });
 
   const state: UseListDetailStateResult = {
     selectedId: selectedId ?? null,
@@ -152,6 +157,7 @@ export function useCrudPageState(
     showList,
     showNew,
     showEdit,
+    pane,
   };
 
   const closePanel = variant === "page" ? undefined : showList;

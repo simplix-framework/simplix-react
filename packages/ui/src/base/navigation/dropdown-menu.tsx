@@ -2,6 +2,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { type ComponentPropsWithRef, forwardRef } from "react";
 
 import { slotAttributes } from "../../design/slot-style";
+import { focusTaken } from "../../hooks/focus-moves";
 import { cn } from "../../utils/cn";
 import {
   dropdownMenuCheckboxItemStyle,
@@ -48,7 +49,7 @@ export type DropdownMenuContentProps = ComponentPropsWithRef<
 export const DropdownMenuContent = forwardRef<
   HTMLDivElement,
   DropdownMenuContentProps
->(({ className, sideOffset = 4, ...rest }, ref) => (
+>(({ className, sideOffset = 4, onCloseAutoFocus, ...rest }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
@@ -58,6 +59,12 @@ export const DropdownMenuContent = forwardRef<
         PANEL_MOTION,
         className,
       )}
+      // An entry that took the reader somewhere, as to the record it opened, leaves them there: the menu is
+      // gone only once its motion has ended, and its button took the focus back from the place by then.
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event);
+        if (!event.defaultPrevented && focusTaken(event.currentTarget)) event.preventDefault();
+      }}
       {...rest}
       {...slotAttributes(dropdownMenuContentStyle, {})}
     />

@@ -674,6 +674,7 @@ export type {
   UseFadeTransitionResult,
   UseListDetailStateOptions,
   UseListDetailStateResult,
+  RecordPaneFocus,
 } from "./crud/patterns";
 
 // CRUD list hooks

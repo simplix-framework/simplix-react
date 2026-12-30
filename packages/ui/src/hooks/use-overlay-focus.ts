@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { openerFor, takesFocus } from "./focus-moves";
+
 /** Where the focus stood: the element, and what tells its place once the element itself is gone. */
 interface FocusPlace {
   readonly element: HTMLElement;
@@ -20,23 +22,6 @@ interface OpenOverlay {
 const openOverlays: OpenOverlay[] = [];
 
 const TABBABLE = "a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
-
-/** Whether the element can take the focus now. */
-function takesFocus(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement) || !element.isConnected) return false;
-  if (element.matches(":disabled, input[type='hidden']") || element.closest("[hidden], [inert]")) return false;
-  return typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true });
-}
-
-/**
- * What an overlay opened from this control is given back to. The entry of a menu goes away with its menu, whose button
- * stays; the entry of a submenu leads there through the entry that opened the submenu.
- */
-function openerFor(control: HTMLElement): HTMLElement {
-  const menu = control.closest('[role="menu"]');
-  const button = menu && document.getElementById(menu.getAttribute("aria-labelledby") ?? "");
-  return button && !menu.contains(button) ? openerFor(button) : control;
-}
 
 /** Whether the focus can go back to what an overlay was opened from. */
 const takesFocusBack = (opener: HTMLElement | null): opener is HTMLElement => opener !== null && opener !== document.body && takesFocus(opener);

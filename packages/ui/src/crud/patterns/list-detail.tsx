@@ -21,6 +21,7 @@ import { cn } from "../../utils/cn";
 import { READER_ACTS } from "../shared/keep-in-sight";
 import { REVEALED_ROW } from "../tree/use-revealed-row";
 import { ListDetailContext, type ListDetailContextValue, type ListDetailVariant } from "./list-detail-context";
+import { paneHeading } from "./use-record-focus";
 import { useRecordOnPhone } from "./use-record-on-phone";
 import { type DetailResizeControl, DetailResizeHandle, clampWidth, useViewportWidth } from "./detail-resize";
 import {
@@ -630,10 +631,7 @@ function usePanelHeading(): { bodyRef: (node: HTMLDivElement | null) => void; he
   const [heading, setHeading] = useState("");
   useEffect(() => {
     if (!body) return;
-    // The head of a record or a form holds its name, at whatever level it is drawn; a body with no
-    // such head is named by its first heading.
-    const HEADINGS = "h1, h2, h3, h4, h5, h6, [role='heading']";
-    const read = () => setHeading((body.querySelector(`[data-crud-slot="header"] :is(${HEADINGS})`) ?? body.querySelector(HEADINGS))?.textContent?.trim() ?? "");
+    const read = () => setHeading(paneHeading(body)?.textContent?.trim() ?? "");
     read();
     const observer = new MutationObserver(read);
     observer.observe(body, { childList: true, subtree: true, characterData: true });

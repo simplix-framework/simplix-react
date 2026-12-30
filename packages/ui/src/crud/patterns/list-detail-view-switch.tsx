@@ -24,7 +24,8 @@ export interface ListDetailViewSwitchProps {
  * then never opens that view and corrects an address that names it.
  *
  * <p>While it draws a form it tells the {@link ListDetail} around it, which then keeps the form in
- * the place it was opened in when the window crosses a phone's width.
+ * the place it was opened in when the window crosses a phone's width. Beside the list and in its place the pane moves the
+ * keyboard with the record (`state.pane`).
  *
  * @example
  * ```tsx
@@ -46,7 +47,9 @@ export function ListDetailViewSwitch({
   renderNew,
   renderEdit,
 }: ListDetailViewSwitchProps) {
-  const { setOpenForm } = useContext(ListDetailContext);
+  const { setOpenForm, variant } = useContext(ListDetailContext);
+  // An overlay moves the keyboard by itself, and closes on Escape.
+  const pane = variant === "panel" ? state.pane : undefined;
   const drawsForm = state.view === "new" ? renderNew !== undefined : state.view === "edit" && Boolean(state.selectedId) && renderEdit !== undefined;
   const openForm = drawsForm ? openFormOf(state.view, state.selectedId) : undefined;
   useLayoutEffect(() => {
@@ -55,20 +58,20 @@ export function ListDetailViewSwitch({
   }, [setOpenForm, openForm]);
 
   if (state.view === "detail" && fade.displayedId) {
-    return <div key={`detail-${fade.displayedId}`} style={fade.style} className="flex flex-col flex-1 min-h-0">{renderDetail(fade.displayedId)}</div>;
+    return <div key={`detail-${fade.displayedId}`} {...pane} style={fade.style} className="flex flex-col flex-1 min-h-0">{renderDetail(fade.displayedId)}</div>;
   }
 
   if (state.view === "new" && renderNew) {
-    return <div key="new" className="flex flex-col flex-1 min-h-0">{renderNew()}</div>;
+    return <div key="new" {...pane} className="flex flex-col flex-1 min-h-0">{renderNew()}</div>;
   }
 
   if (state.view === "edit" && state.selectedId && renderEdit) {
-    return <div key={`edit-${state.selectedId}`} className="flex flex-col flex-1 min-h-0">{renderEdit(state.selectedId)}</div>;
+    return <div key={`edit-${state.selectedId}`} {...pane} className="flex flex-col flex-1 min-h-0">{renderEdit(state.selectedId)}</div>;
   }
 
   // No form edits this record here: the record itself is what the pane can show.
   if (state.view === "edit" && state.selectedId) {
-    return <div key={`detail-${state.selectedId}`} className="flex flex-col flex-1 min-h-0">{renderDetail(state.selectedId)}</div>;
+    return <div key={`detail-${state.selectedId}`} {...pane} className="flex flex-col flex-1 min-h-0">{renderDetail(state.selectedId)}</div>;
   }
 
   return null;

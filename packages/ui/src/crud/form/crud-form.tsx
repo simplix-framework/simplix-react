@@ -120,7 +120,7 @@ function FormRoot({
             // Icon-only: without this the button has no accessible name at all, and a screen
             // reader announces the one way out of the panel as an unlabelled button. It sits on
             // the head's first line, where a detail draws it.
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.close")} onClick={onClose}>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.close")} onClick={onClose} data-crud-slot="close">
               <XIcon className="h-3 w-3" aria-hidden />
             </Button>
           )}

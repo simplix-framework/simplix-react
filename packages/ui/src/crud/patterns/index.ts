@@ -7,6 +7,7 @@ export type {
   PanelProps as ListDetailPanelProps,
 } from "./list-detail";
 export { useListDetailState } from "./use-list-detail-state";
+export type { RecordPaneFocus } from "./use-record-focus";
 export type {
   DetailView,
   UseListDetailStateOptions,

@@ -771,6 +771,7 @@ function TreeTable<T>({
                     className={cn(onRowClick && "cursor-pointer")}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     data-testid={`tree-row-${rid}`}
+                    aria-current={isActive || undefined}
                     data-revealed={rid === config.revealedId || undefined}
                     {...partAttributes(crudTreeRowStyle, { active: isActive })}
                   >

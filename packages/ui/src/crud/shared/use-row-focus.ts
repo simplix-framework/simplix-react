@@ -1,10 +1,11 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
+import { controlsOf } from "./record-rows";
+
 /** A record as a table or a tree draws it, and as a list draws it on a narrow screen. */
 const ROW = 'tbody > tr, [data-slot="crud-card"]';
 
 const rowsIn = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>(ROW)];
-const controlOf = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>("button:enabled, a[href]")].find((one) => one.tabIndex >= 0);
 
 /** The row that holds the keyboard now, and its place among the rows. */
 function rowHeld(container: HTMLElement | null) {
@@ -36,7 +37,7 @@ export function useRowFocus(container: RefObject<HTMLElement | null>): void {
       const rows = rowsIn(container.current);
       const place = Math.min(vacant.current, rows.length - 1);
       // The heading of a group is a row without a control.
-      const next = [...rows.slice(place), ...rows.slice(0, place).reverse()].map(controlOf).find((one) => one !== undefined);
+      const next = [...rows.slice(place), ...rows.slice(0, place).reverse()].map((row) => controlsOf(row)[0]).find((one) => one !== undefined);
       if (!next) return;
       next.focus({ preventScroll: true });
     }
