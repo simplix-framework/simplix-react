@@ -31,6 +31,9 @@ function takesFocus(element: Element): element is HTMLElement {
 /** Whether the focus can go back to what an overlay was opened from. */
 const takesFocusBack = (opener: HTMLElement | null): opener is HTMLElement => opener !== null && opener !== document.body && takesFocus(opener);
 
+/** Whether an overlay has nothing it was opened from. A button that is off for a moment, as while its work is saved, is still there. */
+const openerGone = (opener: HTMLElement | null): boolean => opener === null || opener === document.body || !opener.isConnected;
+
 function placeOf(element: HTMLElement, content: HTMLElement): FocusPlace {
   const trail: { parent: Element; before: Element | null }[] = [];
   for (let node: Element = element; node !== content && node.parentElement; node = node.parentElement) {
@@ -118,7 +121,7 @@ export function useOverlayFocus(): {
         else content.focus({ preventScroll: true });
       },
       inherit: (from) => {
-        if (!takesFocusBack(opener.current)) opener.current = from;
+        if (openerGone(opener.current)) opener.current = from;
       },
     };
     openOverlays.push(entry);
@@ -126,7 +129,7 @@ export function useOverlayFocus(): {
       const target = event.target;
       if (!(target instanceof HTMLElement) || target === content) return;
       if (content.contains(target)) place = placeOf(target, content);
-      else if (!takesFocusBack(opener.current)) opener.current = target;
+      else if (openerGone(opener.current)) opener.current = target;
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
@@ -181,7 +184,8 @@ export function useOverlayFocus(): {
     // Another overlay opened as this one closed and holds the focus, or something on the page took it.
     if (held !== null && held !== document.body && (!modal.current || !under || under.content.contains(held))) {
       if (modal.current) event.preventDefault();
-      if (modal.current && takesFocusBack(from)) under?.inherit(from);
+      // What stands in the overlay under this one goes away with it, and is nothing it could go back to.
+      if (modal.current && takesFocusBack(from) && !under?.content.contains(from)) under?.inherit(from);
       return;
     }
     if (takesFocusBack(from)) {
