@@ -41,6 +41,14 @@ export interface ListHookResult<T> {
    * Optional like the rest: a producer that does not say so is taken to answer what was asked.
    */
   isPlaceholderData?: boolean;
+  /**
+   * When the rows were read, in milliseconds, for rows that outlived a later read that failed (`error` beside `data`):
+   * React Query's `dataUpdatedAt`. A list then says as of when it stands instead of drawing them as today's.
+   *
+   * @remarks
+   * Optional like the rest, and left out while the last read answered, when the rows are what the server says now.
+   */
+  answeredAt?: number;
   /** Reads the list again: React Query's `refetch`, offered beside the sentence of a failed read. */
   refetch?: () => unknown;
 }

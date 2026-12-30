@@ -47,6 +47,7 @@ function heldServer() {
       isLoading: query.isLoading,
       error: query.error,
       isPlaceholderData: query.isPlaceholderData,
+      answeredAt: query.error && query.data ? query.dataUpdatedAt : undefined,
       refetch: query.refetch,
     };
   };
@@ -127,7 +128,7 @@ describe("a list whose question changed and has not been answered", () => {
 
   it("says nothing of the same request sent again", async () => {
     const { server, result } = await answered();
-    act(() => result.current.retry?.());
+    act(() => void result.current.retry?.());
     await waitFor(() => expect(server.waiting).toHaveLength(2));
     expect(result.current.isReadingAnew).toBe(false);
     expect(result.current.isCountingAnew).toBe(false);
@@ -187,5 +188,36 @@ describe("CrudList.Table over the rows of the question before", () => {
     // The skeleton of a first read: rows with nothing in them, and no mark of rows kept.
     expect(view().querySelectorAll("tbody tr").length).toBeGreaterThan(0);
     expect(view().getAttribute("aria-busy")).toBeNull();
+  });
+});
+
+describe("a list that was read and could not be read again", () => {
+  it("keeps its rows and its total, says when they were read, and stops saying so once a read answers", async () => {
+    const { server, result } = await answered();
+    expect(result.current.answeredAt).toBeUndefined();
+    const before = Date.now();
+    let asked: unknown;
+    act(() => {
+      asked = result.current.retry!();
+    });
+    await waitFor(() => expect(server.waiting).toHaveLength(2));
+    act(() => server.waiting[1]!.refuse(new Error("no answer")));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    // What the retry answers ends with the read, so a button can wait for it.
+    await expect(asked).resolves.toBeDefined();
+    expect(result.current.data).toEqual(PAGE.rows);
+    expect(result.current.pagination.total).toBe(45);
+    expect(result.current.emptyReason).toBeNull();
+    expect(result.current.answeredAt).toBeLessThanOrEqual(before);
+    const stood = result.current.answeredAt;
+
+    // Asked again, the old rows are old until the answer is there.
+    act(() => void result.current.retry!());
+    await waitFor(() => expect(server.waiting).toHaveLength(3));
+    expect(result.current.answeredAt).toBe(stood);
+    act(() => server.waiting[2]!.answer({ rows: [{ id: "3" }], total: 46 }));
+    await waitFor(() => expect(result.current.answeredAt).toBeUndefined());
+    expect(result.current.error).toBeNull();
+    expect(result.current.data).toEqual([{ id: "3" }]);
   });
 });

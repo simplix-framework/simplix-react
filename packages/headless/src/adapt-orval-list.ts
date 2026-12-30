@@ -20,6 +20,8 @@ export type OrvalListHookLike = (params?: any, options?: any) => {
   isPlaceholderData?: boolean;
   /** React Query `fetchStatus`, which tells a kept page being replaced from one whose read is turned off. Absent on non-React-Query hooks. */
   fetchStatus?: string;
+  /** React Query `dataUpdatedAt`: when the data was read. Absent on non-React-Query hooks. */
+  dataUpdatedAt?: number;
   /** React Query `refetch`. Absent on non-React-Query hooks. */
   refetch?: () => unknown;
 };
@@ -78,6 +80,10 @@ export interface AdaptOrvalListOptions {
  * is turned off keeps such a page as well and replaces it with nothing, so it is
  * not reported.
  *
+ * `answeredAt` says when the rows were read where a later read of them failed. React
+ * Query keeps the answer of the read before beside the error, and a list that does
+ * not say so draws old rows as today's.
+ *
  * @typeParam T - Row data type.
  * @param useApiHook - Orval-generated list query hook.
  * @param options - Optional query configuration (e.g. cache overrides).
@@ -117,6 +123,8 @@ export function adaptOrvalList<T>(
       // `fetchStatus` is asked for only over a kept page: React Query draws a reader of it again at
       // the start and the end of every background read.
       isPlaceholderData: query.isPlaceholderData ? query.fetchStatus !== "idle" : query.isPlaceholderData,
+      // Asked for only where a later read failed, for the same reason.
+      answeredAt: query.error && page !== undefined ? query.dataUpdatedAt : undefined,
       refetch: query.refetch,
     };
   };

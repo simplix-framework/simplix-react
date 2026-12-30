@@ -271,3 +271,36 @@ describe("adaptOrvalList while a changed request is in flight", () => {
     expect(asked).toHaveBeenCalled();
   });
 });
+
+describe("adaptOrvalList after a read that failed over an earlier answer", () => {
+  const page = { content: [{ id: 1 }], totalElements: 3 };
+  const reported = (state: Record<string, unknown>) =>
+    renderHook(() => adaptOrvalList(() => ({ data: page, isLoading: false, error: null, dataUpdatedAt: 1000, ...state }))()).result.current;
+
+  it("says when the rows it keeps were read, with their total", () => {
+    const list = reported({ error: new Error("no answer") });
+    expect(list).toMatchObject({ data: page.content, total: 3, answeredAt: 1000 });
+  });
+
+  it("says nothing of rows the last read answered, nor of a failure with no rows", () => {
+    expect(reported({}).answeredAt).toBeUndefined();
+    expect(reported({ data: undefined, error: new Error("no answer"), dataUpdatedAt: 0 }).answeredAt).toBeUndefined();
+  });
+
+  it("asks for the moment after a failure alone, so a background read draws the list no more than before", () => {
+    const asked = vi.fn();
+    const answer = (error: Error | null) => ({
+      data: page,
+      isLoading: false,
+      error,
+      get dataUpdatedAt() {
+        asked();
+        return 1000;
+      },
+    });
+    renderHook(() => adaptOrvalList(() => answer(null))());
+    expect(asked).not.toHaveBeenCalled();
+    renderHook(() => adaptOrvalList(() => answer(new Error("no answer")))());
+    expect(asked).toHaveBeenCalled();
+  });
+});

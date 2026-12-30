@@ -162,8 +162,16 @@ export interface UseCrudListResult<T> {
   pagination: CrudListPagination;
   selection: CrudListSelection<T>;
   emptyReason: EmptyReason | null;
-  /** Reads the list again, for `onRetry` of `CrudList.Table`; absent where the list hook offers no `refetch`. */
-  retry?: () => void;
+  /**
+   * When the rows were read, in milliseconds, where a later read of them failed (`error` beside rows): the rows stay, and
+   * a list that says nothing is read as today's. Absent while the last read answered, and where the list hook does not say.
+   */
+  answeredAt?: number;
+  /**
+   * Reads the list again, for `onRetry` of `CrudList.Table`; absent where the list hook offers no `refetch`. It answers what
+   * `refetch` does, so a control that asks can say how long it waits.
+   */
+  retry?: () => unknown;
 }
 
 /**
@@ -487,7 +495,7 @@ export function useCrudList<T>(
   ]);
 
   const { refetch } = queryResult;
-  const retry = useMemo(() => (refetch ? () => void refetch() : undefined), [refetch]);
+  const retry = useMemo(() => (refetch ? () => refetch() : undefined), [refetch]);
 
   return {
     data: paginatedData,
@@ -534,6 +542,7 @@ export function useCrudList<T>(
       isSelected: selection.isSelected,
     },
     emptyReason,
+    answeredAt: queryResult.answeredAt,
     retry,
   };
 }
