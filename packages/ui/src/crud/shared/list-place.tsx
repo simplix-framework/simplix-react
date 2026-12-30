@@ -7,6 +7,8 @@ export interface ListPlace {
   readonly search: string;
   readonly sort: SortState | null;
   readonly page: number;
+  /** The nodes that stood unfolded, for a tree the reader folded or unfolded. Absent for a list, and for a tree as it opened. */
+  readonly expandedIds?: readonly string[];
 }
 
 /** One opening of a list: the place it was left at, and the way to keep the one it stands at now. */
@@ -45,7 +47,8 @@ export interface ListPlaceProviderProps {
 
 /**
  * Gives the lists under it the store their place is kept in. A list takes part when it keeps its filters in the address:
- * that is the one list of a page, where a list inside a record has no entry of the history to itself.
+ * that is the one list of a page, where a list inside a record has no entry of the history to itself. A tree takes part
+ * when it is given a `placeKey`.
  */
 export function ListPlaceProvider({ store, children }: ListPlaceProviderProps) {
   return <ListPlaceContext.Provider value={store}>{children}</ListPlaceContext.Provider>;
@@ -66,10 +69,10 @@ export function useOpenedListPlace(takesPart: boolean, list: unknown): OpenedLis
 }
 
 /** Keeps the place the list stands at each time it changes. */
-export function useKeptListPlace(opened: OpenedListPlace | undefined, { search, sort, page }: ListPlace): void {
+export function useKeptListPlace(opened: OpenedListPlace | undefined, { search, sort, page, expandedIds }: ListPlace): void {
   const field = sort?.field;
   const direction = sort?.direction;
   useEffect(() => {
-    opened?.keep({ search, sort: field !== undefined && direction !== undefined ? { field, direction } : null, page });
-  }, [opened, search, field, direction, page]);
+    opened?.keep({ search, sort: field !== undefined && direction !== undefined ? { field, direction } : null, page, expandedIds });
+  }, [opened, search, field, direction, page, expandedIds]);
 }

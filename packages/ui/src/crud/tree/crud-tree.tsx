@@ -46,6 +46,7 @@ import {
   crudTreeToolbarStyle,
 } from "./crud-tree.style";
 import type { ColumnInfo, EmptyReason, SortState } from "../shared";
+import { useKeptListPlace, useOpenedListPlace } from "../shared/list-place";
 import { ListTotalBadge } from "../shared/list-total-badge";
 import { useDefaultDisplayZone } from "../shared/display-zone-context";
 import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
@@ -59,7 +60,7 @@ import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowAction
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
 import { useTreeExpansion } from "./use-tree-expansion";
-import { filterTreeWithAncestors, getAllNodeIds, treeToFlat } from "./tree-utils";
+import { filterTreeWithAncestors, getAllNodeIds, getNodeIdsUpToDepth, treeToFlat } from "./tree-utils";
 
 // ── Icons ──
 
@@ -113,6 +114,9 @@ interface CrudTreeContextValue {
   setExpansion: (exp: CrudTreeContextValue["expansion"]) => void;
   search: string;
   setSearch: (value: string) => void;
+  /** The expanded nodes where they are not those the tree opens with. */
+  leftExpandedIds: readonly string[] | undefined;
+  setLeftExpandedIds: (ids: readonly string[] | undefined) => void;
 }
 
 const CrudTreeContext = createContext<CrudTreeContextValue | null>(null);
@@ -141,18 +145,28 @@ function useCrudTreeContext() {
  * ```
  */
 export interface TreeProps {
+  /**
+   * Names the tree of a page, so that a reader who comes back to it finds the nodes they had expanded and what they
+   * searched for: from another screen, or from a record drawn in the tree's place. It is kept where the page's lists
+   * keep theirs (`ListPlaceProvider`). Leave it out for a tree inside a record or a dialog.
+   */
+  placeKey?: string;
   className?: string;
   children?: ReactNode;
 }
 
-function TreeRoot({ className, children }: TreeProps) {
+function TreeRoot({ placeKey, className, children }: TreeProps) {
+  const opened = useOpenedListPlace(placeKey !== undefined, placeKey);
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
   const [expansion, setExpansion] = useState<CrudTreeContextValue["expansion"]>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(opened?.left?.search ?? "");
+  const [leftExpandedIds, setLeftExpandedIds] = useState(opened?.left?.expandedIds);
+  // A tree is read whole and in its own order, so it has neither a page nor an order to keep.
+  useKeptListPlace(opened, { search, sort: null, page: 1, expandedIds: leftExpandedIds });
 
   const ctx = useMemo(
-    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch }),
-    [columns, expansion, search],
+    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch, leftExpandedIds, setLeftExpandedIds }),
+    [columns, expansion, search, leftExpandedIds],
   );
 
   return (
@@ -421,6 +435,7 @@ function TreeTable<T>({
       childrenField: (treeConfig?.childrenField ?? "children") as keyof T & string,
       parentIdField: treeConfig?.parentIdField,
       initialExpandedDepth: treeConfig?.initialExpandedDepth ?? 1,
+      initialRevealedId: treeConfig?.initialRevealedId,
     }),
     [treeConfig],
   );
@@ -428,6 +443,7 @@ function TreeTable<T>({
   const { expandedIds, toggleExpand, expandAll, collapseAll } = useTreeExpansion({
     data,
     config,
+    leftExpandedIds: treeCtx?.leftExpandedIds,
   });
 
   // ── Search filtering ──
@@ -469,6 +485,14 @@ function TreeTable<T>({
       collapseAll,
     });
   }, [expandedIds.size, totalNodeCount, expandAll, collapseAll, setExpansionCtx]);
+
+  // A tree that stands as it opens keeps no nodes, so one with new records opens at all of its levels again.
+  const setLeftExpandedIds = treeCtx?.setLeftExpandedIds;
+  useEffect(() => {
+    const levels = getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config);
+    const asOpened = levels.length === expandedIds.size && levels.every((id) => expandedIds.has(id));
+    setLeftExpandedIds?.(asOpened ? undefined : [...expandedIds]);
+  }, [expandedIds, data, config, setLeftExpandedIds]);
 
   const flatRows = useMemo(
     () => treeToFlat(displayData, effectiveExpandedIds, config),

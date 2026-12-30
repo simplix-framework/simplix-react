@@ -32,6 +32,11 @@ export interface TreeConfig<T> {
   childrenField?: keyof T & string;
   /** Number of levels to expand initially. Defaults to `1`. */
   initialExpandedDepth?: number;
+  /**
+   * A node that is in sight from the start however deep it stands: the nodes it stands under are expanded beside
+   * the initial levels. For a page opened at a record.
+   */
+  initialRevealedId?: string | null;
 }
 
 /**

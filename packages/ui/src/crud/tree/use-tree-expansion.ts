@@ -9,6 +9,15 @@ export interface UseTreeExpansionOptions<T> {
   data: T[];
   /** Tree structure configuration (id field, children field, etc.). */
   config: TreeConfig<T>;
+  /** The nodes the tree opens with in place of its initial levels: those a reader who comes back had left expanded. */
+  leftExpandedIds?: readonly string[];
+}
+
+/** The nodes a tree opens with: its initial levels, and the way to the node it is to show. */
+function openingIds<T>(data: T[], config: TreeConfig<T>): string[] {
+  const { initialRevealedId } = config;
+  const way = initialRevealedId == null ? [] : getAncestorIds(data, initialRevealedId, config);
+  return [...getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config), ...way];
 }
 
 /**
@@ -33,7 +42,8 @@ export interface UseTreeExpansionResult {
  * Manage expand/collapse state for a tree data structure.
  *
  * @remarks
- * Initializes with nodes expanded up to `config.initialExpandedDepth` (default 1).
+ * Initializes with nodes expanded up to `config.initialExpandedDepth` (default 1), and with the way to
+ * `config.initialRevealedId`. `leftExpandedIds` stands in place of both.
  * Provides `expandAll`, `collapseAll`, and `expandToNode` for programmatic control.
  *
  * @typeParam T - Tree node data type.
@@ -51,17 +61,18 @@ export interface UseTreeExpansionResult {
 export function useTreeExpansion<T>({
   data,
   config,
+  leftExpandedIds,
 }: UseTreeExpansionOptions<T>): UseTreeExpansionResult {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config)),
+    () => new Set(leftExpandedIds ?? openingIds(data, config)),
   );
 
   // Re-apply initial expansion on data changes until user manually interacts.
   // This handles async multi-stage loading (e.g. parent loads first, children later).
-  const userHasInteracted = useRef(false);
+  const userHasInteracted = useRef(leftExpandedIds !== undefined);
   useEffect(() => {
     if (!userHasInteracted.current && data.length > 0) {
-      const ids = getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config);
+      const ids = openingIds(data, config);
       if (ids.length > 0) {
         setExpandedIds(new Set(ids));
       }
