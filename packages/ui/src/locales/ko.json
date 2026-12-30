@@ -323,6 +323,8 @@
       "alignJustify": "양쪽 정렬"
     },
     "link": {
+      "address": "링크 주소",
+      "invalid": "링크 주소를 확인해 주세요. 예: https://example.com",
       "placeholder": "URL을 입력하세요",
       "insert": "링크 삽입",
       "edit": "편집",

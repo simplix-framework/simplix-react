@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+import type { ComponentType, ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { Value } from "platejs";
+import type { PlateEditor } from "platejs/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nextAdapter } from "@simplix-react/i18n";
+import { I18nProvider } from "@simplix-react/i18n/react";
+
+/**
+ * A link is set on the chosen text, and changed, in the box the editor draws beside it (F-S-917): the box opened, and its
+ * field and its button were wired to nothing. The keys and the presses are real events; the text is chosen through the editor.
+ */
+
+let editor: PlateEditor;
+vi.mock(import("platejs/react"), async (importOriginal) => {
+  const real = await importOriginal();
+  const usePlateEditor = ((...options: Parameters<typeof real.usePlateEditor>) => {
+    const made = real.usePlateEditor(...options);
+    if (made) editor = made as unknown as PlateEditor;
+    return made;
+  }) as typeof real.usePlateEditor;
+  return { ...real, usePlateEditor };
+});
+
+import { PlateEditorAdvanced } from "../../fields/plate-editor/plate-editor-advanced";
+import { PlateEditorBasic } from "../../fields/plate-editor/plate-editor-basic";
+import { PlateEditorStandard } from "../../fields/plate-editor/plate-editor-standard";
+import en from "../../locales/en.json";
+import ja from "../../locales/ja.json";
+import ko from "../../locales/ko.json";
+
+const adapters = new Map<string, I18nextAdapter>();
+beforeAll(async () => {
+  for (const [code, words] of [["en", en], ["ko", ko], ["ja", ja]] as const) {
+    const adapter = new I18nextAdapter({ defaultLocale: code, fallbackLocale: code, locales: [{ code, name: code, englishName: code }], resources: { [code]: { "simplix/ui": words } } });
+    await adapter.initialize();
+    adapters.set(code, adapter);
+  }
+});
+beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = () => undefined;
+  // The box of a link stands at the caret, which has no place on a page nobody laid out.
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  // jsdom knows no editable content, by which the editor tells its own events.
+  Object.defineProperty(HTMLElement.prototype, "isContentEditable", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.closest("[contenteditable]")?.getAttribute("contenteditable") === "true";
+    },
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(HTMLElement.prototype, "isContentEditable");
+  Reflect.deleteProperty(window.navigator, "platform");
+});
+
+type Preset = ComponentType<{ value?: Value; "aria-describedby"?: string; readOnly?: boolean; disabled?: boolean }>;
+const PRESETS: readonly (readonly [string, Preset])[] = [["basic", PlateEditorBasic], ["standard", PlateEditorStandard], ["advanced", PlateEditorAdvanced]];
+
+const p = (text: string) => ({ type: "p", children: [{ text }] });
+const drawn = (node: ReactNode, language = "en") => <I18nProvider adapter={adapters.get(language)!}>{node}</I18nProvider>;
+const sent = vi.fn();
+const draw = (Editor: Preset, value: Value) =>
+  render(
+    drawn(
+      <form onSubmit={(event) => { event.preventDefault(); sent(); }}>
+        <Editor value={value} />
+        <button type="submit">Register</button>
+      </form>,
+    ),
+  );
+const LINKED: Value = [{ type: "p", children: [{ text: "See " }, { type: "a", url: "https://example.com/old", children: [{ text: "the page" }] }, { text: "." }] }];
+
+const text = () => document.querySelector<HTMLElement>('[data-slate-editor="true"]')!;
+const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Link address" });
+const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+const press = async (name: string) => {
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+  await settle();
+};
+const choose = (from: number, to: number) =>
+  act(async () => {
+    text().tabIndex = 0;
+    text().focus();
+    editor.tf.select({ anchor: { path: [0, 0], offset: from }, focus: { path: [0, 0], offset: to } });
+  });
+const type = (address: string) => act(async () => void fireEvent.change(field(), { target: { value: address } }));
+/** Presses Enter in the field, and answers whether it was taken from the form around. */
+const enter = async (more: KeyboardEventInit = {}) => {
+  let taken = false;
+  await act(async () => {
+    taken = !fireEvent.keyDown(field(), { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true, ...more });
+  });
+  await settle();
+  return taken;
+};
+/** The links of the text as `words -> address`. */
+const links = () => [...editor.api.nodes({ at: [], match: { type: "a" } })].map(([node, path]) => `${editor.api.string(path)} -> ${(node as { url?: string }).url}`);
+
+beforeEach(() => sent.mockClear());
+
+describe.each(PRESETS)("a link in the %s editor", (_name, Editor) => {
+  it("is set on the chosen text by the button, and by Enter without sending the form", async () => {
+    draw(Editor, [p("Read the pledge and the rules")]);
+    await choose(9, 15);
+    await press("Link");
+    expect(document.activeElement).toBe(field());
+    await type("https://example.com/pledge");
+    await press("Insert Link");
+    expect(links()).toEqual(["pledge -> https://example.com/pledge"]);
+    expect(screen.queryByRole("textbox", { name: "Link address" })).toBeNull();
+    expect(document.activeElement).toBe(text());
+
+    // The box starts empty for the next one.
+    await choose(0, 4);
+    await press("Link");
+    expect(field().value).toBe("");
+    await type("https://example.com/read");
+    expect(await enter()).toBe(true);
+    expect(links()).toEqual(["Read -> https://example.com/read", "pledge -> https://example.com/pledge"]);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("is changed from the link it stands on, whose words stay", async () => {
+    draw(Editor, LINKED);
+    await act(async () => {
+      text().tabIndex = 0;
+      text().focus();
+      editor.tf.select(editor.api.start([0, 1])!);
+    });
+    await settle();
+    await press("Edit");
+    expect(field().value).toBe("https://example.com/old");
+    await type("https://example.com/new");
+    await press("Save");
+    expect(links()).toEqual(["the page -> https://example.com/new"]);
+  });
+});
+
+describe("the address of a link", () => {
+  const box = async () => {
+    draw(PlateEditorBasic, [p("Read the pledge")]);
+    await choose(9, 15);
+    await press("Link");
+  };
+
+  it.each([
+    ["www.example.com", "https://www.example.com"],
+    ["  example.com/a?b=1 ", "https://example.com/a?b=1"],
+    ["visit@example.com", "mailto:visit@example.com"],
+    ["mailto:visit@example.com", "mailto:visit@example.com"],
+    ["/visitor/visits", "/visitor/visits"],
+  ])("is completed as people write it: %s", async (typed, address) => {
+    await box();
+    await type(typed);
+    await enter();
+    expect(links()).toEqual([`pledge -> ${address}`]);
+  });
+
+  it.each([["nothing", ""], ["words", "the front desk"], ["a script", "javascript:alert(1)"]])("is told under the field where it is none, and stays to be mended: %s", async (_what, typed) => {
+    await box();
+    if (typed) await type(typed);
+    await press("Insert Link");
+    expect(links()).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toBe("Check the link address. For example: https://example.com");
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(field().value).toBe(typed);
+    await type("example.com");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await enter();
+    expect(links()).toEqual(["pledge -> https://example.com"]);
+  });
+
+  it("is not set by an Enter that ends a composition", async () => {
+    await box();
+    await type("example.com");
+    expect(await enter({ isComposing: true })).toBe(false);
+    expect(links()).toEqual([]);
+  });
+
+  it("gives way to the verbs of the link on Escape, unchanged", async () => {
+    draw(PlateEditorBasic, LINKED);
+    await act(async () => {
+      text().tabIndex = 0;
+      text().focus();
+      editor.tf.select(editor.api.start([0, 1])!);
+    });
+    await settle();
+    await press("Edit");
+    await type("https://example.com/new");
+    await act(async () => void fireEvent.keyDown(field(), { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, cancelable: true }));
+    await settle();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(links()).toEqual(["the page -> https://example.com/old"]);
+  });
+});

@@ -323,6 +323,8 @@
       "alignJustify": "両端揃え"
     },
     "link": {
+      "address": "リンクのアドレス",
+      "invalid": "リンクのアドレスを確認してください。例: https://example.com",
       "placeholder": "URLを入力",
       "insert": "リンクを挿入",
       "edit": "編集",

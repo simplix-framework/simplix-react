@@ -14,14 +14,27 @@ const ALONGSIDE = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'])
 /** A control of the editor whose menu or box stands open, which closes itself on Escape. */
 const HOLDS_OPEN = '[aria-haspopup][aria-expanded="true"]'
 
-/** Closes the box of a link, as its plugin does on Escape, which hears no key that was taken. Answers whether one stood open. */
-function closeLinkBox(editor: PlateEditor): boolean {
+/**
+ * Closes the box of a link, as its plugin does on Escape, which hears no key that was taken, and returns to the text.
+ *
+ * @param inText whether the focus is in the text already, and not on a control of the box
+ * @returns whether a box stood open
+ */
+function closeLinkBox(editor: PlateEditor, inText: boolean): boolean {
   const { api, getOptions } = getEditorPlugin(editor, LinkPlugin)
   const { isEditing, mode, openEditorId } = getOptions()
   if (!mode || openEditorId !== editor.id) return false
-  // The address of a link that was being changed gives way to the verbs of the link.
-  if (mode === 'edit' && isEditing) api.floatingLink.show('edit', editor.id)
-  else api.floatingLink.hide()
+  const chosen = { at: editor.selection ?? undefined }
+  if (mode === 'edit' && isEditing) {
+    // The address of a link that was being changed gives way to the verbs of the link.
+    api.floatingLink.show('edit', editor.id)
+    editor.tf.focus(chosen)
+    return true
+  }
+  if (mode === 'insert') editor.tf.focus(chosen)
+  // The caret stays as it is here: set anew in a link, it opens the box again.
+  else if (!inText) editor.tf.focus()
+  api.floatingLink.hide()
   return true
 }
 
@@ -69,9 +82,10 @@ export function useEditorKeys(editor: PlateEditor, active: boolean): EditorKeys 
       if (!samePress && isLeaving(editor)) return
       event.preventDefault()
       if (samePress) return
-      // Ahead of a box that closes with the control in it that holds the focus. The caret stays: set anew in a link, it opens the box again.
-      if (!target.closest('[contenteditable="true"]')) editor.tf.focus()
-      if (!closeLinkBox(editor)) letLeave(editor, true)
+      const inText = target.closest('[contenteditable="true"]') !== null
+      if (closeLinkBox(editor, inText)) return
+      if (!inText) editor.tf.focus()
+      letLeave(editor, true)
     }
     const handleFocusOut = ({ relatedTarget }: FocusEvent) => {
       if (!(relatedTarget instanceof Node) || !box.contains(relatedTarget)) stay()

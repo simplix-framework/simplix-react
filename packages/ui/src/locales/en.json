@@ -328,6 +328,8 @@
       "alignJustify": "Justify"
     },
     "link": {
+      "address": "Link address",
+      "invalid": "Check the link address. For example: https://example.com",
       "placeholder": "Enter URL",
       "insert": "Insert Link",
       "edit": "Edit",
