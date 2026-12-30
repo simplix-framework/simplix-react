@@ -73,8 +73,8 @@ export const movesUnderWay = (): boolean => waiting > 0;
 export interface MoveLimits {
   /** Gives it up after so many milliseconds. */
   readonly within?: number;
-  /** Where the focus goes once the time is up, or a key is pressed that goes on from there. */
-  readonly last?: () => void;
+  /** Where the focus goes once the time is up, or a key is `pressed` that goes on from there. */
+  readonly last?: (pressed: boolean) => void;
 }
 
 /**
@@ -110,7 +110,7 @@ export function onceDrawn(move: () => boolean, over: () => void, { within, last 
   const act = (event: Event) => {
     if ((event as KeyboardEvent).repeat) return;
     end();
-    if (event.type === "keydown") last?.();
+    if (event.type === "keydown") last?.(true);
   };
   const drawn = new MutationObserver(() => {
     if (move()) end();
@@ -118,7 +118,7 @@ export function onceDrawn(move: () => boolean, over: () => void, { within, last 
   drawn.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-hidden", "inert"] });
   const timer = within === undefined ? undefined : setTimeout(() => {
     end();
-    last?.();
+    last?.(false);
   }, within);
   window.addEventListener("keydown", act, true);
   window.addEventListener("pointerdown", act, true);

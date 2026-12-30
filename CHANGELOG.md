@@ -14,6 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - **ui**: `useScreenFocus(region)` keeps the focus on the screens drawn in an element when a command takes the control away that held it.
+- **ui**: `useOpenedScreen(region, screen)` puts the focus on the heading of each screen the reader opens in an element, so a screen reader says where they are. A screen that opens at a field or a record keeps the focus there.
 - **ui**: `folded` of `CrudTree.Table` draws the tree as one too narrow for its table whatever its rows ask for: the first two columns, and the actions of a row in one menu. A tree learns to fold from a table that is wider than its pane, and one whose names go on over more lines, as on a phone, never is: it kept a row of small buttons there.
 - **ui**: `emptyMessage` of `TreeSelectField` and `TreeMultiSelectField` says in the open tree what a search that found nothing means, as it does on `EntitySearchCombobox`: a tree that holds some of the people a reader knows left a missing name reading as a misspelled one.
 - **headless**, **ui**: a list whose last read failed over an earlier answer says when that answer was read: `answeredAt` of `ListHookResult`, which `adaptOrvalList` fills, and of `useCrudList`, beside the `retry` that reads it again. The rows stand as if they were the present ones otherwise. `retry` answers what `refetch` does, so a button can wait for it.
