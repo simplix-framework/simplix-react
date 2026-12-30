@@ -183,7 +183,7 @@ adaptOrvalUpdate(_update, "id", { onSettled: invalidate });
 
 ### 삭제한 뒤
 
-삭제가 끝나는 순간에는 지운 기록이 아직 화면에 있습니다. 그때 다시 가져오면 아무도 일으키지 않은 「찾을 수 없음」 오류가 납니다. 그래서 `adaptOrvalDelete`는 지운 기록의 키를 `onSettled`에 전달하고, 콜백은 그 기록의 쿼리를 다시 가져오지 않고 오래된 값으로만 표시합니다. `/api/v1/pet/5`와 그 아래 주소의 쿼리, 그리고 같은 엔티티의 쿼리 가운데 지운 기록의 키를 매개변수로 받는 쿼리(`petIds: ["5"]`를 받는 `/api/v1/pet/deletion-impact`)가 여기에 해당합니다.
+삭제가 끝나는 순간에는 지운 기록이 아직 화면에 있습니다. 그때 다시 가져오면 아무도 일으키지 않은 「찾을 수 없음」 오류가 납니다. 그래서 `adaptOrvalDelete`는 지운 기록의 키를 `onSettled`에 전달하고, 콜백은 그 기록의 쿼리를 다시 가져오지 않고 오래된 값으로만 표시합니다. `/api/v1/pet/5`와 그 아래 주소의 쿼리, 그리고 같은 엔티티의 쿼리 가운데 지운 기록의 키를 매개변수로 받는 쿼리(`petIds: ["5"]`를 받는 `/api/v1/pet/deletion-impact`)가 여기에 해당합니다. 검색 조건(`petId.equals`)으로 좁힌 목록은 그대로 목록이므로 다시 가져옵니다.
 
 ```ts
 adaptOrvalDelete(_delete, "id", { onSettled: invalidate });

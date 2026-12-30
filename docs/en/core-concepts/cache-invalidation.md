@@ -183,7 +183,7 @@ adaptOrvalUpdate(_update, "id", { onSettled: invalidate });
 
 ### After a Delete
 
-The record that was just deleted still stands on screen when its delete answers. Refetching it there ends in a "not found" nobody caused, so `adaptOrvalDelete` hands `onSettled` the key of the record that is gone and the callback marks its reads as stale without refetching them. They are the reads at `/api/v1/pet/5` and everything under it, and those of the entity that take its key as a parameter (`/api/v1/pet/deletion-impact` with `petIds: ["5"]`):
+The record that was just deleted still stands on screen when its delete answers. Refetching it there ends in a "not found" nobody caused, so `adaptOrvalDelete` hands `onSettled` the key of the record that is gone and the callback marks its reads as stale without refetching them. They are the reads at `/api/v1/pet/5` and everything under it, and those of the entity that take its key as a parameter (`/api/v1/pet/deletion-impact` with `petIds: ["5"]`). A list narrowed by a search condition (`petId.equals`) is still a list and is refetched:
 
 ```ts
 adaptOrvalDelete(_delete, "id", { onSettled: invalidate });

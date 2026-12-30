@@ -67,8 +67,11 @@ function readsOfRecord(recordPath: string, id: string): (query: Query) => boolea
     typeof address === "string" && (address === recordPath || address.startsWith(`${recordPath}/`) || namesRecord(params, id));
 }
 
-/** A parameter that carries keys: `id`, `petId`, `petIds`, with or without an operator (`petId.equals`). A number under any other name is no key. */
-const KEY_PARAMETER = /(?:^id|Id)s?(?:\.|$)/;
+/**
+ * A parameter that names records: `id`, `petId`, `petIds`. A number under any other name is no key, and a search
+ * condition (`petId.equals`) is none either: it narrows a list, which has to be read again to lose the deleted row.
+ */
+const KEY_PARAMETER = /(?:^id|Id)s?$/;
 
 function namesRecord(params: unknown, id: string): boolean {
   if (typeof params !== "object" || params === null) return false;

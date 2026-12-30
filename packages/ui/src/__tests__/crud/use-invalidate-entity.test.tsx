@@ -13,7 +13,7 @@ const READS: Readonly<Record<string, readonly unknown[]>> = {
   open: [`${PETS}/p1`],
   usages: [`${PETS}/p1/usages`],
   impact: [`${PETS}/deletion-impact`, { petIds: ["p1"] }],
-  litter: [`${PETS}/search`, { "parentId.equals": "p2" }],
+  litter: [`${PETS}/search`, { "parentId.equals": "p1" }],
   namesake: [`${PETS}/p10`],
   other: ["/api/v1/shop/p1", { petId: "p1" }],
 };
@@ -54,6 +54,12 @@ describe("useInvalidateEntity", () => {
     const { after, client } = await standing();
     expect(await after((invalidate) => invalidate({ deletedId: "p1" }))).toEqual(["list", "litter", "namesake"]);
     expect([READS.open, READS.usages, READS.impact, READS.other].map((queryKey) => client.getQueryState(queryKey)?.isInvalidated)).toEqual([true, true, true, false]);
+  });
+
+  it("asks again for a list narrowed to the deleted record, which is a list still", async () => {
+    const { after, client } = await standing();
+    expect(await after((invalidate) => invalidate({ deletedId: "p1" }))).toContain("litter");
+    expect(client.getQueryState(READS.litter)?.isInvalidated).toBe(false);
   });
 
   it("takes no number of a list for the key of the record", async () => {
