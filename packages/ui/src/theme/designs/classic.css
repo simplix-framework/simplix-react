@@ -3214,6 +3214,9 @@
   [data-slot="plate-editor-wrapper"][data-disabled="true"][data-s-plate-editor-wrapper] {
     @apply opacity-50;
   }
+  [data-slot="plate-editor-keys"][data-slot][data-s-plate-editor-keys] {
+    @apply px-4 pb-1.5 text-xs text-muted-foreground;
+  }
   [data-slot="plate-heading"][data-level="1"][data-s-plate-heading] {
     @apply text-2xl font-bold mb-4 mt-6;
   }
@@ -5168,6 +5171,9 @@
   }
   :where([data-slot="plate-editor-wrapper"][data-invalid="false"])[data-s-plate-editor-wrapper] {
     @apply focus-within:border-ring focus-within:shadow-[var(--focus-halo)];
+  }
+  :where([data-slot="plate-editor-keys"])[data-s-plate-editor-keys] {
+    @apply [[data-slot=plate-editor-wrapper]:not(:focus-within)_&]:invisible pointer-coarse:hidden;
   }
   :where([data-slot="plate-heading"])[data-s-plate-heading] {
     @apply first:mt-0;

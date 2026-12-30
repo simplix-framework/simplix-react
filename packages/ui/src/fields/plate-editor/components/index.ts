@@ -2,6 +2,10 @@
 export { EditorContainer, EditorWrapper, Editor } from './editor-container'
 export type { EditorContainerProps, EditorWrapperProps, EditorProps } from './editor-container'
 
+// The keys that leave the editor, and the line that names them
+export { useEditorKeys, EditorKeysHint } from './editor-keys'
+export type { EditorKeys } from './editor-keys'
+
 // Node elements
 export { ParagraphElement } from './paragraph-node'
 export { H1Element, H2Element, H3Element } from './heading-node'

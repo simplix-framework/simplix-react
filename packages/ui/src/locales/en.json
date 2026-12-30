@@ -290,10 +290,12 @@
     "nextDay": "Next day"
   },
   "plateEditor": {
+    "leaveHint": "Press Escape, then Tab to leave the editor.",
     "loadFailed": "The editor could not be loaded. What is saved in this field and what you typed in the others is kept.",
     "loadFailedAgain": "The editor could not be loaded again. If the system was updated, the editor opens only after the page is reloaded. Reloading loses what you typed on this screen and did not save.",
     "reloadPage": "Reload page",
     "toolbar": {
+      "label": "Formatting",
       "bold": "Bold",
       "italic": "Italic",
       "underline": "Underline",

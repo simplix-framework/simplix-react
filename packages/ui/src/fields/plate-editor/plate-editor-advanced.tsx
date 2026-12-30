@@ -16,10 +16,12 @@ import { Plate, usePlateEditor } from 'platejs/react'
 import { KEYS } from 'platejs'
 
 import { useTranslation } from '@simplix-react/i18n/react'
+import { describedByIds } from '../../utils/described-by'
 import { keyHint } from '../../utils/key-hint'
 import type { PlateEditorAdvancedProps } from './types'
 import { EMPTY_EDITOR_VALUE } from './types'
 import { EditorContainer, EditorWrapper, Editor } from './components/editor-container'
+import { EditorKeysHint, useEditorKeys } from './components/editor-keys'
 import {
   FixedToolbar,
   ToolbarGroup,
@@ -38,6 +40,7 @@ import { TableFloatingToolbar } from './components/table-floating-toolbar'
 import { BasicMarksKit } from './plugins/basic-marks-kit'
 import { BasicBlocksKit } from './plugins/basic-blocks-kit'
 import { ListKit } from './plugins/list-kit'
+import { LeaveKit } from './plugins/leave-kit'
 import { LinkKit } from './plugins/link-kit'
 import { CodeBlockKit } from './plugins/code-block-kit'
 import { FontStylesKit } from './plugins/font-styles-kit'
@@ -83,9 +86,12 @@ export function PlateEditorAdvanced({
       ...CodeBlockKit,
       ...FontStylesKit,
       ...TableKit,
+      ...LeaveKit,
     ],
     value: value || EMPTY_EDITOR_VALUE,
   })
+
+  const { frame, hintId } = useEditorKeys(editor, !readOnly && !disabled)
 
   // Handle auto focus
   useEffect(() => {
@@ -111,7 +117,7 @@ export function PlateEditorAdvanced({
   ]
 
   return (
-    <EditorWrapper className={className} style={style} disabled={disabled}>
+    <EditorWrapper ref={frame} className={className} style={style} disabled={disabled}>
       <Plate
         editor={editor}
         onChange={({ value: newValue }) => {
@@ -119,7 +125,7 @@ export function PlateEditorAdvanced({
         }}
       >
         {showToolbar && !readOnly && !disabled && (
-          <FixedToolbar className="flex-wrap">
+          <FixedToolbar aria-label={t('plateEditor.toolbar.label')} className="flex-wrap">
             {/* Block type */}
             <ToolbarGroup>
               <TurnIntoToolbarButton options={turnIntoOptions} />
@@ -256,10 +262,11 @@ export function PlateEditorAdvanced({
             readOnly={readOnly}
             disabled={disabled}
             aria-labelledby={ariaLabelledBy}
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={describedByIds(ariaDescribedBy, hintId)}
             placeholder={placeholder || t('plateEditor.placeholder.default')}
           />
         </EditorContainer>
+        {hintId ? <EditorKeysHint id={hintId} /> : null}
 
         {/* Table floating toolbar - appears when cursor is inside a table */}
         {!readOnly && !disabled && (

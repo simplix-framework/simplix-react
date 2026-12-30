@@ -5,6 +5,9 @@ export { BasicBlocksKit } from './basic-blocks-kit'
 // List functionality
 export { IndentKit, ListKit } from './list-kit'
 
+// Tab out of the editor after Escape, for `useEditorKeys`
+export { LeaveKit } from './leave-kit'
+
 // Link functionality
 export { LinkKit } from './link-kit'
 

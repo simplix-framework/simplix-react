@@ -10,10 +10,12 @@ import { Plate, usePlateEditor } from 'platejs/react'
 import { KEYS } from 'platejs'
 
 import { useTranslation } from '@simplix-react/i18n/react'
+import { describedByIds } from '../../utils/described-by'
 import { keyHint } from '../../utils/key-hint'
 import type { PlateEditorBasicProps } from './types'
 import { EMPTY_EDITOR_VALUE } from './types'
 import { EditorContainer, EditorWrapper, Editor } from './components/editor-container'
+import { EditorKeysHint, useEditorKeys } from './components/editor-keys'
 import {
   FixedToolbar,
   ToolbarGroup,
@@ -26,6 +28,7 @@ import { ListToolbarButton } from './components/list-toolbar-button'
 import { BasicMarksKit } from './plugins/basic-marks-kit'
 import { BasicBlocksKit } from './plugins/basic-blocks-kit'
 import { ListKit } from './plugins/list-kit'
+import { LeaveKit } from './plugins/leave-kit'
 import { LinkKit } from './plugins/link-kit'
 
 /**
@@ -62,9 +65,12 @@ export function PlateEditorBasic({
       ...BasicBlocksKit,
       ...ListKit,
       ...LinkKit,
+      ...LeaveKit,
     ],
     value: value || EMPTY_EDITOR_VALUE,
   })
+
+  const { frame, hintId } = useEditorKeys(editor, !readOnly && !disabled)
 
   // Handle auto focus
   useEffect(() => {
@@ -82,7 +88,7 @@ export function PlateEditorBasic({
   ]
 
   return (
-    <EditorWrapper className={className} style={style} disabled={disabled}>
+    <EditorWrapper ref={frame} className={className} style={style} disabled={disabled}>
       <Plate
         editor={editor}
         onChange={({ value: newValue }) => {
@@ -90,7 +96,7 @@ export function PlateEditorBasic({
         }}
       >
         {showToolbar && !readOnly && !disabled && (
-          <FixedToolbar>
+          <FixedToolbar aria-label={t('plateEditor.toolbar.label')}>
             <ToolbarGroup>
               <TurnIntoToolbarButton options={turnIntoOptions} />
             </ToolbarGroup>
@@ -156,10 +162,11 @@ export function PlateEditorBasic({
             readOnly={readOnly}
             disabled={disabled}
             aria-labelledby={ariaLabelledBy}
-            aria-describedby={ariaDescribedBy}
+            aria-describedby={describedByIds(ariaDescribedBy, hintId)}
             placeholder={placeholder || t('plateEditor.placeholder.default')}
           />
         </EditorContainer>
+        {hintId ? <EditorKeysHint id={hintId} /> : null}
       </Plate>
     </EditorWrapper>
   )
