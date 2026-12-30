@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { AutoRefreshScheduler } from "../helpers/auto-refresh-scheduler.js";
+import { AuthError } from "../errors.js";
 import type { TokenPair } from "../types.js";
 
 describe("AutoRefreshScheduler", () => {
@@ -223,6 +224,51 @@ describe("AutoRefreshScheduler", () => {
 
       await vi.advanceTimersByTimeAsync(0);
 
+      expect(scheduler.isRunning()).toBe(false);
+    });
+  });
+
+  describe("a refresh the issuer did not decide on", () => {
+    const answered = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
+
+    it.each([
+      ["was busy or being replaced", answered(503)],
+      ["failed", answered(500)],
+      ["is reached through a gateway that waited in vain", answered(504)],
+      ["asks to wait", answered(429)],
+      ["gave the request up", answered(408)],
+      ["is an identity provider that was busy", new AuthError("REFRESH_FAILED", "OIDC token request refused: 502", { issuerStatus: 502 })],
+      ["was not reached", new TypeError("Failed to fetch")],
+    ])("is tried again after the minimum interval where the issuer %s", async (_name, failure) => {
+      const onRefreshFailed = vi.fn();
+      const scheduler = new AutoRefreshScheduler({ onRefreshFailed });
+      const refreshFn = createRefreshFn().mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+      let expiresAt = Date.now() + 30 * 1000;
+      refreshFn.mockImplementationOnce(async () => {
+        expiresAt = Date.now() + 3600 * 1000;
+        return { accessToken: "new" };
+      });
+      scheduler.start(refreshFn, () => expiresAt);
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(refreshFn).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(29 * 1000);
+      expect(refreshFn).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(31 * 1000);
+      expect(refreshFn).toHaveBeenCalledTimes(3);
+      expect(onRefreshFailed).not.toHaveBeenCalled();
+      expect(scheduler.isRunning()).toBe(true);
+      scheduler.stop();
+    });
+
+    it.each([400, 401, 403])("ends with a refusal: %i", async (status) => {
+      const onRefreshFailed = vi.fn();
+      const scheduler = new AutoRefreshScheduler({ onRefreshFailed });
+      const refusal = answered(status);
+      scheduler.start(createRefreshFn().mockRejectedValueOnce(refusal), () => Date.now());
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onRefreshFailed).toHaveBeenCalledWith(refusal);
       expect(scheduler.isRunning()).toBe(false);
     });
   });

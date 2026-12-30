@@ -401,6 +401,44 @@ describe("createAuthFetch", () => {
       expect(onRefreshFailure).not.toHaveBeenCalled();
       expect(store.get("refresh_token")).toBe("refresh");
     });
+
+    it.each([408, 429, 500, 502, 503, 504])("ends none either where the issuer answered %i, and the next request refreshes again", async (status) => {
+      store.set("access_token", "token");
+      store.set("refresh_token", "refresh");
+      const onRefreshFailure = vi.fn();
+      const refreshFn = vi.fn()
+        .mockRejectedValueOnce(new ApiError(status, "busy"))
+        .mockResolvedValueOnce({ accessToken: "new-token", refreshToken: "new-refresh" });
+      const authFetch = createAuthFetch(
+        { schemes: [bearerScheme({ store, token: () => store.get("access_token"), refresh: { refreshFn } })], onRefreshFailure },
+        mockBaseFetch,
+      );
+      (mockBaseFetch as ReturnType<typeof vi.fn>)
+        .mockRejectedValueOnce(new ApiError(401, "Unauthorized"))
+        .mockRejectedValueOnce(new ApiError(401, "Unauthorized"))
+        .mockResolvedValueOnce("ok");
+
+      await expect(authFetch("/api/data", { method: "PUT" })).rejects.toBeInstanceOf(TypeError);
+      expect(onRefreshFailure).not.toHaveBeenCalled();
+      expect(store.get("refresh_token")).toBe("refresh");
+
+      await expect(authFetch("/api/data", { method: "PUT" })).resolves.toBe("ok");
+      expect(store.get("access_token")).toBe("new-token");
+    });
+
+    it("ends the session where the issuer refused", async () => {
+      store.set("access_token", "token");
+      store.set("refresh_token", "refresh");
+      const onRefreshFailure = vi.fn();
+      const authFetch = createAuthFetch(
+        { schemes: [bearerScheme({ store, token: () => store.get("access_token"), refresh: { refreshFn: vi.fn().mockRejectedValue(new ApiError(401, "expired")) } })], onRefreshFailure },
+        mockBaseFetch,
+      );
+      (mockBaseFetch as ReturnType<typeof vi.fn>).mockRejectedValue(new ApiError(401, "Unauthorized"));
+
+      await expect(authFetch("/api/data")).rejects.not.toBeInstanceOf(TypeError);
+      expect(onRefreshFailure).toHaveBeenCalledOnce();
+    });
   });
 
   describe("multiple schemes", () => {

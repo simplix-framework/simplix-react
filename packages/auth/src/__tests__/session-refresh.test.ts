@@ -140,6 +140,34 @@ describe("session refresh", () => {
     scheme.clear();
   });
 
+  it("keeps the session where the refresh made on the next activity meets a server that is being replaced", async () => {
+    const refreshFn = vi
+      .fn<() => Promise<TokenPair>>()
+      .mockRejectedValueOnce(Object.assign(new Error("Service Unavailable"), { status: 503 }))
+      .mockResolvedValue({ accessToken: "a1", refreshToken: "r1", expiresIn: 300 });
+    const onScheduledRefreshFailed = vi.fn();
+    const activity = fakeActivity();
+    store.set("access_token", "a0");
+    store.set("refresh_token", "r0");
+    store.set("expires_at", String(Date.now() + 61_000));
+    const scheme = bearerScheme({
+      store,
+      token: () => store.get("access_token"),
+      refresh: { refreshFn, refreshBeforeExpiry: 60, autoSchedule: true, activity, onScheduledRefreshFailed },
+    });
+
+    // Nobody was active when the refresh was due, so it waits for the first press.
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(refreshFn).not.toHaveBeenCalled();
+    activity.touch();
+    await vi.advanceTimersByTimeAsync(31_000);
+
+    expect(onScheduledRefreshFailed).not.toHaveBeenCalled();
+    expect(refreshFn).toHaveBeenCalledTimes(2);
+    expect(store.get("access_token")).toBe("a1");
+    scheme.clear();
+  });
+
   it("ends the session when the issuer refuses the scheduled refresh", async () => {
     const refusal = new AuthError("REFRESH_FAILED", "refused", {
       issuerError: { error: "invalid_grant", description: "Session not active" },

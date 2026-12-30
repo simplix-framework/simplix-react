@@ -191,7 +191,7 @@ export function createOidcClient(options: OidcClientOptions): OidcClient {
       discovered = fetchFn(`${issuer}/.well-known/openid-configuration`)
         .then(async (response) => {
           if (!response.ok) {
-            throw new AuthError("SCHEME_ERROR", `OIDC discovery failed: ${response.status}`);
+            throw new AuthError("SCHEME_ERROR", `OIDC discovery failed: ${response.status}`, { issuerStatus: response.status });
           }
           return (await response.json()) as OidcDiscovery;
         })
@@ -214,6 +214,7 @@ export function createOidcClient(options: OidcClientOptions): OidcClient {
     if (!response.ok) {
       throw new AuthError(code, `OIDC token request refused: ${response.status}`, {
         issuerError: await issuerErrorOf(response),
+        issuerStatus: response.status,
         ...(code === "SIGN_IN_FAILED" ? { signInFailure: "token-refused" as const } : {}),
       });
     }

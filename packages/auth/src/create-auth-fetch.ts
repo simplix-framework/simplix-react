@@ -2,6 +2,7 @@ import { ApiError, defaultFetch } from "@simplix-react/contract";
 import type { FetchFn } from "@simplix-react/contract";
 import type { AuthConfig } from "./types.js";
 import { RefreshManager } from "./helpers/refresh-manager.js";
+import { undecidedRefresh } from "./helpers/undecided-refresh.js";
 
 const QUERY_PARAMS_HEADER = "X-Auth-Query-Params";
 
@@ -38,12 +39,13 @@ function defaultIs401(error: unknown): boolean {
 }
 
 /**
- * The lost connection a refresh failed of, or `undefined` where the issuer answered or no refresh was
- * possible. It names no request of the caller's: the one it sent was refused with a 401 and changed nothing.
+ * The lost connection a request is told of whose refresh the issuer did not decide on, or `undefined` where it
+ * refused or no refresh was possible. It names no request of the caller's: the one it sent was refused with a
+ * 401 and changed nothing.
  */
 function refreshUnanswered(error: unknown): TypeError | undefined {
-  const lost = error instanceof Error && error.cause instanceof TypeError ? error.cause : error;
-  return lost instanceof TypeError ? new TypeError(lost.message, { cause: lost }) : undefined;
+  const undecided = undecidedRefresh(error);
+  return undecided && new TypeError(undecided.message, { cause: undecided });
 }
 
 export function createAuthFetch(

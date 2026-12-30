@@ -208,8 +208,9 @@ export interface BearerSchemeOptions {
 
     /**
      * Called when a scheduled background refresh is refused. A refresh that never reached the
-     * issuer (a `TypeError` from `fetch`: offline, a laptop waking up) is retried after
-     * `minIntervalSeconds` instead, since the session itself may still be alive.
+     * issuer (a `TypeError` from `fetch`: offline, a laptop waking up), or that it answered with
+     * 408, 429 or a 5xx, is retried after `minIntervalSeconds` instead, since the session itself
+     * may still be alive.
      */
     onScheduledRefreshFailed?: (error: unknown) => void;
 

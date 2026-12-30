@@ -1,11 +1,12 @@
 import type { TokenPair } from "../types.js";
+import { undecidedRefresh } from "./undecided-refresh.js";
 
 export interface AutoRefreshSchedulerOptions {
   /** Seconds before expiry to trigger refresh. Defaults to `60`. */
   refreshBeforeExpirySeconds?: number;
   /** Minimum interval between refreshes in seconds. Defaults to `30`. */
   minIntervalSeconds?: number;
-  /** Called when a scheduled refresh fails, with what the refresh threw. */
+  /** Called when the issuer refuses a scheduled refresh, with what the refresh threw. One it did not decide on is tried again. */
   onRefreshFailed?: (error: unknown) => void;
 }
 
@@ -70,9 +71,9 @@ export class AutoRefreshScheduler {
         const pair = await refreshFn();
         if (pair !== null) this.schedule(refreshFn, getExpiresAt);
       } catch (error) {
-        // A request that never reached the issuer says nothing about the session: try again
-        // after the minimum interval rather than reporting a failure that would end it.
-        if (error instanceof TypeError) {
+        // A request that never reached the issuer, or met one that was busy, says nothing about the
+        // session: try again after the minimum interval rather than reporting a failure that would end it.
+        if (undecidedRefresh(error)) {
           this.schedule(refreshFn, getExpiresAt);
           return;
         }

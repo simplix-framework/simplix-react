@@ -70,6 +70,7 @@ export function oauth2Scheme(options: OAuth2SchemeOptions): AuthScheme {
         throw new AuthError(
           "REFRESH_FAILED",
           `OAuth2 token refresh failed: ${response.status}`,
+          { issuerStatus: response.status },
         );
       }
 

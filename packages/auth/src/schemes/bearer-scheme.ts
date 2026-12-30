@@ -2,6 +2,7 @@ import type { AuthScheme, BearerSchemeOptions, RefreshLock, TokenPair } from "..
 import { AuthError } from "../errors.js";
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, EXPIRES_AT_KEY, REFRESH_EXPIRES_AT_KEY, storeTokenPair } from "../helpers/token-storage.js";
 import { AutoRefreshScheduler } from "../helpers/auto-refresh-scheduler.js";
+import { undecidedRefresh } from "../helpers/undecided-refresh.js";
 
 /**
  * The Web Locks API where the runtime has it; otherwise no cross-tab lock. A browser that blocks site
@@ -129,7 +130,7 @@ export function bearerScheme(options: BearerSchemeOptions): AuthScheme {
       stopWaiting?.();
       stopWaiting = null;
       void runRefresh().then(arm, (error: unknown) => {
-        if (error instanceof TypeError) arm();
+        if (undecidedRefresh(error)) arm();
         else refresh?.onScheduledRefreshFailed?.(error);
       });
     });

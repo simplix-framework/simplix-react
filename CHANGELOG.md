@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Fixed
 
+- **auth**: a refresh of the tokens that the issuer answered with 408, 429 or a 5xx ends no session. The scheduled refresh tries again after `minIntervalSeconds`, as it does where the connection was lost, and a request whose refresh met such an answer is rejected as a lost connection (a `TypeError`), so the next one refreshes again. While a server was replaced, everybody whose refresh fell into those seconds was signed out. `AuthError.issuerStatus` says what an identity provider answered a token request with.
 - **ui**: the language selector of `I18nTextField`, `I18nTextareaField` and `PlateEditorI18nField` stays open while the field is disabled. It changes which language is shown and no value, and closed with the field it left a reader who may only read a form with one language of it. A caller's own `prefixControl` or `suffixControl` of `I18nTextField` is still closed with the field.
 - **ui**: the summary of a one-day period in the date range picker reads `1 day` in English, where it read `1 days`. The unit words `unit.days` and `unit.persons` have a singular too, for a caller that hands their `count`.
 - **ui**: a file whose upload met no response says that the connection failed and names the button that sends it again (`file.uploadUnreached`), where the row said "Upload failed" as for a file the server refused. A refusal keeps the server's own sentence, or "Upload failed" where it gave none.
