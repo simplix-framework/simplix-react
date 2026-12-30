@@ -212,3 +212,120 @@ describe("the address of a link", () => {
     expect(links()).toEqual(["the page -> https://example.com/old"]);
   });
 });
+
+describe("whoever leaves the box of a link for another field", () => {
+  const title = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
+  const beside = (value: Value) =>
+    render(
+      drawn(
+        <div role="dialog" tabIndex={-1}>
+          <input aria-label="Title" />
+          <PlateEditorBasic value={value} />
+          <button type="button">Register</button>
+        </div>,
+      ),
+    );
+  /** Presses Enter on an element of the page, and answers whether the editor took it. */
+  const enterOn = async (target: HTMLElement) => {
+    let taken = false;
+    await act(async () => {
+      taken = !fireEvent.keyDown(target, { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true });
+    });
+    await settle();
+    return taken;
+  };
+  /** The events of a press, as a browser sends them: the focus goes with the mouse, after what the page hears of the press. */
+  const pressOn = async (target: HTMLElement) => {
+    await act(async () => {
+      fireEvent.pointerDown(target);
+      fireEvent.mouseDown(target);
+      target.focus();
+      fireEvent.pointerUp(target);
+      fireEvent.mouseUp(target);
+      fireEvent.click(target);
+    });
+    await settle();
+    await settle();
+  };
+  const onTheLink = async () => {
+    await act(async () => {
+      text().tabIndex = 0;
+      text().focus();
+      editor.tf.select(editor.api.start([0, 1])!);
+    });
+    await settle();
+    await press("Edit");
+  };
+
+  it("types there by a press, and finds the text as it was", async () => {
+    beside([p("Read the pledge")]);
+    await choose(9, 15);
+    await press("Link");
+    await type("https://example.com/pledge");
+    await pressOn(title());
+    expect(document.activeElement).toBe(title());
+    expect(screen.queryByRole("textbox", { name: "Link address" })).toBeNull();
+    expect(links()).toEqual([]);
+    expect(editor.api.string([])).toBe("Read the pledge");
+  });
+
+  it.each([
+    ["is to be set", async () => { beside([p("Read the pledge")]); await choose(9, 15); await press("Link"); }, []],
+    ["is changed", async () => { beside(LINKED); await onTheLink(); }, ["the page -> https://example.com/old"]],
+  ] as const)("has Enter there to themselves while a link %s", async (_what, open, kept) => {
+    await open();
+    await type("https://example.com/new");
+    await act(async () => title().focus());
+    await settle();
+    expect(await enterOn(title())).toBe(false);
+    expect(links()).toEqual(kept);
+    expect(document.activeElement).toBe(title());
+  });
+
+  it("changes a link by a press on its own button, in the one box there is", async () => {
+    beside(LINKED);
+    await onTheLink();
+    expect(document.querySelectorAll('input[inputmode="url"]')).toHaveLength(1);
+    await type("https://example.com/new");
+    const save = screen.getByRole("button", { name: "Save" });
+    await pressOn(save);
+    expect(links()).toEqual(["the page -> https://example.com/new"]);
+  });
+
+  it("has given up the address with Escape, whatever is pressed next", async () => {
+    beside(LINKED);
+    await onTheLink();
+    await type("https://example.com/given-up");
+    await act(async () => void fireEvent.keyDown(field(), { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, cancelable: true }));
+    await settle();
+    for (const target of [title(), screen.getByRole("button", { name: "Register" })]) {
+      await act(async () => target.focus());
+      await settle();
+      expect(await enterOn(target)).toBe(false);
+      expect(links()).toEqual(["the page -> https://example.com/old"]);
+      expect(document.activeElement).toBe(target);
+    }
+    // The next change starts from the link again, with the focus in the address.
+    await press("Edit");
+    expect(document.activeElement).toBe(field());
+    expect(field().value).toBe("https://example.com/old");
+  });
+
+  it("stays in the box from its field to its button, and by a press on its ground", async () => {
+    beside([p("Read the pledge")]);
+    await choose(9, 15);
+    await press("Link");
+    await type("https://example.com/pledge");
+    await act(async () => screen.getByRole("button", { name: "Insert Link" }).focus());
+    // A press on the ground gives the focus to the dialog around the editor.
+    await act(async () => {
+      fireEvent.pointerDown(field().parentElement!);
+      fireEvent.mouseDown(field().parentElement!);
+      screen.getByRole("dialog").focus();
+    });
+    await settle();
+    expect(field().value).toBe("https://example.com/pledge");
+    await press("Insert Link");
+    expect(links()).toEqual(["pledge -> https://example.com/pledge"]);
+  });
+});

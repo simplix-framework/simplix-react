@@ -1,7 +1,8 @@
 
-import { type ChangeEvent, type KeyboardEvent, useId, useState } from 'react'
+import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link, Unlink, ExternalLink } from 'lucide-react'
 import {
+  LinkPlugin,
   submitFloatingLink,
   useFloatingLinkEditState,
   useFloatingLinkEdit,
@@ -11,7 +12,7 @@ import {
   useFloatingLinkUrlInputState,
 } from '@platejs/link/react'
 import { flip, shift, offset } from '@platejs/floating'
-import { useEditorReadOnly, useEditorRef, useEditorSelector } from 'platejs/react'
+import { useEditorPlugin, useEditorReadOnly, useEditorRef, useEditorSelector, usePluginOption } from 'platejs/react'
 import { KEYS } from 'platejs'
 import { cn } from '../../../utils/cn'
 import { partAttributes, slotAttributes } from '../../../design/slot-style'
@@ -38,6 +39,41 @@ const floatingOptions = {
 }
 
 /**
+ * Closes the box of a link once its reader goes elsewhere, by a press or with the keyboard, and leaves the focus where they
+ * took it (F-S-930). The editor's own way out gives the text the focus back a moment after the press, with its words still
+ * chosen: what was typed in the field that was pressed took their place. It hears Enter in every field while the box is open too.
+ */
+function useLeaveLink() {
+  const { api, getOptions } = useEditorPlugin(LinkPlugin)
+  const box = useRef<HTMLDivElement>(null)
+  const leave = useRef(() => {})
+  leave.current = () => {
+    const { mode, isEditing } = getOptions()
+    if (mode === 'insert' || isEditing) api.floatingLink.hide()
+  }
+  // The toolbar around the address is the box: a press beside its field, on its own ground, is no way out.
+  const holds = (target: EventTarget | null) => target instanceof Node && !!box.current?.parentElement?.contains(target)
+
+  useEffect(() => {
+    // Ahead of the editor's own listener, which finds the box closed then and moves no focus.
+    const press = (event: PointerEvent) => {
+      if (!holds(event.target)) leave.current()
+    }
+    window.addEventListener('pointerdown', press, true)
+    return () => window.removeEventListener('pointerdown', press, true)
+  }, [])
+
+  return {
+    ref: box,
+    // A focus that goes nowhere is a window that was left, or a box that has closed. One that goes to what the box stands in,
+    // as a dialog takes it at a press on the ground of the box, has left nothing.
+    onBlur: ({ relatedTarget }: FocusEvent) => {
+      if (relatedTarget && !holds(relatedTarget) && !relatedTarget.contains(box.current)) leave.current()
+    },
+  }
+}
+
+/**
  * The address of a link and the button that sets it, by a press or by Enter. An address that is none is told under the field,
  * which keeps it. Drawn anew each time its box opens, since it starts from the link it is opened for.
  */
@@ -47,6 +83,7 @@ function LinkAddress({ submitLabel }: { readonly submitLabel: string }) {
   const { props, ref } = useFloatingLinkUrlInput(useFloatingLinkUrlInputState())
   const [refused, setRefused] = useState(false)
   const errorId = useId()
+  const leaving = useLeaveLink()
 
   const submit = () => setRefused(!submitFloatingLink(editor))
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -62,7 +99,7 @@ function LinkAddress({ submitLabel }: { readonly submitLabel: string }) {
   }
 
   return (
-    <div className="flex flex-col">
+    <div {...leaving} className="flex flex-col">
       <div className="flex items-center gap-2">
         <Input
           ref={ref}
@@ -108,6 +145,8 @@ export function LinkInsertToolbar() {
     props: insertProps,
     ref: insertRef,
   } = useFloatingLinkInsert(insertState)
+  // The editor calls this box open while a link is changed too, and only hides it: a second address would stand in the page.
+  const setting = usePluginOption(LinkPlugin, 'mode') === 'insert'
 
   return (
     <div
@@ -116,7 +155,7 @@ export function LinkInsertToolbar() {
       {...insertProps}
       {...slotAttributes(plateLinkToolbarStyle, {})}
     >
-      {hidden ? null : <LinkAddress submitLabel={t('plateEditor.link.insert')} />}
+      {hidden || !setting ? null : <LinkAddress submitLabel={t('plateEditor.link.insert')} />}
     </div>
   )
 }

@@ -21,12 +21,14 @@ const HOLDS_OPEN = '[aria-haspopup][aria-expanded="true"]'
  * @returns whether a box stood open
  */
 function closeLinkBox(editor: PlateEditor, inText: boolean): boolean {
-  const { api, getOptions } = getEditorPlugin(editor, LinkPlugin)
+  const { api, getOptions, setOption } = getEditorPlugin(editor, LinkPlugin)
   const { isEditing, mode, openEditorId } = getOptions()
   if (!mode || openEditorId !== editor.id) return false
   const chosen = { at: editor.selection ?? undefined }
   if (mode === 'edit' && isEditing) {
-    // The address of a link that was being changed gives way to the verbs of the link.
+    // The address of a link that was being changed gives way to the verbs of the link. What was typed is forgotten with it:
+    // the plugin sets it on the next Enter in any field or on any button of the page otherwise (F-S-930).
+    setOption('url', '')
     api.floatingLink.show('edit', editor.id)
     editor.tf.focus(chosen)
     return true
