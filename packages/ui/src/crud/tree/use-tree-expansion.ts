@@ -13,11 +13,21 @@ export interface UseTreeExpansionOptions<T> {
   leftExpandedIds?: readonly string[];
 }
 
-/** The nodes a tree opens with: its initial levels, and the way to the node it is to show. */
+/** The nodes a node stands under, or `undefined` where the tree does not hold it. */
+function wayTo<T>(data: T[], id: string | null | undefined, config: TreeConfig<T>): string[] | undefined {
+  return id != null && getAllNodeIds(data, config).includes(id) ? getAncestorIds(data, id, config) : undefined;
+}
+
+/** The nodes an untouched tree stands with: its initial levels, and the way to each node it is to show. */
 function openingIds<T>(data: T[], config: TreeConfig<T>): string[] {
-  const { initialRevealedId } = config;
-  const way = initialRevealedId == null ? [] : getAncestorIds(data, initialRevealedId, config);
-  return [...getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config), ...way];
+  const ways = [config.initialRevealedId, config.revealedId].flatMap((id) => wayTo(data, id, config) ?? []);
+  return [...getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config), ...ways];
+}
+
+/** The nodes a tree is drawn with first. The node a page was opened at leaves the folds of a reader who comes back alone. */
+function firstIds<T>(data: T[], config: TreeConfig<T>, left: readonly string[] | undefined): readonly string[] {
+  if (!left) return openingIds(data, config);
+  return config.revealedId === config.initialRevealedId ? left : [...left, ...(wayTo(data, config.revealedId, config) ?? [])];
 }
 
 /**
@@ -43,7 +53,8 @@ export interface UseTreeExpansionResult {
  *
  * @remarks
  * Initializes with nodes expanded up to `config.initialExpandedDepth` (default 1), and with the way to
- * `config.initialRevealedId`. `leftExpandedIds` stands in place of both.
+ * `config.initialRevealedId`. `leftExpandedIds` stands in place of both. The way to `config.revealedId` is
+ * expanded over either, each time that node or its place in the tree is another one.
  * Provides `expandAll`, `collapseAll`, and `expandToNode` for programmatic control.
  *
  * @typeParam T - Tree node data type.
@@ -64,19 +75,26 @@ export function useTreeExpansion<T>({
   leftExpandedIds,
 }: UseTreeExpansionOptions<T>): UseTreeExpansionResult {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(leftExpandedIds ?? openingIds(data, config)),
+    () => new Set(firstIds(data, config, leftExpandedIds)),
   );
 
   // Re-apply initial expansion on data changes until user manually interacts.
   // This handles async multi-stage loading (e.g. parent loads first, children later).
   const userHasInteracted = useRef(leftExpandedIds !== undefined);
+  // Where `revealedId` stood when it was brought in sight, so that a tree read again leaves a later fold alone.
+  const shownAt = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!userHasInteracted.current && data.length > 0) {
-      const ids = openingIds(data, config);
-      if (ids.length > 0) {
-        setExpandedIds(new Set(ids));
-      }
+    if (data.length === 0) return;
+    const ids = userHasInteracted.current ? [] : openingIds(data, config);
+    const { initialRevealedId, revealedId } = config;
+    const way = wayTo(data, revealedId, config);
+    const place = way && [revealedId, ...way].join("\n");
+    if (way && place !== shownAt.current) {
+      const asLeft = shownAt.current === undefined && userHasInteracted.current && revealedId === initialRevealedId;
+      if (!asLeft) ids.push(...way);
+      shownAt.current = place;
     }
+    setExpandedIds((prev) => (ids.every((id) => prev.has(id)) ? prev : new Set([...prev, ...ids])));
   }, [data, config]);
 
   const toggleExpand = useCallback((id: string) => {

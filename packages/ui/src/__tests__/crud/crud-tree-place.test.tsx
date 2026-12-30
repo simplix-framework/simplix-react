@@ -51,16 +51,18 @@ function startAt(first: string) {
 interface Opened {
   readonly placeKey?: string | undefined;
   readonly units?: Unit[];
+  /** The node the page was opened at, and the one the reader is at. */
   readonly revealed?: string | null;
+  readonly at?: string | null;
 }
-const tree = (store: ListPlaceStore | undefined, { units = UNITS, revealed, ...named }: Opened = {}) => (
+const tree = (store: ListPlaceStore | undefined, { units = UNITS, revealed, at, ...named }: Opened = {}) => (
   <ListPlaceProvider store={store}>
     <CrudTree placeKey="unit" {...named}>
       <CrudTree.Toolbar count={1}>
         <CrudTree.Search />
         <CrudTree.ExpandToggle />
       </CrudTree.Toolbar>
-      <CrudTree.Table<Unit> data={units} tree={{ initialExpandedDepth: 2, initialRevealedId: revealed }} searchFields={["name"]}>
+      <CrudTree.Table<Unit> data={units} tree={{ initialExpandedDepth: 2, initialRevealedId: revealed, revealedId: at }} searchFields={["name"]}>
         <CrudTree.Column<Unit> field="name" header="Name" />
       </CrudTree.Table>
     </CrudTree>
@@ -176,7 +178,75 @@ describe("the node a tree is opened at", () => {
   });
 
   it("is passed over where the tree does not hold it", () => {
-    render(tree(undefined, { revealed: "gone" }));
+    render(tree(undefined, { revealed: "gone", at: "gone" }));
     expect(rows()).toBe(OPENS_AT);
+  });
+});
+
+describe("the node the reader is at", () => {
+  /** The nodes with one more under `parent`. */
+  const within = (parent: string, child: Unit, units: Unit[] = UNITS): Unit[] =>
+    units.map((one) => ({ ...one, children: [...within(parent, child, one.children), ...(one.id === parent ? [child] : [])] }));
+  /** Leaves a tree with e folded and the first levels open beside it. */
+  const leftFolded = () => {
+    const at = startAt("/units");
+    render(tree(at.store));
+    press("e");
+    at.push("/units?id=new");
+    cleanup();
+    at.push("/units");
+    return at;
+  };
+
+  it("is in sight over the folds of a reader who comes back, which stand elsewhere", () => {
+    const at = leftFolded();
+    // d has had no node under it, so nobody could have unfolded it.
+    render(tree(at.store, { units: within("d", unit("new")), at: "new" }));
+    expect(rows()).toBe("a b c d new e g h");
+  });
+
+  it("is in sight once the tree that is read again holds it, and once it was moved, and is folded away by the reader alone", () => {
+    const at = leftFolded();
+    const { rerender } = render(tree(at.store, { at: "new" }));
+    const left = "a b c e g h";
+    expect(rows()).toBe(left);
+    const made = within("e", unit("new"));
+    rerender(tree(at.store, { units: made, at: "new" }));
+    expect(rows()).toBe("a b c e f new g h");
+    press("e");
+    rerender(tree(at.store, { units: [...made], at: "new" }));
+    expect(rows()).toBe(left);
+    rerender(tree(at.store, { units: within("d", unit("new")), at: "new" }));
+    expect(rows()).toBe("a b c d new e g h");
+  });
+
+  it("is in sight when it is named after the tree holds it", () => {
+    const at = leftFolded();
+    const units = within("e", unit("new"));
+    const { rerender } = render(tree(at.store, { units }));
+    expect(rows()).toBe("a b c e g h");
+    rerender(tree(at.store, { units, at: "new" }));
+    expect(rows()).toBe("a b c e f new g h");
+  });
+
+  it("stays folded away where the reader folded it and comes back to the page opened at it, until it is moved", () => {
+    const at = leftFolded();
+    const { rerender } = render(tree(at.store, { units: [], revealed: "f", at: "f" }));
+    rerender(tree(at.store, { revealed: "f", at: "f" }));
+    expect(rows()).toBe("a b c e g h");
+    const moved = within("d", unit("f"), [unit("a", unit("b", unit("c", unit("d"))), unit("e")), unit("g", unit("h"))]);
+    rerender(tree(at.store, { units: moved, revealed: "f", at: "f" }));
+    expect(rows()).toBe("a b c d f e g h");
+  });
+
+  it("leaves a tree nobody folded with its new records open, and so once a node was taken out", () => {
+    const at = startAt("/units");
+    const { rerender } = render(tree(at.store, { units: [...UNITS, unit("i", unit("j"))] }));
+    rerender(tree(at.store, { units: [...UNITS, unit("i")] }));
+    at.push("/units?mode=new");
+    cleanup();
+    at.push("/units");
+    render(tree(at.store, { units: [...UNITS, unit("k", unit("l"))] }));
+    expect(rows()).toBe(`${OPENS_AT} k l`);
   });
 });

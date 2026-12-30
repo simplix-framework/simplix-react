@@ -7,7 +7,7 @@ export interface ListPlace {
   readonly search: string;
   readonly sort: SortState | null;
   readonly page: number;
-  /** The nodes that stood unfolded, for a tree the reader folded or unfolded. Absent for a list, and for a tree as it opened. */
+  /** The nodes that stood unfolded, for a tree that did not stand at its first levels alone. Absent for a list. */
   readonly expandedIds?: readonly string[];
 }
 

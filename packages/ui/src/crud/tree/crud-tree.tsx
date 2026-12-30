@@ -114,7 +114,7 @@ interface CrudTreeContextValue {
   setExpansion: (exp: CrudTreeContextValue["expansion"]) => void;
   search: string;
   setSearch: (value: string) => void;
-  /** The expanded nodes where they are not those the tree opens with. */
+  /** The expanded nodes where they are not the initial levels alone. */
   leftExpandedIds: readonly string[] | undefined;
   setLeftExpandedIds: (ids: readonly string[] | undefined) => void;
 }
@@ -436,6 +436,7 @@ function TreeTable<T>({
       parentIdField: treeConfig?.parentIdField,
       initialExpandedDepth: treeConfig?.initialExpandedDepth ?? 1,
       initialRevealedId: treeConfig?.initialRevealedId,
+      revealedId: treeConfig?.revealedId,
     }),
     [treeConfig],
   );
@@ -486,11 +487,15 @@ function TreeTable<T>({
     });
   }, [expandedIds.size, totalNodeCount, expandAll, collapseAll, setExpansionCtx]);
 
-  // A tree that stands as it opens keeps no nodes, so one with new records opens at all of its levels again.
+  // A tree that stands at its first levels alone keeps no nodes, so one with new records opens at all of its levels
+  // again. The way that was opened for a record is kept as a node the reader expanded is: it stood open before them.
   const setLeftExpandedIds = treeCtx?.setLeftExpandedIds;
   useEffect(() => {
+    // Before the nodes were read there is nothing to tell by, and what the reader left still counts.
+    if (data.length === 0) return;
     const levels = getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config);
-    const asOpened = levels.length === expandedIds.size && levels.every((id) => expandedIds.has(id));
+    const open = getNodeIdsUpToDepth(data, Infinity, config).filter((id) => expandedIds.has(id));
+    const asOpened = levels.length === open.length && levels.every((id) => expandedIds.has(id));
     setLeftExpandedIds?.(asOpened ? undefined : [...expandedIds]);
   }, [expandedIds, data, config, setLeftExpandedIds]);
 

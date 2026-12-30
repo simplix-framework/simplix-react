@@ -34,9 +34,15 @@ export interface TreeConfig<T> {
   initialExpandedDepth?: number;
   /**
    * A node that is in sight from the start however deep it stands: the nodes it stands under are expanded beside
-   * the initial levels. For a page opened at a record.
+   * the initial levels. For a page opened at a record. A tree that comes back as the reader left it stays as it is.
    */
   initialRevealedId?: string | null;
+  /**
+   * The node the reader is at: the record that is open beside the tree, or that was closed to it. The nodes it stands
+   * under are expanded, whatever else is folded, when another node is named, when the tree comes to hold it, and when
+   * it moves under another node. What the reader folds after that stays folded.
+   */
+  revealedId?: string | null;
 }
 
 /**
