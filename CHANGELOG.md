@@ -14,6 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - **ui**: `folded` of `CrudTree.Table` draws the tree as one too narrow for its table whatever its rows ask for: the first two columns, and the actions of a row in one menu. A tree learns to fold from a table that is wider than its pane, and one whose names go on over more lines, as on a phone, never is: it kept a row of small buttons there.
+- **headless**, **ui**: a list whose last read failed over an earlier answer says when that answer was read: `answeredAt` of `ListHookResult`, which `adaptOrvalList` fills, and of `useCrudList`, beside the `retry` that reads it again. The rows stand as if they were the present ones otherwise. `retry` answers what `refetch` does, so a button can wait for it.
 
 ### Fixed
 
