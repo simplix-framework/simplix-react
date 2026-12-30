@@ -15,6 +15,7 @@ vi.mock(import("@simplix-react/i18n/react"), async (importOriginal) => ({
 import { I18nTextField } from "../../fields/form/i18n-text-field";
 import { I18nTextareaField } from "../../fields/form/i18n-textarea-field";
 import { UIProvider } from "../../provider/ui-provider";
+import { drawnClasses } from "../helpers/drawn-classes";
 import type { LanguageSelectorPlacement } from "../../fields/shared/language-selector";
 
 afterEach(cleanup);
@@ -232,4 +233,13 @@ it("closes a caller's own control beside the input with the field", () => {
   expect(pressable(screen.getByRole("button", { name: "Pick" }))).toBe(false);
   rerender(field(false));
   expect(pressable(screen.getByRole("button", { name: "Pick" }))).toBe(true);
+});
+
+describe("the name in the language trigger", () => {
+  it.each([["label"], ["inset"]] as const)("keeps a line taller than its letters under %s, since the trigger clips its text", (placement) => {
+    renderField("input", placement);
+    const drawn = drawnClasses(screen.getByRole("combobox"));
+    expect(drawn).toContain("leading-normal");
+    expect(drawn).not.toContain("leading-none");
+  });
 });

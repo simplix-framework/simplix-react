@@ -18,6 +18,17 @@ import { drawnClasses } from "../helpers/drawn-classes";
 afterEach(cleanup);
 
 describe("SelectTrigger", () => {
+  it("starts its value at the inline start, so a long placeholder is not centred under the clamp", () => {
+    render(
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="Select (e.g. Terms of use, Privacy policy)" />
+        </SelectTrigger>
+      </Select>,
+    );
+    expect(drawnClasses(screen.getByRole("combobox"))).toContain("text-start");
+  });
+
   it("renders a trigger button", () => {
     render(
       <Select>
