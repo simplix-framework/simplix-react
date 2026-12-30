@@ -399,6 +399,8 @@ export type {
   CrudFormProps,
   CrudFormSectionProps,
   CrudMutation,
+  DeletedRecord,
+  InvalidateEntity,
   OrvalMutationLike,
   UseAutosaveOptions,
   UseAutosaveReturn,

@@ -1,4 +1,4 @@
-import type { CrudMutation } from "./crud-mutation";
+import type { CrudMutation, DeletedRecord } from "./crud-mutation";
 
 /**
  * Loose mutation shape that accepts any Orval-generated hook result.
@@ -70,17 +70,22 @@ export function adaptOrvalUpdate<T, TId = string>(
  *
  * @param mutation - Orval delete mutation hook result
  * @param pathParam - The path parameter name used by Orval (e.g. `"petId"`)
+ * @param opts - `onSettled` runs once the delete ended. One that succeeded names the record that
+ *   is gone, so a refresh such as `useInvalidateEntity` of `@simplix-react/ui` does not ask for it
+ *   again; a refused one names none.
  */
-export function adaptOrvalDelete<TId = string | number>(
+export function adaptOrvalDelete<TId extends string | number = string | number>(
   mutation: OrvalMutationLike,
   pathParam: string,
-  opts?: { onSettled?: () => void },
+  opts?: { onSettled?: (deleted?: DeletedRecord) => void },
 ): CrudMutation<TId> {
+  const settled = (id: TId) =>
+    opts?.onSettled && ((_data: unknown, error: unknown) => opts.onSettled?.(error ? undefined : { deletedId: id }));
   return {
     mutate: (id, options) =>
-      mutation.mutate({ [pathParam]: id }, { ...options, onSettled: opts?.onSettled }),
+      mutation.mutate({ [pathParam]: id }, { ...options, onSettled: settled(id) }),
     mutateAsync: (id) =>
-      mutation.mutateAsync({ [pathParam]: id }, { onSettled: opts?.onSettled }),
+      mutation.mutateAsync({ [pathParam]: id }, { onSettled: settled(id) }),
     isPending: mutation.isPending,
   };
 }

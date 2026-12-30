@@ -20,6 +20,7 @@ export type { DeclaredFields, I18nFieldPairs } from "./prepare-values";
 export { useCrudFormSubmit } from "./use-crud-form-submit";
 export type {
   CrudMutation,
+  DeletedRecord,
   UseCrudFormSubmitOptions,
   UseCrudFormSubmitResult,
 } from "./use-crud-form-submit";
@@ -34,7 +35,7 @@ export type { OrvalMutationLike } from "./adapt-orval-mutation";
 
 export { useBeforeUnload } from "./use-before-unload";
 
-export { readsUnder, useInvalidateEntity } from "./use-invalidate-entity";
+export { type InvalidateEntity, readsUnder, useInvalidateEntity } from "./use-invalidate-entity";
 
 export { OWN_REFUSAL_META, runWithToast, useCommand } from "./use-command";
 export type {

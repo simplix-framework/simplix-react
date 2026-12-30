@@ -138,6 +138,22 @@ describe("adaptOrvalDelete", () => {
     );
   });
 
+  it("names the record that is gone to onSettled, and none where the server refused", async () => {
+    const mutation = createMockMutation();
+    const onSettled = vi.fn();
+    const adapted = adaptOrvalDelete(mutation, "petId", { onSettled });
+    type Settle = (data: unknown, error: unknown) => void;
+    const settleOf = (called: unknown) => (vi.mocked(called as (...args: unknown[]) => void).mock.lastCall?.[1] as { onSettled: Settle }).onSettled;
+
+    adapted.mutate("abc-123");
+    settleOf(mutation.mutate)(undefined, null);
+    settleOf(mutation.mutate)(undefined, new Error("in use"));
+    await adapted.mutateAsync("7");
+    settleOf(mutation.mutateAsync)(undefined, null);
+
+    expect(onSettled.mock.calls).toEqual([[{ deletedId: "abc-123" }], [undefined], [{ deletedId: "7" }]]);
+  });
+
   it("handles numeric id", () => {
     const mutation = createMockMutation();
     const adapted = adaptOrvalDelete<number>(mutation, "buildingId");

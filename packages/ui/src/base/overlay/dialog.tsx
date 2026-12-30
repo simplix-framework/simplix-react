@@ -159,7 +159,9 @@ export type DialogContentProps = ComponentPropsWithRef<
   /**
    * Whether a phone-width window draws the dialog as a frame inset one gap from every edge. Off,
    * the dialog stays centred and as tall as its content: a picker opened from a field (a calendar)
-   * is not a page, and stretched to the screen it left most of it blank.
+   * is not a page, and stretched to the screen it left most of it blank. A dialog with nothing
+   * between its header and its footer (a refusal, a confirmation) stays so whatever this says: it
+   * holds no body to take the height, and its buttons stood over a blank page.
    */
   fillPhone?: boolean;
 };
@@ -180,6 +182,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     const isMaximized = maximizable && maximized;
     const { t } = useTranslation("simplix/ui");
     const bands = splitBands(children);
+    const bodiless = bands.banded && bands.middle.length === 0;
     const column = bands.banded || frame === "column";
     const bandsValue: DialogBandsValue | null = bands.banded
       ? { edges, setEdges, head: bands.head.length > 0, foot: bands.foot.length > 0, corner: maximizable || showCloseButton }
@@ -198,7 +201,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               // and footer stay put.
               column ? "flex max-h-[calc(100dvh-2rem)] flex-col" : "grid",
               CONTENT_MOTION,
-              !isMaximized && fillPhone && INSET_BELOW_SM,
+              !isMaximized && fillPhone && !bodiless && INSET_BELOW_SM,
               className,
             )}
             // Maximized: pin every edge a uniform gap from the viewport (not %-based vw/vh,
@@ -224,7 +227,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               keepOpenForToast(event);
               onInteractOutside?.(event);
             }}
-            {...slotAttributes(dialogContentStyle, { flush, banded: column, bodiless: bands.banded && bands.middle.length === 0 && bands.foot.length > 0 })}
+            {...slotAttributes(dialogContentStyle, { flush, banded: column, bodiless: bodiless && bands.foot.length > 0 })}
           >
             {maximizable && <ResetMaximizeOnClose onReset={setMaximized} />}
             {bands.banded ? (

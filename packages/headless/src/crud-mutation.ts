@@ -7,3 +7,9 @@ export interface CrudMutation<TInput> {
   /** Whether the mutation is currently in flight. */
   isPending: boolean;
 }
+
+/** What a delete that succeeded tells whoever refreshes the reads after it. */
+export interface DeletedRecord {
+  /** The key of the record that is gone. */
+  readonly deletedId: string | number;
+}
