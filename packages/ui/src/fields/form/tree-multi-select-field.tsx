@@ -340,6 +340,12 @@ export interface TreeMultiSelectFieldProps<T> extends CommonFieldProps, TreeNode
    */
   unread?: OptionsUnread;
   onRetry?: () => void;
+  /**
+   * What the open tree says where nothing was found, in place of the package's `list.noResults`: a
+   * list that holds some of the records a reader knows says here which ones, or a name that is
+   * missing reads as misspelled.
+   */
+  emptyMessage?: string;
   config?: Pick<TreeConfig<T>, "idField" | "childrenField">;
   getDisplayName?: (item: T) => string | ReactNode;
   /**
@@ -404,6 +410,7 @@ export function TreeMultiSelectField<T>({
   isLoading,
   unread,
   onRetry,
+  emptyMessage,
   config,
   getDisplayName: getDisplayNameProp,
   getChipLabel: getChipLabelProp,
@@ -763,7 +770,7 @@ export function TreeMultiSelectField<T>({
                 ) : filteredData.length === 0 ? (
                   unread === undefined ? (
                     <p {...slotAttributes(comboboxStatusStyle, { kind: "empty" })}>
-                      {t("list.noResults")}
+                      {emptyMessage ?? t("list.noResults")}
                     </p>
                   ) : null
                 ) : (
@@ -789,7 +796,7 @@ export function TreeMultiSelectField<T>({
                   ))
                 )}
               </div>
-              <SearchedListStatus query={search} count={foundCount} none={t("list.noResults")} unanswered={isLoading || unread !== undefined} />
+              <SearchedListStatus query={search} count={foundCount} none={emptyMessage ?? t("list.noResults")} unanswered={isLoading || unread !== undefined} />
               {!isLoading && unread === "failed" ? <OptionsFailure onRetry={onRetry} /> : null}
               {maxCount != null && (
                 <div
