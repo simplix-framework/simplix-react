@@ -1,4 +1,4 @@
-import { type ComponentType, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, Fragment, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { listSeparator } from "@simplix-react/i18n";
 import { useLocale, useTranslation } from "@simplix-react/i18n/react";
 
@@ -694,42 +694,28 @@ export function FilterBar({ filters, state, leading, trailing, chips, maxBadges,
               className="flex-1 overflow-y-auto"
               {...slotAttributes(crudFilterBarFieldsStyle, {})}
             >
-              {twoColumn ? (
-                // Two fully independent columns: fields are split column-major in JS and
-                // each column is its own flex stack, so a tall field (e.g. a calendar)
-                // neither stretches its horizontal neighbor nor gets fragmented the way
-                // CSS multi-column would fragment it.
-                <Flex gap="lg" align="stretch">
-                  {splitFilterColumns(filters, columnCount).map((column, c) => (
-                    <Fragment key={c}>
-                      {c > 0 && <div aria-hidden className="w-px self-stretch" {...slotAttributes(crudFilterBarDividerStyle, { inset: false })} />}
-                      <div className="flex min-w-0 flex-1 flex-col" {...slotAttributes(crudFilterBarColumnStyle, {})}>
-                        {column.map((def) => (
-                          <FilterFormField
-                            key={def.field}
-                            def={def}
-                            state={state}
-                            operators={operators}
-                            onOperatorChange={handleOperatorChange}
-                          />
-                        ))}
-                      </div>
-                    </Fragment>
-                  ))}
-                </Flex>
-              ) : (
-                <div className="flex flex-col" {...slotAttributes(crudFilterBarColumnStyle, {})}>
-                  {filters.map((def) => (
-                    <FilterFormField
-                      key={def.field}
-                      def={def}
-                      state={state}
-                      operators={operators}
-                      onOperatorChange={handleOperatorChange}
-                    />
-                  ))}
-                </div>
-              )}
+              {/* Fully independent columns: fields are split column-major in JS and each column is its own flex
+                  stack, so a tall field (e.g. a calendar) neither stretches its horizontal neighbor nor gets
+                  fragmented the way CSS multi-column would fragment it. One column is drawn through the same
+                  elements, so the fields that stay in the first keep the focus when the form widens. */}
+              <Flex gap="lg" align="stretch">
+                {splitFilterColumns(filters, columnCount).map((column, c) => (
+                  <Fragment key={c}>
+                    {c > 0 && <div aria-hidden className="w-px self-stretch" {...slotAttributes(crudFilterBarDividerStyle, { inset: false })} />}
+                    <div className="flex min-w-0 flex-1 flex-col" {...slotAttributes(crudFilterBarColumnStyle, {})}>
+                      {column.map((def) => (
+                        <FilterFormField
+                          key={def.field}
+                          def={def}
+                          state={state}
+                          operators={operators}
+                          onOperatorChange={handleOperatorChange}
+                        />
+                      ))}
+                    </div>
+                  </Fragment>
+                ))}
+              </Flex>
             </div>
           </PopoverContent>
         </Popover>
@@ -897,14 +883,16 @@ function TextFormField({
   className?: string;
 }) {
   const { Input, Label, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } = useFlatUIComponents();
+  const labelId = useId();
+  const inputId = useId();
   const currentOp = operators[def.field] ?? def.defaultOperator;
   const key = makeFilterKey(def.field, currentOp);
   const value = (state.values[key] as string) ?? "";
 
   return (
-    <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
+    <div role="group" aria-labelledby={labelId} className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
-        <Label>{def.label}</Label>
+        <Label id={labelId} htmlFor={def.options ? undefined : inputId}>{def.label}</Label>
         {!def.required && value && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
       </Flex>
       <div
@@ -931,6 +919,7 @@ function TextFormField({
           </Select>
         ) : (
           <Input
+            id={inputId}
             type="text"
             value={value}
             onChange={(e) => state.setValue(key, e.target.value || undefined)}
@@ -959,6 +948,8 @@ function NumberFormField({
   className?: string;
 }) {
   const { Input, Label } = useFlatUIComponents();
+  const labelId = useId();
+  const inputId = useId();
   const currentOp = operators[def.field] ?? def.defaultOperator;
   const key = makeFilterKey(def.field, currentOp);
   const rawValue = state.values[key];
@@ -991,9 +982,9 @@ function NumberFormField({
   }, [state, key]);
 
   return (
-    <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
+    <div role="group" aria-labelledby={labelId} className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
-        <Label>{def.label}</Label>
+        <Label id={labelId} htmlFor={inputId}>{def.label}</Label>
         {!def.required && rawValue != null && <FieldClearButton onClick={handleClear} label={def.label} />}
       </Flex>
       <div
@@ -1006,6 +997,7 @@ function NumberFormField({
           onOperatorChange={(op) => onOperatorChange(def, op)}
         />
         <Input
+          id={inputId}
           type="number"
           value={inputStr}
           onChange={(e) => handleChange(e.target.value)}
@@ -1296,6 +1288,7 @@ function ToggleFormField({
   className?: string;
 }) {
   const { Label, Switch } = useFlatUIComponents();
+  const switchId = useId();
   const key = makeFilterKey(def.field, SearchOperator.EQUALS);
   const rawValue = state.values[key];
   const checked = typeof rawValue === "boolean" ? rawValue : false;
@@ -1306,7 +1299,7 @@ function ToggleFormField({
       className={cn("flex flex-row items-center min-h-6", className)}
       {...slotAttributes(crudFilterBarToggleFieldStyle, {})}
     >
-      <Label>{def.label}</Label>
+      <Label htmlFor={switchId}>{def.label}</Label>
       <span
         aria-hidden="true"
         className="min-w-4 flex-1"
@@ -1315,6 +1308,7 @@ function ToggleFormField({
       <Flex align="center" gap="xs">
         {!def.required && isActive && <FieldClearButton onClick={() => state.setValue(key, undefined)} label={def.label} />}
         <Switch
+          id={switchId}
           size="sm"
           checked={checked}
           onCheckedChange={(v) => state.setValue(key, def.onOnly && !v ? undefined : v)}
@@ -1349,6 +1343,7 @@ function DateRangeFormField({
 }) {
   const { Calendar, Label } = useFlatUIComponents();
   const locale = useLocale();
+  const labelId = useId();
   const gteKey = makeFilterKey(def.field, SearchOperator.GREATER_THAN_OR_EQUAL);
   const lteKey = makeFilterKey(def.field, SearchOperator.LESS_THAN_OR_EQUAL);
   const from = boundDay(def, state.values[gteKey]);
@@ -1393,9 +1388,9 @@ function DateRangeFormField({
   }, [state, gteKey, lteKey]);
 
   return (
-    <div className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
+    <div role="group" aria-labelledby={labelId} className={cn("flex flex-col", className)} {...slotAttributes(crudFilterBarFieldStyle, {})}>
       <Flex align="center" justify="between">
-        <Label>{def.label}</Label>
+        <Label id={labelId}>{def.label}</Label>
         {hasValue && (
           <Flex gap="xs" align="center">
             <span {...slotAttributes(crudFilterBarRangeTextStyle, {})}>{rangeText}</span>

@@ -44,7 +44,7 @@ export const toolbarStyle = defineSlotStyle({
 
 - 구조 클래스(display, flex와 grid 흐름, position, overflow, 크기)는 요소에 남기고, 모양 클래스(색상, 테두리, 모서리 반경, 그림자, 간격, 글꼴)는 선언으로 이동하세요.
 - 다른 컴포넌트가 렌더링하는 요소(`Badge`, `Stack`, `PopoverContent`)에는 `partAttributes`와 `as: "part"`인 선언으로 표시합니다. 컴포넌트 자체의 `data-slot`은 그대로 남고, part 규칙이 그 위에 그려집니다. 이런 요소를 가리키는 선택자는 `[data-slot=<name>]`이 아니라 `[data-part=<name>]`으로 작성하세요. `design:check`가 실행하는 `scripts/check-slot-spread.mjs`는 자체 `data-slot`을 기록하는 컴포넌트에 slot을 펼친 경우와 잘못된 속성으로 선택자를 작성한 경우를 모두 거부합니다.
-- 키보드 포커스는 모든 디자인에서 같은 모양입니다: `focus-visible:shadow-[var(--focus-halo)]`이고, 유효하지 않은 컨트롤에는 `--invalid-halo`를 씁니다. 컨트롤의 그림자를 초기화하는 규칙(변형의 기본 그림자를 없애는 `shadow-none`)은 포커스 테두리까지 지우므로, 같은 규칙에서 `:focus-visible`일 때 포커스 테두리를 다시 지정하세요. `:not(:focus-visible)`로 포커스를 제외하는 방법은 Storybook에서 동작하지 않습니다. Storybook의 pseudo-states 애드온이 이 선택자를 포커스된 요소에도 일치하는 선택자 목록으로 바꾸기 때문입니다.
+- 키보드 포커스는 모든 디자인에서 같은 모양입니다: `focus-visible:shadow-[var(--focus-halo)]`이고, 유효하지 않은 컨트롤도 포커스를 받으면 같습니다. `--invalid-halo`는 포커스가 없을 때의 모양입니다. 컨트롤의 그림자를 초기화하는 규칙(변형의 기본 그림자를 없애는 `shadow-none`)은 포커스 테두리까지 지우므로, 같은 규칙에서 `:focus-visible`일 때 포커스 테두리를 다시 지정하세요. `:not(:focus-visible)`로 포커스를 제외하는 방법은 Storybook에서 동작하지 않습니다. Storybook의 pseudo-states 애드온이 이 선택자를 포커스된 요소에도 일치하는 선택자 목록으로 바꾸기 때문입니다.
 - 나타나고 사라지는 움직임(`animate-in`, `fade-*`, `zoom-*`, `slide-*`)은 요소에 남기세요. 모든 디자인에서 같으며, 생성기는 선언 안의 움직임 클래스를 거부합니다.
 
 선언을 바꾼 뒤에는 스타일시트를 다시 생성하세요.

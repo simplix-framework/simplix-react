@@ -4,7 +4,7 @@ import { defineSlotStyle } from "../../design/slot-style";
 export const numberInputStyle = defineSlotStyle({
   slot: "number-input",
   // Focus shows on the whole control: the border and the shared halo; an invalid value keeps the invalid halo.
-  base: "rounded-md border border-input bg-background text-sm focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)]",
+  base: "rounded-md border border-input bg-background text-sm focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)]",
   variants: {
     disabled: { true: "opacity-50", false: "" },
   },

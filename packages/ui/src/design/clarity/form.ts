@@ -3,13 +3,13 @@
 import { NEUTRAL_FILL } from "./list";
 
 // One control look shared by every text-like control: the strong hairline, a darker hairline on
-// hover, the accent border with a soft halo on focus, a red halo when invalid, a grey ground when
-// it cannot be edited. Border and halo ease on the fast duration.
+// hover, the accent border with a soft halo on focus, a red halo when invalid (the focus takes its
+// place, so a refused field shows where the keyboard is), a grey ground when it cannot be edited. Border and halo ease on the fast duration.
 const control =
   "bg-card border-[var(--border-strong)] rounded-[var(--radius-control)] transition-[border-color,box-shadow,background-color] duration-[var(--dur-fast)] ease-[var(--ease)] enabled:hover:border-[var(--muted-2)]";
 const controlFocus = "focus-visible:border-[var(--ring)]! focus-visible:shadow-[var(--focus-halo)]";
 const controlInvalid =
-  "aria-[invalid=true]:border-[var(--destructive)] aria-[invalid=true]:shadow-[var(--invalid-halo)] aria-[invalid=true]:focus-visible:border-[var(--destructive)]!";
+  "aria-[invalid=true]:border-[var(--destructive)] aria-[invalid=true]:shadow-[var(--invalid-halo)] aria-[invalid=true]:focus-visible:border-[var(--destructive)]! aria-[invalid=true]:focus-visible:shadow-[var(--focus-halo)]";
 const controlLocked =
   "disabled:opacity-100 disabled:bg-[var(--surface-2)] disabled:text-muted-foreground read-only:bg-[var(--surface-2)] read-only:focus-visible:shadow-none";
 
@@ -64,7 +64,7 @@ export const formSlots: Record<string, string> = {
   "field-clear-button": clearButton,
   "date-picker-clear": `${clearButton} [&>svg]:opacity-100`,
   "date-range-picker-clear": `${clearButton} [&>svg]:opacity-100`,
-  "number-input": `${control} hover:border-[var(--muted-2)] focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)]`,
+  "number-input": `${control} hover:border-[var(--muted-2)] focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)]`,
   "number-input disabled=true": "opacity-100 bg-[var(--surface-2)] text-muted-foreground hover:border-[var(--border-strong)]",
   "number-input-spinner": "border-[var(--border)]",
   "number-input-step": "text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-[var(--surface-2)] hover:text-foreground active:bg-[var(--surface-3)]",
