@@ -28,7 +28,7 @@ const depthOf = (row: Element) => Number(row.getAttribute("data-tree-row"));
  * With something typed the rows are what was found: the down arrow goes to the first node the search
  * names, and the up and down arrows, Home and End pass over a row that only opens, as the organization
  * a found person stands under. The left arrow still goes to it, and Enter on it goes to the first
- * node under it that can be picked, where it would fold away what was found.
+ * node under it that can be picked, or stays where there is none: it would fold away what was found.
  */
 export function treeKeyDown(e: KeyboardEvent<HTMLElement>): void {
   if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -68,7 +68,9 @@ export function treeKeyDown(e: KeyboardEvent<HTMLElement>): void {
   const above = stops.filter((one) => rows.indexOf(one) < at).at(-1);
   if (searching && e.key === "Enter" && branch === "open" && !row.hasAttribute("data-tree-pick") && controlOf(row) === target) {
     e.preventDefault();
-    go(below);
+    const after = rows.slice(at + 1);
+    const end = after.findIndex((one) => depthOf(one) <= depthOf(row));
+    go((end === -1 ? after : after.slice(0, end)).find((one) => one.hasAttribute("data-tree-pick")));
     return;
   }
   const moves: Record<string, () => void> = {
