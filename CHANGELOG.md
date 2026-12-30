@@ -44,6 +44,7 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: the focus stays on the screen when the control that held it leaves with what a command changed. A dialog whose opener is gone by the time it closes (a verb the record no longer offers, a row that was decided) hands the focus to the row in its place, else to the same control where its form was drawn anew, else to the heading of the record or the one its place stands under. An application whose screens are drawn in one element calls `useScreenFocus` there once, and the same holds where no dialog stood between. The focus fell to the page, and the next `Tab` began at the first control of the window.
 - **ui**: a `Button` that is drawn anew while it is off, as the save button of a form that was just saved, can be given the focus the one before it held. It is `aria-disabled` until the focus leaves it, as a button is that goes off under the focus.
 - **ui**: a `Popover` whose press took the reader somewhere on the page leaves the focus there, as a `DropdownMenu` does.
+- **ui**: the box of the hour and the minute (`TimePicker`, the time of a `DatePicker`) shows the keyboard focus with the halo every field draws, and in clarity it has the border, the hover and the refused look of the other fields. Its border alone turned dark, and in an empty box only the caret said where the keyboard was.
 
 ## [0.3.23] - 2026-12-29
 

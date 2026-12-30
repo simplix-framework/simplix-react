@@ -15,12 +15,12 @@ export const timeSelectControlStyle = defineSlotStyle({
  * The bordered row holding the hour and minute fields.
  *
  * <p>The hour and minute fields carry no ring of their own - two rings inside one control
- * read as two controls - so the box they sit in shows where the keyboard is, the way
- * `number-input` and `multi-select-field` do.
+ * read as two controls - so the box they sit in draws the focus of either, its border and the
+ * shared halo, the way `number-input` and `multi-select-field` do.
  */
 export const timeSelectRowStyle = defineSlotStyle({
   slot: "time-select-row",
-  base: "rounded-md border border-input bg-background focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive",
+  base: "rounded-md border border-input bg-background focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)]",
   variants: {
     disabled: { true: "opacity-50", false: "" },
   },

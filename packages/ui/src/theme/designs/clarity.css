@@ -1097,10 +1097,10 @@
     @apply border-l border-[var(--border-strong)] px-1 text-sm text-muted-foreground;
   }
   [data-slot="time-select-row"][data-slot][data-s-time-select-row] {
-    @apply rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-background;
+    @apply border bg-card border-[var(--border-strong)] rounded-[var(--radius-control)] transition-[border-color,box-shadow,background-color] duration-[var(--dur-fast)] ease-[var(--ease)];
   }
   [data-slot="time-select-row"][data-disabled="true"][data-s-time-select-row] {
-    @apply opacity-50;
+    @apply opacity-100 bg-[var(--surface-2)] text-muted-foreground;
   }
   [data-slot="time-spinner-input"][data-slot][data-s-time-spinner-input] {
     @apply bg-transparent text-center text-sm outline-none;
@@ -4672,7 +4672,10 @@
     @apply hover:bg-primary hover:text-primary-foreground;
   }
   :where([data-slot="time-select-row"])[data-s-time-select-row] {
-    @apply focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive;
+    @apply focus-within:border-foreground has-[[aria-invalid=true]]:border-destructive enabled:hover:border-[var(--muted-2)] hover:border-[var(--muted-2)] focus-within:border-[var(--ring)]! focus-within:shadow-[var(--focus-halo)] has-[[aria-invalid=true]]:shadow-[var(--invalid-halo)] has-[[aria-invalid=true]]:focus-within:shadow-[var(--focus-halo)];
+  }
+  :where([data-slot="time-select-row"][data-disabled="true"])[data-s-time-select-row] {
+    @apply hover:border-[var(--border-strong)];
   }
   :where([data-slot="time-spinner-step"])[data-s-time-spinner-step] {
     @apply hover:bg-[var(--hover-bg-strong)] hover:text-accent-foreground;
