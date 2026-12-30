@@ -84,6 +84,43 @@ describe("the focus of a dialog that nothing holds", () => {
   });
 });
 
+it("goes back to what the first dialog was opened from, also where the question over it left the focus with a field", async () => {
+  function Page() {
+    const [form, setForm] = useState(false);
+    const [asked, setAsked] = useState(false);
+    const answered = () => {
+      setAsked(false);
+      queueMicrotask(() => document.getElementById("day")!.focus());
+    };
+    return (
+      <>
+        <button type="button" disabled={asked} onClick={() => setForm(true)}>Edit</button>
+        <Dialog open={form} onOpenChange={setForm}>
+          <DialogContent showCloseButton={false}>
+            <DialogTitle>Visit</DialogTitle>
+            <input id="day" />
+            <button type="button" onClick={() => setAsked(true)}>Send</button>
+            <button type="button" onClick={() => setForm(false)}>Leave</button>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={asked} onOpenChange={setAsked}>
+          <DialogContent showCloseButton={false}>
+            <DialogTitle>Sure?</DialogTitle>
+            <button type="button" onClick={answered}>Yes</button>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+  render(<Page />);
+  for (const name of ["Edit", "Send", "Yes", "Leave"]) {
+    act(() => screen.getByText(name).focus());
+    fireEvent.click(screen.getByText(name));
+    await settle();
+  }
+  expect(held()).toBe("Edit");
+});
+
 describe("a sheet that works beside its page", () => {
   it("leaves the focus with what the reader moved on to when it closes", async () => {
     function Beside() {
