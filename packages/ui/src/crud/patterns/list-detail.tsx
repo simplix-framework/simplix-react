@@ -19,9 +19,9 @@ import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
 import { READER_ACTS } from "../shared/keep-in-sight";
+import { paneHeading } from "../shared/record-pane";
 import { REVEALED_ROW } from "../tree/use-revealed-row";
 import { ListDetailContext, type ListDetailContextValue, type ListDetailVariant } from "./list-detail-context";
-import { paneHeading } from "./use-record-focus";
 import { useRecordOnPhone } from "./use-record-on-phone";
 import { type DetailResizeControl, DetailResizeHandle, clampWidth, useViewportWidth } from "./detail-resize";
 import {

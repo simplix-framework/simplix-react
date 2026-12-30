@@ -1,21 +1,10 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { focusNow, focusOn, onceDrawn, openerFor, takesFocus } from "../../hooks/focus-moves";
+import { focusNow, focusOn, onceDrawn, openerFor, OUT_OF_REACH, takesFocus } from "../../hooks/focus-moves";
+import { landOnHeading } from "../../hooks/use-screen-focus";
+import { paneHeading, paneIsReading } from "../shared/record-pane";
 import { controlsOf, recordRowOf, recordRows } from "../shared/record-rows";
 import type { CrudView } from "./crud-search";
-
-const HEADINGS = "h1, h2, h3, h4, h5, h6, [role='heading']";
-
-/** The heading a pane is called by: the one in the head of its record or form, at whatever level it is drawn, else its first. */
-export function paneHeading(pane: Element): HTMLElement | null {
-  return pane.querySelector<HTMLElement>(`[data-crud-slot="header"] :is(${HEADINGS})`) ?? pane.querySelector<HTMLElement>(HEADINGS);
-}
-
-/** A pane whose record is still being read: it is called by the title of its page until then, or by nothing. */
-const READING = '[data-slot="crud-detail-loading"], [data-part="crud-detail-content"] > [data-slot="query-fallback-loading"]';
-
-/** Out of a reader's reach, as the page is behind a dialog or a menu until that is gone. */
-const OUT_OF_REACH = '[aria-hidden="true"], [inert]';
 
 /** A field that is typed in, which nothing that opens by itself takes the focus from. */
 const TYPED_IN = "textarea, select, [contenteditable]:not([contenteditable='false']), input:not([type='button'], [type='checkbox'], [type='radio'], [type='submit'], [type='reset'], [type='image'], [type='range'], [type='color'], [type='file'])";
@@ -50,7 +39,7 @@ function takeHeading(pane: HTMLElement | null): boolean {
   if (!pane || pane.closest(OUT_OF_REACH)) return false;
   const held = focusNow();
   if (held && (pane.contains(held) || held.matches(TYPED_IN))) return true;
-  const heading = pane.querySelector(READING) ? null : paneHeading(pane);
+  const heading = paneIsReading(pane) ? null : paneHeading(pane);
   if (!heading) return false;
   focusOn(heading);
   return true;
@@ -111,7 +100,7 @@ export interface RecordPaneFocus {
  * - One that is only drawn takes none: the page opened or loaded again at its address, a record that is read anew, another
  *   presentation of it. Nor does a record take the focus from a field that is typed in.
  * - Closed, it gives the focus back to what it was opened from, or to its row where that was drawn anew. Where the row is gone
- *   as well, as after a delete, the row in its place takes it.
+ *   as well, as after a delete, the row in its place takes it, and the heading of the screen where no row stands.
  * - `Escape` in the pane presses the close button of its head, so a form with typed input asks what that button asks.
  *
  * A record in a drawer or a dialog is left to the overlay, which hands these to no element.
@@ -156,7 +145,7 @@ export function useRecordFocus({ view, selectedId, displayedId, close }: RecordF
       wanted.current = undefined;
     };
     if (wanted.current === "heading" && displayedId === selectedId) return onceDrawn(() => takeHeading(pane.current), over);
-    if (wanted.current === "opener") return onceDrawn(() => giveBack(opener.current, seen.current?.recordId, reader.current.byPointer), over, GIVEN_BACK_WITHIN);
+    if (wanted.current === "opener") return onceDrawn(() => giveBack(opener.current, seen.current?.recordId, reader.current.byPointer), over, { within: GIVEN_BACK_WITHIN, last: landOnHeading });
     return undefined;
     // What was read while the view was drawn belongs to the change of `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

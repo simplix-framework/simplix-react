@@ -58,20 +58,20 @@ export function ListDetailViewSwitch({
   }, [setOpenForm, openForm]);
 
   if (state.view === "detail" && fade.displayedId) {
-    return <div key={`detail-${fade.displayedId}`} {...pane} style={fade.style} className="flex flex-col flex-1 min-h-0">{renderDetail(fade.displayedId)}</div>;
+    return <div key={`detail-${fade.displayedId}`} data-record-pane="" {...pane} style={fade.style} className="flex flex-col flex-1 min-h-0">{renderDetail(fade.displayedId)}</div>;
   }
 
   if (state.view === "new" && renderNew) {
-    return <div key="new" {...pane} className="flex flex-col flex-1 min-h-0">{renderNew()}</div>;
+    return <div key="new" data-record-pane="" {...pane} className="flex flex-col flex-1 min-h-0">{renderNew()}</div>;
   }
 
   if (state.view === "edit" && state.selectedId && renderEdit) {
-    return <div key={`edit-${state.selectedId}`} {...pane} className="flex flex-col flex-1 min-h-0">{renderEdit(state.selectedId)}</div>;
+    return <div key={`edit-${state.selectedId}`} data-record-pane="" {...pane} className="flex flex-col flex-1 min-h-0">{renderEdit(state.selectedId)}</div>;
   }
 
   // No form edits this record here: the record itself is what the pane can show.
   if (state.view === "edit" && state.selectedId) {
-    return <div key={`detail-${state.selectedId}`} {...pane} className="flex flex-col flex-1 min-h-0">{renderDetail(state.selectedId)}</div>;
+    return <div key={`detail-${state.selectedId}`} data-record-pane="" {...pane} className="flex flex-col flex-1 min-h-0">{renderDetail(state.selectedId)}</div>;
   }
 
   return null;

@@ -53,20 +53,50 @@ export function focusOn(element: HTMLElement): void {
 }
 
 /**
+ * Out of a reader's reach, as the page is behind a dialog or a menu until that is gone.
+ *
+ * @internal
+ */
+export const OUT_OF_REACH = '[aria-hidden="true"], [inert]';
+
+/** How many moves wait for what they go to. */
+let waiting = 0;
+
+/**
+ * Whether a move of the focus is under way, which is left to it.
+ *
+ * @internal
+ */
+export const movesUnderWay = (): boolean => waiting > 0;
+
+/** When a move that cannot be made yet ends. */
+export interface MoveLimits {
+  /** Gives it up after so many milliseconds. */
+  readonly within?: number;
+  /** Where the focus goes once the time is up, or a key is pressed that goes on from there. */
+  readonly last?: () => void;
+}
+
+/**
  * Makes a move of the focus now, or as soon as what it goes to is drawn, unless the reader does something first.
  *
  * @param move makes the move, and answers whether it is settled
  * @param over is told once it is settled or given up
- * @param within gives it up after so many milliseconds
+ * @param limits when it ends that cannot be made
  * @returns how to stop
  * @internal
  */
-export function onceDrawn(move: () => boolean, over: () => void, within?: number): () => void {
+export function onceDrawn(move: () => boolean, over: () => void, { within, last }: MoveLimits = {}): () => void {
   if (move()) {
     over();
     return () => undefined;
   }
+  waiting += 1;
+  let stopped = false;
   const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    waiting -= 1;
     drawn.disconnect();
     clearTimeout(timer);
     window.removeEventListener("keydown", act, true);
@@ -78,13 +108,18 @@ export function onceDrawn(move: () => boolean, over: () => void, within?: number
   };
   // A key that is held down repeats the press that opened the record.
   const act = (event: Event) => {
-    if (!(event as KeyboardEvent).repeat) end();
+    if ((event as KeyboardEvent).repeat) return;
+    end();
+    if (event.type === "keydown") last?.();
   };
   const drawn = new MutationObserver(() => {
     if (move()) end();
   });
   drawn.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-hidden", "inert"] });
-  const timer = within === undefined ? undefined : setTimeout(end, within);
+  const timer = within === undefined ? undefined : setTimeout(() => {
+    end();
+    last?.();
+  }, within);
   window.addEventListener("keydown", act, true);
   window.addEventListener("pointerdown", act, true);
   return stop;

@@ -13,6 +13,7 @@ workflow stamps it with the released version and date, then opens a fresh
 
 ### Added
 
+- **ui**: `useScreenFocus(region)` keeps the focus on the screens drawn in an element when a command takes the control away that held it.
 - **ui**: `folded` of `CrudTree.Table` draws the tree as one too narrow for its table whatever its rows ask for: the first two columns, and the actions of a row in one menu. A tree learns to fold from a table that is wider than its pane, and one whose names go on over more lines, as on a phone, never is: it kept a row of small buttons there.
 - **headless**, **ui**: a list whose last read failed over an earlier answer says when that answer was read: `answeredAt` of `ListHookResult`, which `adaptOrvalList` fills, and of `useCrudList`, beside the `retry` that reads it again. The rows stand as if they were the present ones otherwise. `retry` answers what `refetch` does, so a button can wait for it.
 
@@ -39,6 +40,9 @@ workflow stamps it with the released version and date, then opens a fresh
 - **ui**: the row of the record that is open is marked for a screen reader (`aria-current`), in a `CrudList`, on its cards and in a `CrudTree`.
 - **ui**: a `DropdownMenu` whose entry took the reader somewhere on the page leaves the focus there. It went back to the button of the menu once the menu's motion had ended.
 - **ui**: `Escape` that clears the selection of a `BulkActionBar` closes nothing else.
+- **ui**: the focus stays on the screen when the control that held it leaves with what a command changed. A dialog whose opener is gone by the time it closes (a verb the record no longer offers, a row that was decided) hands the focus to the row in its place, else to the same control where its form was drawn anew, else to the heading of the record or the one its place stands under. An application whose screens are drawn in one element calls `useScreenFocus` there once, and the same holds where no dialog stood between. The focus fell to the page, and the next `Tab` began at the first control of the window.
+- **ui**: a `Button` that is drawn anew while it is off, as the save button of a form that was just saved, can be given the focus the one before it held. It is `aria-disabled` until the focus leaves it, as a button is that goes off under the focus.
+- **ui**: a `Popover` whose press took the reader somewhere on the page leaves the focus there, as a `DropdownMenu` does.
 
 ## [0.3.23] - 2026-12-29
 
