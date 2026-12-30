@@ -13,8 +13,8 @@ export interface UseTreeExpansionOptions<T> {
   leftExpandedIds?: readonly string[];
 }
 
-/** The nodes a node stands under, or `undefined` where the tree does not hold it. */
-function wayTo<T>(data: T[], id: string | null | undefined, config: TreeConfig<T>): string[] | undefined {
+/** @internal The nodes a node stands under, or `undefined` where the tree does not hold it. */
+export function wayTo<T>(data: T[], id: string | null | undefined, config: TreeConfig<T>): string[] | undefined {
   return id != null && getAllNodeIds(data, config).includes(id) ? getAncestorIds(data, id, config) : undefined;
 }
 

@@ -59,6 +59,7 @@ import { measureTableNeed } from "../list/table-need";
 import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
+import { useRevealedRow } from "./use-revealed-row";
 import { useTreeExpansion } from "./use-tree-expansion";
 import { filterTreeWithAncestors, getAllNodeIds, getNodeIdsUpToDepth, treeToFlat } from "./tree-utils";
 
@@ -517,6 +518,7 @@ function TreeTable<T>({
   // container has at that moment (`measureTableNeed`), never from one stretched over a pane that
   // grew before `containerWidth` followed.
   const containerRef = useRef<HTMLDivElement>(null);
+  useRevealedRow(containerRef, { data, config, expandedIds });
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
@@ -755,6 +757,7 @@ function TreeTable<T>({
                     className={cn(onRowClick && "cursor-pointer")}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     data-testid={`tree-row-${rid}`}
+                    data-revealed={rid === config.revealedId || undefined}
                     {...partAttributes(crudTreeRowStyle, { active: isActive })}
                   >
                     {row.getVisibleCells().map((cell) => (

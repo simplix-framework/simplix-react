@@ -18,6 +18,7 @@ import { SheetContent } from "../../base/overlay/sheet";
 import { useUIDefaults } from "../../provider/ui-defaults-context";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { REVEALED_ROW } from "../tree/use-revealed-row";
 import { ListDetailContext, type ListDetailContextValue, type ListDetailVariant } from "./list-detail-context";
 import { useRecordOnPhone } from "./use-record-on-phone";
 import { type DetailResizeControl, DetailResizeHandle, clampWidth, useViewportWidth } from "./detail-resize";
@@ -525,6 +526,8 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
   // active as a table or tree row (`data-part-active`) or as a card (`data-active`), and the list
   // can switch between the two as its column narrows or widens; the row is found again by its
   // test id, which a row and its card share.
+  // A tree names the row its reader is at by itself (`revealedId`). It goes ahead of the row last marked once the detail
+  // closes: a form that closes to the tree saved another node than the one that was open before it.
   const columnScrolls = variant === "panel" && activePanel === "detail";
   const lastActive = useRef<{ readonly element: HTMLElement; readonly id: string | null } | null>(null);
   const activeRow = () => own.current?.querySelector<HTMLElement>(ACTIVE_ROW) ?? null;
@@ -542,6 +545,8 @@ const ListPanel = forwardRef<HTMLElement, PanelProps>(({ children, className }, 
     const find = (): HTMLElement | null => {
       const active = activeRow();
       if (active) return active;
+      const revealed = columnScrolls ? null : own.current?.querySelector<HTMLElement>(REVEALED_ROW);
+      if (revealed) return revealed;
       if (remembered?.element.isConnected) return remembered.element;
       if (!remembered?.id) return null;
       const id = remembered.id;

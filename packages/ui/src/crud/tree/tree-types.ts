@@ -40,7 +40,8 @@ export interface TreeConfig<T> {
   /**
    * The node the reader is at: the record that is open beside the tree, or that was closed to it. The nodes it stands
    * under are expanded, whatever else is folded, when another node is named, when the tree comes to hold it, and when
-   * it moves under another node. What the reader folds after that stays folded.
+   * it moves under another node, and a row that is out of sight then is scrolled to. What the reader folds after that
+   * stays folded. The node a tree is drawn with first is not scrolled to.
    */
   revealedId?: string | null;
 }

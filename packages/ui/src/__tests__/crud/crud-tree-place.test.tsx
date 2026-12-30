@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTanstackListPlaces, type TanstackHistoryLike } from "../../adapters/tanstack-router";
 import { ListPlaceProvider, type ListPlaceStore } from "../../crud/shared";
@@ -237,6 +237,75 @@ describe("the node the reader is at", () => {
     const moved = within("d", unit("f"), [unit("a", unit("b", unit("c", unit("d"))), unit("e")), unit("g", unit("h"))]);
     rerender(tree(at.store, { units: moved, revealed: "f", at: "f" }));
     expect(rows()).toBe("a b c d f e g h");
+  });
+
+  describe("and its row", () => {
+    const original = Element.prototype.scrollIntoView;
+    const scrolls = vi.fn();
+    /** The rows that were scrolled to since the last look, by the nearest edge and clear of the table's head. */
+    const scrolledTo = () => {
+      const ids = scrolls.mock.contexts.map((row) => (row as HTMLElement).dataset.testid!.replace("tree-row-", ""));
+      for (const [how] of scrolls.mock.calls) expect(how).toEqual({ block: "nearest" });
+      for (const row of scrolls.mock.contexts) expect((row as HTMLElement).style.scrollMarginTop).toBe("32px");
+      scrolls.mockClear();
+      return ids;
+    };
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = scrolls;
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return this.tagName === "THEAD" ? 32 : 0;
+      });
+    });
+    afterEach(() => {
+      Element.prototype.scrollIntoView = original;
+      vi.restoreAllMocks();
+      scrolls.mockClear();
+    });
+
+    it("is scrolled to once, when it is made and when it is moved, and not as the tree is read again or folded", () => {
+      const { rerender } = render(tree(undefined));
+      const made = within("e", unit("new"));
+      rerender(tree(undefined, { units: made, at: "new" }));
+      expect(scrolledTo()).toEqual(["new"]);
+      rerender(tree(undefined, { units: [...made], at: "new" }));
+      press("e");
+      press("e");
+      expect(rows()).toContain("new");
+      expect(scrolledTo()).toEqual([]);
+      rerender(tree(undefined, { units: within("d", unit("new")), at: "new" }));
+      expect(rows()).toBe("a b c d new e f g h");
+      expect(scrolledTo()).toEqual(["new"]);
+    });
+
+    it("is scrolled to once the tree holds it, which may be after it was named", () => {
+      const { rerender } = render(tree(undefined));
+      rerender(tree(undefined, { at: "new" }));
+      expect(scrolledTo()).toEqual([]);
+      rerender(tree(undefined, { units: within("c", unit("new")), at: "new" }));
+      expect(scrolledTo()).toEqual(["new"]);
+    });
+
+    it("stays where it is while the tree is drawn at it, folded or read late, until it is moved", () => {
+      const at = leftFolded();
+      const { rerender } = render(tree(at.store, { units: [], revealed: "f", at: "f" }));
+      rerender(tree(at.store, { revealed: "f", at: "f" }));
+      press("e");
+      expect(rows()).toContain("e f");
+      expect(scrolledTo()).toEqual([]);
+      const moved = within("d", unit("f"), [unit("a", unit("b", unit("c", unit("d"))), unit("e")), unit("g", unit("h"))]);
+      rerender(tree(at.store, { units: moved, revealed: "f", at: "f" }));
+      expect(scrolledTo()).toEqual(["f"]);
+    });
+
+    it("is not scrolled to later on where a search had left it out", () => {
+      const { rerender } = render(tree(undefined));
+      fireEvent.change(search(), { target: { value: "unit h" } });
+      rerender(tree(undefined, { units: within("e", unit("new")), at: "new" }));
+      expect(rows()).toBe("g h");
+      fireEvent.change(search(), { target: { value: "" } });
+      expect(rows()).toContain("new");
+      expect(scrolledTo()).toEqual([]);
+    });
   });
 
   it("leaves a tree nobody folded with its new records open, and so once a node was taken out", () => {

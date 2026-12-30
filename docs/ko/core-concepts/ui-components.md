@@ -107,7 +107,7 @@ simplix-react의 UI 계층은 `@simplix-react/ui`가 제공합니다. Tailwind C
 </CrudTree>
 ```
 
-`CrudTree.Table`은 노드를 `data`로 받으며, 다른 멤버로 `ExpandToggle`, `HeaderActions`, `TableCard`, `Empty`가 있습니다. `useTreeExpansion`은 노드의 펼침 상태를 관리합니다. 처음에 펼칠 단계 수는 `tree` 설정의 `initialExpandedDepth`로 정합니다. `initialRevealedId`에 노드를 지정하면 그 노드가 아무리 깊이 있어도 처음부터 보입니다. `revealedId`에는 방금 저장한 기록처럼 사용자가 보고 있는 노드를 지정합니다. 트리는 노드를 지정하거나 추가하거나 옮길 때 그 노드까지 펼치고, 그 뒤에 사용자가 접은 노드는 그대로 둡니다. `TreeReorderDialog`와 `TreeMoveDialog`는 트리 계층을 재구성하는 UI를 제공합니다.
+`CrudTree.Table`은 노드를 `data`로 받으며, 다른 멤버로 `ExpandToggle`, `HeaderActions`, `TableCard`, `Empty`가 있습니다. `useTreeExpansion`은 노드의 펼침 상태를 관리합니다. 처음에 펼칠 단계 수는 `tree` 설정의 `initialExpandedDepth`로 정합니다. `initialRevealedId`에 노드를 지정하면 그 노드가 아무리 깊이 있어도 처음부터 보입니다. `revealedId`에는 방금 저장한 기록처럼 사용자가 보고 있는 노드를 지정합니다. 트리는 노드를 지정하거나 추가하거나 옮길 때 그 노드까지 펼치고 그 행으로 스크롤하며, 그 뒤에 사용자가 접은 노드는 그대로 둡니다. `TreeReorderDialog`와 `TreeMoveDialog`는 트리 계층을 재구성하는 UI를 제공합니다.
 
 ### 필드 변형 시스템
 
