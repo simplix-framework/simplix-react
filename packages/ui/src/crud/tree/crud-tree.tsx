@@ -378,6 +378,12 @@ export interface TreeTableProps<T> {
   rowName?: (row: T) => string | undefined;
   actions?: RowActionDef<T>[];
   actionVariant?: ActionVariant;
+  /**
+   * Draws the tree as one too narrow for its table, whatever its rows ask for: the first two columns, and every action of
+   * a row in one 「⋯」 button of a card's size. For a phone, where the buttons of a table are too small to press, and where
+   * a tree whose names go on over more lines never asks for more room than it has.
+   */
+  folded?: boolean;
   headerActions?: ReactNode;
   searchFields?: (keyof T & string)[];
   /** Callback-based search predicate. OR-combined with searchFields. */
@@ -408,6 +414,7 @@ function TreeTable<T>({
   rowName,
   actions,
   actionVariant: actionVariantProp,
+  folded = false,
   headerActions,
   searchFields,
   searchPredicate,
@@ -526,7 +533,7 @@ function TreeTable<T>({
   useRowFocus(containerRef);
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
-  const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
+  const narrow = folded || (fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth);
   useLayoutEffect(() => {
     if (narrow) return;
     const need = measureTableNeed(containerRef.current, containerWidth);

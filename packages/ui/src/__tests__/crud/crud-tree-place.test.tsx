@@ -314,6 +314,61 @@ describe("the node the reader is at", () => {
       expect(scrolledTo()).toEqual([]);
     });
 
+    describe("while the page takes its shape", () => {
+      let watched: { readonly around: Element[]; readonly resized: () => void }[];
+      /** A box changes its size, as the one the tree scrolls in does while the record beside it is drawn. */
+      const resize = (box: Element) => watched.filter(({ around }) => around.includes(box)).forEach(({ resized }) => resized());
+      beforeEach(() => {
+        watched = [];
+        vi.stubGlobal("ResizeObserver", class {
+          readonly #watch: { around: Element[]; resized: () => void };
+          constructor(resized: () => void) {
+            this.#watch = { around: [], resized };
+            watched.push(this.#watch);
+          }
+          observe = (box: Element) => void this.#watch.around.push(box);
+          unobserve = () => {};
+          disconnect = () => void (this.#watch.around = []);
+        });
+      });
+      afterEach(() => void vi.unstubAllGlobals());
+
+      const openedAt = (id: string) => {
+        const at = startAt(`/units?id=${id}`);
+        const page = (revealed: string) => <div data-testid="box">{tree(at.store, { revealed: id, at: revealed })}</div>;
+        const { rerender, unmount } = render(page(id));
+        expect(scrolledTo()).toEqual([id]);
+        return { goTo: (other: string) => rerender(page(other)), unmount };
+      };
+      const box = () => screen.getByTestId("box");
+
+      it("is brought back when the box it scrolls in or the table changes its size", () => {
+        openedAt("d");
+        resize(box());
+        resize(document.querySelector("table")!);
+        expect(scrolledTo()).toEqual(["d", "d"]);
+      });
+
+      it.each(["wheel", "touchstart", "pointerdown", "keydown"])("is left to the reader once they act (%s)", (act) => {
+        openedAt("d");
+        window.dispatchEvent(new Event(act));
+        resize(box());
+        expect(scrolledTo()).toEqual([]);
+      });
+
+      it("gives way to the next node, and to a tree that goes away", () => {
+        const { goTo, unmount } = openedAt("d");
+        goTo("h");
+        expect(scrolledTo()).toEqual(["h"]);
+        resize(box());
+        expect(scrolledTo()).toEqual(["h"]);
+        const held = box();
+        unmount();
+        resize(held);
+        expect(scrolledTo()).toEqual([]);
+      });
+    });
+
     it("is not scrolled to later on where a search had left it out", () => {
       const { rerender } = render(tree(undefined));
       fireEvent.change(search(), { target: { value: "unit h" } });

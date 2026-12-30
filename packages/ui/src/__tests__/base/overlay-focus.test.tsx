@@ -1,12 +1,25 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ReactNode, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "../../base/controls/button";
 import { RadioGroup, RadioGroupItem } from "../../base/inputs/radio-group";
 import { Dialog, DialogContent, DialogTitle } from "../../base/overlay/dialog";
 import { Sheet, SheetContent, SheetTitle } from "../../base/overlay/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "../../base/navigation/dropdown-menu";
+import { ActionBar } from "../../crud/shared/action-bar";
+import { ConfirmDialog } from "../../crud/shared/confirm-dialog";
+import { UIProvider } from "../../provider/ui-provider";
+import { focusAsBrowsersDo, menusLeaveByAnimation } from "../helpers/browser-focus";
 
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
 const held = () => (document.activeElement === document.body ? "body" : (document.activeElement?.textContent ?? ""));
@@ -119,6 +132,114 @@ it("goes back to what the first dialog was opened from, also where the question 
     await settle();
   }
   expect(held()).toBe("Edit");
+});
+
+describe("an overlay opened from an entry of a menu", () => {
+  let menus: ReturnType<typeof menusLeaveByAnimation>;
+  let stopFocusing: () => void;
+  beforeEach(() => {
+    menus = menusLeaveByAnimation();
+    stopFocusing = focusAsBrowsersDo();
+  });
+  afterEach(() => {
+    cleanup();
+    menus.stop();
+    stopFocusing();
+    vi.restoreAllMocks();
+  });
+
+  const enter = async (control: HTMLElement) => {
+    act(() => control.focus());
+    fireEvent.keyDown(control, { key: "Enter" });
+    await settle();
+  };
+  const entry = (name: string) => screen.getByRole("menuitem", { name });
+
+  interface Asked {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+  }
+  const overlays = {
+    "a dialog": (asked: Asked) => (
+      <Dialog {...asked}>
+        <DialogContent showCloseButton={false}><DialogTitle>Move</DialogTitle><button type="button" onClick={() => asked.onOpenChange(false)}>Leave</button></DialogContent>
+      </Dialog>
+    ),
+    "a form in a drawer": (asked: Asked) => (
+      <Sheet {...asked}>
+        <SheetContent showCloseButton={false}><SheetTitle>Edit</SheetTitle><input /><button type="button" onClick={() => asked.onOpenChange(false)}>Leave</button></SheetContent>
+      </Sheet>
+    ),
+    "a confirmation": (asked: Asked) => <ConfirmDialog {...asked} title="Stop?" cancelLabel="Leave" confirmLabel="Stop" onConfirm={vi.fn()} />,
+  };
+  const menuOf = (ask: () => void) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger>More</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem onSelect={ask}>Open</DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>Others</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent><DropdownMenuItem onSelect={ask}>Open from here</DropdownMenuItem></DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  function Page({ overlay, control = menuOf }: { readonly overlay: (asked: Asked) => ReactNode; readonly control?: (ask: () => void) => ReactNode }) {
+    const [open, onOpenChange] = useState(false);
+    return (
+      <UIProvider>
+        {control(() => onOpenChange(true))}
+        {overlay({ open, onOpenChange })}
+      </UIProvider>
+    );
+  }
+  const leave = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await settle();
+  };
+
+  it.each(Object.entries(overlays))("gives the focus back to the button of the menu once %s is closed", async (_, overlay) => {
+    render(<Page overlay={overlay} />);
+    await enter(screen.getByText("More"));
+    await enter(entry("Open"));
+    await menus.end();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(held()).not.toBe("More");
+    await leave();
+    expect(held()).toBe("More");
+  });
+
+  it("gives it back to the button of the menu that a submenu belongs to", async () => {
+    render(<Page overlay={overlays["a dialog"]} />);
+    await enter(screen.getByText("More"));
+    await enter(entry("Others"));
+    await enter(entry("Open from here"));
+    await menus.end();
+    await leave();
+    expect(held()).toBe("More");
+  });
+
+  it("gives it back to the button that holds the folded verbs of a record, whose menu leaves the focus with the overlay", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(320);
+    const verbs = (ask: () => void) => <ActionBar actions={[{ key: "send", label: "Send" }, { key: "stop", label: "Stop it", onClick: ask }]} exit={{ label: "Close" }} />;
+    render(<Page overlay={overlays["a dialog"]} control={verbs} />);
+    const more = document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!;
+    await enter(more);
+    await enter(entry("Stop it"));
+    await menus.end();
+    await leave();
+    expect(document.activeElement).toBe(more);
+  });
+
+  it("leaves it with the button of the menu where the overlay is closed before the menu has left", async () => {
+    render(<Page overlay={overlays["a dialog"]} />);
+    await enter(screen.getByText("More"));
+    await enter(entry("Open"));
+    await leave();
+    await menus.end();
+    expect(held()).toBe("More");
+  });
 });
 
 describe("a sheet that works beside its page", () => {

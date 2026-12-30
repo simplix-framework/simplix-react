@@ -19,6 +19,7 @@ import type { RowActionDef } from "../../crud/shared/row-actions";
 import { CrudTree } from "../../crud/tree/crud-tree";
 import { Dialog, DialogContent, DialogTitle } from "../../base/overlay/dialog";
 import { UIProvider } from "../../provider/ui-provider";
+import { focusAsBrowsersDo, menusLeaveByAnimation } from "../helpers/browser-focus";
 
 interface Row {
   readonly id: string;
@@ -34,13 +35,14 @@ interface Shown {
   readonly actions: RowActionDef<Row>[];
   readonly reading?: boolean;
 }
-const list = ({ rows, actions, reading = false }: Shown): ReactNode => (
+const list = ({ rows, actions, reading = false }: Shown, cardBreakpoint = 640): ReactNode => (
   <CrudList>
-    <CrudList.Table<Row> data={rows} rowId={(one) => one.id} actions={actions} isLoading={reading} emptyReason={rows.length > 0 || reading ? null : "no-data"} cardBreakpoint={640} cardTitle={({ row: one }) => <b>{one.name}</b>}>
+    <CrudList.Table<Row> data={rows} rowId={(one) => one.id} actions={actions} isLoading={reading} emptyReason={rows.length > 0 || reading ? null : "no-data"} cardBreakpoint={cardBreakpoint} cardTitle={({ row: one }) => <b>{one.name}</b>}>
       <CrudList.Column<Row> field="name" header="Name" hideable={false} />
     </CrudList.Table>
   </CrudList>
 );
+const tableAlways = (shown: Shown) => list(shown, 0);
 const tree = ({ rows, actions }: Shown): ReactNode => (
   <CrudTree>
     <CrudTree.Table<Row> data={rows} actions={actions}>
@@ -104,16 +106,24 @@ async function askFor(id: string, fromMenu: boolean): Promise<string> {
   act(() => entry.focus());
   fireEvent.keyDown(entry, { key: "Enter" });
   await settle();
+  // The confirmation opens over a menu that is still leaving, and holds the focus the menu hands to its button.
+  expect(entry.isConnected).toBe(true);
+  await menus.end();
+  expect(entry.isConnected).toBe(false);
   return `Row ${id} common.moreActions`;
 }
 
 let atKeyboard: boolean;
+let menus: ReturnType<typeof menusLeaveByAnimation>;
+let stopFocusing: () => void;
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 });
 beforeEach(() => {
   width = 1200;
   atKeyboard = true;
+  menus = menusLeaveByAnimation();
+  stopFocusing = focusAsBrowsersDo();
   const matches = Element.prototype.matches;
   vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
     return selector === ":focus-visible" ? atKeyboard && this === document.activeElement : matches.call(this, selector);
@@ -126,11 +136,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  menus.stop();
+  stopFocusing();
   vi.restoreAllMocks();
 });
 
 describe.each([
   { shape: "a list", draw: list, width: 1200, fromMenu: false },
+  { shape: "a list too narrow for its buttons, from the row's menu", draw: tableAlways, width: 390, fromMenu: true },
   { shape: "a list drawn as cards, from the row's menu", draw: list, width: 390, fromMenu: true },
   { shape: "a tree", draw: tree, width: 1200, fromMenu: false },
   { shape: "a tree too narrow for its buttons, from the row's menu", draw: tree, width: 338, fromMenu: true },
