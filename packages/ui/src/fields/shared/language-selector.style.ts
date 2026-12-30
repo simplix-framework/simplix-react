@@ -36,11 +36,14 @@ export const languageChevronStyle = defineSlotStyle({
   defaultVariants: {},
 });
 
-/** The language select trigger: a part on the trigger, which carries the select component's own slot. */
+/**
+ * The language select trigger: a part on the trigger, which carries the select component's own slot. The name keeps a line
+ * taller than its letters, since the trigger clips its text: at a line as tall as the type the tail of a g was cut.
+ */
 export const languageTriggerStyle = defineSlotStyle({
   slot: "field-language-trigger",
   as: "part",
-  base: "border-0 !bg-transparent dark:!bg-transparent !p-0 !py-0 text-(length:--fs-2xs) leading-none shadow-none [&>span]:leading-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted-foreground/20 dark:focus-visible:!bg-muted-foreground/20",
+  base: "border-0 !bg-transparent dark:!bg-transparent !p-0 !py-0 text-(length:--fs-2xs) leading-normal shadow-none [&>span]:leading-normal focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted-foreground/20 dark:focus-visible:!bg-muted-foreground/20",
   variants: {},
   defaultVariants: {},
 });
@@ -135,12 +138,12 @@ export const languageInsetAnchorStyle = defineSlotStyle({
 
 /**
  * The input's language segment: the select trigger filling the selector's box. Keyboard focus is the
- * inset halo over the segment's fill, never a border.
+ * inset halo over the segment's fill, never a border. Its line is taller than its letters, as the stepper's trigger is.
  */
 export const languageInsetTriggerStyle = defineSlotStyle({
   slot: "field-language-inset-trigger",
   as: "part",
-  base: "!h-full !min-h-0 w-full !rounded-none border-0 !bg-muted/50 !px-2 !py-0 gap-1.5 text-(length:--fs-2xs) leading-none shadow-none hover:!bg-muted focus:!shadow-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted [&>svg:not([data-slot=field-language-mark])]:hidden",
+  base: "!h-full !min-h-0 w-full !rounded-none border-0 !bg-muted/50 !px-2 !py-0 gap-1.5 text-(length:--fs-2xs) leading-normal shadow-none hover:!bg-muted focus:!shadow-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted [&>svg:not([data-slot=field-language-mark])]:hidden",
   variants: {},
   defaultVariants: {},
 });

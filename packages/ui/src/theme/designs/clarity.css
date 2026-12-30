@@ -1016,7 +1016,7 @@
     @apply -mx-1 my-1 bg-[var(--border)];
   }
   [data-slot="select-trigger"][data-slot][data-s-select-trigger] {
-    @apply border bg-card border-[var(--border-strong)] rounded-[var(--radius-control)] transition-[border-color,box-shadow,background-color] duration-[var(--dur-fast)] ease-[var(--ease)];
+    @apply border text-start bg-card border-[var(--border-strong)] rounded-[var(--radius-control)] transition-[border-color,box-shadow,background-color] duration-[var(--dur-fast)] ease-[var(--ease)];
   }
   [data-slot="select-trigger"][data-size="default"][data-s-select-trigger] {
     @apply h-8 px-3 py-1.5 text-sm;
@@ -4273,13 +4273,13 @@
     @apply pr-10;
   }
   :where([data-part="field-language-inset-trigger"])[data-part][data-p-field-language-inset-trigger] {
-    @apply !h-full !min-h-0 w-full !rounded-none border-0 !bg-[var(--surface-2)] !px-2 !py-0 gap-1.5 text-(length:--fs-2xs) leading-none shadow-none hover:!bg-muted focus:!shadow-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted [&>svg:not([data-slot=field-language-mark])]:hidden;
+    @apply !h-full !min-h-0 w-full !rounded-none border-0 !bg-[var(--surface-2)] !px-2 !py-0 gap-1.5 text-(length:--fs-2xs) leading-normal shadow-none hover:!bg-muted focus:!shadow-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted [&>svg:not([data-slot=field-language-mark])]:hidden;
   }
   :where([data-part="field-language-item"])[data-part][data-p-field-language-item] {
     @apply text-xs;
   }
   :where([data-part="field-language-trigger"])[data-part][data-p-field-language-trigger] {
-    @apply border-0 !bg-transparent dark:!bg-transparent !p-0 !py-0 text-(length:--fs-2xs) leading-none shadow-none [&>span]:leading-none focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted-foreground/20 dark:focus-visible:!bg-muted-foreground/20;
+    @apply border-0 !bg-transparent dark:!bg-transparent !p-0 !py-0 text-(length:--fs-2xs) leading-normal shadow-none [&>span]:leading-normal focus-visible:!shadow-[var(--focus-halo-inset)] focus-visible:!bg-muted-foreground/20 dark:focus-visible:!bg-muted-foreground/20;
   }
   :where([data-slot="plot-skeleton-bar"])[data-s-plot-skeleton-bar] {
     @apply motion-reduce:animate-none;
