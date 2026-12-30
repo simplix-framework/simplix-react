@@ -141,3 +141,19 @@ describe("SelectSeparator", () => {
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
   });
 });
+
+describe("the list in a low window", () => {
+  it("is no taller than the room it opens into", () => {
+    render(
+      <Select open>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">A</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    expect(screen.getByRole("listbox").className).toContain("max-h-[min(24rem,var(--radix-select-content-available-height,24rem))]");
+  });
+});
