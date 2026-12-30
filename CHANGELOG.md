@@ -14,6 +14,7 @@ workflow stamps it with the released version and date, then opens a fresh
 ### Added
 
 - **ui**: `folded` of `CrudTree.Table` draws the tree as one too narrow for its table whatever its rows ask for: the first two columns, and the actions of a row in one menu. A tree learns to fold from a table that is wider than its pane, and one whose names go on over more lines, as on a phone, never is: it kept a row of small buttons there.
+- **ui**: `emptyMessage` of `TreeSelectField` and `TreeMultiSelectField` says in the open tree what a search that found nothing means, as it does on `EntitySearchCombobox`: a tree that holds some of the people a reader knows left a missing name reading as a misspelled one.
 
 ### Fixed
 

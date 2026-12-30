@@ -197,4 +197,18 @@ describe("TreeSelectField · node rules", () => {
     fireEvent.click(screen.getByRole("button", { name: "HQ" }));
     expect(value()).toBe("hq");
   });
+
+  it("says what a search that found nothing means where the caller names it, and the package's words otherwise", () => {
+    const search = (emptyMessage?: string) => {
+      render(<TreeSelectField<Node> label="Host" value={null} onChange={() => {}} treeData={TREE} getDisplayName={(n) => n.name} emptyMessage={emptyMessage} />);
+      openTree();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nobody" } });
+    };
+    search("Only staff who may approve can be picked.");
+    expect(screen.getAllByText("Only staff who may approve can be picked.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("list.noResults")).toBeNull();
+    cleanup();
+    search();
+    expect(screen.getAllByText("list.noResults").length).toBeGreaterThan(0);
+  });
 });
