@@ -52,15 +52,15 @@ import { useDefaultDisplayZone } from "../shared/display-zone-context";
 import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
+import { useRowFocus } from "../shared/use-row-focus";
 import { columnOrder, type ColumnSizing } from "../list/column-widths";
 import type { ListColumnProps } from "../list/crud-list";
 import { useContainerWidth } from "../list/use-container-width";
 import { measureTableNeed } from "../list/table-need";
-import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
+import { getActionColumnWidth, namedForRow, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
 import { useRevealedRow } from "./use-revealed-row";
-import { useRowFocus } from "./use-row-focus";
 import { useTreeExpansion } from "./use-tree-expansion";
 import { filterTreeWithAncestors, getAllNodeIds, getNodeIdsUpToDepth, treeToFlat } from "./tree-utils";
 
@@ -643,7 +643,7 @@ function TreeTable<T>({
                     }
                   }}
                   tabIndex={meta._hasChildren ? 0 : -1}
-                  aria-label={meta._hasChildren ? t(meta._isExpanded ? "tree.collapse" : "tree.expand") : undefined}
+                  aria-label={meta._hasChildren ? namedForRow(t, rowNameOf(row.original), t(meta._isExpanded ? "tree.collapse" : "tree.expand")) : undefined}
                   // A leaf's slot only keeps the names aligned; as a button it would be announced with no name.
                   aria-hidden={meta._hasChildren ? undefined : true}
                 >

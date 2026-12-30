@@ -26,6 +26,9 @@ function takesFocus(element: Element): element is HTMLElement {
   return typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true });
 }
 
+/** Whether the focus can go back to what an overlay was opened from. */
+const takesFocusBack = (opener: HTMLElement | null): opener is HTMLElement => opener !== null && opener !== document.body && takesFocus(opener);
+
 function placeOf(element: HTMLElement, content: HTMLElement): FocusPlace {
   const trail: { parent: Element; before: Element | null }[] = [];
   for (let node: Element = element; node !== content && node.parentElement; node = node.parentElement) {
@@ -71,7 +74,11 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  * - Tab is pressed while nothing holds the focus: it goes on from the place where the focus stood.
  *
  * Where a second overlay opens in the same press that closes the first, the first has no focus to
- * give back: it stays where the second opened.
+ * give back: it stays where the second opened. So it does with whatever took the focus while the
+ * overlay went away, as a field that was refused.
+ *
+ * An overlay opened from an entry of a menu has its opener go away as it opens. The menu hands the
+ * focus to its own button a moment later, and the overlay gives it back to that.
  *
  * It also keeps an overlay at its top as it opens. Radix puts the focus on the first control without
  * scrolling, but a group of choices hands it on to the choice that is set, and that scrolls: with
@@ -111,7 +118,9 @@ export function useOverlayFocus(): {
     openOverlays.push(entry);
     const handleFocusIn = (event: FocusEvent) => {
       const target = event.target;
-      if (target instanceof HTMLElement && target !== content && content.contains(target)) place = placeOf(target, content);
+      if (!(target instanceof HTMLElement) || target === content) return;
+      if (content.contains(target)) place = placeOf(target, content);
+      else if (!takesFocusBack(opener.current)) opener.current = target;
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
@@ -161,14 +170,14 @@ export function useOverlayFocus(): {
     const from = opener.current;
     opener.current = null;
     const held = document.activeElement;
-    if (event.defaultPrevented || (!modal.current && held !== null && held !== document.body)) return;
+    if (event.defaultPrevented) return;
     const under = openOverlays[openOverlays.length - 1];
-    // Another overlay opened as this one closed, and holds the focus where it opened.
-    if (under && held !== null && under.content.contains(held)) {
-      event.preventDefault();
+    // Another overlay opened as this one closed and holds the focus, or something on the page took it.
+    if (held !== null && held !== document.body && (!modal.current || !under || under.content.contains(held))) {
+      if (modal.current) event.preventDefault();
       return;
     }
-    if (from && from !== document.body && takesFocus(from)) {
+    if (takesFocusBack(from)) {
       event.preventDefault();
       from.focus();
       return;

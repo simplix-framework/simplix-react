@@ -351,9 +351,8 @@ describe("CrudTree.Table", () => {
     // With initialExpandedDepth=0, children are collapsed
     expect(screen.queryByText("Item A-1")).toBeNull();
 
-    // Click expand button for Category A
-    const expandBtn = screen.getAllByLabelText("tree.expand")[0];
-    fireEvent.click(expandBtn);
+    // The button is named by its row (row-focus.test.tsx).
+    fireEvent.click(screen.getByTestId("tree-row-1").querySelector("button")!);
     expect(screen.getByText("Item A-1")).toBeTruthy();
   });
 });

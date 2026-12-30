@@ -178,6 +178,14 @@ function actionLabel<T>(action: RowActionDef<T>, row: T, fallback: string): stri
   return action.label ?? fallback;
 }
 
+/**
+ * What a control drawn as a glyph is called on its row. A glyph says neither what it does nor to which row, and a reader
+ * who tabs from row to row hears the name alone.
+ */
+export function namedForRow(t: ReturnType<typeof useTranslation>["t"], name: string | undefined, action: string): string {
+  return name ? t("common.rowAction", { name, action }) : action;
+}
+
 /** Per-row action cluster shared by the list and tree tables. */
 export function RowActionCell<T>({
   row,
@@ -221,9 +229,8 @@ export function RowActionCell<T>({
     action.onClick(row);
   };
 
-  // A glyph says neither what it does nor to which row, and a reader who tabs from row to row hears
-  // it alone. A button that carries its label is named by what it shows.
-  const named = (label: string) => (name ? t("common.rowAction", { name, action: label }) : label);
+  // A button that carries its label is named by what it shows.
+  const named = (label: string) => namedForRow(t, name, label);
 
   // Which actions stand as buttons and which go into the 「⋯」 menu.
   const folded = fold === "all" && visible.length > 1;

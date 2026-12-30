@@ -107,6 +107,7 @@ import {EmptyState} from "../shared/empty-state";
 import { leadingFirst } from "./leading-columns";
 import {TableCardFrame, useTableCardFrame} from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
+import { useRowFocus } from "../shared/use-row-focus";
 import {AlertTriangleIcon, CloudOffIcon, FunnelIcon, MagnifyingGlassIcon} from "../shared/icons";
 import {getActionColumnWidth, RowActionCell, type ActionFold, type ActionVariant, type RowActionDef} from "../shared/row-actions";
 import {
@@ -1365,6 +1366,7 @@ function ListTable<T>({
     "unavailable": t("list.unavailable"),
   };
   const containerRef = useRef<HTMLDivElement>(null);
+  useRowFocus(containerRef);
   const containerWidth = useContainerWidth(containerRef);
   const hasCard = !!(cardTitle || cardContent);
 
