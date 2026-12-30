@@ -86,6 +86,42 @@ describe("ListDetail keeps the reader's row in sight", () => {
     expect(scrollIntoView.mock.calls.length).toBe(settled);
   });
 
+  it("brings the row a tree names back once the detail closes, ahead of the record that was open before", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const run = frames();
+    /** The rows of a tree: `open` is the record whose detail stands beside it, `at` the node the reader is at. */
+    const treeWith = (activePanel: "list" | "detail", { open, at }: { open?: string; at?: string }) => (
+      <ListDetail variant="panel" activePanel={activePanel}>
+        <ListDetail.List>
+          {["a", "b", "new"].map((id) => (
+            <div key={id} data-testid={id} data-part-active={id === open} data-revealed={id === at || undefined} />
+          ))}
+        </ListDetail.List>
+        <ListDetail.Detail>Detail</ListDetail.Detail>
+      </ListDetail>
+    );
+    const rowsScrolledTo = () => {
+      run(2);
+      const ids = new Set(scrollIntoView.mock.contexts.map((one) => (one as HTMLElement).dataset.testid));
+      scrollIntoView.mockClear();
+      return [...ids];
+    };
+    const view = render(treeWith("list", {}));
+    view.rerender(treeWith("detail", { open: "b", at: "b" }));
+    view.rerender(treeWith("list", { at: "b" }));
+    expect(rowsScrolledTo()).toEqual(["b"]);
+    // A new form is open beside the tree, and closes to it once its record was saved.
+    view.rerender(treeWith("detail", { at: "b" }));
+    view.rerender(treeWith("detail", { at: "new" }));
+    rowsScrolledTo();
+    view.rerender(treeWith("list", { at: "new" }));
+    expect(rowsScrolledTo()).toEqual(["new"]);
+    // The next form that opens leaves the node saved last alone.
+    view.rerender(treeWith("detail", { at: "new" }));
+    expect(rowsScrolledTo()).not.toContain("new");
+  });
+
   it.each(["wheel", "touchstart", "pointerdown", "keydown"])("leaves the list to the reader who moves it meanwhile (%s)", (act) => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { TreeConfig } from "./tree-types";
 import { getAllNodeIds, getAncestorIds, getNodeIdsUpToDepth } from "./tree-utils";
@@ -9,6 +9,25 @@ export interface UseTreeExpansionOptions<T> {
   data: T[];
   /** Tree structure configuration (id field, children field, etc.). */
   config: TreeConfig<T>;
+  /** The nodes the tree opens with in place of its initial levels: those a reader who comes back had left expanded. */
+  leftExpandedIds?: readonly string[];
+}
+
+/** @internal The nodes a node stands under, or `undefined` where the tree does not hold it. */
+export function wayTo<T>(data: T[], id: string | null | undefined, config: TreeConfig<T>): string[] | undefined {
+  return id != null && getAllNodeIds(data, config).includes(id) ? getAncestorIds(data, id, config) : undefined;
+}
+
+/** The nodes an untouched tree stands with: its initial levels, and the way to each node it is to show. */
+function openingIds<T>(data: T[], config: TreeConfig<T>): string[] {
+  const ways = [config.initialRevealedId, config.revealedId].flatMap((id) => wayTo(data, id, config) ?? []);
+  return [...getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config), ...ways];
+}
+
+/** The nodes a tree is drawn with first. The node a page was opened at leaves the folds of a reader who comes back alone. */
+function firstIds<T>(data: T[], config: TreeConfig<T>, left: readonly string[] | undefined): readonly string[] {
+  if (!left) return openingIds(data, config);
+  return config.revealedId === config.initialRevealedId ? left : [...left, ...(wayTo(data, config.revealedId, config) ?? [])];
 }
 
 /**
@@ -33,7 +52,9 @@ export interface UseTreeExpansionResult {
  * Manage expand/collapse state for a tree data structure.
  *
  * @remarks
- * Initializes with nodes expanded up to `config.initialExpandedDepth` (default 1).
+ * Initializes with nodes expanded up to `config.initialExpandedDepth` (default 1), and with the way to
+ * `config.initialRevealedId`. `leftExpandedIds` stands in place of both. The way to `config.revealedId` is
+ * expanded over either, each time that node or its place in the tree is another one.
  * Provides `expandAll`, `collapseAll`, and `expandToNode` for programmatic control.
  *
  * @typeParam T - Tree node data type.
@@ -51,22 +72,34 @@ export interface UseTreeExpansionResult {
 export function useTreeExpansion<T>({
   data,
   config,
+  leftExpandedIds,
 }: UseTreeExpansionOptions<T>): UseTreeExpansionResult {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config)),
+    () => new Set(firstIds(data, config, leftExpandedIds)),
   );
 
   // Re-apply initial expansion on data changes until user manually interacts.
   // This handles async multi-stage loading (e.g. parent loads first, children later).
-  const userHasInteracted = useRef(false);
+  const userHasInteracted = useRef(leftExpandedIds !== undefined);
   useEffect(() => {
-    if (!userHasInteracted.current && data.length > 0) {
-      const ids = getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config);
-      if (ids.length > 0) {
-        setExpandedIds(new Set(ids));
-      }
-    }
+    if (data.length === 0 || userHasInteracted.current) return;
+    const ids = openingIds(data, config);
+    setExpandedIds((prev) => (ids.every((id) => prev.has(id)) ? prev : new Set([...prev, ...ids])));
   }, [data, config]);
+
+  // Where `revealedId` stood when it was brought in sight, so that a tree read again leaves a later fold alone. The way
+  // to it is expanded in the very draw that holds it: a row that was folded away for one draw came back as another
+  // element, and the focus in it was gone.
+  const { initialRevealedId, revealedId } = config;
+  const way = useMemo(() => wayTo(data, revealedId, config), [data, config, revealedId]);
+  const place = way && [revealedId, ...way].join("\n");
+  const [shownAt, setShownAt] = useState<string | undefined>(undefined);
+  if (way && place !== shownAt) {
+    setShownAt(place);
+    // The node a tree is drawn with first was expanded by its opening levels, or stands as the reader left it.
+    const asLeft = shownAt === undefined && revealedId === initialRevealedId;
+    if (!asLeft && !way.every((id) => expandedIds.has(id))) setExpandedIds(new Set([...expandedIds, ...way]));
+  }
 
   const toggleExpand = useCallback((id: string) => {
     userHasInteracted.current = true;

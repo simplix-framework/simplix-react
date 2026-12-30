@@ -32,6 +32,19 @@ export interface TreeConfig<T> {
   childrenField?: keyof T & string;
   /** Number of levels to expand initially. Defaults to `1`. */
   initialExpandedDepth?: number;
+  /**
+   * A node that is in sight from the start however deep it stands: the nodes it stands under are expanded beside
+   * the initial levels. For a page opened at a record. A tree that comes back as the reader left it stays as it is.
+   */
+  initialRevealedId?: string | null;
+  /**
+   * The node the reader is at: the record that is open beside the tree, or that was closed to it. The nodes it stands
+   * under are expanded, whatever else is folded, when another node is named, when the tree comes to hold it, and when
+   * it moves under another node, and a row that is out of sight then is scrolled to. What the reader folds after that
+   * stays folded. The node a tree is drawn with first is scrolled to only where the tree was opened anew, which one with
+   * a `placeKey` under a `ListPlaceProvider` can tell from a reader who comes back.
+   */
+  revealedId?: string | null;
 }
 
 /**

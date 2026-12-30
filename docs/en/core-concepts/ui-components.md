@@ -107,7 +107,7 @@ The `usePreviousData` hook preserves stale data during navigation transitions, p
 </CrudTree>
 ```
 
-`CrudTree.Table` takes the nodes as `data`; `ExpandToggle`, `HeaderActions`, `TableCard` and `Empty` are the other members. `useTreeExpansion` manages node expand/collapse state. `TreeReorderDialog` and `TreeMoveDialog` provide UI for restructuring the tree hierarchy.
+`CrudTree.Table` takes the nodes as `data`; `ExpandToggle`, `HeaderActions`, `TableCard` and `Empty` are the other members. `useTreeExpansion` manages node expand/collapse state: `initialExpandedDepth` of the `tree` configuration says how many levels open at first, and `initialRevealedId` names a node that is in sight as well, however deep it stands. `revealedId` names the node the reader is at, such as a record just saved: the tree expands the way to it and scrolls to its row when it is named, added or moved, and leaves what the reader folds after that. `TreeReorderDialog` and `TreeMoveDialog` provide UI for restructuring the tree hierarchy.
 
 ### Field Variant System
 

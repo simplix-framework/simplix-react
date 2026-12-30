@@ -46,20 +46,23 @@ import {
   crudTreeToolbarStyle,
 } from "./crud-tree.style";
 import type { ColumnInfo, EmptyReason, SortState } from "../shared";
+import { useKeptListPlace, useOpenedListPlace } from "../shared/list-place";
 import { ListTotalBadge } from "../shared/list-total-badge";
 import { useDefaultDisplayZone } from "../shared/display-zone-context";
 import { TableCardFrame, useTableCardFrame } from "../shared/table-card-frame";
 import { renderCellContent } from "../shared/cell-content";
 import { stabilizeColumnRenderers } from "../shared/stable-column-renderers";
+import { useRowFocus } from "../shared/use-row-focus";
 import { columnOrder, type ColumnSizing } from "../list/column-widths";
 import type { ListColumnProps } from "../list/crud-list";
 import { useContainerWidth } from "../list/use-container-width";
 import { measureTableNeed } from "../list/table-need";
-import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
+import { getActionColumnWidth, namedForRow, RowActionCell, type ActionVariant, type RowActionDef } from "../shared/row-actions";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
+import { useRevealedRow } from "./use-revealed-row";
 import { useTreeExpansion } from "./use-tree-expansion";
-import { filterTreeWithAncestors, getAllNodeIds, treeToFlat } from "./tree-utils";
+import { filterTreeWithAncestors, getAllNodeIds, getNodeIdsUpToDepth, treeToFlat } from "./tree-utils";
 
 // ── Icons ──
 
@@ -113,6 +116,11 @@ interface CrudTreeContextValue {
   setExpansion: (exp: CrudTreeContextValue["expansion"]) => void;
   search: string;
   setSearch: (value: string) => void;
+  /** The expanded nodes where they are not the initial levels alone. */
+  leftExpandedIds: readonly string[] | undefined;
+  setLeftExpandedIds: (ids: readonly string[] | undefined) => void;
+  /** No place was left in this entry of the history. `false` as well where the tree keeps none, which cannot tell. */
+  openedAnew: boolean;
 }
 
 const CrudTreeContext = createContext<CrudTreeContextValue | null>(null);
@@ -141,18 +149,29 @@ function useCrudTreeContext() {
  * ```
  */
 export interface TreeProps {
+  /**
+   * Names the tree of a page, so that a reader who comes back to it finds the nodes they had expanded and what they
+   * searched for: from another screen, or from a record drawn in the tree's place. It is kept where the page's lists
+   * keep theirs (`ListPlaceProvider`). Leave it out for a tree inside a record or a dialog.
+   */
+  placeKey?: string;
   className?: string;
   children?: ReactNode;
 }
 
-function TreeRoot({ className, children }: TreeProps) {
+function TreeRoot({ placeKey, className, children }: TreeProps) {
+  const opened = useOpenedListPlace(placeKey !== undefined, placeKey);
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
   const [expansion, setExpansion] = useState<CrudTreeContextValue["expansion"]>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(opened?.left?.search ?? "");
+  const [leftExpandedIds, setLeftExpandedIds] = useState(opened?.left?.expandedIds);
+  // A tree is read whole and in its own order, so it has neither a page nor an order to keep.
+  useKeptListPlace(opened, { search, sort: null, page: 1, expandedIds: leftExpandedIds });
 
+  const openedAnew = opened !== undefined && opened.left === undefined;
   const ctx = useMemo(
-    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch }),
-    [columns, expansion, search],
+    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch, leftExpandedIds, setLeftExpandedIds, openedAnew }),
+    [columns, expansion, search, leftExpandedIds, openedAnew],
   );
 
   return (
@@ -421,6 +440,8 @@ function TreeTable<T>({
       childrenField: (treeConfig?.childrenField ?? "children") as keyof T & string,
       parentIdField: treeConfig?.parentIdField,
       initialExpandedDepth: treeConfig?.initialExpandedDepth ?? 1,
+      initialRevealedId: treeConfig?.initialRevealedId,
+      revealedId: treeConfig?.revealedId,
     }),
     [treeConfig],
   );
@@ -428,6 +449,7 @@ function TreeTable<T>({
   const { expandedIds, toggleExpand, expandAll, collapseAll } = useTreeExpansion({
     data,
     config,
+    leftExpandedIds: treeCtx?.leftExpandedIds,
   });
 
   // ── Search filtering ──
@@ -470,6 +492,18 @@ function TreeTable<T>({
     });
   }, [expandedIds.size, totalNodeCount, expandAll, collapseAll, setExpansionCtx]);
 
+  // A tree that stands at its first levels alone keeps no nodes, so one with new records opens at all of its levels
+  // again. The way that was opened for a record is kept as a node the reader expanded is: it stood open before them.
+  const setLeftExpandedIds = treeCtx?.setLeftExpandedIds;
+  useEffect(() => {
+    // Before the nodes were read there is nothing to tell by, and what the reader left still counts.
+    if (data.length === 0) return;
+    const levels = getNodeIdsUpToDepth(data, config.initialExpandedDepth ?? 1, config);
+    const open = getNodeIdsUpToDepth(data, Infinity, config).filter((id) => expandedIds.has(id));
+    const asOpened = levels.length === open.length && levels.every((id) => expandedIds.has(id));
+    setLeftExpandedIds?.(asOpened ? undefined : [...expandedIds]);
+  }, [expandedIds, data, config, setLeftExpandedIds]);
+
   const flatRows = useMemo(
     () => treeToFlat(displayData, effectiveExpandedIds, config),
     [displayData, effectiveExpandedIds, config],
@@ -488,6 +522,8 @@ function TreeTable<T>({
   // container has at that moment (`measureTableNeed`), never from one stretched over a pane that
   // grew before `containerWidth` followed.
   const containerRef = useRef<HTMLDivElement>(null);
+  useRevealedRow(containerRef, { data, config, expandedIds, openedAnew: treeCtx?.openedAnew ?? false });
+  useRowFocus(containerRef);
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
@@ -607,7 +643,7 @@ function TreeTable<T>({
                     }
                   }}
                   tabIndex={meta._hasChildren ? 0 : -1}
-                  aria-label={meta._hasChildren ? t(meta._isExpanded ? "tree.collapse" : "tree.expand") : undefined}
+                  aria-label={meta._hasChildren ? namedForRow(t, rowNameOf(row.original), t(meta._isExpanded ? "tree.collapse" : "tree.expand")) : undefined}
                   // A leaf's slot only keeps the names aligned; as a button it would be announced with no name.
                   aria-hidden={meta._hasChildren ? undefined : true}
                 >
@@ -665,6 +701,8 @@ function TreeTable<T>({
     columns: tanstackColumns,
     state: { sorting },
     getCoreRowModel: getCoreRowModel(),
+    // Keyed by the node and not by its place: a row that moves takes its buttons along, and the focus in them.
+    getRowId: (row) => String((row as Record<string, unknown>)[idField]),
     manualSorting: true,
   });
 
@@ -726,6 +764,7 @@ function TreeTable<T>({
                     className={cn(onRowClick && "cursor-pointer")}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     data-testid={`tree-row-${rid}`}
+                    data-revealed={rid === config.revealedId || undefined}
                     {...partAttributes(crudTreeRowStyle, { active: isActive })}
                   >
                     {row.getVisibleCells().map((cell) => (

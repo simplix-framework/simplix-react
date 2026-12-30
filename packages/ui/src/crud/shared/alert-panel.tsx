@@ -1,6 +1,7 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import type { ReactNode } from "react";
 
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useScrollEdges } from "../form/use-scroll-edges";
 
 import { partAttributes, slotAttributes, slotClassNames } from "../../design/slot-style";
@@ -77,6 +78,9 @@ export interface AlertPanelProps {
  * `dvh` rather than `vh`: on a phone the browser's own chrome eats into `vh`, and a panel sized
  * against the larger figure hides its footer behind the address bar.
  *
+ * It gives the focus back to what it was asked from, as a `Dialog` does: Radix hands it to a `Trigger` alone, and a
+ * confirmation is opened by state.
+ *
  * @param props - {@link AlertPanelProps}
  *
  * @example
@@ -96,30 +100,50 @@ export interface AlertPanelProps {
  * ```
  */
 export function AlertPanel({ open, onOpenChange, title, description, notice, actions }: AlertPanelProps) {
+  const { backdropRef, contentRef, rememberOpener, returnFocus } = useOverlayFocus();
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay
+          ref={backdropRef}
           className={cn(alertPanelOverlayMotion, "fixed inset-0 z-50")}
           {...slotAttributes(alertPanelOverlayStyle, {})}
         />
-        <AlertPanelContent title={title} description={description} notice={notice} actions={actions} />
+        <AlertPanelContent
+          title={title}
+          description={description}
+          notice={notice}
+          actions={actions}
+          contentRef={contentRef}
+          onOpenAutoFocus={rememberOpener}
+          onCloseAutoFocus={returnFocus}
+        />
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );
+}
+
+/** The words of the panel, and what keeps the focus with it. */
+interface AlertPanelContentProps
+  extends Pick<AlertPanelProps, "title" | "description" | "notice" | "actions">,
+    Pick<AlertDialog.AlertDialogContentProps, "onOpenAutoFocus" | "onCloseAutoFocus"> {
+  contentRef: (content: HTMLElement | null) => void;
 }
 
 /**
  * The panel itself, mounted only while open, so the body's scroll-edge probe attaches when the
  * body exists. The title and the footer mark the strip the body scrolls under.
  */
-function AlertPanelContent({ title, description, notice, actions }: Pick<AlertPanelProps, "title" | "description" | "notice" | "actions">) {
+function AlertPanelContent({ title, description, notice, actions, contentRef, onOpenAutoFocus, onCloseAutoFocus }: AlertPanelContentProps) {
   const { ref, edges } = useScrollEdges<HTMLDivElement>(true);
   const hasDescription = description !== undefined && description !== null;
   const hasNotice = notice !== undefined && notice !== null && notice !== "";
   const hasBody = hasDescription || hasNotice;
   return (
         <AlertDialog.Content
+          ref={contentRef}
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
           className={cn(alertPanelContentMotion, 
             "fixed left-1/2 top-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 sm:max-w-lg",
             // The ceiling, and the column that lets the body take the overflow on its own.
