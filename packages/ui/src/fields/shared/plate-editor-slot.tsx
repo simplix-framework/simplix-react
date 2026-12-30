@@ -7,9 +7,10 @@ import { slotAttributes } from "../../design/slot-style";
 import { plateEditorSlotSpinnerStyle, plateEditorSlotStyle } from "./plate-editor-slot.style";
 import { PLATE_EDITOR_PRESETS, type PlateEditorVariant } from "./plate-editor-presets";
 
-/** The height each preset opens its text at, and the row of tools over it. */
+/** The height each preset opens its text at, the row of tools over it and the line of its keys under it. */
 const PRESET_HEIGHT: Record<PlateEditorVariant, number> = { basic: 200, standard: 250, advanced: 300 };
 const TOOLS_HEIGHT = 42;
+const KEYS_HEIGHT = 22;
 
 interface PlateEditorSlotProps {
   readonly variant: PlateEditorVariant;
@@ -36,7 +37,7 @@ export function PlateEditorSlot({ variant, defaultHeight, style, children }: Pla
     <div
       role={role}
       className="flex w-full flex-col items-center justify-center gap-3"
-      style={{ ...style, minHeight: `calc(${typeof text === "number" ? `${text}px` : text} + ${TOOLS_HEIGHT}px)` }}
+      style={{ ...style, minHeight: `calc(${typeof text === "number" ? `${text}px` : text} + ${TOOLS_HEIGHT + KEYS_HEIGHT}px)` }}
       {...slotAttributes(plateEditorSlotStyle, {})}
     >
       {content}

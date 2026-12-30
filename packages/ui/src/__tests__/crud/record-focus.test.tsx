@@ -340,6 +340,52 @@ describe("a record in the list's place", () => {
   });
 });
 
+describe("a record in the place of rows that are no list's", () => {
+  /** The rows of a page that draws them itself: each names itself, and a tile opens its rows in a window beside it. */
+  function Lanes({ rows }: { readonly rows: readonly string[] }) {
+    const [search, setSearch] = useState<CrudSearch>({});
+    const nav = useCrudNavigation(search, setSearch);
+    const { state, fade, closePanel } = useCrudPageState("page", nav);
+    const pane = <ListDetail.ViewSwitch state={state} fade={fade} renderDetail={(id) => <CrudDetail onClose={closePanel} header={<Heading level={4} as="h2">{`Record ${id}`}</Heading>}>What it says</CrudDetail>} />;
+    if (nav.view !== "list") return pane;
+    return (
+      <>
+        <button type="button" data-focus-key="tile/late">Late</button>
+        <div data-focus-key="tile/late"><button type="button" onClick={() => nav.showDetail("visit")}>Late one</button></div>
+        {rows.map((one) => (
+          <div key={one} data-focus-key={`lane/${one}`}>
+            <button type="button" aria-label={`${one} at ${rows.indexOf(one)}`} onClick={() => nav.showDetail("visit")} />
+            <button type="button" tabIndex={-1}>Axis</button>
+          </div>
+        ))}
+      </>
+    );
+  }
+  const draw = (rows: readonly string[]) => <UIProvider><Lanes rows={rows} /></UIProvider>;
+
+  it.each([
+    ["that row, which stands elsewhere and is called otherwise by then", ["c", "a", "b"], "b at 2"],
+    ["the row in its place", ["a", "c"], "c at 1"],
+    ["the last one", ["a"], "a at 0"],
+  ])("gives the focus back to %s", async (_what, rows, name) => {
+    const { rerender } = render(draw(["a", "b", "c"]));
+    await enter(button("b at 1"));
+    expect(held()).toBe("Record visit");
+    rerender(draw(rows));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(held()).toBe(name);
+  });
+
+  it("gives it to what opened the window its row stood in", async () => {
+    render(draw(["a"]));
+    await enter(button("Late one"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(held()).toBe("Late");
+  });
+});
+
 describe("a record in a dialog", () => {
   it("is left to the dialog, which takes the keyboard and gives it back", async () => {
     render(<Page variant="dialog" />);

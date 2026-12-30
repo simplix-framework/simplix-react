@@ -6,11 +6,13 @@ import {
   forwardRef,
   type HTMLAttributes,
   type ReactNode,
+  useCallback,
   useEffect,
   useRef,
   useState,
 } from 'react'
 import { cn } from '../../../utils/cn'
+import { assignRefs } from '../../../utils/compose-refs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../base/overlay/tooltip'
 import { Separator } from '../../../base/display/separator'
 import { partAttributes, slotAttributes } from '../../../design/slot-style'
@@ -22,6 +24,7 @@ import {
   plateToolbarSeparatorStyle,
   plateToolbarTooltipStyle,
 } from './toolbar.style'
+import { useToolbarStop } from './use-toolbar-stop'
 
 export interface ToolbarProps extends HTMLAttributes<HTMLDivElement> {
   /** Orientation of the toolbar */
@@ -31,10 +34,12 @@ export interface ToolbarProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Fixed toolbar container with optional floating effect
+ * Fixed toolbar container with optional floating effect. It is one stop of Tab, with the arrow keys between its buttons.
  */
 export const FixedToolbar = forwardRef<HTMLDivElement, ToolbarProps>(
-  ({ className, orientation = 'horizontal', floatingEffect = true, children, ...props }, ref) => {
+  ({ className, orientation = 'horizontal', floatingEffect = true, onFocus, onKeyDown, children, ...props }, ref) => {
+    const stop = useToolbarStop(orientation)
+    const composedRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, stop.ref, ref), [stop.ref, ref])
     const [isSticky, setIsSticky] = useState(false)
     const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -68,7 +73,7 @@ export const FixedToolbar = forwardRef<HTMLDivElement, ToolbarProps>(
           />
         )}
         <div
-          ref={ref}
+          ref={composedRef}
           className={cn(
             'sticky z-50 flex items-center',
             // A toolbar wider than its field wraps its groups onto a second row instead of
@@ -83,6 +88,14 @@ export const FixedToolbar = forwardRef<HTMLDivElement, ToolbarProps>(
           role="toolbar"
           aria-orientation={orientation}
           {...props}
+          onFocus={(event) => {
+            onFocus?.(event)
+            stop.onFocus(event)
+          }}
+          onKeyDown={(event) => {
+            onKeyDown?.(event)
+            stop.onKeyDown(event)
+          }}
           {...slotAttributes(plateFixedToolbarStyle, { floating: floatingEffect && isSticky })}
         >
           {children}

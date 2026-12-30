@@ -48,7 +48,7 @@ describe("the place of an editor whose code comes after the form", () => {
     // On its way: a box of the editor's height that says so, where the field drew nothing at all.
     expect(slot()?.getAttribute("role")).toBe("status");
     expect(slot()?.textContent).toBe("common.loading");
-    expect(slot()?.style.minHeight).toBe("calc(322px)");
+    expect(slot()?.style.minHeight).toBe("calc(344px)");
     fireEvent.change(screen.getByLabelText("title"), { target: { value: "Safety rules" } });
 
     await settle(() => fetches[0]?.lose());

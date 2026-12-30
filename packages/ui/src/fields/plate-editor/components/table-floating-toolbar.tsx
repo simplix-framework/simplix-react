@@ -38,6 +38,7 @@ import {
   plateTableToolbarStyle,
   plateTableToolbarTooltipStyle,
 } from './table-floating-toolbar.style'
+import { useToolbarStop } from './use-toolbar-stop'
 
 export interface TableFloatingToolbarProps {
   className?: string
@@ -51,6 +52,7 @@ export function TableFloatingToolbar({ className }: TableFloatingToolbarProps) {
   const editor = useEditorRef()
   const { t } = useTranslation("simplix/ui")
   const { canMerge, canSplit } = useTableMergeState()
+  const stop = useToolbarStop()
 
   // Check if cursor is inside a table
   const isInTable = useEditorSelector(
@@ -112,6 +114,9 @@ export function TableFloatingToolbar({ className }: TableFloatingToolbarProps) {
   return (
     <TooltipProvider delayDuration={0}>
       <div
+        role="toolbar"
+        aria-label={t('plateEditor.table.table')}
+        {...stop}
         className={cn('flex items-center animate-in fade-in-0 zoom-in-95', className)}
         {...slotAttributes(plateTableToolbarStyle, {})}
       >

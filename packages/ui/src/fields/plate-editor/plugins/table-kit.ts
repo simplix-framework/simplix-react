@@ -6,7 +6,8 @@ import {
   TableCellHeaderPlugin,
 } from '@platejs/table/react'
 
-import type { AnyPlatePlugin } from 'platejs/react'
+import { getCellTypes, getNextTableCell, getPreviousTableCell, getTableEntries } from '@platejs/table'
+import { createPlatePlugin, type AnyPlatePlugin } from 'platejs/react'
 
 import {
   TableElement,
@@ -28,6 +29,26 @@ export interface TableKitOptions {
 }
 
 /**
+ * Lets Tab leave a table past its last cell, and Shift+Tab past its first one. The table's own plugin takes the key there too
+ * and moves nowhere.
+ */
+const TableEdgePlugin = createPlatePlugin({ key: 'tableEdge' }).overrideEditor(({ editor, tf: { tab } }) => ({
+  transforms: {
+    tab: (options) => {
+      const entries = getTableEntries(editor)
+      const cells = editor.selection ? [...editor.api.nodes({ at: editor.selection, match: { type: getCellTypes(editor) } })] : []
+      // Tab over several chosen cells lets them go first.
+      if (entries && cells.length <= 1) {
+        const { cell, row } = entries
+        const beside = (options.reverse ? getPreviousTableCell : getNextTableCell)(editor, cell, cell[1], row)
+        if (!beside) return false
+      }
+      return tab(options)
+    },
+  },
+}))
+
+/**
  * Create table kit with custom options
  */
 export const createTableKit = (options?: TableKitOptions): AnyPlatePlugin[] => {
@@ -46,6 +67,7 @@ export const createTableKit = (options?: TableKitOptions): AnyPlatePlugin[] => {
         disableMerge,
       },
     }),
+    TableEdgePlugin,
     TableRowPlugin.withComponent(TableRowElement),
     TableCellPlugin.withComponent(TableCellElement),
     TableCellHeaderPlugin.withComponent(TableHeaderCellElement),

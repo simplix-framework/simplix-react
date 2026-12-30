@@ -47,10 +47,35 @@ export function focusAsBrowsersDo(): () => void {
  * @returns how to end the animations under way, and how to stop
  */
 export function menusLeaveByAnimation(): { readonly end: () => Promise<void>; readonly stop: () => void } {
+  const { stop } = leaveByAnimation('[role="menu"]');
+  return {
+    end: async () => {
+      act(() => endAnimation('[role="menu"]'));
+      // The menu hands the focus on a moment after it is gone.
+      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
+    },
+    stop,
+  };
+}
+
+/** Ends the animation by which the closed elements of a selector leave. */
+export function endAnimation(selector: string): void {
+  for (const leaving of document.querySelectorAll(`:is(${selector})[data-state="closed"]`)) {
+    leaving.dispatchEvent(Object.assign(new Event("animationend", { bubbles: true }), { animationName: "closed" }));
+  }
+}
+
+/**
+ * Lets the elements of a selector leave by an animation each, which {@link endAnimation} ends. The dimmed ground of a drawer and
+ * the drawer itself take each their own time, so a page has moments that one without animations never comes to.
+ *
+ * @returns how to stop
+ */
+export function leaveByAnimation(selector: string): { readonly stop: () => void } {
   const native = window.getComputedStyle.bind(window);
   const styles = vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
     const drawn = native(element, pseudo);
-    if (element.getAttribute("role") !== "menu") return drawn;
+    if (!element.matches(selector)) return drawn;
     return new Proxy(drawn, {
       get: (of, name) => {
         if (name === "animationName") return element.getAttribute("data-state") ?? "none";
@@ -63,15 +88,6 @@ export function menusLeaveByAnimation(): { readonly end: () => Promise<void>; re
   // jsdom has no `CSS`, which Radix asks to escape the animation's name.
   globalThis.CSS ??= { escape: String } as unknown as typeof CSS;
   return {
-    end: async () => {
-      act(() => {
-        for (const menu of document.querySelectorAll('[role="menu"][data-state="closed"]')) {
-          menu.dispatchEvent(Object.assign(new Event("animationend", { bubbles: true }), { animationName: "closed" }));
-        }
-      });
-      // The menu hands the focus on a moment after it is gone.
-      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
-    },
     stop: () => {
       styles.mockRestore();
       globalThis.CSS = css;

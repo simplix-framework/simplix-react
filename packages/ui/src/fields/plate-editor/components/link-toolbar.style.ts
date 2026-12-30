@@ -43,3 +43,11 @@ export const plateLinkUnlinkStyle = defineSlotStyle({
   variants: {},
   defaultVariants: {},
 });
+
+/** What is said of an address that is none. */
+export const plateLinkErrorStyle = defineSlotStyle({
+  slot: "plate-link-error",
+  base: "pt-1 text-xs text-destructive",
+  variants: {},
+  defaultVariants: {},
+});

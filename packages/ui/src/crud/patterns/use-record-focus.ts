@@ -3,7 +3,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback, 
 import { focusNow, focusOn, onceDrawn, openerFor, OUT_OF_REACH, takesFocus } from "../../hooks/focus-moves";
 import { landOnHeading } from "../../hooks/use-screen-focus";
 import { paneHeading, paneIsReading } from "../shared/record-pane";
-import { controlsOf, recordRowOf, recordRows } from "../shared/record-rows";
+import { controlsOf, type NamedPlace, namedPlaceOf, namedRowAt, recordRowOf, recordRows } from "../shared/record-rows";
 import type { CrudView } from "./crud-search";
 
 /** A field that is typed in, which nothing that opens by itself takes the focus from. */
@@ -25,6 +25,8 @@ interface Opener {
   readonly recordId?: string;
   /** Where its row stood among the rows, which another one has taken once the record is gone from the list; -1 for none. */
   readonly place: number;
+  /** Where the control stood among rows that belong to no list and name themselves, as the lanes of a day. */
+  readonly named?: NamedPlace;
 }
 
 const nameOf = (control: HTMLElement): string => control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "";
@@ -66,12 +68,16 @@ function placeOfReturn(opener: Opener | undefined, recordId: string | undefined,
 
 /** Gives the focus back once a record is closed, and answers whether that is settled. */
 function giveBack(opener: Opener | undefined, recordId: string | undefined, byPointer: boolean): boolean {
-  const to = placeOfReturn(opener, recordId, byPointer);
+  const own = placeOfReturn(opener, recordId, byPointer);
+  const named = own ? undefined : namedRowAt(opener?.named ?? []);
+  const to = own ?? (named && (byPointer ? named : (controlsOf(named)[0] ?? named)));
   // The question that was asked before the record closed is still on its way out.
   if (to?.closest(OUT_OF_REACH)) return false;
   if (focusNow()) return true;
   if (!to) return false;
   focusOn(to);
+  // The page knows no such row by its record, and what was done in the record may have moved it out of sight.
+  if (named) to.scrollIntoView?.({ block: "nearest" });
   return true;
 }
 
@@ -100,7 +106,8 @@ export interface RecordPaneFocus {
  * - One that is only drawn takes none: the page opened or loaded again at its address, a record that is read anew, another
  *   presentation of it. Nor does a record take the focus from a field that is typed in.
  * - Closed, it gives the focus back to what it was opened from, or to its row where that was drawn anew. Where the row is gone
- *   as well, as after a delete, the row in its place takes it, and the heading of the screen where no row stands.
+ *   as well, as after a delete, the row in its place takes it, and the heading of the screen where no row stands. A row that is
+ *   no list's and no tree's, as a lane of a day or a card of a board, is known by the name it states (`data-focus-key`).
  * - `Escape` in the pane presses the close button of its head, so a form with typed input asks what that button asks.
  *
  * A record in a drawer or a dialog is left to the overlay, which hands these to no element.
@@ -121,6 +128,7 @@ export function useRecordFocus({ view, selectedId, displayedId, close }: RecordF
   const pressed = held && openerFor(held);
   const stood = changes && pane.current !== null;
   const inPane = pressed !== undefined && pane.current?.contains(pressed) === true;
+  const named = pressed && !inPane ? namedPlaceOf(pressed) : undefined;
 
   useLayoutEffect(() => {
     const before = seen.current;
@@ -137,7 +145,7 @@ export function useRecordFocus({ view, selectedId, displayedId, close }: RecordF
         // What is pressed in the pane goes away with it: what was opened first is what the reader comes back to.
         if (from || !before || before.key === "") {
           const row = selectedId === undefined ? undefined : recordRowOf(document, selectedId);
-          opener.current = { control: from, name: from && nameOf(from), recordId: selectedId, place: row ? recordRows().indexOf(row) : -1 };
+          opener.current = { control: from, name: from && nameOf(from), recordId: selectedId, place: row ? recordRows().indexOf(row) : -1, named };
         }
       }
     }

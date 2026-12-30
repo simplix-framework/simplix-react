@@ -45,6 +45,9 @@ function placeOf(element: HTMLElement, content: HTMLElement): FocusPlace {
   return { element, trail };
 }
 
+/** Whether a control stands in an overlay that is closed and only leaves the page by its animation yet. */
+const isLeavingWith = (control: HTMLElement): boolean => control.closest('[role="dialog"], [role="alertdialog"]')?.getAttribute("data-state") === "closed";
+
 /** Whether `element` comes after the place, for a reader who goes through the overlay with Tab. */
 function comesAfter(place: FocusPlace, element: Element): boolean {
   const { element: held, trail } = place;
@@ -112,8 +115,12 @@ export function useOverlayFocus(): {
   readonly openAtTop: (event: Event) => void;
   readonly returnFocus: (event: Event) => void;
 } {
-  const [backdrop, backdropRef] = useState<HTMLElement | null>(null);
+  const [backdrop, setBackdrop] = useState<HTMLElement | null>(null);
   const [content, contentRef] = useState<HTMLElement | null>(null);
+  // The backdrop of a drawer fades out ahead of the drawer, which is a modal overlay to its end: it is known until the content is gone.
+  const backdropRef = useCallback((node: HTMLElement | null) => {
+    if (node) setBackdrop(node);
+  }, []);
   const opener = useRef<Opener | null>(null);
   const modal = useRef(false);
 
@@ -140,7 +147,7 @@ export function useOverlayFocus(): {
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-      if (openOverlays[openOverlays.length - 1] !== entry) return;
+      if (openOverlays[openOverlays.length - 1] !== entry || content.getAttribute("data-state") === "closed") return;
       const held = document.activeElement;
       const lost = place !== null && !takesFocus(place.element);
       if (held !== null && held !== document.body && !(held === content && lost)) return;
@@ -157,6 +164,8 @@ export function useOverlayFocus(): {
     document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       openOverlays.splice(openOverlays.indexOf(entry), 1);
+      // The next opening may draw no backdrop. One that is drawn already is its own.
+      if (!content.isConnected) setBackdrop((now) => (now === backdrop ? null : now));
       document.removeEventListener("focusin", handleFocusIn);
       document.removeEventListener("keydown", handleKeyDown, true);
     };
@@ -189,7 +198,8 @@ export function useOverlayFocus(): {
     opener.current = null;
     const held = document.activeElement;
     if (event.defaultPrevented) return;
-    const under = openOverlays[openOverlays.length - 1];
+    // This one may still be among them: React puts its parts away in a task of its own, before or after this one.
+    const under = openOverlays.filter((one) => one.content !== event.currentTarget && one.content.isConnected).at(-1);
     // Another overlay opened as this one closed and holds the focus, or something on the page took it.
     if (held !== null && held !== document.body && (!modal.current || !under || under.content.contains(held))) {
       if (modal.current) event.preventDefault();
@@ -199,7 +209,8 @@ export function useOverlayFocus(): {
     }
     if (from && takesFocusBack(from)) {
       event.preventDefault();
-      from.control.focus();
+      // A question whether to leave a form closes with the form, which hands the focus on itself once it is gone.
+      if (!isLeavingWith(from.control)) from.control.focus();
       return;
     }
     if (under) {
@@ -213,7 +224,8 @@ export function useOverlayFocus(): {
       return;
     }
     // A button that is off while its work is saved is still what the overlay was opened from.
-    if ((from.control.isConnected && holdFocus(from.control)) || landFocus(from.place)) event.preventDefault();
+    // What was opened from an overlay that is gone by now, as the question from its form, leads to the screen under both.
+    if ((from.control.isConnected && holdFocus(from.control)) || landFocus(from.place) || (modal.current && !from.place && landOnHeading())) event.preventDefault();
   }, []);
 
   return { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus };

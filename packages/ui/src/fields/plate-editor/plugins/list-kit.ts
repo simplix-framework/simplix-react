@@ -1,5 +1,7 @@
 
+import { indent, outdent } from '@platejs/indent'
 import { IndentPlugin } from '@platejs/indent/react'
+import { moveListItems } from '@platejs/list-classic'
 import {
   BulletedListPlugin,
   ListItemContentPlugin,
@@ -15,12 +17,28 @@ import {
   ListItemElement,
   ListItemContentElement,
 } from '../components/list-node'
+import { isApplePlatform } from '../../../utils/key-hint'
 
 /**
- * Indent kit for list indentation
+ * The indent of a paragraph, a heading and a quote, by Ctrl+] and Ctrl+[ (Cmd on a Mac).
+ *
+ * <p>Tab is the browser's there and goes to the next field: taken for the indent, it left a reader who works by the keyboard
+ * no way out of the editor. The plugins of a list, a table and a code block, which are asked ahead of this one, take it.
  */
 export const IndentKit = [
   IndentPlugin.configure({
+    handlers: {
+      onKeyDown: ({ editor, event }) => {
+        const modified = isApplePlatform() ? event.metaKey : event.ctrlKey
+        if (!modified || event.altKey || event.shiftKey || (event.key !== ']' && event.key !== '[')) return
+        event.preventDefault()
+        const increase = event.key === ']'
+        if (editor.api.some({ match: { type: editor.getType(KEYS.li) } })) moveListItems(editor, { increase })
+        else if (increase) indent(editor)
+        else outdent(editor)
+        return true
+      },
+    },
     inject: {
       targetPlugins: [
         ...KEYS.heading,
@@ -28,7 +46,7 @@ export const IndentKit = [
         KEYS.blockquote,
       ],
     },
-  }),
+  }).overrideEditor(() => ({ transforms: { tab: () => false } })),
 ]
 
 /**
