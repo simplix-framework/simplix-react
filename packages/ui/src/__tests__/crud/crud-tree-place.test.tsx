@@ -297,6 +297,23 @@ describe("the node the reader is at", () => {
       expect(scrolledTo()).toEqual(["f"]);
     });
 
+    it("is scrolled to where the tree is opened anew at it, and left alone once the reader comes back", () => {
+      const at = startAt("/units?id=d");
+      const { rerender } = render(tree(at.store, { units: [], revealed: "d", at: "d" }));
+      rerender(tree(at.store, { revealed: "d", at: "d" }));
+      expect(scrolledTo()).toEqual(["d"]);
+      at.push("/people");
+      cleanup();
+      at.back();
+      render(tree(at.store, { revealed: "d", at: "d" }));
+      expect(rows()).toContain("c d");
+      expect(scrolledTo()).toEqual([]);
+      // Nothing keeps a place of this tree, so nobody can tell the two apart.
+      cleanup();
+      render(tree(undefined, { revealed: "d", at: "d" }));
+      expect(scrolledTo()).toEqual([]);
+    });
+
     it("is not scrolled to later on where a search had left it out", () => {
       const { rerender } = render(tree(undefined));
       fireEvent.change(search(), { target: { value: "unit h" } });
@@ -305,6 +322,71 @@ describe("the node the reader is at", () => {
       fireEvent.change(search(), { target: { value: "" } });
       expect(rows()).toContain("new");
       expect(scrolledTo()).toEqual([]);
+    });
+  });
+
+  describe("and the focus in its row", () => {
+    const button = (id: string) => screen.getByTestId(`tree-row-${id}`).querySelector("button")!;
+    /** The node whose row holds the focus. */
+    const heldBy = () => document.activeElement?.closest<HTMLElement>("tr")?.dataset.testid?.replace("tree-row-", "");
+    const without = (id: string, units: Unit[] = UNITS): Unit[] => units.filter((one) => one.id !== id).map((one) => ({ ...one, children: without(id, one.children) }));
+
+    /** Whether the reader is at the keyboard, which a browser tells by the control that shows the focus. */
+    let atKeyboard: boolean;
+    beforeEach(() => {
+      atKeyboard = true;
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+        return selector === ":focus-visible" ? atKeyboard && this === document.activeElement : matches.call(this, selector);
+      });
+    });
+    afterEach(() => void vi.restoreAllMocks());
+
+    it.each([
+      ["further down", "h"],
+      ["further up", "b"],
+      ["under a node that was folded", "c"],
+      ["under a node that held none", "d"],
+    ])("goes with a row that moves %s", (_, parent) => {
+      const { rerender } = render(tree(undefined, { at: "e" }));
+      const moved = button("e");
+      moved.focus();
+      const elsewhere = within(parent, unit("e", unit("f")), without("e"));
+      rerender(tree(undefined, { units: elsewhere, at: "e" }));
+      expect(rows().split(" ")).toContain("e");
+      expect(document.activeElement).toBe(moved);
+      expect(button("e")).toBe(moved);
+    });
+
+    it("goes to the row that stands in the place of one that was taken out, and to the last one behind the end", () => {
+      const { rerender } = render(tree(undefined));
+      button("b").focus();
+      rerender(tree(undefined, { units: without("b") }));
+      expect(rows()).toBe("a e f g h");
+      expect(heldBy()).toBe("e");
+      press("e");
+      button("g").focus();
+      rerender(tree(undefined, { units: without("g", without("b")) }));
+      expect(rows()).toBe("a e");
+      expect(heldBy()).toBe("e");
+    });
+
+    it("goes to no other row for a reader with a pointer", () => {
+      atKeyboard = false;
+      const { rerender } = render(tree(undefined));
+      button("b").focus();
+      rerender(tree(undefined, { units: without("b") }));
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("is left where it is when another row goes, and when the reader stands outside the tree", () => {
+      const { rerender } = render(tree(undefined));
+      button("g").focus();
+      rerender(tree(undefined, { units: without("b") }));
+      expect(heldBy()).toBe("g");
+      search().focus();
+      rerender(tree(undefined, { units: without("g") }));
+      expect(document.activeElement).toBe(search());
     });
   });
 

@@ -60,6 +60,7 @@ import { getActionColumnWidth, RowActionCell, type ActionVariant, type RowAction
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, MagnifyingGlassIcon, XIcon } from "../shared/icons";
 import type { TreeConfig, TreeNodeMetadata } from "./tree-types";
 import { useRevealedRow } from "./use-revealed-row";
+import { useRowFocus } from "./use-row-focus";
 import { useTreeExpansion } from "./use-tree-expansion";
 import { filterTreeWithAncestors, getAllNodeIds, getNodeIdsUpToDepth, treeToFlat } from "./tree-utils";
 
@@ -118,6 +119,8 @@ interface CrudTreeContextValue {
   /** The expanded nodes where they are not the initial levels alone. */
   leftExpandedIds: readonly string[] | undefined;
   setLeftExpandedIds: (ids: readonly string[] | undefined) => void;
+  /** No place was left in this entry of the history. `false` as well where the tree keeps none, which cannot tell. */
+  openedAnew: boolean;
 }
 
 const CrudTreeContext = createContext<CrudTreeContextValue | null>(null);
@@ -165,9 +168,10 @@ function TreeRoot({ placeKey, className, children }: TreeProps) {
   // A tree is read whole and in its own order, so it has neither a page nor an order to keep.
   useKeptListPlace(opened, { search, sort: null, page: 1, expandedIds: leftExpandedIds });
 
+  const openedAnew = opened !== undefined && opened.left === undefined;
   const ctx = useMemo(
-    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch, leftExpandedIds, setLeftExpandedIds }),
-    [columns, expansion, search, leftExpandedIds],
+    () => ({ columns, setColumns, expansion, setExpansion, search, setSearch, leftExpandedIds, setLeftExpandedIds, openedAnew }),
+    [columns, expansion, search, leftExpandedIds, openedAnew],
   );
 
   return (
@@ -518,7 +522,8 @@ function TreeTable<T>({
   // container has at that moment (`measureTableNeed`), never from one stretched over a pane that
   // grew before `containerWidth` followed.
   const containerRef = useRef<HTMLDivElement>(null);
-  useRevealedRow(containerRef, { data, config, expandedIds });
+  useRevealedRow(containerRef, { data, config, expandedIds, openedAnew: treeCtx?.openedAnew ?? false });
+  useRowFocus(containerRef);
   const containerWidth = useContainerWidth(containerRef);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const narrow = fullWidth !== null && containerWidth > 0 && containerWidth < fullWidth;
@@ -696,6 +701,8 @@ function TreeTable<T>({
     columns: tanstackColumns,
     state: { sorting },
     getCoreRowModel: getCoreRowModel(),
+    // Keyed by the node and not by its place: a row that moves takes its buttons along, and the focus in them.
+    getRowId: (row) => String((row as Record<string, unknown>)[idField]),
     manualSorting: true,
   });
 
