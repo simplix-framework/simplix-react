@@ -17,7 +17,7 @@ export const plateEditorWrapperStyle = defineSlotStyle({
   variants: {
     // The error colours replace the resting and focus colours, so each sits in its own value.
     invalid: {
-      true: "border-destructive focus-within:shadow-[var(--invalid-halo)]",
+      true: "border-destructive focus-within:shadow-[var(--focus-halo)]",
       false: "border-input focus-within:border-ring focus-within:shadow-[var(--focus-halo)]",
     },
     disabled: { true: "opacity-50", false: "" },

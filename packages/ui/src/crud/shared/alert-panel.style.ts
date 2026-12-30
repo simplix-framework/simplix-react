@@ -86,7 +86,7 @@ export const alertPanelActionStyle = defineSlotStyle({
     /** `danger` commits something that destroys or discards. */
     tone: {
       primary: "",
-      danger: "bg-destructive text-white hover:bg-destructive/90 focus-visible:shadow-[var(--invalid-halo)] focus-visible:outline-none",
+      danger: "bg-destructive text-white hover:bg-destructive/90 focus-visible:shadow-[var(--focus-halo)] focus-visible:outline-none",
     },
   },
   defaultVariants: { tone: "primary" },

@@ -140,6 +140,7 @@
      and the halo of the control on its edge is not shaved off. A theme whose halo reaches further
      sets it to the same distance. */
   --focus-gutter: 3px;
+  /* An invalid control at rest. While it holds the focus it draws --focus-halo, as every control does. */
   --invalid-halo: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 
   /* ── layout shared by every design ──
