@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { holdFocus } from "../base/controls/use-kept-focus";
 import { openerFor, takesFocus } from "./focus-moves";
-import { landFocus, type ScreenPlace, screenPlaceOf } from "./use-screen-focus";
+import { landFocus, landOnHeading, type ScreenPlace, screenPlaceOf } from "./use-screen-focus";
 
 /** Where the focus stood: the element, and what tells its place once the element itself is gone. */
 interface FocusPlace {
@@ -87,7 +87,8 @@ function nextStop(content: HTMLElement, place: FocusPlace | null, backwards: boo
  * from: a refusal that opens over a confirmation is left for the button that asked it.
  *
  * Where the opener went away with what the overlay changed (a verb the record no longer offers, a row that was decided)
- * and no overlay stands under this one, the screen says what takes its place ({@link landFocus}).
+ * and no overlay stands under this one, the screen says what takes its place ({@link landFocus}). A dialog that opened with
+ * its screen, as a form another screen leads to, was opened from nothing on it, and the heading of the screen takes it.
  *
  * An overlay opened from an entry of a menu is given back to the button of that menu, which is known
  * as it opens: the entry goes away with the menu. The menu hands the focus to its button by itself a
@@ -206,8 +207,13 @@ export function useOverlayFocus(): {
       under.resume();
       return;
     }
+    // An overlay that opened with its screen was opened from nothing on it.
+    if (!from) {
+      if (modal.current && landOnHeading()) event.preventDefault();
+      return;
+    }
     // A button that is off while its work is saved is still what the overlay was opened from.
-    if (from && ((from.control.isConnected && holdFocus(from.control)) || landFocus(from.place))) event.preventDefault();
+    if ((from.control.isConnected && holdFocus(from.control)) || landFocus(from.place)) event.preventDefault();
   }, []);
 
   return { backdropRef, contentRef, rememberOpener, openAtTop, returnFocus };

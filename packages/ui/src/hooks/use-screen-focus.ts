@@ -34,6 +34,9 @@ const screens: HTMLElement[] = [];
 /** How many regions put the focus on a screen that is opened in them ({@link useOpenedScreen}). */
 let opening = 0;
 
+/** The path of the screen that was drawn last there: until it is the present one, another screen is still on its way. */
+let drawnPath = "";
+
 /** What a control is called: by its own label, by that of its field, or by what it says. */
 const nameOf = (control: HTMLElement): string =>
   control.getAttribute("aria-label") ?? (control as Partial<HTMLInputElement>).labels?.[0]?.textContent?.trim() ?? control.textContent?.trim() ?? "";
@@ -112,14 +115,25 @@ function takeRow(row: HTMLElement, { name, shown }: ScreenPlace): boolean {
   return document.activeElement === row;
 }
 
+const headingOf = (screen: Element): HTMLElement | undefined => [...screen.querySelectorAll<HTMLElement>(HEADINGS)].find(takesFocus);
+
 /**
- * Gives the focus to the first heading of the screen, unless something holds it.
+ * Gives the focus to the first heading of the screen once it can be reached, unless something holds it.
  *
+ * @returns whether a screen takes care of it
  * @internal
  */
-export function landOnHeading(): void {
-  const heading = [...(screens.at(-1)?.querySelectorAll<HTMLElement>(HEADINGS) ?? [])].find(takesFocus);
-  if (heading && !focusNow()) focusOn(heading);
+export function landOnHeading(): boolean {
+  const screen = screens.at(-1);
+  if (!screen) return false;
+  const settle = (): boolean => {
+    if (focusNow()) return true;
+    const heading = screen.closest(OUT_OF_REACH) ? undefined : headingOf(screen);
+    if (heading) focusOn(heading);
+    return heading !== undefined;
+  };
+  onceDrawn(settle, () => undefined, { within: DRAWN_WITHIN });
+  return true;
 }
 
 /**
@@ -138,8 +152,8 @@ export function landFocus(place: ScreenPlace | undefined): boolean {
   if (movesUnderWay()) return true;
   const { trail, row } = place;
   const stays = window.location.pathname === place.path;
-  // The control went away with its screen, and the screen that was opened takes the focus.
-  if (!stays && opening > 0) return true;
+  // The control went away with its screen, and the screen that is on its way takes the focus.
+  if (!stays && opening > 0 && drawnPath !== window.location.pathname) return true;
   const inRecord = stays && trail.some(({ child }) => child.matches(RECORD_PANE));
   const paneNow = () => (inRecord ? screen.querySelector(RECORD_PANE) : null);
   const inForm = trail.some(({ child }) => child.matches("form"));
@@ -243,8 +257,9 @@ export function useScreenFocus(region: RefObject<HTMLElement | null>): void {
  * Puts the focus on the heading of each screen the reader opens, so that a screen reader says where they are and the next
  * `Tab` goes on from there. It stayed on the entry of the menu, or fell to the page with the link that was pressed.
  *
- * A screen that opens at a field, a form or a record puts the focus there itself, and keeps it. A screen with no heading
- * takes the focus as a whole. The first screen of a page takes none, and neither does one nobody opened, as by a redirect
+ * A screen that opens at a field, a form or a record puts the focus there itself, and keeps it, as a form does that opens in
+ * a dialog or a drawer over the screen: once that is closed, `useOverlayFocus` gives the focus to the heading. A screen with
+ * no heading takes the focus as a whole. The first screen of a page takes none, and neither does one nobody opened, as by a redirect
  * while the page loads. Nothing scrolls.
  *
  * Call it once, beside {@link useScreenFocus}.
@@ -256,10 +271,9 @@ export function useOpenedScreen(region: RefObject<HTMLElement | null>, screen: s
   const drawn = useRef(screen);
   /** What held the focus as the reader pressed last, a control or the way back of the browser: by the time a screen is drawn, a field of its own may hold it. */
   const pressed = useRef<HTMLElement | undefined>(undefined);
-  /** The heading that was given the focus last. A page header keeps its element and states another title. */
-  const given = useRef<HTMLElement | undefined>(undefined);
   useEffect(() => {
     opening += 1;
+    drawnPath = window.location.pathname;
     const press = () => {
       pressed.current = focusNow();
     };
@@ -273,18 +287,21 @@ export function useOpenedScreen(region: RefObject<HTMLElement | null>, screen: s
     if (screen === undefined || drawn.current === screen) return;
     const first = drawn.current === undefined;
     drawn.current = screen;
-    if (first || navigator.userActivation?.hasBeenActive === false) return;
-    const headingOf = (area: HTMLElement) => [...area.querySelectorAll<HTMLElement>(HEADINGS)].find(takesFocus);
-    /** Whether the screen, or the reader, has put the focus somewhere on it. */
+    const nobodyOpened = first || navigator.userActivation?.hasBeenActive === false;
+    /** Whether the screen, or the reader, has put the focus somewhere on it. A page header keeps its element over another title. */
     const placed = (area: HTMLElement) => {
       const held = focusNow();
-      return held !== undefined && held !== pressed.current && held !== given.current && held !== area && area.contains(held);
+      return held !== undefined && held !== pressed.current && held !== headingOf(area) && held !== area && area.contains(held);
     };
     const give = (heading: HTMLElement) => {
       // A heading that holds the focus already is read out only as it takes it.
       if (focusNow() === heading) heading.blur();
       focusOn(heading);
-      given.current = heading;
+    };
+    /** Gives the focus to a screen as a whole for this once: standing focusable, it would take that of every press on its ground. */
+    const giveWhole = (area: HTMLElement) => {
+      if (!area.hasAttribute("tabindex")) area.addEventListener("blur", () => area.removeAttribute("tabindex"), { once: true });
+      focusOn(area);
     };
     const settle = (): boolean => {
       const area = region.current;
@@ -297,13 +314,18 @@ export function useOpenedScreen(region: RefObject<HTMLElement | null>, screen: s
     let stop = () => undefined as void;
     // A screen states its title in an effect of its own, and a record it opens at waits for its own heading by then.
     const drawnBy = setTimeout(() => {
-      if (movesUnderWay()) return;
+      drawnPath = window.location.pathname;
+      if (nobodyOpened || movesUnderWay()) return;
       stop = onceDrawn(settle, () => undefined, {
         within: OPENED_WITHIN,
         // A reader who goes on among the entries of the menu is left there.
         last: (key) => {
           const area = region.current;
-          if (area && !placed(area) && !(key && focusNow())) give(headingOf(area) ?? area);
+          // Behind a form that opened over it the screen takes nothing: the trap of the form would fetch the focus back.
+          if (!area || area.closest(OUT_OF_REACH) || placed(area) || (key && focusNow())) return;
+          const heading = headingOf(area);
+          if (heading) give(heading);
+          else giveWhole(area);
         },
       });
     });
