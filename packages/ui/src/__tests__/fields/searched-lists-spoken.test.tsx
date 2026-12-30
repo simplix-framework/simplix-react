@@ -70,7 +70,7 @@ describe("the panel of a searched list", () => {
 
   it("is the calling code's in a phone field", () => {
     draw(<PhoneField label="Phone" value="" onChange={nothing} />);
-    fireEvent.click(screen.getByRole("button", { name: en.field.selectCountry }));
+    fireEvent.click(screen.getByRole("button", { name: "Select country for Phone" }));
     expect(panel().getAttribute("aria-label")).toBe(en.field.selectCountry);
     expect(within(panel()).getByRole("listbox", { name: en.field.selectCountry })).toBeTruthy();
   });

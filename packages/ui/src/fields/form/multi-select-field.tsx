@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 
 import { useTranslation } from "@simplix-react/i18n/react";
 
@@ -196,14 +197,14 @@ export function MultiSelectField<T extends string = string>({
                 className="flex min-w-0 flex-1 flex-wrap items-center"
                 {...slotAttributes(multiSelectChipsStyle, {})}
               >
-              {selectedLabels.map((opt) => (
+              {selectedLabels.map((opt, index) => (
                 <Badge
                   key={opt.value}
                   variant="secondary"
                   className="shrink-0 h-5"
                   {...partAttributes(multiSelectChipStyle, {})}
                 >
-                  {opt.label}
+                  <span id={`${id}-chosen-${index}`}>{opt.label}</span>
                   {!disabled && (
                     <button
                       type="button"
@@ -239,7 +240,8 @@ export function MultiSelectField<T extends string = string>({
                 aria-autocomplete="list"
                 aria-activedescendant={open && filtered[highlighted] ? `${listboxId}-${highlighted}` : undefined}
                 aria-labelledby={labelId}
-                aria-describedby={describedBy}
+                // The chips stand beside the control, so what was chosen is its description.
+                aria-describedby={describedByIds(...selectedLabels.map((_, index) => `${id}-chosen-${index}`), describedBy)}
                 aria-label={variantProps.layout === "hidden" ? label : undefined}
                 aria-invalid={error ? true : undefined}
                 value={query}

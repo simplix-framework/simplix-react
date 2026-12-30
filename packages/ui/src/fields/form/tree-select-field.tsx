@@ -433,7 +433,7 @@ export function TreeSelectField<T>({
                   onClick={handleClear}
                   className="flex h-5 w-5 shrink-0 items-center justify-center"
                   {...slotAttributes(fieldClearButtonStyle, {})}
-                  aria-label={t("field.clearSelection")}
+                  aria-label={label ? t("filter.clearField", { label }) : t("field.clearSelection")}
                 >
                   <ClearIcon />
                 </button>

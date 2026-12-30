@@ -78,7 +78,7 @@ describe("LocationPickerField", () => {
         onLocationChange={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("field.clearLocation")).toBeDefined();
+    expect(screen.getByLabelText("filter.clearField")).toBeDefined();
   });
 
   it("calls onLocationChange(0, 0) when clear button is clicked", () => {
@@ -91,7 +91,7 @@ describe("LocationPickerField", () => {
         onLocationChange={onLocationChange}
       />,
     );
-    fireEvent.click(screen.getByLabelText("field.clearLocation"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onLocationChange).toHaveBeenCalledWith(0, 0);
   });
 
@@ -188,7 +188,7 @@ describe("LocationPickerField", () => {
       />,
     );
     // Clear button should be disabled
-    const clearBtn = screen.getByLabelText("field.clearLocation");
+    const clearBtn = screen.getByLabelText("filter.clearField");
     expect(clearBtn).toHaveProperty("disabled", true);
     // Map pin button should be disabled
     const mapBtn = screen.getByLabelText("field.selectLocationOnMap");

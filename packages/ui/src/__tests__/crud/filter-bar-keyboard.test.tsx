@@ -73,7 +73,7 @@ describe("the filter form from the keyboard", () => {
 
     it("keeps the focus on the first control while the form widens to two columns", async () => {
       open();
-      await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("filter.selectOperator"));
+      await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("filter.selectOperatorOf"));
       const held = document.activeElement;
       await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
       expect(document.querySelectorAll('[data-slot="crud-filter-bar-column"]').length).toBe(2);

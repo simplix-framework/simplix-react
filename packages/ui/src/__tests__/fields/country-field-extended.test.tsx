@@ -100,7 +100,7 @@ describe("CountryField handleClear", () => {
   it("clears via X button click", () => {
     const onChange = vi.fn();
     render(<CountryField label="Country" value="US" onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText("field.clear"));
+    fireEvent.click(screen.getByLabelText("filter.clearField"));
     expect(onChange).toHaveBeenCalledWith("");
   });
 
@@ -109,7 +109,7 @@ describe("CountryField handleClear", () => {
     render(<CountryField label="Country" value="KR" onChange={onChange} />);
     // Enter and Space reach it through the platform's own button activation,
     // which is the point of not hand-rolling the control out of a span.
-    expect(screen.getByLabelText("field.clear").tagName).toBe("BUTTON");
+    expect(screen.getByLabelText("filter.clearField").tagName).toBe("BUTTON");
   });
 });
 

@@ -153,7 +153,7 @@ export function LocationPickerField({
                   onClick={() => onLocationChange(0, 0)}
                   className="inline-flex h-7 w-7 items-center justify-center disabled:pointer-events-none"
                   {...slotAttributes(locationClearStyle, {})}
-                  aria-label={t("field.clearLocation")}
+                  aria-label={label ? t("filter.clearField", { label }) : t("field.clearLocation")}
                 >
                   <XIcon className="h-3.5 w-3.5" />
                 </button>

@@ -72,6 +72,11 @@ export interface DateRangePickerProps {
   "aria-describedby"?: string;
   /** Whether what the field holds was refused, which the trigger states beside the sentence that says why. */
   "aria-invalid"?: boolean;
+  /**
+   * What the button that empties the field is called ("Clear Visit date"). Left out it reads "Clear", which names no field
+   * in a form of several.
+   */
+  clearLabel?: string;
   /** Currently selected date range. */
   value: DateRange;
   /** Called when the range changes. */
@@ -115,6 +120,7 @@ export function DateRangePicker({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": invalid,
+  clearLabel,
   value,
   onChange,
   placeholder,
@@ -518,7 +524,7 @@ export function DateRangePicker({
       {isClearable && (
         <button
           type="button"
-          aria-label={t("common.clear")}
+          aria-label={clearLabel ?? t("common.clear")}
           onClick={handleClearField}
           className="absolute right-2"
           {...slotAttributes(dateRangePickerClearStyle, {})}

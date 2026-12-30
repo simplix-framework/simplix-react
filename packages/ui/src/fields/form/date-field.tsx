@@ -1,3 +1,4 @@
+import { useTranslation } from "@simplix-react/i18n/react";
 import { useCallback, useMemo } from "react";
 
 import type { CommonFieldProps } from "../../crud/shared/types";
@@ -64,6 +65,7 @@ export function DateField({
   className,
   ...variantProps
 }: DateFieldProps) {
+  const { t } = useTranslation("simplix/ui");
   const parsed = useMemo(() => parseDate(value), [value]);
 
   // DateField is the LocalDate (date-only) input: tag every picked Date so it
@@ -92,6 +94,7 @@ export function DateField({
           id={id}
           aria-describedby={describedBy}
           aria-invalid={!!error}
+          clearLabel={label ? t("filter.clearField", { label }) : undefined}
           value={parsed}
           onChange={handleChange}
           minDate={minDate}

@@ -10,6 +10,7 @@ import { useFlatUIComponents } from "../../provider/ui-provider";
 import { Stack } from "../../primitives";
 import { partAttributes, slotAttributes } from "../../design/slot-style";
 import { cn } from "../../utils/cn";
+import { describedByIds } from "../../utils/described-by";
 import { comboboxPanelStyle, comboboxSearchStyle, comboboxStatusStyle } from "./combobox-field.style";
 import { FieldWrapper } from "../shared/field-wrapper";
 import { SearchedListStatus } from "../../base/inputs/searched-list-status";
@@ -706,7 +707,7 @@ export function TreeMultiSelectField<T>({
                     {unnamed}
                   </span>
                 )}
-                {chips.map((chip) => (
+                {chips.map((chip, index) => (
                   <Badge
                     key={chip.key}
                     data-testid="tree-chip"
@@ -715,7 +716,7 @@ export function TreeMultiSelectField<T>({
                   {...partAttributes(multiSelectChipStyle, {})}
                   >
                     {chip.icon != null ? <span {...slotAttributes(treeSelectIconStyle, {})}>{chip.icon}</span> : null}
-                    {chip.label}
+                    <span id={`${id}-chosen-${index}`}>{chip.label}</span>
                     {!disabled && (
                       <button
                         type="button"
@@ -738,7 +739,8 @@ export function TreeMultiSelectField<T>({
                   role="combobox"
                   aria-expanded={open}
                   aria-labelledby={labelId}
-                  aria-describedby={describedBy}
+                  // The chips stand beside the control, so what was chosen is its description.
+                  aria-describedby={describedByIds(...chips.map((_, index) => `${id}-chosen-${index}`), describedBy)}
                   aria-label={variantProps.layout === "hidden" ? label : undefined}
                   aria-invalid={error ? true : undefined}
                   disabled={disabled}
