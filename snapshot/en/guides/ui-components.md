@@ -286,8 +286,10 @@ useEffect(() => places.follow(), [places]);
 The place belongs to an entry of the history. Going back or forward to the entry opens the list as it
 was left, and a list opened from the menu or by a link starts anew. The store holds the places in memory
 alone, since a search holds names and phone numbers: a page loaded again has none, and one store per
-signed-in reader leaves none to the next. Another router hands in its own `ListPlaceStore`, whose
-`open(list)` answers the place that list was left at and the function that keeps the one it stands at.
+signed-in reader leaves none to the next. A tree takes part once `CrudTree` is given a `placeKey`, and
+keeps the nodes the reader expanded beside the search; leave the key out for a tree inside a record.
+Another router hands in its own `ListPlaceStore`, whose `open(list)` answers the place that list was
+left at and the function that keeps the one it stands at.
 
 ### Step 3: Build a Create/Edit Form
 

@@ -292,7 +292,7 @@ const scheme = bearerScheme({
 
 - `activity` makes the schedule refresh only when the user was active since the tokens were last stored; an idle page lets the issuer's idle timeout end the session.
 - `lockName` serialises refreshes across every tab that shares the store, using the Web Locks API (`lock` replaces it). A tab that finds the store already refreshed by another uses those tokens.
-- A scheduled refresh that fails with a network `TypeError` is retried after `minIntervalSeconds`; any other failure calls `onScheduledRefreshFailed`.
+- A scheduled refresh that fails with a network `TypeError`, or that the issuer answers with 408, 429 or a 5xx, is retried after `minIntervalSeconds`; any other failure calls `onScheduledRefreshFailed`. A request whose own refresh fails so is rejected with a `TypeError` and calls no `onRefreshFailure`: the session stands, and the next request refreshes again.
 - `auth.setTokens` re-arms the schedule against the new expiry.
 
 ### OpenID Connect Sign-In

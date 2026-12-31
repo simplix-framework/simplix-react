@@ -292,7 +292,7 @@ const scheme = bearerScheme({
 
 - `activity`를 지정하면 토큰을 마지막으로 저장한 뒤 사용자 활동이 있었을 때만 예약된 갱신을 실행합니다. 사용자가 아무것도 하지 않는 페이지는 발급자의 유휴 시간 제한에 따라 세션이 끝납니다.
 - `lockName`을 지정하면 같은 저장소를 쓰는 모든 탭이 Web Locks API로 갱신을 하나씩 실행합니다. `lock`으로 다른 잠금을 지정할 수 있습니다. 다른 탭이 이미 갱신한 토큰이 저장소에 있으면 그 토큰을 사용합니다.
-- 예약된 갱신이 네트워크 `TypeError`로 실패하면 `minIntervalSeconds` 뒤에 다시 시도하고, 그 밖의 실패에는 `onScheduledRefreshFailed`를 호출합니다.
+- 예약된 갱신이 네트워크 `TypeError`로 실패하거나 발급 서버가 408, 429, 5xx로 응답하면 `minIntervalSeconds` 뒤에 다시 시도하고, 그 밖의 실패에는 `onScheduledRefreshFailed`를 호출합니다. 요청이 시작한 갱신이 이렇게 실패하면 그 요청은 `TypeError`로 거부되고 `onRefreshFailure`는 호출되지 않습니다. 세션은 유지되며 다음 요청이 다시 갱신합니다.
 - `auth.setTokens`를 호출하면 새 만료 시각을 기준으로 다음 갱신 시각을 다시 계산합니다.
 
 ### OpenID Connect 로그인
